@@ -103,6 +103,36 @@ class EngineSmallTest(unittest.TestCase):
             self.assertEqual(out["selected"].numel(), self.ctx_ids.numel())
             self.assertTrue(torch.allclose(out["logits"], full["logits"], atol=1e-4))
 
+    def test_cacheblend_check_layer_zero_and_last(self):
+        full = self.engine.full(self.ctx_ids, self.query_ids)
+        for cl in (0, 2):
+            out = self.engine.cacheblend(
+                self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids,
+                check_layer=cl, recomp_ratio=1.0,
+            )
+            self.assertTrue(torch.allclose(out["logits"], full["logits"], atol=1e-4))
+        # With the check layer at the last layer there is no layer left to
+        # apply a partial selection to: every layer is already fresh, so any
+        # ratio reproduces the full prefill.
+        out = self.engine.cacheblend(
+            self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids,
+            check_layer=2, recomp_ratio=0.25,
+        )
+        self.assertTrue(torch.allclose(out["logits"], full["logits"], atol=1e-4))
+        for l in range(3):
+            self.assertTrue(torch.allclose(out["k"][l], full["k"][l], atol=1e-4))
+            self.assertTrue(torch.allclose(out["v"][l], full["v"][l], atol=1e-4))
+
+    def test_cacheblend_check_layer_out_of_range_raises(self):
+        with self.assertRaises(ValueError):
+            self.engine.cacheblend(
+                self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids, check_layer=3
+            )
+        with self.assertRaises(ValueError):
+            self.engine.cacheblend(
+                self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids, check_layer=-1
+            )
+
     def test_cacheblend_partial_ratio_runs_and_selects_expected_count(self):
         out = self.engine.cacheblend(
             self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids,
