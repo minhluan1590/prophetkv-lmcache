@@ -107,5 +107,65 @@ class TestProphetKVSelector(unittest.TestCase):
         self.assertRegex(r.stdout.strip(), r"^\[\d\]$")  # floor(0.2*5) = 1 index
 
 
+    def test_selector_top_p_edge_cases(self):
+        # p = 0 -> empty, p = 1 and p > 1 -> all context indices
+        for p, expect in ((0.0, 0), (1.0, 5), (2.0, 5)):
+            sel = ProphetKVSelector(p, 1, 1, 4)
+            sel.update(torch.randn(2, 4), torch.randn(5, 4))
+            self.assertEqual(sel.finalize().numel(), expect)
+        # C = 1 -> the single index; p < 1/C clamps to 1 -> argmax only
+        sel = ProphetKVSelector(0.2, 1, 1, 4)
+        sel.update(torch.randn(2, 4), torch.randn(1, 4))
+        self.assertEqual(sel.finalize().tolist(), [0])
+        sel = ProphetKVSelector(0.01, 1, 1, 4)
+        a = sel.update(torch.randn(10, 4), torch.randn(4, 4)).detach().clone()
+        sel2 = ProphetKVSelector(0.01, 1, 1, 4)
+        sel2._alpha_sum = a
+        sel2._layers = 1
+        sel2._context_len = 4
+        self.assertEqual(sel2.finalize().tolist(), [int(a.argmax())])
+        # ties -> the lower indices win (stable argsort); C = 5, p = 0.4 -> 2
+        sel = ProphetKVSelector(0.4, 1, 1, 4)
+        sel._alpha_sum = torch.zeros(5)
+        sel._layers = 1
+        self.assertEqual(sel.finalize().tolist(), [0, 1])
+        # finalize is repeatable
+        self.assertEqual(sel.finalize().tolist(), [0, 1])
+
+    def test_selector_mqa_gqa_head_mapping(self):
+        """With one KV head (MQA) every query head reads that KV head; with
+        n_rep = 3 the mapping is h // n_rep, checked against the independent
+        reference."""
+        torch.manual_seed(3)
+        for H, Hkv in ((4, 1), (6, 2)):
+            Q, C, d = 3, 7, 8
+            q = torch.randn(Q, H, d)
+            k = torch.randn(C, Hkv, d)
+            sel = ProphetKVSelector(0.2, H, Hkv, d)
+            alpha = sel.update(q, k)
+            self.assertTrue(torch.allclose(alpha, reference_alpha(q, k, H // Hkv), atol=1e-6))
+
+    def test_selector_empty_context(self):
+        sel = ProphetKVSelector(0.2, 4, 2, 8)
+        a = sel.update(torch.randn(3, 32), torch.randn(0, 16))
+        self.assertEqual(tuple(a.shape), (0,))
+        self.assertEqual(sel.finalize().numel(), 0)
+
+    def test_selector_reset_starts_a_new_request(self):
+        sel = ProphetKVSelector(0.5, 2, 2, 4)
+        sel.update(torch.randn(2, 8), torch.randn(4, 8))
+        sel.update(torch.randn(2, 8), torch.randn(4, 8))
+        _ = sel.finalize()
+        sel.reset()
+        with self.assertRaises(RuntimeError):
+            sel.finalize()
+        # after reset one layer gives the same result as a fresh selector
+        q, k = torch.randn(2, 8), torch.randn(4, 8)
+        sel.update(q, k)
+        fresh = ProphetKVSelector(0.5, 2, 2, 4)
+        fresh.update(q, k)
+        self.assertTrue(torch.allclose(sel.fused(), fresh.fused(), atol=1e-7))
+        self.assertEqual(sel.finalize().tolist(), fresh.finalize().tolist())
+
 if __name__ == "__main__":
     unittest.main()

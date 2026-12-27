@@ -147,7 +147,9 @@ the per-token selection happens in the worker.
 
 * `prophetkv_selection.py` — `ProphetKVSelector` (Stage I accumulation +
   Eq. 7 fusion + top-p). Pure torch, standalone (no `prophetkv` or LMCache
-  import; `finalize()` inlines the top-p rule). Tested.
+  import; `finalize()` inlines the top-p rule). One instance per request;
+  `reset()` clears the accumulation to reuse the object. Tested (11 tests:
+  GQA/MQA head mapping, layer mean, top-p edges, empty context, reset).
 * `../../tests/test_lmcache_selection.py` — unit tests, incl. equivalence of
   the context-only softmax with the renormalised full attention and the
   subprocess import check from `/`.

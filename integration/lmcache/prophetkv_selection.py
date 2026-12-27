@@ -103,6 +103,13 @@ class ProphetKVSelector:
         self._layers += 1
         return alpha
 
+    def reset(self) -> None:
+        """Forget everything accumulated so far (start a new request with the
+        same selector object).  A fresh ``ProphetKVSelector`` is equivalent."""
+        self._alpha_sum = None
+        self._layers = 0
+        self._context_len = None
+
     # ----------------------------------------------------------------- Stage II
     def fused(self) -> torch.Tensor:
         """``alpha_bar(t) = (1/L) sum_l alpha_l(t)`` (Eq. 7), float32 ``[C]``."""
