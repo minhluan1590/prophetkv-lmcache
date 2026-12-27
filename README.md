@@ -26,7 +26,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`) |
-| `tests/` | CPU tests (141): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
+| `tests/` | CPU tests (142): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -71,7 +71,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 141 tests, ~10 s
+python -m unittest discover -s tests                        # 142 tests, ~10 s
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -125,8 +125,8 @@ greedy, 16 new tokens. Context lengths 5,354–7,426 tokens (median 5,954).
 
 *Provenance note (28 Dec 2026): this 3B table was produced before the engine
 review fixes (float32 alpha scores; query-position-aware Stage II mask). The
-0.5B table below is the post-fix re-run; the 3B re-run is queued for when the
-GPU has room (`docs/FINDINGS.md` §4).*
+0.5B and 1.5B tables below are post-fix runs; the 3B re-run is queued for
+when the GPU has room (`docs/FINDINGS.md` §4).*
 
 **Qwen2.5-0.5B-Instruct** (`bench/results/musique_0.5b_n150_p02.json`, post-review engine):
 
@@ -137,7 +137,16 @@ GPU has room (`docs/FINDINGS.md` §4).*
 | CacheBlend (HKVD) | 0.154 | 0.027 |
 | ProphetKV | 0.152 | 0.013 |
 
-Reproduce either table (per-mode means, paired differences, standard errors, t and a
+**Qwen2.5-1.5B-Instruct** (`bench/results/musique_1.5b_n150_p02.json`, post-review engine):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.195 | 0.060 |
+| naive reuse (no recompute) | 0.155 | 0.020 |
+| CacheBlend (HKVD) | 0.210 | 0.087 |
+| ProphetKV | 0.215 | 0.060 |
+
+Reproduce any table (per-mode means, paired differences, standard errors, t and a
 95% percentile bootstrap CI) with
 `python bench/analyze.py bench/results/musique_3b_n150_p02.json`.
 Selection-set overlap between the two rules is reported by `bench/overlap.py`
@@ -165,6 +174,10 @@ How to read the 3B row (paired over the same 150 examples):
   on 8B–14B models, RULER/LongBench).
 * At 0.5B the model answers poorly (full-prefill F1 0.13) and the differences
   are small: treat that row as a mechanics smoke test only.
+* At 1.5B (post-review engine) the picture matches 3B: ProphetKV − CacheBlend
+  = +0.005 (SE 0.023, p 0.83, 95% CI [−0.041, +0.048]) — inside noise; both
+  reuse methods beat naive (+0.060, t 2.27 and +0.055, t 2.04); ProphetKV −
+  full is +0.020 (t 1.07, not significant).
 
 The prompt layout follows the CacheBlend drivers (static instruction prefix,
 one chunk per retrieved passage, `query prompt + question + "\nAnswer:"`);

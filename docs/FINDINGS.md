@@ -148,18 +148,48 @@ mostly inside noise (ProphetKV − naive +0.040, t 2.16; CacheBlend − naive
 +0.043, t 2.23; ProphetKV − CacheBlend −0.003, t −0.18; ProphetKV − full
 +0.023, t 1.31). Treat this row as a mechanics smoke test.
 
+**Qwen2.5-1.5B-Instruct, Musique 150 examples, p = 0.2, check_layer = 1**
+(`bench/results/musique_1.5b_n150_p02.json`, post-review engine):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.195 | 0.060 |
+| naive reuse | 0.155 | 0.020 |
+| CacheBlend HKVD | 0.210 | 0.087 |
+| ProphetKV | 0.215 | 0.060 |
+
+Paired differences over the same 150 examples (mean, SE, t, p, 95 % bootstrap
+CI; from `bench/analyze.py`):
+
+| comparison | ΔF1 | SE | t | p | 95 % CI |
+|---|---:|---:|---:|---:|---|
+| ProphetKV − naive | +0.060 | 0.026 | 2.27 | 0.023 | [+0.006, +0.110] |
+| CacheBlend − naive | +0.055 | 0.027 | 2.04 | 0.041 | [+0.002, +0.107] |
+| ProphetKV − CacheBlend | +0.005 | 0.023 | 0.22 | 0.83 | [−0.041, +0.048] |
+| ProphetKV − full | +0.020 | 0.019 | 1.07 | 0.29 | [−0.016, +0.057] |
+| CacheBlend − full | +0.015 | 0.023 | 0.65 | 0.52 | [−0.031, +0.062] |
+
+Interpretation: the third model size gives the same picture as 3B, with the
+same caveats: ProphetKV and CacheBlend are inside noise of each other
+(+0.005 F1, p 0.83), both beat naive reuse significantly, and the
+reuse-above-full gap is smaller and not significant (+0.020, t 1.07). Both
+reuse modes selected 1,201 context tokens on average (bottom-up
+`floor(0.2 * C)`). Mean per-example wall time (HF dense engine, not a
+latency measurement): full 0.056 s, naive 0.016 s, CacheBlend 0.059 s,
+ProphetKV 0.075 s.
+
 *Provenance note (28 Dec 2026)*: the first 0.5B and 3B n = 150 runs were made
 before the review fixes to the engine (alpha scores are now computed in
 float32, not the model dtype; the Stage II mask honours query positions). The
 0.5B table above is the re-run with the post-fix engine
 (`musique_0.5b_n150_p02.json`; `full` outputs identical to the old run
 150/150, the reuse paths shifted: old naive 0.121, CacheBlend 0.153,
-ProphetKV 0.147). The **3B n = 150 result has not been re-run yet** and
-comes from the pre-fix engine; the 3B ratio-check files
-(`musique_3b_n50_p1.0.json`, `musique_3b_n30_start50_p0.5.json`,
-`musique_3b_n30_start50_p0.1.json`) are from the same pre-fix series. A
-re-run is queued for when the GPU has room (~12 GB free needed; the
-co-resident TTS server holds ~8 GB).
+ProphetKV 0.147). The 1.5B run is also with the post-fix engine. The
+**3B n = 150 result has not been re-run yet** and comes from the pre-fix
+engine; the 3B ratio-check files (`musique_3b_n50_p1.0.json`,
+`musique_3b_n30_start50_p0.5.json`, `musique_3b_n30_start50_p0.1.json`) are
+from the same pre-fix series. A re-run is queued for when the GPU has room
+(~12 GB free needed; the co-resident TTS server holds ~8 GB).
 
 **ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
 (`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
