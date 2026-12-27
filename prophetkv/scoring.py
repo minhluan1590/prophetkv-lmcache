@@ -15,6 +15,7 @@ Every convention the papers leave open is recorded in ``docs/DECISIONS.md``.
 
 from __future__ import annotations
 
+import math
 from typing import Sequence
 
 import torch
@@ -76,11 +77,13 @@ def top_p_count(num_tokens: int, p: float) -> int:
     clamped to ``[1, C]`` for ``p > 0``; ``0`` for ``p <= 0``; ``C`` for
     ``p >= 1``.
     """
-    if p <= 0:
+    if num_tokens <= 0 or p <= 0:
         return 0
     if p >= 1:
         return num_tokens
-    return max(1, min(num_tokens, int(p * num_tokens)))
+    # floor(p * C) with a small epsilon: 0.29 * 100 is 28.999999999999996 in
+    # binary floating point but must floor to 29.
+    return max(1, min(num_tokens, math.floor(p * num_tokens + 1e-9)))
 
 
 def select_top_k(scores: Tensor, k: int) -> Tensor:

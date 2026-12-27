@@ -44,6 +44,11 @@ class TestScoring(unittest.TestCase):
         self.assertEqual(scoring.top_p_count(100, 2.0), 100)
         self.assertEqual(scoring.top_p_count(100, 0.001), 1)  # floor 0 -> clamped to 1
         self.assertEqual(scoring.top_p_count(5900, 0.2), 1180)
+        # binary floating point: 0.29 * 100 == 28.999999999999996 -> floor 29
+        self.assertEqual(scoring.top_p_count(100, 0.29), 29)
+        self.assertEqual(scoring.top_p_count(100, 0.57), 57)
+        self.assertEqual(scoring.top_p_count(100, 0.58), 58)
+        self.assertEqual(scoring.top_p_count(0, 0.2), 0)
 
     def test_select_top_p_returns_sorted_indices_of_largest(self):
         scores = torch.tensor([0.1, 0.5, 0.3, 0.9, 0.2, 0.7])

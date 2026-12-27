@@ -36,8 +36,16 @@ def apply_rope(x: Tensor, cos: Tensor, sin: Tensor) -> Tensor:
 
 
 def apply_inverse_rope(x: Tensor, cos: Tensor, sin: Tensor) -> Tensor:
-    """The inverse rotation: ``x * cos - rotate_half(x) * sin``."""
-    return x * cos - rotate_half(x) * sin
+    """The inverse rotation of ``apply_rope``.
+
+    Models whose RoPE tables carry an ``attention_scaling`` factor (YaRN and
+    other scaled variants) give ``cos^2 + sin^2 = s^2 != 1``; the raw
+    ``x*cos - rotate_half(x)*sin`` would then return ``s^2 * x``.  Dividing
+    by ``cos^2 + sin^2`` makes the rotation's inverse exact for any such
+    scaling (for unscaled tables the denominator is 1).
+    """
+    denom = cos * cos + sin * sin
+    return (x * cos - rotate_half(x) * sin) / denom
 
 
 def reposition(

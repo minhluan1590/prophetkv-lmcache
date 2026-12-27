@@ -15,8 +15,9 @@ everything else keeps the cached KV.
 
 CacheBlend instead selects tokens by the **KV deviation** (HKVD,
 `||V_new - V_cached||^2`) measured at one check layer after a full prefill of
-that layer. ProphetKV replaces exactly that scoring step with query→context
-attention accumulated over **all** layers.
+that layer. ProphetKV changes what is scored and where the score comes from:
+query→context attention accumulated over **all** layers in a cheap query-only
+pass, then one global top-`p` set for every layer.
 
 ## What is in the repo
 
@@ -25,15 +26,15 @@ attention accumulated over **all** layers.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` |
-| `tests/` | CPU invariants on a tiny random Qwen2 model (22 tests) |
+| `tests/` | 32 CPU tests: tensor math, RoPE round-trip, invariants on a tiny random Qwen2 model (`p=1` ⇒ full prefill, `p=0` ⇒ naive, …) |
 | `bench/` | evaluation script and stored results |
-| `integration/lmcache/` | the LMCache-side replacement of `LMCBlender`'s HKVD block + design note |
+| `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today) |
 
 ## Quick start
 
-Requirements: Python ≥3.10, `torch`, `transformers` (tested with torch 2.12.1
-and transformers 4.57.6).
+Requirements: Python ≥3.10, `torch`, `transformers>=4.57,<5` (tested with
+torch 2.12.1 and transformers 4.57.6; the engine uses the 4.57-era cache API).
 
 ```bash
 # 1. unit + invariant tests (CPU, ~5 s)
@@ -67,9 +68,20 @@ chunk per retrieved passage, then `query prompt + question + "\nAnswer:"` as the
 query span. Each chunk is prefilled in isolation and re-positioned; the
 question is the same for every mode and only the KV-reuse logic differs.
 
-Results are stored in `bench/results/` (full per-example outputs, F1 and
-per-mode wall time). **Qwen2.5-0.5B-Instruct**, Musique (150 examples),
-`p = 0.20`, `check_layer = 1`, greedy, 16 new tokens:
+Results are stored in `bench/results/` (full per-example outputs, F1, EM and
+per-mode wall time). Musique, 150 examples, `p = 0.20`, `check_layer = 1`,
+greedy, 16 new tokens. Context lengths 5,354–7,426 tokens (median 5,954).
+
+**Qwen2.5-3B-Instruct** (`bench/results/musique_3b_n150_p02.json`):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.251 | 0.133 |
+| naive reuse (no recompute) | 0.180 | 0.033 |
+| CacheBlend (HKVD) | 0.300 | 0.160 |
+| ProphetKV | 0.315 | 0.173 |
+
+**Qwen2.5-0.5B-Instruct** (`bench/results/musique_n150_p02.json`):
 
 | mode | F1 | EM |
 |---|---:|---:|
@@ -78,26 +90,56 @@ per-mode wall time). **Qwen2.5-0.5B-Instruct**, Musique (150 examples),
 | CacheBlend (HKVD) | 0.153 | 0.013 |
 | ProphetKV | 0.147 | 0.007 |
 
-This 0.5 B model is far below the 8 B–14 B models the paper uses: its answers
-are verbose and often wrong, the full-prefill F1 is only 0.13 and the
-differences between the reuse methods are inside the noise. Treat this as a
-mechanics smoke test, not as a reproduction of the paper's Table 1 (which
-reports 96–101 % of full-prefill accuracy at 20 % recompute for 8 B–14 B
-models). A larger-model run is noted in `docs/FINDINGS.md`.
+How to read the 3B row (paired over the same 150 examples):
+
+* Point estimate of ProphetKV is the highest F1 and EM. Against naive reuse
+  the gain is clear: +0.134 F1 (paired SE 0.030, t 4.5). Against CacheBlend
+  the difference is +0.014 (SE 0.021, t 0.7) — **not significant at n=150**;
+  the run does not establish ProphetKV > CacheBlend.
+* **Anomaly, reported as measured**: both reuse methods score at/above the
+  full-prefill reference (ProphetKV − full = +0.064, SE 0.027, t 2.4;
+  CacheBlend − full = +0.050, t 1.8). In the paper full prefill is the
+  ceiling. The full path itself checks out: `p = 1.0` (every token recomputed
+  through the same engine) reproduces `full` exactly (F1 0.2918 both on the
+  first 50), and the unit tests compare `full` against a plain HF forward (on a tiny model). Two candidate
+  explanations we could not separate with these data: the raw completion
+  prompt leaves the instruction-tuned 3B model free to ramble after the
+  answer (several outputs start a new turn), and F1 over 150 single-shot
+  answers is noisy. This is a small-scale harness result, not a reproduction
+  of the paper's Table 1 (96–101 % of full-prefill accuracy at 20 % recompute
+  on 8B–14B models, RULER/LongBench).
+* At 0.5B every difference is inside noise (full-prefill F1 is 0.13): treat
+  that row as a mechanics smoke test only.
+
+The prompt layout follows the CacheBlend drivers (static instruction prefix,
+one chunk per retrieved passage, `query prompt + question + "\nAnswer:"`);
+the prefix string differs by a trailing double dot and the Mistral-specific
+`s_start/s_end` tokens are omitted. Wall-clock is recorded per example in the
+JSON but is dominated by Python-level bookkeeping in this dense HF engine and
+is **not** a latency measurement.
 
 ## LMCache integration
 
-`integration/lmcache/` replaces the HKVD block of the legacy LMCache
+`integration/lmcache/` holds the LMCache side of the replacement. Today the
+only public, editable CacheBlend selection is the HKVD block of the legacy
 in-process blender (`LMCBlender.process_qkv`, LMCache ≤ 0.5.0 and the
-`LMCache_inprocess` package) with ProphetKV's query-attention selection, and
-`integration/lmcache/DESIGN.md` records where the *current* LMCache (0.5.8+,
-vLLM main) would take the same scorer: the MP-mode blend server has no scoring
-code, the check-layer selection lives in a private plugin, so the legacy
-in-process blender is the only public, editable CacheBlend selection today.
+`LMCache_inprocess` package); the *current* LMCache (0.5.8+, vLLM main)
+MP-mode blend server has no scoring code and its check-layer selection lives
+in a private plugin (map in `docs/FINDINGS.md` §1).
 
-The selection math is factored into `integration/lmcache/prophetkv_selection.py`
-and unit-tested; the patched blender file has **not** been run end-to-end in a
-live vLLM/LMCache process (see DESIGN.md for the exact boundary).
+* `prophetkv_selection.py` — `ProphetKVSelector`: the Stage I accumulation
+  (`update(q_query, k_context)` per layer) + Eq. 7 fusion + top-p
+  (`finalize()`), a standalone module with no LMCache import. Unit-tested in
+  `tests/test_lmcache_selection.py`.
+* `DESIGN.md` — the diff sketch for `process_qkv` (drop the HKVD lines, use
+  the selector at the check layer) and the one engine change it needs (a
+  query-only Stage I pass through all layers), plus where the current MP path
+  would take the same scorer.
+
+**Not done**: no patched blender file is shipped and nothing here has been run
+inside a live vLLM/LMCache process — there is no runnable vLLM + LMCache blend
+stack on the development machine (see `DESIGN.md` §6 and `docs/FINDINGS.md`
+§3). The HF engine in `prophetkv/` is where the algorithm itself is evaluated.
 
 ## Conventions and decisions
 

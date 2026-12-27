@@ -32,6 +32,7 @@ written in Algorithm 1.
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 import torch
@@ -80,6 +81,10 @@ class ProphetKVSelector:
         h = self.num_heads
         d = self.head_dim
         c = k_context.shape[0]
+        if q_query.dim() == 2 and q_query.shape[1] != h * d:
+            raise ValueError("q_query last dim must be num_heads * head_dim")
+        if k_context.dim() == 2 and k_context.shape[1] != self.num_kv_heads * d:
+            raise ValueError("k_context last dim must be num_kv_heads * head_dim")
         q = q_query.reshape(q_query.shape[0], h, d).float()
         k = k_context.reshape(c, self.num_kv_heads, d).float()
         if self.n_rep > 1:
@@ -106,8 +111,25 @@ class ProphetKVSelector:
         return self._alpha_sum / self._layers
 
     def finalize(self) -> torch.Tensor:
-        """``T_p = Top-p_{t <= C} alpha_bar(t)``: sorted context indices."""
-        scores = self.fused()
-        from prophetkv.scoring import select_top_p
+        """``T_p = Top-p_{t <= C} alpha_bar(t)``: sorted context indices.
 
-        return select_top_p(scores, self.recomp_ratio)
+        Self-contained (no import of the ``prophetkv`` package) so this file
+        can be copied into an LMCache checkout on its own.  Same convention as
+        ``prophetkv.scoring.select_top_p``: ``floor(p*C)`` clamped to
+        ``[1, C]`` for ``p > 0``; ties to the lower index.
+        """
+        scores = self.fused()
+        c = scores.shape[-1]
+        p = self.recomp_ratio
+        if c == 0 or p <= 0:
+            k = 0
+        elif p >= 1:
+            k = c
+        else:
+            k = max(1, min(c, math.floor(p * c + 1e-9)))
+        if k == 0:
+            return torch.empty(0, dtype=torch.long, device=scores.device)
+        if k == c:
+            return torch.arange(c, device=scores.device)
+        order = torch.argsort(scores, descending=True, stable=True)[:k]
+        return torch.sort(order).values

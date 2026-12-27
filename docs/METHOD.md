@@ -41,7 +41,9 @@ the raw context columns of the full softmax.
 * Eq. 7: `alpha_bar(t) = (1/L) sum_l alpha_l(t)` — `fuse_layer_scores`.
 * `T_p = Top-p_{t <= C} alpha_bar(t)` — `select_top_p`, with
   `p_count = floor(p*C)` clamped to `[1, C]` for `p > 0`, ties to the lower
-  index. `p = 1` gives all context tokens, `p = 0` gives none.
+  index (the `1e-9` is an epsilon so `p*C` at an exact integer is not
+  floored down by float noise). `p = 1` gives all context tokens, `p = 0`
+  gives none.
 
 ## Stage II — pruned recomputation (`BlendEngine._partial_forward`)
 
@@ -86,7 +88,8 @@ Mirrors the CacheBlend reference implementation (`YaoJiayi/CacheBlend`,
 `vllm/attention/backends/xformers.py`):
 
 1. Layers `0..check_layer` are prefilled over the whole prompt (layer 0 full
-   prefill; the check layer computes QKV for every token).
+   prefill; the check layer computes Q, K, V for every token, but its
+   attention and MLP run only on the selected rows).
 2. At the check layer, per context token, HKVD =
    `sum_{kv_heads, d} (V_new - V_cached)^2` (`scoring.hkvd_scores`,
    float32). Top-`floor(r*C)` context tokens are selected and the query rows

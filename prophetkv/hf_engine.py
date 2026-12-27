@@ -37,6 +37,8 @@ from torch import Tensor
 
 from .rope import apply_inverse_rope, apply_rope
 from .scoring import (
+    alpha_from_attention,
+    context_attention,
     fuse_layer_scores,
     hkvd_scores,
     select_top_k,
@@ -63,6 +65,8 @@ class BlendEngine:
         self.num_kv_heads = self.config.num_key_value_heads
         if self.num_kv_heads is None:
             self.num_kv_heads = self.num_heads
+        if self.num_heads % self.num_kv_heads != 0:
+            raise ValueError("num_attention_heads must be a multiple of num_key_value_heads")
         self.n_rep = self.num_heads // self.num_kv_heads
         self.scaling = attn0.scaling
         # "context": alpha uses softmax over the context keys alone (Algorithm 1).
@@ -124,9 +128,11 @@ class BlendEngine:
         kr = self._repeat_kv(k_full)
         vr = self._repeat_kv(v_full)
         if need_probs:
-            score = torch.matmul(q, kr.transpose(-1, -2)) * self.scaling
+            # scores are needed for the selection: compute them in float32
+            # (q is small here: |Q| rows)
+            score = torch.matmul(q.float(), kr.float().transpose(-1, -2)) * self.scaling
             score.masked_fill_(~allow.unsqueeze(0), float("-inf"))
-            probs = torch.softmax(score, dim=-1, dtype=torch.float32)
+            probs = torch.softmax(score, dim=-1)
             out = torch.matmul(probs.to(q.dtype), vr)
         elif is_causal:
             out = torch.nn.functional.scaled_dot_product_attention(
@@ -215,10 +221,12 @@ class BlendEngine:
             k_full = torch.cat([ctx_k[l], k], dim=1)  # [Hkv, C+Q, d]
             v_full = torch.cat([ctx_v[l], v], dim=1)
             out, probs = self._attend(q, k_full, v_full, allow, need_probs=True)
-            w_ctx = probs[:, :, :c]  # [H, Q, C], full softmax incl. query keys
+            # [H, Q, C] context columns of the full causal softmax
             if self.softmax_domain == "context":
-                w_ctx = w_ctx / w_ctx.sum(dim=-1, keepdim=True)
-            alphas.append(w_ctx.mean(dim=(0, 1)))  # [C]
+                w_ctx = context_attention(probs, c)
+            else:
+                w_ctx = probs[:, :, :c]
+            alphas.append(alpha_from_attention(w_ctx))  # [C]
             h = h + layer.self_attn.o_proj(out)
             h = h + layer.mlp(layer.post_attention_layernorm(h))
         h = self.model.model.norm(h)
@@ -262,15 +270,20 @@ class BlendEngine:
         n_t = int(T.numel())
         if query_positions is None:
             query_positions = torch.arange(c, c + q_len, device=device)
+        query_positions = query_positions.to(device)
         if h_rows is None:
             rows_ids = torch.cat([ctx_ids[T], query_ids])
             h = self.embed(rows_ids)
         else:
             h = h_rows
         row_pos = torch.cat([T, query_positions])  # context positions == indices
-        cols = torch.arange(c + q_len, device=device)
-        allow = cols.unsqueeze(0) <= row_pos.unsqueeze(1)  # [R, C+Q]
-        is_causal = n_t == c and bool(torch.equal(T, cols[:c]))
+        # absolute position of every key column: context 0..C-1, query at query_positions
+        col_pos = torch.cat([torch.arange(c, device=device), query_positions])
+        allow = col_pos.unsqueeze(0) <= row_pos.unsqueeze(1)  # [R, C+Q]
+        default_q_pos = torch.arange(c, c + q_len, device=device)
+        is_causal = n_t == c and bool(torch.equal(T, col_pos[:c])) and bool(
+            torch.equal(query_positions, default_q_pos)
+        )
         cos, sin = self.rope_tables(row_pos)
         k_final: list[Tensor] = [None] * self.num_layers  # type: ignore[list-item]
         v_final: list[Tensor] = [None] * self.num_layers  # type: ignore[list-item]
@@ -311,13 +324,19 @@ class BlendEngine:
         materialises an N x N matrix.
         """
         ids = torch.cat([ctx_ids, query_ids])
-        layer_types = getattr(self.config, "layer_types", None) or ["full_attention"]
-        mask_none = {t: None for t in set(layer_types)}
+        kwargs = {}
+        if getattr(self.config, "_attn_implementation", None) == "sdpa":
+            # An all-None attention_mask mapping makes transformers skip
+            # building the 4-D causal mask; sdpa then takes is_causal=True.
+            # (Under eager attention a None mask would drop the causal mask
+            # entirely, so only use it for sdpa.)
+            layer_types = getattr(self.config, "layer_types", None) or ["full_attention"]
+            kwargs["attention_mask"] = {t: None for t in set(layer_types)}
         out = self.model(
             input_ids=ids.unsqueeze(0),
-            attention_mask=mask_none,
             use_cache=True,
             logits_to_keep=1,
+            **kwargs,
         )
         legacy = out.past_key_values.to_legacy_cache()
         k = [kk[0] for kk, _ in legacy]
@@ -391,6 +410,10 @@ class BlendEngine:
         causal mask here is exact (the reference used a bottom-right block
         mask, an approximation).
         """
+        if not (0 <= check_layer < self.num_layers):
+            raise ValueError(
+                f"check_layer must be in [0, {self.num_layers - 1}], got {check_layer}"
+            )
         c = ctx_k[0].shape[1]
         q_len = query_ids.numel()
         n = c + q_len

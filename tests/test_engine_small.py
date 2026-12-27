@@ -143,5 +143,43 @@ class EngineSmallTest(unittest.TestCase):
         self.assertEqual(a, b)
 
 
+    def test_query_positions_are_respected_in_stage2_mask(self):
+        qpos = torch.arange(100, 100 + self.query_ids.numel())
+        naive = self.engine.naive(self.ctx_k, self.ctx_v, self.query_ids, query_positions=qpos)
+        out = self.engine.prophetkv(
+            self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids, p=0.0, query_positions=qpos
+        )
+        self.assertTrue(torch.allclose(out["logits"], naive["logits"], atol=1e-5))
+
+    def test_scaled_rope_tables_round_trip_chunk_keys(self):
+        cfg = Qwen2Config(
+            vocab_size=256, hidden_size=64, intermediate_size=128,
+            num_hidden_layers=2, num_attention_heads=4, num_key_value_heads=2,
+            max_position_embeddings=512, rope_theta=10000.0,
+            rope_scaling={"rope_type": "yarn", "factor": 4.0},
+        )
+        m = Qwen2ForCausalLM(cfg)
+        m.eval()
+        eng = BlendEngine(m)
+        cos, sin = eng.rope_tables(torch.arange(8))
+        # YaRN tables carry attention_scaling: cos^2 + sin^2 != 1
+        self.assertFalse(torch.allclose(cos * cos + sin * sin, torch.ones_like(cos), atol=1e-4))
+        ids = self.chunk_ids[0]
+        ks, vs = eng.chunk_kv(ids)
+        k_asm, _ = eng.assemble_context([(ks, vs)])
+        out = m(input_ids=ids.unsqueeze(0), use_cache=True)
+        k_ref = out.past_key_values.to_legacy_cache()[0][0][0]
+        self.assertTrue(torch.allclose(k_asm[0], k_ref, atol=1e-5))
+
+    def test_full_matches_plain_forward_with_eager_attention(self):
+        m = make_model(seed=1)
+        m.config._attn_implementation = "eager"
+        eng = BlendEngine(m)
+        full = eng.full(self.ctx_ids, self.query_ids)
+        ids = torch.cat([self.ctx_ids, self.query_ids])
+        ref = m(input_ids=ids.unsqueeze(0), logits_to_keep=1).logits[0, -1]
+        self.assertTrue(torch.allclose(full["logits"], ref, atol=1e-4))
+
+
 if __name__ == "__main__":
     unittest.main()

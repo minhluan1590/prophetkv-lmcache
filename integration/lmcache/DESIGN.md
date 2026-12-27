@@ -64,14 +64,17 @@ ProphetKV:
 The check layer becomes a set-application point, not a scoring point:
 
 ```python
-# in process_qkv (sketch)
+# in process_qkv (sketch; the two branches see different row layouts)
+# Stage I branch: the engine runs this layer on QUERY TOKENS ONLY, so q, k,
+# v, residual are all query-length tensors; old_k is the cached context KV
+# (context-length), which is what the selector scores.
 if self.prophetkv is not None and self.prophetkv.query_pass:
-    # Stage I: q rows are ONLY the query tokens; old_k is the cached context
-    self.selector.update(q, old_k)                     # imports from prophetkv_selection
-    return q, k, v, residual, attn_output, attn_metadata   # normal rows, no selection
+    self.selector.update(q, old_k)                     # q: [Q, ...]; old_k: [C, ...]
+    return q, k, v, residual, attn_output, attn_metadata   # query rows, no selection
 
+# Stage II branch: full prompt-length tensors; the selection is already fixed
 if layer_id == self.common_metadata.check_layers[0] and self.prophetkv is not None:
-    top_indices = self.selector.finalize()              # sorted context indices, |T| = floor(p*C)
+    top_indices = self.selector.finalize()              # sorted CONTEXT indices, |T| = floor(p*C)
     top_indices = torch.cat([top_indices, self.prophetkv.query_rows]).sort().values
     # ... same restriction block as the code above, without the HKVD lines
 ```
@@ -143,9 +146,11 @@ the per-token selection happens in the worker.
 ## 5. Files
 
 * `prophetkv_selection.py` — `ProphetKVSelector` (Stage I accumulation +
-  Eq. 7 fusion + top-p). Pure torch, no LMCache import. Tested.
+  Eq. 7 fusion + top-p). Pure torch, standalone (no `prophetkv` or LMCache
+  import; `finalize()` inlines the top-p rule). Tested.
 * `../../tests/test_lmcache_selection.py` — unit tests, incl. equivalence of
-  the context-only softmax with the renormalised full attention.
+  the context-only softmax with the renormalised full attention and the
+  subprocess import check from `/`.
 
 ## 6. What is *not* done here
 

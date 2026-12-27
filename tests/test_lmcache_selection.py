@@ -7,9 +7,15 @@ from prophetkv.scoring import context_attention, top_p_count
 
 
 def reference_alpha(q, k, n_rep):
-    """alpha_l computed the long way: full [H, Q, C] softmax over the context keys."""
-    q = q.float()                       # [Q, H, d]
-    k = k.float().repeat_interleave(n_rep, dim=1)  # [C, H, d]
+    """alpha_l computed the long way: full [H, Q, C] softmax over the context keys.
+
+    GQA mapping written independently of ``ProphetKVSelector``: query head h
+    reads KV head ``h // n_rep``.
+    """
+    q = q.float()                                    # [Q, H, d]
+    H = q.shape[1]
+    idx = torch.tensor([h // n_rep for h in range(H)])
+    k = k.float()[:, idx, :]                         # [C, H, d]
     scores = torch.einsum("qhd,chd->hqc", q, k) * (q.shape[-1] ** -0.5)
     probs = torch.softmax(scores, dim=-1)
     return probs.mean(dim=(0, 1))
@@ -73,6 +79,32 @@ class TestProphetKVSelector(unittest.TestCase):
     def test_finalize_before_update_raises(self):
         with self.assertRaises(RuntimeError):
             ProphetKVSelector(0.2, 2, 2, 4).finalize()
+
+    def test_bad_flattened_size_raises(self):
+        sel = ProphetKVSelector(0.2, 4, 2, 8)
+        with self.assertRaises(ValueError):
+            sel.update(torch.randn(3, 4 * 8 + 1), torch.randn(5, 2 * 8))
+        with self.assertRaises(ValueError):
+            sel.update(torch.randn(3, 4 * 8), torch.randn(5, 2 * 8 + 3))
+
+    def test_module_is_standalone(self):
+        """prophetkv_selection.py must import and run without the prophetkv package."""
+        import pathlib
+        import subprocess
+        import sys
+
+        path = pathlib.Path(__file__).resolve().parents[1] / "integration" / "lmcache" / "prophetkv_selection.py"
+        code = (
+            "import importlib.util as u, torch\n"
+            f"s = u.spec_from_file_location('pkvsel', r'{path}')\n"
+            "m = u.module_from_spec(s); s.loader.exec_module(m)\n"
+            "sel = m.ProphetKVSelector(0.2, 2, 2, 4)\n"
+            "sel.update(torch.randn(2, 8), torch.randn(5, 8))\n"
+            "print(sel.finalize().tolist())\n"
+        )
+        r = subprocess.run([sys.executable, "-c", code], cwd="/", capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-500:])
+        self.assertRegex(r.stdout.strip(), r"^\[\d\]$")  # floor(0.2*5) = 1 index
 
 
 if __name__ == "__main__":

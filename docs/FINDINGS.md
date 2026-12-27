@@ -65,8 +65,9 @@ reference repo; one check layer, one top-k.
 
 ## 3. The local test environment
 
-* GPU: RTX 5080 Laptop 16 GB (sm_120), 3.7 GB free with the other workloads
-  on the machine (15 GB during the larger-model runs).
+* GPU: RTX 5080 Laptop 16 GB (sm_120). 3.7 GB free with the other workloads
+  on the machine; ~12 GB free for the Qwen2.5-3B run after the co-resident
+  VoxCPM TTS server was stopped (owner-approved, restarted afterwards).
 * `vllm 0.32.0` venv exists; **no lmcache installed anywhere**, and the
   CacheBlend reference (torch 2.2.1 / vLLM 0.4.1 / CUDA 12.1 pinning) cannot
   build for sm_120. There is no runnable vLLM + LMCache blend stack on this
@@ -77,8 +78,56 @@ reference repo; one check layer, one top-k.
 
 ## 4. Evaluation runs
 
-`bench/run_eval.py`, CacheBlend prompt layout (prefix chunk + 10 chunks ≈
-5,800–7,400 Qwen tokens + query span ≈ 45 tokens), greedy, `max_new_tokens=16`.
+`bench/run_eval.py`, prompt layout modelled on the CacheBlend drivers: static
+instruction prefix + one chunk per passage (10 chunks) + `query prompt +
+question + "\nAnswer:"`. The prefix string differs by a trailing double dot
+and the Mistral-specific `s_start/s_end` tokens are omitted. Context lengths
+5,354–7,426 Qwen2.5 tokens (median 5,954; 26/150 below 5,800), query span
+38–61 tokens. Greedy, `max_new_tokens=16`.
+
+**Qwen2.5-3B-Instruct, Musique 150 examples, p = 0.2, check_layer = 1**
+(`bench/results/musique_3b_n150_p02.json`):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.251 | 0.133 |
+| naive reuse | 0.180 | 0.033 |
+| CacheBlend HKVD | 0.300 | 0.160 |
+| ProphetKV | 0.315 | 0.173 |
+
+Paired differences over the same 150 examples (mean, SE, t):
+
+| comparison | ΔF1 | SE | t |
+|---|---:|---:|---:|
+| ProphetKV − naive | +0.134 | 0.030 | 4.47 |
+| CacheBlend − naive | +0.120 | 0.029 | 4.16 |
+| ProphetKV − CacheBlend | +0.014 | 0.021 | 0.70 |
+| ProphetKV − full | +0.064 | 0.027 | 2.37 |
+| CacheBlend − full | +0.050 | 0.028 | 1.77 |
+
+Interpretation:
+
+* ProphetKV has the highest point estimate of F1 and EM, and both reuse
+  methods beat naive reuse clearly (t > 4). The ProphetKV − CacheBlend
+  difference (+0.014 F1, +0.013 EM) is **not significant at n=150** — this
+  run shows the implementation is competitive with CacheBlend, it does not
+  show that it is better.
+* **The reuse methods score at/above full prefill here** (ProphetKV − full
+  +0.064, t 2.4). That is the opposite of the paper, where full prefill is
+  the ceiling. The `full` path itself is verified: `p = 1.0` reproduces
+  `full` exactly (first 50 examples: both F1 0.2918, EM 0.16), and the unit
+  tests compare `full` / `naive` against plain HF forwards. So the gap comes
+  from the partial-recompute path, not a broken baseline. Splitting by order
+  and by context length gives the same picture (first 50: full 0.292,
+  CacheBlend 0.269, ProphetKV 0.293; last 100: 0.230 / 0.316 / 0.326;
+  ProphetKV − full stays positive in both the <6,000 and ≥6,000 token
+  groups). We could not pin the cause; candidates are the raw completion
+  prompt leaving an instruction-tuned 3B model free to ramble after the
+  answer, and single-shot F1 noise. Reported as measured, not reconciled.
+* Total-variation check on ratio: on examples 50–79, `p = 0.5` (more
+  recompute than the reuse setting) scored ProphetKV F1 0.228 vs full 0.246,
+  `p = 0.2` scored 0.303, `p = 0.1` scored 0.266 — non-monotone, consistent
+  with noise at this sample size.
 
 **Qwen2.5-0.5B-Instruct, Musique 150 examples, p = 0.2, check_layer = 1**
 (`bench/results/musique_n150_p02.json`):
@@ -90,18 +139,18 @@ reference repo; one check layer, one top-k.
 | CacheBlend HKVD | 0.153 | 0.013 |
 | ProphetKV | 0.147 | 0.007 |
 
-Interpretation: at 0.5 B the model answers Musique poorly (F1 0.13 for the
-full-prefill reference itself — multi-hop questions, verbose answers), so the
-accuracy of the reuse methods lands on top of the full-prefill baseline within
-noise. Both reuse methods are clearly above the naive baseline, which is the
-part that does reproduce the qualitative picture; the CacheBlend-vs-ProphetKV
-difference is not measurable at this scale. The paper's result — 96–101 % of
-full-prefill accuracy at 20 % recompute — is for 8 B–14 B models on RULER and
-LongBench.
+Interpretation: at 0.5 B the model answers Musique poorly (full-prefill F1
+0.129 — multi-hop questions, verbose answers); every difference is inside
+noise (ProphetKV − naive +0.026, t 1.43; ProphetKV − CacheBlend −0.006,
+t −0.44). Treat this row as a mechanics smoke test.
 
-Wall-clock in this engine is dominated by Python-level bookkeeping and is not
-a meaningful latency measurement (the engine is dense HF attention, not the
-serving kernels); we therefore report only accuracy in the README.
+The paper's result — 96–101 % of full-prefill accuracy at 20 % recompute — is
+for 8 B–14 B models on RULER and LongBench; this repo does not reproduce it.
+
+Wall-clock (`sec_mode`, `sec_gen`) is recorded per example in the result JSON
+but in this engine it is dominated by Python-level bookkeeping and dense HF
+attention, not serving kernels; it is not a latency measurement and is not
+read as one here.
 
 ## 5. Things that surprised us
 

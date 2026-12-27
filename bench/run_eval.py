@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from prophetkv.hf_engine import BlendEngine  # noqa: E402
-from common import best_f1, build_example_tokens, exact_match, first_line  # noqa: E402
+from bench.common import best_f1, build_example_tokens, exact_match, first_line  # noqa: E402
 
 MODES = ("full", "naive", "cacheblend", "prophetkv")
 
@@ -115,9 +115,15 @@ def main() -> None:
     model.eval()
     engine = BlendEngine(model)
 
-    eos_ids = {i for i in (tok.eos_token_id, 151645, 151643) if i is not None}
+    eos_ids = set()
+    for src in (tok.eos_token_id, getattr(model.generation_config, "eos_token_id", None)):
+        if isinstance(src, (list, tuple)):
+            eos_ids.update(int(x) for x in src if x is not None)
+        elif src is not None:
+            eos_ids.add(int(src))
 
-    data = json.load(open(args.dataset))
+    with open(args.dataset) as f:
+        data = json.load(f)
     data = data[args.start: args.start + args.n]
     records = []
     for i, ex in enumerate(data):
