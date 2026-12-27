@@ -74,7 +74,8 @@ reference repo; one check layer, one top-k.
   machine, hence the HF reference engine and the "design + unit-tested
   selection, not run in a live engine" status of the integration.
 * transformers 4.57.6, torch 2.12.1+cu130 — the engine only uses the standard
-  Llama/Qwen2 module names (see `hf_engine.py` docstring).
+  Llama/Qwen2 module names, plus optional `q_norm` / `k_norm` (Qwen3 family,
+  covered by `tests/test_engine_qwen3.py`; see `hf_engine.py` docstring).
 
 ## 4. Evaluation runs
 

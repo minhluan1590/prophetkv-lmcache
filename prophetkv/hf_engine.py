@@ -12,6 +12,10 @@ The engine only needs the standard Llama/Qwen2-style module names:
 ``k_proj``, ``v_proj``, ``o_proj``, ``scaling``, ``head_dim``),
 ``post_attention_layernorm``, ``mlp``; ``model.model.embed_tokens``;
 ``model.model.rotary_emb``; ``model.model.norm``; ``model.lm_head``.
+Optional per-head projection norms ``self_attn.q_norm`` / ``k_norm`` (Qwen3,
+Gemma3) are applied on the ``[rows, heads, head_dim]`` view before RoPE, as
+the model's own attention does; ``tests/test_engine_qwen3.py`` covers that
+family on a tiny Qwen3 model.
 
 Four procedures run on the same prompt:
 
@@ -91,13 +95,25 @@ class BlendEngine:
 
     def _qkv(self, layer, x: Tensor) -> tuple[Tensor, Tensor, Tensor]:
         """Project hidden states ``[R, hidden]`` to ``q`` ``[H, R, d]``,
-        ``k`` and ``v`` ``[Hkv, R, d]`` (pre-RoPE)."""
+        ``k`` and ``v`` ``[Hkv, R, d]`` (pre-RoPE).
+
+        Some attention blocks normalise the projections per head before RoPE
+        (``q_norm`` / ``k_norm``: Qwen3, Gemma3, ...).  When the block has
+        them, they run on the ``[R, heads, d]`` view exactly as in the
+        model's own ``forward`` (Qwen3: ``q_norm(q_proj(x).view(...))``).
+        """
         attn = layer.self_attn
         r = x.shape[0]
-        q = attn.q_proj(x).view(r, self.num_heads, self.head_dim).transpose(0, 1)
-        k = attn.k_proj(x).view(r, self.num_kv_heads, self.head_dim).transpose(0, 1)
-        v = attn.v_proj(x).view(r, self.num_kv_heads, self.head_dim).transpose(0, 1)
-        return q, k, v
+        q = attn.q_proj(x).view(r, self.num_heads, self.head_dim)
+        k = attn.k_proj(x).view(r, self.num_kv_heads, self.head_dim)
+        v = attn.v_proj(x).view(r, self.num_kv_heads, self.head_dim)
+        q_norm = getattr(attn, "q_norm", None)
+        k_norm = getattr(attn, "k_norm", None)
+        if q_norm is not None:
+            q = q_norm(q)
+        if k_norm is not None:
+            k = k_norm(k)
+        return q.transpose(0, 1), k.transpose(0, 1), v.transpose(0, 1)
 
     def _repeat_kv(self, x: Tensor) -> Tensor:
         """``[Hkv, S, d] -> [H, S, d]`` (grouped-query attention)."""
