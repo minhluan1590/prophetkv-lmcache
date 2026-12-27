@@ -125,6 +125,14 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
                          {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
 
+    def test_first_token_links_recompute_from_sources(self):
+        from bench.first_token_links import table
+        for name in ("1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat"):
+            d = _load(f"first_token_links_{name}.json")
+            probe = _load(d["probe"].split("bench/results/")[1])
+            ev = _load(d["eval"].split("bench/results/")[1])
+            self.assertEqual(table(probe["examples"], ev["examples"]), d["pairs"], name)
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
