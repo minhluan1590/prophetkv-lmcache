@@ -1,0 +1,107 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 3,
+ "start": 0,
+ "p": 0.2,
+ "check_layer": 1,
+ "timing": "torch.cuda.Event around the mode call only (no greedy decode)",
+ "summary": {
+  "full": {
+   "mean_ms": 108.99,
+   "mean_peak_mb": 1336.7
+  },
+  "naive": {
+   "mean_ms": 13.09,
+   "mean_peak_mb": 1141.7
+  },
+  "cacheblend": {
+   "mean_ms": 54.58,
+   "mean_peak_mb": 1587.8
+  },
+  "prophetkv": {
+   "mean_ms": 63.56,
+   "mean_peak_mb": 1522.3
+  },
+  "chunks": {
+   "mean_ms": 136.86
+  }
+ },
+ "examples": [
+  {
+   "index": 0,
+   "C": 6005,
+   "Q": 45,
+   "chunks_ms": 131.35,
+   "chunks_peak_mb": 1313.8,
+   "modes": {
+    "full": {
+     "ms": 112.72,
+     "peak_mb": 1340.3
+    },
+    "naive": {
+     "ms": 14.78,
+     "peak_mb": 1144.1
+    },
+    "cacheblend": {
+     "ms": 61.3,
+     "peak_mb": 1594.9
+    },
+    "prophetkv": {
+     "ms": 72.12,
+     "peak_mb": 1530.7
+    }
+   }
+  },
+  {
+   "index": 1,
+   "C": 5823,
+   "Q": 41,
+   "chunks_ms": 134.88,
+   "chunks_peak_mb": 1298.6,
+   "modes": {
+    "full": {
+     "ms": 106.05,
+     "peak_mb": 1331.5
+    },
+    "naive": {
+     "ms": 11.99,
+     "peak_mb": 1139.4
+    },
+    "cacheblend": {
+     "ms": 49.79,
+     "peak_mb": 1576.5
+    },
+    "prophetkv": {
+     "ms": 57.73,
+     "peak_mb": 1513.5
+    }
+   }
+  },
+  {
+   "index": 2,
+   "C": 5938,
+   "Q": 42,
+   "chunks_ms": 144.36,
+   "chunks_peak_mb": 1302.4,
+   "modes": {
+    "full": {
+     "ms": 108.2,
+     "peak_mb": 1338.3
+    },
+    "naive": {
+     "ms": 12.49,
+     "peak_mb": 1141.6
+    },
+    "cacheblend": {
+     "ms": 52.65,
+     "peak_mb": 1592.1
+    },
+    "prophetkv": {
+     "ms": 60.83,
+     "peak_mb": 1522.7
+    }
+   }
+  }
+ ]
+}

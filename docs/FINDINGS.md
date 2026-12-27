@@ -307,6 +307,30 @@ no speedup, reverted. Also tried: SDPA `enable_gqa=True` instead of
 naive (12.3) were unchanged: the boolean-mask + GQA case falls back to a
 much slower kernel on this GPU → reverted.
 
+**Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
+examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
+`bench/results/timing_0.5b_n3_before_lmhead.json`, after =
+`bench/results/timing_0.5b_n3_lmhead.json`). A `torch.profiler` pass over one
+ProphetKV call (C = 6,005, Q = 45, 1,201 selected) showed the single largest
+`aten::mm` was a 5.0 ms projection of all R = 1,246 rows to the 151,936-token
+vocabulary — `_partial_forward` called `lm_head(h)` on every row although
+both callers use only `logits[-1]`. Stage II now norms and projects the last
+row only (`h[-1:]`); the per-row result is identical.
+
+| mode | before ms | after ms | change | before peak MB | after peak MB |
+|---|---:|---:|---:|---:|---:|
+| full prefill (control) | 108.99 | 109.30 | 0 | 1336.7 | 1336.7 |
+| naive reuse (control) | 13.09 | 13.12 | 0 | 1141.7 | 1141.7 |
+| CacheBlend | 54.58 | 49.71 | −4.87 ms (−8.9 %) | 1587.8 | 1307.9 |
+| ProphetKV | 63.56 | 59.25 | −4.31 ms (−6.8 %) | 1522.3 | 1210.7 |
+
+The two controls run the same code path before and after (unchanged within
+noise). The first 3 examples of the 0.5B n = 150 run reproduce text and F1
+12/12 (all four modes) after the change; the unit suite passes. Peak memory
+drops by ~300 MB because the `[R, vocab]` logits tensor is no longer
+materialised. After this, Stage II's attention (~26 ms of ~56 ms GPU time on
+this GPU) and the row projections are the remaining cost.
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment

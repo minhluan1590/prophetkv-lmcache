@@ -214,7 +214,10 @@ for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.jso
 3 Musique examples) has full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms,
 naive 13.0 ms — in this HF engine ProphetKV is not faster than CacheBlend
 (Stage I materialises dense float32 attention weights); reported as measured,
-not as a latency claim.
+not as a latency claim. A one-line micro-optimisation since then (Stage II
+projects only the last row through `lm_head`) gives CacheBlend 49.7 ms and
+ProphetKV 59.3 ms with ~300 MB less peak memory
+(`bench/results/timing_0.5b_n3_lmhead.json`; FINDINGS §4).
 
 ## LMCache integration
 

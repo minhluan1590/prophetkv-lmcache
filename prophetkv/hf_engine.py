@@ -370,9 +370,11 @@ class BlendEngine:
         context KV at ``T``; the query rows' fresh K/V are appended; rows
         attend causally (by absolute position) over ``[context | query]``.
 
-        Returns ``(logits [R, vocab], k_final, v_final)`` where ``k_final[l]``
-        for ``l >= start_layer`` is the ``[Hkv, C+Q, d]`` state and for
-        ``l < start_layer`` the unchanged cache ``ctx_k[l]``.
+        Returns ``(logits [1, vocab], k_final, v_final)``.  Only the last row
+        (the last query token) is projected to the vocabulary, because both
+        callers use only that row.  ``k_final[l]`` for ``l >= start_layer``
+        is the ``[Hkv, C+Q, d]`` state and for ``l < start_layer`` the
+        unchanged cache ``ctx_k[l]``.
         """
         c = self._validate_context(ctx_k, ctx_v)
         device = ctx_k[0].device
@@ -429,8 +431,12 @@ class BlendEngine:
             h = h + layer.mlp(layer.post_attention_layernorm(h))
             k_final[l] = full_k
             v_final[l] = full_v
-        h = self.model.model.norm(h)
-        logits = self.model.lm_head(h)
+        # Only the last row's next-token logits are used by both callers
+        # (``logits[-1]``).  Projecting all R rows to the vocab is ~5 ms of
+        # the ~55 ms Stage II at 0.5B; the norm and the projection are
+        # row-wise, so the last row is identical either way.
+        h_last = self.model.model.norm(h[-1:])
+        logits = self.model.lm_head(h_last)
         return logits, k_final, v_final
 
     # ------------------------------------------------------------- procedures
