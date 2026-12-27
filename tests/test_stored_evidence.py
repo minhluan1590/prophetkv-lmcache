@@ -49,6 +49,23 @@ class TestStoredEvidence(unittest.TestCase):
         for r in rows:
             self.assertGreater(r["first_ms"], r["second_ms"])
 
+    def test_first_token_probe_summary_matches_records(self):
+        from bench.first_token_probe import summarize
+        d = _load("first_token_1.5b_n150_p02.json")
+        self.assertEqual(d["n"], len(d["examples"]))
+        self.assertEqual(summarize(d["examples"]), d["summary"])
+        for r in d["examples"]:
+            for rec in r["modes"].values():
+                self.assertEqual(rec["top1"], rec["topk_ids"][0])
+                self.assertEqual(rec["top1_prob"], rec["topk_probs"][0])
+
+    def test_first_token_crosscheck_counts(self):
+        d = _load("first_token_1.5b_crosscheck.json")
+        self.assertEqual({m: v["matched"] for m, v in d["modes"].items()},
+                         {"full": 147, "naive": 146, "cacheblend": 138, "prophetkv": 145})
+        for v in d["modes"].values():
+            self.assertEqual(v["total"], 150)
+
 
 if __name__ == "__main__":
     unittest.main()
