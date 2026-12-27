@@ -59,6 +59,34 @@ class TestScoring(unittest.TestCase):
         self.assertEqual(scoring.select_top_p(scores, 0.0).numel(), 0)
         self.assertEqual(scoring.select_top_p(scores, 1.0).tolist(), list(range(6)))
 
+    def test_top_p_count_boundaries_and_clamps(self):
+        # p <= 0 -> 0, also for negative p
+        self.assertEqual(scoring.top_p_count(100, -0.5), 0)
+        # exactly at an integer p*C is not floored down by float noise
+        self.assertEqual(scoring.top_p_count(10, 0.3), 3)
+        self.assertEqual(scoring.top_p_count(5, 0.2), 1)
+        # p < 1/C clamps to 1 for p > 0, and 0 for p == 0
+        self.assertEqual(scoring.top_p_count(100, 0.001), 1)
+        self.assertEqual(scoring.top_p_count(100, 0.0), 0)
+        # C == 1
+        self.assertEqual(scoring.top_p_count(1, 0.2), 1)
+        self.assertEqual(scoring.top_p_count(1, 1.0), 1)
+        self.assertEqual(scoring.top_p_count(1, 0.0), 0)
+        # C == 0
+        self.assertEqual(scoring.top_p_count(0, 0.5), 0)
+
+    def test_select_top_p_with_equal_scores_and_c1(self):
+        # all-equal scores: stable argsort -> the lowest indices win
+        scores = torch.full((5,), 0.2)
+        self.assertEqual(scoring.select_top_p(scores, 0.4).tolist(), [0, 1])
+        # C = 1 -> the single token
+        self.assertEqual(scoring.select_top_p(torch.tensor([0.7]), 0.2).tolist(), [0])
+        # p < 1/C -> argmax only, sorted
+        s = torch.tensor([0.1, 0.4, 0.3, 0.2])
+        self.assertEqual(scoring.select_top_p(s, 0.01).tolist(), [1])
+        # C = 0 -> empty
+        self.assertEqual(scoring.select_top_p(torch.empty(0), 0.2).numel(), 0)
+
     def test_select_top_k_breaks_ties_deterministically(self):
         scores = torch.tensor([1.0, 1.0, 1.0, 1.0])
         idx = scoring.select_top_k(scores, 2)
