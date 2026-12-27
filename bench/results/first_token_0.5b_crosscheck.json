@@ -1,0 +1,305 @@
+{
+ "probe": "bench/results/first_token_0.5b_n150_p02.json",
+ "eval": "bench/results/musique_0.5b_n150_p02.json",
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "n_probe": 150,
+ "n_eval": 150,
+ "modes": {
+  "full": {
+   "matched": 145,
+   "total": 150,
+   "decode_boundary": 5,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 23,
+     "kind": "decode_boundary",
+     "top1": 425,
+     "top1_token": " B",
+     "stored_first_token": " Banc",
+     "stored_text": " Bancroft's county borders Franklin Coun"
+    },
+    {
+     "index": 28,
+     "kind": "decode_boundary",
+     "top1": 43843,
+     "top1_token": " Franco",
+     "stored_first_token": " Francois",
+     "stored_text": " Francois Leterrier\nYou are an AI assist"
+    },
+    {
+     "index": 30,
+     "kind": "decode_boundary",
+     "top1": 14588,
+     "top1_token": " Fair",
+     "stored_first_token": " Fairfield",
+     "stored_text": " Fairfield, Connecticut. \n\nThe answer is"
+    },
+    {
+     "index": 82,
+     "kind": "decode_boundary",
+     "top1": 26875,
+     "top1_token": " Krist",
+     "stored_first_token": " Kristen",
+     "stored_text": " Kristen's sister Mary Moore Banks."
+    },
+    {
+     "index": 83,
+     "kind": "decode_boundary",
+     "top1": 26875,
+     "top1_token": " Krist",
+     "stored_first_token": " Kristen",
+     "stored_text": " Kristen's attempt to force Susan into g"
+    }
+   ],
+   "rate": 0.9667
+  },
+  "naive": {
+   "matched": 147,
+   "total": 150,
+   "decode_boundary": 3,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 1,
+     "kind": "decode_boundary",
+     "top1": 4768,
+     "top1_token": "Char",
+     "stored_first_token": "Charles",
+     "stored_text": "Charles County, Maryland, United States."
+    },
+    {
+     "index": 82,
+     "kind": "decode_boundary",
+     "top1": 16288,
+     "top1_token": " Sus",
+     "stored_first_token": " Susan",
+     "stored_text": " Susan Walker."
+    },
+    {
+     "index": 103,
+     "kind": "decode_boundary",
+     "top1": 14511,
+     "top1_token": " Li",
+     "stored_first_token": " Liu",
+     "stored_text": " Liu Yan. The answer is Liu Yan. The pas"
+    }
+   ],
+   "rate": 0.98
+  },
+  "cacheblend": {
+   "matched": 135,
+   "total": 150,
+   "decode_boundary": 7,
+   "tie": 2,
+   "other": 6,
+   "mismatches": [
+    {
+     "index": 7,
+     "kind": "decode_boundary",
+     "top1": 18283,
+     "top1_token": " Oak",
+     "stored_first_token": " Oakland",
+     "stored_text": " Oakland Township, Michigan."
+    },
+    {
+     "index": 16,
+     "kind": "other",
+     "top1": 730,
+     "top1_token": " K",
+     "stored_first_token": " Martin",
+     "stored_text": " Martin Luther"
+    },
+    {
+     "index": 22,
+     "kind": "other",
+     "top1": 576,
+     "top1_token": " The",
+     "stored_first_token": " Felix",
+     "stored_text": " Felix Kulov founded the party in 1999."
+    },
+    {
+     "index": 23,
+     "kind": "decode_boundary",
+     "top1": 425,
+     "top1_token": " B",
+     "stored_first_token": " Banc",
+     "stored_text": " Bancroft's county borders St. Mary's co"
+    },
+    {
+     "index": 28,
+     "kind": "decode_boundary",
+     "top1": 43843,
+     "top1_token": " Franco",
+     "stored_first_token": " Francois",
+     "stored_text": " Francois Leterrier was married to the s"
+    },
+    {
+     "index": 30,
+     "kind": "decode_boundary",
+     "top1": 14588,
+     "top1_token": " Fair",
+     "stored_first_token": " Fairfield",
+     "stored_text": " Fairfield, Connecticut\nYou are an AI as"
+    },
+    {
+     "index": 31,
+     "kind": "other",
+     "top1": 6898,
+     "top1_token": " Paul",
+     "stored_first_token": " Romeo",
+     "stored_text": " Romeo and Juliette ( \" romeo and juliet"
+    },
+    {
+     "index": 47,
+     "kind": "other",
+     "top1": 9305,
+     "top1_token": " Ann",
+     "stored_first_token": " K",
+     "stored_text": " Kiri Territory\nYou are an AI assistant."
+    },
+    {
+     "index": 48,
+     "kind": "decode_boundary",
+     "top1": 9270,
+     "top1_token": " Frank",
+     "stored_first_token": " Frankie",
+     "stored_text": " Frankie Sullivan\nYou are an AI assistan"
+    },
+    {
+     "index": 52,
+     "kind": "other",
+     "top1": 29405,
+     "top1_token": " Alice",
+     "stored_first_token": " Argentina",
+     "stored_text": " Argentina."
+    },
+    {
+     "index": 69,
+     "kind": "other",
+     "top1": 1084,
+     "top1_token": " It",
+     "stored_first_token": " in",
+     "stored_text": " in cabo verde."
+    },
+    {
+     "index": 71,
+     "kind": "decode_boundary",
+     "top1": 18888,
+     "top1_token": " Et",
+     "stored_first_token": " E",
+     "stored_text": " Eton college and Trinity college, Cambr"
+    },
+    {
+     "index": 82,
+     "kind": "decode_boundary",
+     "top1": 16288,
+     "top1_token": " Sus",
+     "stored_first_token": " Susan",
+     "stored_text": " Susan Walker."
+    },
+    {
+     "index": 117,
+     "kind": "tie",
+     "top1": 576,
+     "top1_token": " The",
+     "stored_first_token": " K",
+     "stored_text": " Kichi Sipi Bridge crosses the Kiel Cana"
+    },
+    {
+     "index": 126,
+     "kind": "tie",
+     "top1": 3822,
+     "top1_token": " University",
+     "stored_first_token": " university",
+     "stored_text": " university of british columbia\nYou are "
+    }
+   ],
+   "rate": 0.9
+  },
+  "prophetkv": {
+   "matched": 141,
+   "total": 150,
+   "decode_boundary": 4,
+   "tie": 1,
+   "other": 4,
+   "mismatches": [
+    {
+     "index": 16,
+     "kind": "decode_boundary",
+     "top1": 730,
+     "top1_token": " K",
+     "stored_first_token": " Kath",
+     "stored_text": " Katharina von Bora (wife of Martin Luth"
+    },
+    {
+     "index": 30,
+     "kind": "decode_boundary",
+     "top1": 14588,
+     "top1_token": " Fair",
+     "stored_first_token": " Fairfield",
+     "stored_text": " Fairfield, Connecticut\nYou are an AI as"
+    },
+    {
+     "index": 48,
+     "kind": "decode_boundary",
+     "top1": 9270,
+     "top1_token": " Frank",
+     "stored_first_token": " Frankie",
+     "stored_text": " Frankie Sullivan\nYou are an AI assistan"
+    },
+    {
+     "index": 71,
+     "kind": "decode_boundary",
+     "top1": 18888,
+     "top1_token": " Et",
+     "stored_first_token": " E",
+     "stored_text": " Eton college and Trinity college, cambr"
+    },
+    {
+     "index": 81,
+     "kind": "other",
+     "top1": 63020,
+     "top1_token": " Natalie",
+     "stored_first_token": " Mat",
+     "stored_text": " Matilda Wormwood Answer: Matilda Wormwo"
+    },
+    {
+     "index": 109,
+     "kind": "other",
+     "top1": 576,
+     "top1_token": " The",
+     "stored_first_token": " David",
+     "stored_text": " David Conrad is the child of the actor "
+    },
+    {
+     "index": 120,
+     "kind": "tie",
+     "top1": 50664,
+     "top1_token": " Frederick",
+     "stored_first_token": " freder",
+     "stored_text": " frederick douglass' wife, helen pitts d"
+    },
+    {
+     "index": 125,
+     "kind": "other",
+     "top1": 29638,
+     "top1_token": " Abd",
+     "stored_first_token": " ",
+     "stored_text": " 110001\nQuestion: Who was the first cali"
+    },
+    {
+     "index": 139,
+     "kind": "other",
+     "top1": 21825,
+     "top1_token": " Steam",
+     "stored_first_token": " Rivers",
+     "stored_text": " Rivers of Fire and Ice, or African Safa"
+    }
+   ],
+   "rate": 0.94
+  }
+ }
+}
