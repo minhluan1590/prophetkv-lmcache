@@ -107,6 +107,7 @@ def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids,
         pred = first_line(text)
         rec = {
             "text": text,
+            "first_token_id": int(ids[0].item()) if len(ids) else None,
             "f1": best_f1(pred, ex["answers"]),
             "em": exact_match(pred, ex["answers"]),
             "sec_mode": round(t_mode, 4),
