@@ -197,6 +197,19 @@ prefill shrinks to zero: ProphetKV − full +0.006 (t 0.27), CacheBlend − full
 −0.026 (t −1.06), ProphetKV − CacheBlend +0.032 (SE 0.019, t 1.68, p 0.09),
 ProphetKV − naive +0.059 (t 2.42, p 0.016) — FINDINGS §4, anomaly study.
 
+**Qwen2.5-0.5B-Instruct, Musique with the chat-template layout** (`bench/results/musique_0.5b_n150_p02_chat.json`, `--layout chat`, current engine):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.150 | 0.053 |
+| naive reuse (no recompute) | 0.055 | 0.000 |
+| CacheBlend (HKVD) | 0.094 | 0.013 |
+| ProphetKV | 0.098 | 0.020 |
+
+On the 0.5B model the chat template puts full prefill on top (0.150) and both
+reuse methods below it (ProphetKV 0.098, CacheBlend 0.094; ProphetKV −
+CacheBlend +0.004, t 0.23); naive drops to 0.055.
+
 Reproduce any table (per-mode means, paired differences, standard errors, t and a
 95% percentile bootstrap CI) with
 `python bench/analyze.py bench/results/musique_3b_n150_p02.json`.
