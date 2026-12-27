@@ -148,6 +148,31 @@ class BlendEngine:
                     )
         return c
 
+    def _validate_ids(self, ids: Tensor, name: str, device) -> None:
+        """Check a 1-D non-empty integer token-id tensor on ``device``."""
+        if ids.ndim != 1 or ids.numel() == 0:
+            raise ValueError(
+                f"{name} must be a non-empty 1-D tensor, got shape {tuple(ids.shape)}"
+            )
+        if ids.is_floating_point() or ids.dtype == torch.bool:
+            raise ValueError(f"{name} must be an integer tensor, got {ids.dtype}")
+        if ids.device != device:
+            raise ValueError(f"{name} is on {ids.device}, the model is on {device}")
+
+    def _check_ctx_ids(self, ctx_ids: Tensor, c: int, device) -> None:
+        """Check the context token ids against the cached context length ``c``."""
+        if ctx_ids.ndim != 1 or int(ctx_ids.numel()) != c:
+            raise ValueError(
+                f"ctx_ids must be a 1-D tensor of length {c} (the context KV "
+                f"length), got shape {tuple(ctx_ids.shape)}"
+            )
+        if ctx_ids.is_floating_point() or ctx_ids.dtype == torch.bool:
+            raise ValueError(f"ctx_ids must be an integer tensor, got {ctx_ids.dtype}")
+        if ctx_ids.device != device:
+            raise ValueError(
+                f"ctx_ids is on {ctx_ids.device}, the context KV is on {device}"
+            )
+
     def _validate_query(
         self,
         query_ids: Tensor,
@@ -155,17 +180,7 @@ class BlendEngine:
         device: torch.device,
     ) -> None:
         """Check the query ids / optional positions against the context KV."""
-        if query_ids.ndim != 1 or query_ids.numel() == 0:
-            raise ValueError(
-                f"query_ids must be a non-empty 1-D tensor, got shape "
-                f"{tuple(query_ids.shape)}"
-            )
-        if query_ids.is_floating_point() or query_ids.dtype == torch.bool:
-            raise ValueError(f"query_ids must be an integer tensor, got {query_ids.dtype}")
-        if query_ids.device != device:
-            raise ValueError(
-                f"query_ids is on {query_ids.device}, the context KV is on {device}"
-            )
+        self._validate_ids(query_ids, "query_ids", device)
         if query_positions is not None:
             if query_positions.ndim != 1 or query_positions.numel() != query_ids.numel():
                 raise ValueError(
@@ -317,16 +332,7 @@ class BlendEngine:
         Returns per-layer ``(K, V)`` where ``K`` is stored **without** RoPE
         (inverse-rotated back) and ``V`` as computed; shapes ``[Hkv, L, d]``.
         """
-        if ids.ndim != 1 or ids.numel() == 0:
-            raise ValueError(
-                f"ids must be a non-empty 1-D tensor, got shape {tuple(ids.shape)}"
-            )
-        if ids.is_floating_point() or ids.dtype == torch.bool:
-            raise ValueError(f"ids must be an integer tensor, got {ids.dtype}")
-        if ids.device != self._model_device():
-            raise ValueError(
-                f"ids is on {ids.device}, the model is on {self._model_device()}"
-            )
+        self._validate_ids(ids, "ids", self._model_device())
         out = self.model(input_ids=ids.unsqueeze(0), use_cache=True)
         legacy = out.past_key_values.to_legacy_cache()
         cos, sin = self.rope_tables(torch.arange(ids.numel(), device=ids.device))
@@ -440,15 +446,7 @@ class BlendEngine:
         """
         c = self._validate_context(ctx_k, ctx_v)
         device = ctx_k[0].device
-        if ctx_ids.ndim != 1 or int(ctx_ids.numel()) != c:
-            raise ValueError(
-                f"ctx_ids must be a 1-D tensor of length {c} (the context KV "
-                f"length), got shape {tuple(ctx_ids.shape)}"
-            )
-        if ctx_ids.device != device:
-            raise ValueError(
-                f"ctx_ids is on {ctx_ids.device}, the context KV is on {device}"
-            )
+        self._check_ctx_ids(ctx_ids, c, device)
         self._validate_query(query_ids, query_positions, device)
         q_len = query_ids.numel()
         T = T.to(device=device, dtype=torch.long)
@@ -511,6 +509,9 @@ class BlendEngine:
         building a 4-D mask that falls back to the math kernel and
         materialises an N x N matrix.
         """
+        device = self._model_device()
+        self._validate_ids(ctx_ids, "ctx_ids", device)
+        self._validate_ids(query_ids, "query_ids", device)
         ids = torch.cat([ctx_ids, query_ids])
         kwargs = {}
         if getattr(self.config, "_attn_implementation", None) == "sdpa":
@@ -609,15 +610,7 @@ class BlendEngine:
         c = self._validate_context(ctx_k, ctx_v)
         device = ctx_k[0].device
         self._validate_query(query_ids, None, device)
-        if ctx_ids.ndim != 1 or int(ctx_ids.numel()) != c:
-            raise ValueError(
-                f"ctx_ids must be a 1-D tensor of length {c} (the context KV "
-                f"length), got shape {tuple(ctx_ids.shape)}"
-            )
-        if ctx_ids.device != device:
-            raise ValueError(
-                f"ctx_ids is on {ctx_ids.device}, the context KV is on {device}"
-            )
+        self._check_ctx_ids(ctx_ids, c, device)
         q_len = query_ids.numel()
         n = c + q_len
         all_ids = torch.cat([ctx_ids, query_ids])

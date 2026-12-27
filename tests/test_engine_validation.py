@@ -143,6 +143,26 @@ class EngineValidationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ctx_ids is on meta"):
             self._cacheblend(ctx_ids=self.ctx_ids.to("meta"))
 
+    def test_ctx_ids_must_be_integer(self):
+        float_ids = self.ctx_ids.float()
+        with self.assertRaisesRegex(ValueError, "ctx_ids must be an integer tensor"):
+            self._prophetkv(ctx_ids=float_ids)
+        with self.assertRaisesRegex(ValueError, "ctx_ids must be an integer tensor"):
+            self._cacheblend(ctx_ids=float_ids)
+
+    def test_full_validates_ids(self):
+        with self.assertRaisesRegex(ValueError, "ctx_ids must be a non-empty 1-D"):
+            self.engine.full(self.ctx_ids.view(2, 8), self.query_ids)
+        with self.assertRaisesRegex(ValueError, "query_ids must be a non-empty 1-D"):
+            self.engine.full(self.ctx_ids, torch.tensor([], dtype=torch.long))
+        with self.assertRaisesRegex(ValueError, "query_ids must be an integer tensor"):
+            self.engine.full(self.ctx_ids, self.query_ids.float())
+        with self.assertRaisesRegex(ValueError, "ctx_ids is on meta"):
+            self.engine.full(self.ctx_ids.to("meta"), self.query_ids)
+        # the valid call still works and returns next-token logits
+        out = self.engine.full(self.ctx_ids, self.query_ids)
+        self.assertEqual(tuple(out["logits"].shape), (256,))
+
     # ------------------------------------------------------------ parameters
     def test_p_out_of_range_raises(self):
         for bad in (-0.1, 1.01, float("nan"), float("inf")):
