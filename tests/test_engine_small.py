@@ -173,6 +173,68 @@ class EngineSmallTest(unittest.TestCase):
         self.assertEqual(a, b)
 
 
+    def test_greedy_generate_eos_cases(self):
+        """EOS handling: eos as the first token stops before any forward; eos
+        in the middle stops there; max_new_tokens=1 returns just the first
+        token; no eos returns exactly max_new_tokens tokens."""
+        vocab = 256
+
+        class _Out:
+            def __init__(self, logits):
+                self.logits = logits
+
+        class _Scripted:
+            """Only the two attributes greedy_generate reads."""
+            def __init__(self, seq):
+                self.seq = list(seq)
+                self.calls = 0
+
+            def __call__(self, input_ids, past_key_values=None, use_cache=True):
+                logits = torch.full((1, 1, vocab), -1e4)
+                logits[0, 0, self.seq[self.calls]] = 0.0
+                self.calls += 1
+                return _Out(logits)
+
+        def first_logits_for(tid):
+            logits = torch.full((vocab,), -1e4)
+            logits[tid] = 0.0
+            return logits
+
+        eos = 3
+        eng = BlendEngine.__new__(BlendEngine)  # no model needed for this method
+        eng.model = _Scripted([7, eos, 9])
+        # 1) EOS first: returned as the only token, no forward is made
+        self.assertEqual(
+            eng.greedy_generate(first_logits_for(eos), [], [], max_new_tokens=5,
+                                eos_token_ids={eos}),
+            [eos],
+        )
+        self.assertEqual(eng.model.calls, 0)
+        # 2) EOS in the middle: [5, 7, eos]
+        eng.model = _Scripted([7, eos, 9])
+        self.assertEqual(
+            eng.greedy_generate(first_logits_for(5), [], [], max_new_tokens=8,
+                                eos_token_ids={eos}),
+            [5, 7, eos],
+        )
+        self.assertEqual(eng.model.calls, 2)
+        # 3) max_new_tokens=1: only the first token, no forward
+        eng.model = _Scripted([7, 9])
+        self.assertEqual(
+            eng.greedy_generate(first_logits_for(5), [], [], max_new_tokens=1,
+                                eos_token_ids={eos}),
+            [5],
+        )
+        self.assertEqual(eng.model.calls, 0)
+        # 4) no EOS: exactly max_new_tokens tokens
+        eng.model = _Scripted([7, 8, 9, 10])
+        self.assertEqual(
+            eng.greedy_generate(first_logits_for(5), [], [], max_new_tokens=4,
+                                eos_token_ids={eos}),
+            [5, 7, 8, 9],
+        )
+        self.assertEqual(eng.model.calls, 3)
+
     def test_query_positions_are_respected_in_stage2_mask(self):
         qpos = torch.arange(100, 100 + self.query_ids.numel())
         naive = self.engine.naive(self.ctx_k, self.ctx_v, self.query_ids, query_positions=qpos)
