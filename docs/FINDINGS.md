@@ -327,7 +327,7 @@ exact sign p; nine uncorrected comparisons):
 | ProphetKV − full | top-1 prob | +0.0302 | 0.0161 | 1.88 | 0.060 | [−0.0007, +0.0633] | 85/65/0 | 0.121 |
 | CacheBlend − full | top-1 prob | −0.0391 | 0.0167 | −2.34 | 0.019 | [−0.0720, −0.0045] | 64/86/0 | 0.086 |
 | ProphetKV − CacheBlend | top-1 prob | +0.0693 | 0.0132 | 5.24 | <0.001 | [+0.0438, +0.0950] | 104/46/0 | <0.001 |
-| ProphetKV − full | entropy | −0.0335 | 0.0679 | −0.49 | 0.622 | [−0.1715, +0.1031] | 68/82/0 | 0.289 |
+| ProphetKV − full | entropy | −0.0335 | 0.0679 | −0.49 | 0.622 | [−0.1715, +0.1031] | 68/82/0 | 0.288 |
 | CacheBlend − full | entropy | +0.3608 | 0.0770 | 4.68 | <0.001 | [+0.2081, +0.5131] | 99/51/0 | <0.001 |
 | ProphetKV − CacheBlend | entropy | −0.3942 | 0.0598 | −6.59 | <0.001 | [−0.5099, −0.2791] | 39/111/0 | <0.001 |
 
@@ -482,12 +482,12 @@ Reading:
   +0.009 (t 0.72, p 0.47), ProphetKV − CacheBlend +0.003 (t 1.13, p 0.26).
   Median gold rank: full 20.5, CacheBlend 23.0, ProphetKV 23.5.
 * The sharpness split seen at 1.5B (ProphetKV sharper than CacheBlend,
-  CacheBlend flatter than full) is much weaker at 0.5B and not significant
-  at 0.05: CacheBlend is slightly sharper than full (top-1 prob +0.040,
-  t 2.22, p 0.026 uncorrected; entropy −0.167, t −1.69, p 0.090), and
+  CacheBlend flatter than full) is much weaker at 0.5B and in the opposite
+  direction: CacheBlend is slightly sharper than full (top-1 prob +0.040,
+  t 2.22, p 0.026 uncorrected — nominal only, not under the 0.05/9
+  threshold; entropy −0.167, t −1.69, p 0.090 not significant), and
   ProphetKV ≈ CacheBlend (top-1 prob −0.017, t −1.37; entropy +0.085,
-  t 1.40).  The 1.5B sharpness order did not replicate in the same direction
-  at 0.5B.
+  t 1.40).  The 1.5B sharpness order did not replicate at 0.5B.
 * Agreement with full is higher than at 1.5B: ProphetKV vs full 49 %,
   CacheBlend vs full 51 %, ProphetKV vs CacheBlend 68 % (1.5B raw:
   42/37/53 %).  The top-1 token is a plausible first gold token on 15 % of
@@ -541,14 +541,14 @@ Reading:
   t −1.46), ProphetKV sharper than CacheBlend (entropy −0.188, t −2.78,
   p 0.005; top-1 prob +0.023, t 1.81, p 0.070).  Under the 0.05/9 threshold
   only CacheBlend − full entropy and ProphetKV − CacheBlend entropy survive.
-* Summary of the sharpness ordering across the four probes so far:
+* Summary of the sharpness ordering across the five probes so far:
 
 | probe | sharpness ordering (first-token distribution) |
 |---|---|
 | 1.5B Musique raw | ProphetKV ≈ full; CacheBlend flatter than full; ProphetKV sharper than CacheBlend |
 | 1.5B Musique chat | same ordering |
 | 1.5B WikiMQA raw | same ordering (entropy significant, top-1 prob direction) |
-| 0.5B Musique raw | no split: CacheBlend slightly sharper than full; ProphetKV ≈ CacheBlend |
+| 0.5B Musique raw | no split (reversed vs 1.5B): CacheBlend slightly sharper than full (top-1 prob +0.040, p 0.026 uncorrected); ProphetKV ≈ CacheBlend |
 | 0.5B Musique chat | both reuse modes sharper than full; ProphetKV ≈ CacheBlend |
 
 **Anomaly study — first-token logit probe on the chat-template layout,
@@ -556,7 +556,9 @@ Qwen2.5-0.5B-Instruct, Musique n=150, p=0.2**
 (`bench/results/first_token_0.5b_n150_p02_chat.json`, `--layout chat`; gold
 tokens bare × case; same prompt/engine as the 0.5B chat-layout eval
 `musique_0.5b_n150_p02_chat.json`: full F1 0.150, naive 0.055, CacheBlend
-0.094, ProphetKV 0.098 — reuse below full, as in the paper):
+0.094, ProphetKV 0.098 — full above both reuse modes on F1, and the only
+setting here where that gap is nominally significant: ProphetKV − full
+−0.052 (t −2.34, p 0.020), CacheBlend − full −0.056 (t −2.47, p 0.013)):
 
 | mode | mean top-1 prob | mean entropy | top-1 = gold | mean gold prob | median gold rank |
 |---|---:|---:|---:|---:|---:|
@@ -599,8 +601,10 @@ Reading:
   (t −3.64, p < 0.001; 58/92/0, sign p 0.007); ProphetKV − CacheBlend +0.0059
   (t 1.08, p 0.28).  Under the 0.05/9 threshold the gold-prob differences
   and the entropy / top-1-prob differences against full all survive.  This
-  is the setting where the F1 ordering is reuse < full (paper-like), and the
-  first-token probe shows the reuse deficit on the gold token there.
+  is the only setting here where full is above both reuse modes on F1 with
+  nominal significance (see the header): the first-token probe shows the
+  reuse deficit on the gold token there.  At ~65 % of full prefill the F1
+  level is still far from the paper's 96–101 % of full.
 * naive is the outlier: the most confident mode at the first position
   (top-1 prob 0.575, entropy 1.875) yet it gives the gold token the least
   probability (0.0194; top-1 = gold on 2 % of examples) — confidently wrong
