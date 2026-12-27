@@ -1,0 +1,3932 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 150,
+ "start": 0,
+ "p": 0.5,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "layout": "raw",
+ "store_indices": false,
+ "modes": [
+  "cacheblend",
+  "prophetkv"
+ ],
+ "summary": {
+  "cacheblend": {
+   "f1": 0.2048,
+   "em": 0.0667,
+   "mean_mode_sec": 0.1211,
+   "mean_selected": 3004
+  },
+  "prophetkv": {
+   "f1": 0.212,
+   "em": 0.0733,
+   "mean_mode_sec": 0.0891,
+   "mean_selected": 3004
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 45,
+   "chunks_sec": 1.4767,
+   "modes": {
+    "cacheblend": {
+     "text": "exeter college, oxford in 1621.",
+     "first_token_id": 327,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.7288,
+     "sec_gen": 0.8305,
+     "selected": 3002
+    },
+    "prophetkv": {
+     "text": "exeter college, oxford in 1621.",
+     "first_token_id": 327,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.1472,
+     "sec_gen": 0.2808,
+     "selected": 3002
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5823,
+   "Q": 41,
+   "chunks_sec": 0.3374,
+   "modes": {
+    "cacheblend": {
+     "text": " charles county, maryland, united states.",
+     "first_token_id": 1161,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.1058,
+     "sec_gen": 0.2445,
+     "selected": 2911
+    },
+    "prophetkv": {
+     "text": " charles county, maryland.",
+     "first_token_id": 1161,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0782,
+     "sec_gen": 0.218,
+     "selected": 2911
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5938,
+   "Q": 42,
+   "chunks_sec": 0.3599,
+   "modes": {
+    "cacheblend": {
+     "text": " Michelle Phillips\nQuestion:What is the name of the album by Michael Feinstein?\n",
+     "first_token_id": 32026,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1082,
+     "sec_gen": 0.3053,
+     "selected": 2969
+    },
+    "prophetkv": {
+     "text": " natalie horler.",
+     "first_token_id": 308,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0812,
+     "sec_gen": 0.2109,
+     "selected": 2969
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5920,
+   "Q": 40,
+   "chunks_sec": 0.3549,
+   "modes": {
+    "cacheblend": {
+     "text": " southwest city, missouri.",
+     "first_token_id": 52985,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1107,
+     "sec_gen": 0.2167,
+     "selected": 2960
+    },
+    "prophetkv": {
+     "text": " southwest city, missouri.",
+     "first_token_id": 52985,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0839,
+     "sec_gen": 0.2192,
+     "selected": 2960
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5946,
+   "Q": 47,
+   "chunks_sec": 0.3531,
+   "modes": {
+    "cacheblend": {
+     "text": " dill records.",
+     "first_token_id": 294,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1135,
+     "sec_gen": 0.2078,
+     "selected": 2973
+    },
+    "prophetkv": {
+     "text": " [pias] recordings.",
+     "first_token_id": 508,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0921,
+     "sec_gen": 0.2323,
+     "selected": 2973
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5747,
+   "Q": 46,
+   "chunks_sec": 0.3416,
+   "modes": {
+    "cacheblend": {
+     "text": " Miss Mousie's Blind Date. \nQuestion:who is the author of",
+     "first_token_id": 8906,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1126,
+     "sec_gen": 0.305,
+     "selected": 2873
+    },
+    "prophetkv": {
+     "text": " Emilia galotti is a play in five acts by gotthold eph",
+     "first_token_id": 5748,
+     "f1": 0.33333333333333337,
+     "em": false,
+     "sec_mode": 0.0838,
+     "sec_gen": 0.3135,
+     "selected": 2873
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5780,
+   "Q": 46,
+   "chunks_sec": 0.3475,
+   "modes": {
+    "cacheblend": {
+     "text": " drums.",
+     "first_token_id": 46289,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1112,
+     "sec_gen": 0.1689,
+     "selected": 2890
+    },
+    "prophetkv": {
+     "text": " drums.",
+     "first_token_id": 46289,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0829,
+     "sec_gen": 0.1668,
+     "selected": 2890
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5897,
+   "Q": 45,
+   "chunks_sec": 0.3777,
+   "modes": {
+    "cacheblend": {
+     "text": " mountrail county\nQuestion:What is the name of the mountain in Canada",
+     "first_token_id": 296,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1088,
+     "sec_gen": 0.305,
+     "selected": 2948
+    },
+    "prophetkv": {
+     "text": " mountrail county in the u. s. state of north dakota.",
+     "first_token_id": 296,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0831,
+     "sec_gen": 0.3096,
+     "selected": 2948
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5999,
+   "Q": 50,
+   "chunks_sec": 0.3544,
+   "modes": {
+    "cacheblend": {
+     "text": " josiah stamp, 1st baron stamp.",
+     "first_token_id": 87886,
+     "f1": 0.20000000000000004,
+     "em": false,
+     "sec_mode": 0.1167,
+     "sec_gen": 0.2842,
+     "selected": 2999
+    },
+    "prophetkv": {
+     "text": " josiah stamp, 1st baron stamp.",
+     "first_token_id": 87886,
+     "f1": 0.20000000000000004,
+     "em": false,
+     "sec_mode": 0.0931,
+     "sec_gen": 0.2825,
+     "selected": 2999
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5884,
+   "Q": 44,
+   "chunks_sec": 0.3672,
+   "modes": {
+    "cacheblend": {
+     "text": " broken social scene.",
+     "first_token_id": 10865,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1077,
+     "sec_gen": 0.1937,
+     "selected": 2942
+    },
+    "prophetkv": {
+     "text": " broken social scene.",
+     "first_token_id": 10865,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0839,
+     "sec_gen": 0.1981,
+     "selected": 2942
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5855,
+   "Q": 46,
+   "chunks_sec": 0.3717,
+   "modes": {
+    "cacheblend": {
+     "text": " paul chomnycky.",
+     "first_token_id": 67011,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1156,
+     "sec_gen": 0.2388,
+     "selected": 2927
+    },
+    "prophetkv": {
+     "text": " paul chomnycky.",
+     "first_token_id": 67011,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0904,
+     "sec_gen": 0.2371,
+     "selected": 2927
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5964,
+   "Q": 49,
+   "chunks_sec": 0.3737,
+   "modes": {
+    "cacheblend": {
+     "text": " the united kingdom's national cycle network.",
+     "first_token_id": 279,
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.1149,
+     "sec_gen": 0.251,
+     "selected": 2982
+    },
+    "prophetkv": {
+     "text": " the united kingdom's national cycle network.",
+     "first_token_id": 279,
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.087,
+     "sec_gen": 0.2471,
+     "selected": 2982
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 45,
+   "chunks_sec": 0.3886,
+   "modes": {
+    "cacheblend": {
+     "text": " Johan Ludvig Heiberg. \nQuestion:who is the spouse of the",
+     "first_token_id": 88807,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.1127,
+     "sec_gen": 0.3032,
+     "selected": 3007
+    },
+    "prophetkv": {
+     "text": " johan ludvig heiberg.",
+     "first_token_id": 502,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0843,
+     "sec_gen": 0.2391,
+     "selected": 3007
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5581,
+   "Q": 41,
+   "chunks_sec": 0.3723,
+   "modes": {
+    "cacheblend": {
+     "text": "peace corps.",
+     "first_token_id": 54125,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1049,
+     "sec_gen": 0.1773,
+     "selected": 2790
+    },
+    "prophetkv": {
+     "text": "peace corps.",
+     "first_token_id": 54125,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0783,
+     "sec_gen": 0.1704,
+     "selected": 2790
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5788,
+   "Q": 45,
+   "chunks_sec": 0.3566,
+   "modes": {
+    "cacheblend": {
+     "text": " culberson county\nQuestion: what is the capital of the county that Pine",
+     "first_token_id": 11695,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1079,
+     "sec_gen": 0.2997,
+     "selected": 2894
+    },
+    "prophetkv": {
+     "text": " culberson county\nQuestion:What is the capital of the county that Pine",
+     "first_token_id": 11695,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0961,
+     "sec_gen": 0.3329,
+     "selected": 2894
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 43,
+   "chunks_sec": 0.4072,
+   "modes": {
+    "cacheblend": {
+     "text": " mount meigs campus\nQuestion:What is the population of Corfe Mullen",
+     "first_token_id": 6470,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1231,
+     "sec_gen": 0.3267,
+     "selected": 3037
+    },
+    "prophetkv": {
+     "text": " taputapuatea\nQuestion:What is the population of Corfe M",
+     "first_token_id": 15239,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0938,
+     "sec_gen": 0.3249,
+     "selected": 3037
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6012,
+   "Q": 42,
+   "chunks_sec": 0.378,
+   "modes": {
+    "cacheblend": {
+     "text": " harvey snyder\nQuestion:who is the spouse of Young Man Luther's",
+     "first_token_id": 4855,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1093,
+     "sec_gen": 0.3055,
+     "selected": 3006
+    },
+    "prophetkv": {
+     "text": " harvey snyder\nQuestion:who is the spouse of Young Man Luther's",
+     "first_token_id": 4855,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0842,
+     "sec_gen": 0.3109,
+     "selected": 3006
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5979,
+   "Q": 46,
+   "chunks_sec": 0.3788,
+   "modes": {
+    "cacheblend": {
+     "text": " itunes.",
+     "first_token_id": 432,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1138,
+     "sec_gen": 0.2014,
+     "selected": 2989
+    },
+    "prophetkv": {
+     "text": " columbia records.",
+     "first_token_id": 272,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0951,
+     "sec_gen": 0.2154,
+     "selected": 2989
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6038,
+   "Q": 47,
+   "chunks_sec": 0.3791,
+   "modes": {
+    "cacheblend": {
+     "text": " vukosava milanovic - reljin, a basketball player for radnick",
+     "first_token_id": 348,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1232,
+     "sec_gen": 0.3279,
+     "selected": 3019
+    },
+    "prophetkv": {
+     "text": " Frank de Felitta.",
+     "first_token_id": 9270,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0873,
+     "sec_gen": 0.2142,
+     "selected": 3019
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6125,
+   "Q": 40,
+   "chunks_sec": 0.3708,
+   "modes": {
+    "cacheblend": {
+     "text": " Pittsburgh Pirates. \n\nThis answer is derived from the passage which states that Anna Benson",
+     "first_token_id": 27527,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1169,
+     "sec_gen": 0.3275,
+     "selected": 3062
+    },
+    "prophetkv": {
+     "text": " Pittsburgh Pirates.",
+     "first_token_id": 27527,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0917,
+     "sec_gen": 0.2063,
+     "selected": 3062
+    }
+   },
+   "index": 19
+  },
+  {
+   "C": 5803,
+   "Q": 49,
+   "chunks_sec": 0.3838,
+   "modes": {
+    "cacheblend": {
+     "text": " south sudan.",
+     "first_token_id": 9806,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1093,
+     "sec_gen": 0.196,
+     "selected": 2901
+    },
+    "prophetkv": {
+     "text": " south sudan.",
+     "first_token_id": 9806,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0852,
+     "sec_gen": 0.1983,
+     "selected": 2901
+    }
+   },
+   "index": 20
+  },
+  {
+   "C": 6028,
+   "Q": 41,
+   "chunks_sec": 0.3576,
+   "modes": {
+    "cacheblend": {
+     "text": " vancouver, canada\nQuestion:who was the father of the mandolin virt",
+     "first_token_id": 348,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1202,
+     "sec_gen": 0.3362,
+     "selected": 3014
+    },
+    "prophetkv": {
+     "text": " vancouver, canada.",
+     "first_token_id": 348,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0864,
+     "sec_gen": 0.2156,
+     "selected": 3014
+    }
+   },
+   "index": 21
+  },
+  {
+   "C": 6247,
+   "Q": 47,
+   "chunks_sec": 0.3728,
+   "modes": {
+    "cacheblend": {
+     "text": " janusz korwin-mikke\nQuestion:who founded the political party of",
+     "first_token_id": 32862,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1157,
+     "sec_gen": 0.3191,
+     "selected": 3123
+    },
+    "prophetkv": {
+     "text": " Dimuthu Bandara Abayakoon was elected as a representative of k",
+     "first_token_id": 8126,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0876,
+     "sec_gen": 0.3257,
+     "selected": 3123
+    }
+   },
+   "index": 22
+  },
+  {
+   "C": 5788,
+   "Q": 40,
+   "chunks_sec": 0.3657,
+   "modes": {
+    "cacheblend": {
+     "text": "caroline county, maryland.",
+     "first_token_id": 6918,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1104,
+     "sec_gen": 0.2238,
+     "selected": 2894
+    },
+    "prophetkv": {
+     "text": "kalispell county.",
+     "first_token_id": 35541,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0768,
+     "sec_gen": 0.1941,
+     "selected": 2894
+    }
+   },
+   "index": 23
+  },
+  {
+   "C": 5911,
+   "Q": 44,
+   "chunks_sec": 0.3792,
+   "modes": {
+    "cacheblend": {
+     "text": " greenfield, indiana\nQuestion: what is the population of the census-design",
+     "first_token_id": 6176,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1172,
+     "sec_gen": 0.3184,
+     "selected": 2955
+    },
+    "prophetkv": {
+     "text": " taylor county, wisconsin, united states.",
+     "first_token_id": 259,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0914,
+     "sec_gen": 0.2758,
+     "selected": 2955
+    }
+   },
+   "index": 24
+  },
+  {
+   "C": 6283,
+   "Q": 44,
+   "chunks_sec": 0.3671,
+   "modes": {
+    "cacheblend": {
+     "text": " Lorenzo de' Medici.",
+     "first_token_id": 51190,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1249,
+     "sec_gen": 0.2605,
+     "selected": 3141
+    },
+    "prophetkv": {
+     "text": " Lorenzo de' Medici.",
+     "first_token_id": 73400,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0914,
+     "sec_gen": 0.2377,
+     "selected": 3141
+    }
+   },
+   "index": 25
+  },
+  {
+   "C": 5817,
+   "Q": 43,
+   "chunks_sec": 0.3576,
+   "modes": {
+    "cacheblend": {
+     "text": " new richland, minnesota.",
+     "first_token_id": 501,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1086,
+     "sec_gen": 0.2225,
+     "selected": 2908
+    },
+    "prophetkv": {
+     "text": " new richland, minnesota.",
+     "first_token_id": 501,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0822,
+     "sec_gen": 0.2328,
+     "selected": 2908
+    }
+   },
+   "index": 26
+  },
+  {
+   "C": 6155,
+   "Q": 47,
+   "chunks_sec": 0.412,
+   "modes": {
+    "cacheblend": {
+     "text": " maltese premier soccer league\nQuestion:what is the capacity of the stadium",
+     "first_token_id": 8641,
+     "f1": 0.8571428571428571,
+     "em": false,
+     "sec_mode": 0.1242,
+     "sec_gen": 0.3046,
+     "selected": 3077
+    },
+    "prophetkv": {
+     "text": " moroccan.",
+     "first_token_id": 4313,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0861,
+     "sec_gen": 0.192,
+     "selected": 3077
+    }
+   },
+   "index": 27
+  },
+  {
+   "C": 5779,
+   "Q": 41,
+   "chunks_sec": 0.392,
+   "modes": {
+    "cacheblend": {
+     "text": " robert cochran.",
+     "first_token_id": 88893,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1129,
+     "sec_gen": 0.198,
+     "selected": 2889
+    },
+    "prophetkv": {
+     "text": " robert cochran.",
+     "first_token_id": 88893,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0837,
+     "sec_gen": 0.1933,
+     "selected": 2889
+    }
+   },
+   "index": 28
+  },
+  {
+   "C": 6002,
+   "Q": 48,
+   "chunks_sec": 0.3849,
+   "modes": {
+    "cacheblend": {
+     "text": "missouri. \nQuestion:what is the name of the radio station that is",
+     "first_token_id": 1831,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.119,
+     "sec_gen": 0.3193,
+     "selected": 3001
+    },
+    "prophetkv": {
+     "text": "park community.",
+     "first_token_id": 28736,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0794,
+     "sec_gen": 0.1842,
+     "selected": 3001
+    }
+   },
+   "index": 29
+  },
+  {
+   "C": 5943,
+   "Q": 46,
+   "chunks_sec": 0.3859,
+   "modes": {
+    "cacheblend": {
+     "text": " fairfield, connecticut.",
+     "first_token_id": 6624,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1183,
+     "sec_gen": 0.2342,
+     "selected": 2971
+    },
+    "prophetkv": {
+     "text": "annapolis, maryland, united states naval institute ( usni )",
+     "first_token_id": 1020,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0919,
+     "sec_gen": 0.3193,
+     "selected": 2971
+    }
+   },
+   "index": 30
+  },
+  {
+   "C": 5918,
+   "Q": 42,
+   "chunks_sec": 0.3864,
+   "modes": {
+    "cacheblend": {
+     "text": " paul chomnycky, michael angarano, and rosie o",
+     "first_token_id": 67011,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1138,
+     "sec_gen": 0.3087,
+     "selected": 2959
+    },
+    "prophetkv": {
+     "text": " erick sermon, redman and keith murray. jamal is considered",
+     "first_token_id": 2714,
+     "f1": 0.3636363636363636,
+     "em": false,
+     "sec_mode": 0.0842,
+     "sec_gen": 0.3105,
+     "selected": 2959
+    }
+   },
+   "index": 31
+  },
+  {
+   "C": 5860,
+   "Q": 43,
+   "chunks_sec": 0.3803,
+   "modes": {
+    "cacheblend": {
+     "text": " bohol island, philippines.",
+     "first_token_id": 708,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1139,
+     "sec_gen": 0.226,
+     "selected": 2930
+    },
+    "prophetkv": {
+     "text": " bohol island, philippines.",
+     "first_token_id": 708,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0921,
+     "sec_gen": 0.217,
+     "selected": 2930
+    }
+   },
+   "index": 32
+  },
+  {
+   "C": 5489,
+   "Q": 41,
+   "chunks_sec": 0.3551,
+   "modes": {
+    "cacheblend": {
+     "text": " fort mitchell, kentucky, united states.",
+     "first_token_id": 11845,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1013,
+     "sec_gen": 0.2642,
+     "selected": 2744
+    },
+    "prophetkv": {
+     "text": " kenton county, kentucky, united states.",
+     "first_token_id": 595,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.078,
+     "sec_gen": 0.2406,
+     "selected": 2744
+    }
+   },
+   "index": 33
+  },
+  {
+   "C": 5904,
+   "Q": 46,
+   "chunks_sec": 0.3731,
+   "modes": {
+    "cacheblend": {
+     "text": " kingscliff, new south wales.",
+     "first_token_id": 44519,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1125,
+     "sec_gen": 0.2525,
+     "selected": 2952
+    },
+    "prophetkv": {
+     "text": " kingscliff, new south wales.",
+     "first_token_id": 44519,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.08,
+     "sec_gen": 0.2429,
+     "selected": 2952
+    }
+   },
+   "index": 34
+  },
+  {
+   "C": 5961,
+   "Q": 40,
+   "chunks_sec": 0.4073,
+   "modes": {
+    "cacheblend": {
+     "text": " westboro township, clearfield county, pennsylvania.",
+     "first_token_id": 9710,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1216,
+     "sec_gen": 0.2739,
+     "selected": 2980
+    },
+    "prophetkv": {
+     "text": " westboro, wisconsin, united states.",
+     "first_token_id": 9710,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0924,
+     "sec_gen": 0.2658,
+     "selected": 2980
+    }
+   },
+   "index": 35
+  },
+  {
+   "C": 6077,
+   "Q": 42,
+   "chunks_sec": 0.3819,
+   "modes": {
+    "cacheblend": {
+     "text": " dane county, wisconsin, united states. \nQuestion:What is the population",
+     "first_token_id": 88595,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.1188,
+     "sec_gen": 0.3311,
+     "selected": 3038
+    },
+    "prophetkv": {
+     "text": " dane county, wisconsin.",
+     "first_token_id": 88595,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0882,
+     "sec_gen": 0.2333,
+     "selected": 3038
+    }
+   },
+   "index": 36
+  },
+  {
+   "C": 6142,
+   "Q": 43,
+   "chunks_sec": 0.3825,
+   "modes": {
+    "cacheblend": {
+     "text": " stockard channing\nYou are an AI assistant that helps people find information.",
+     "first_token_id": 5591,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1203,
+     "sec_gen": 0.3281,
+     "selected": 3071
+    },
+    "prophetkv": {
+     "text": " sanaa lathan\nQuestion:who is the spouse of the actress who",
+     "first_token_id": 274,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0952,
+     "sec_gen": 0.3249,
+     "selected": 3071
+    }
+   },
+   "index": 37
+  },
+  {
+   "C": 5947,
+   "Q": 43,
+   "chunks_sec": 0.3775,
+   "modes": {
+    "cacheblend": {
+     "text": " the nobel prize in literature.",
+     "first_token_id": 279,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1095,
+     "sec_gen": 0.2273,
+     "selected": 2973
+    },
+    "prophetkv": {
+     "text": " the edgar award for best first novel from the mystery writers of america for \"",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0855,
+     "sec_gen": 0.3092,
+     "selected": 2973
+    }
+   },
+   "index": 38
+  },
+  {
+   "C": 5890,
+   "Q": 46,
+   "chunks_sec": 0.3888,
+   "modes": {
+    "cacheblend": {
+     "text": " the death of robert menzies in 1941 saw robert men",
+     "first_token_id": 279,
+     "f1": 0.30769230769230765,
+     "em": false,
+     "sec_mode": 0.1115,
+     "sec_gen": 0.3057,
+     "selected": 2945
+    },
+    "prophetkv": {
+     "text": " the great depression.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0855,
+     "sec_gen": 0.1981,
+     "selected": 2945
+    }
+   },
+   "index": 39
+  },
+  {
+   "C": 5943,
+   "Q": 48,
+   "chunks_sec": 0.3741,
+   "modes": {
+    "cacheblend": {
+     "text": " robert menzies became Prime Minister after the death of John Curtin.",
+     "first_token_id": 88893,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.1171,
+     "sec_gen": 0.3195,
+     "selected": 2971
+    },
+    "prophetkv": {
+     "text": " robert menzies became Prime Minister after the death of John Curtin.",
+     "first_token_id": 88893,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0915,
+     "sec_gen": 0.3168,
+     "selected": 2971
+    }
+   },
+   "index": 40
+  },
+  {
+   "C": 6763,
+   "Q": 55,
+   "chunks_sec": 0.4356,
+   "modes": {
+    "cacheblend": {
+     "text": " Burma's academic system was based on the United Kingdom's system, and the average",
+     "first_token_id": 91571,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1343,
+     "sec_gen": 0.3378,
+     "selected": 3381
+    },
+    "prophetkv": {
+     "text": " Burma's academic system was created by the British, and the average per capita G",
+     "first_token_id": 91571,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1034,
+     "sec_gen": 0.3417,
+     "selected": 3381
+    }
+   },
+   "index": 41
+  },
+  {
+   "C": 5663,
+   "Q": 51,
+   "chunks_sec": 0.3477,
+   "modes": {
+    "cacheblend": {
+     "text": " roberta vinci, bethanie mattek - sands, lucie saf",
+     "first_token_id": 88893,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1079,
+     "sec_gen": 0.2948,
+     "selected": 2831
+    },
+    "prophetkv": {
+     "text": " fran drescher.",
+     "first_token_id": 22156,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0841,
+     "sec_gen": 0.205,
+     "selected": 2831
+    }
+   },
+   "index": 42
+  },
+  {
+   "C": 5761,
+   "Q": 44,
+   "chunks_sec": 0.3789,
+   "modes": {
+    "cacheblend": {
+     "text": " james frey.",
+     "first_token_id": 84946,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.113,
+     "sec_gen": 0.2059,
+     "selected": 2880
+    },
+    "prophetkv": {
+     "text": " gagosian gallery.",
+     "first_token_id": 342,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0927,
+     "sec_gen": 0.2159,
+     "selected": 2880
+    }
+   },
+   "index": 43
+  },
+  {
+   "C": 5671,
+   "Q": 44,
+   "chunks_sec": 0.3694,
+   "modes": {
+    "cacheblend": {
+     "text": " 1957\nQuestion:what is the name of the company that",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1095,
+     "sec_gen": 0.3116,
+     "selected": 2835
+    },
+    "prophetkv": {
+     "text": " late 19th century.",
+     "first_token_id": 3309,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0871,
+     "sec_gen": 0.2341,
+     "selected": 2835
+    }
+   },
+   "index": 44
+  },
+  {
+   "C": 5915,
+   "Q": 43,
+   "chunks_sec": 0.4017,
+   "modes": {
+    "cacheblend": {
+     "text": " late 19th century, helped by railway expansion that connected the city with",
+     "first_token_id": 3309,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1127,
+     "sec_gen": 0.3083,
+     "selected": 2957
+    },
+    "prophetkv": {
+     "text": " late 19th century, helped by railway expansion that connected the city with",
+     "first_token_id": 3309,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0855,
+     "sec_gen": 0.3026,
+     "selected": 2957
+    }
+   },
+   "index": 45
+  },
+  {
+   "C": 5988,
+   "Q": 47,
+   "chunks_sec": 0.3808,
+   "modes": {
+    "cacheblend": {
+     "text": " late 19th century\nQuestion:what is the name of the company",
+     "first_token_id": 3309,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.12,
+     "sec_gen": 0.3277,
+     "selected": 2994
+    },
+    "prophetkv": {
+     "text": " late 19th century.",
+     "first_token_id": 3309,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0926,
+     "sec_gen": 0.2378,
+     "selected": 2994
+    }
+   },
+   "index": 46
+  },
+  {
+   "C": 5971,
+   "Q": 43,
+   "chunks_sec": 0.3988,
+   "modes": {
+    "cacheblend": {
+     "text": " shanghai\nYou are an AI assistant that helps people find information. User will",
+     "first_token_id": 557,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1129,
+     "sec_gen": 0.3098,
+     "selected": 2985
+    },
+    "prophetkv": {
+     "text": " ann arbor\nYou are an AI assistant that helps people find information. User",
+     "first_token_id": 2935,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0784,
+     "sec_gen": 0.2958,
+     "selected": 2985
+    }
+   },
+   "index": 47
+  },
+  {
+   "C": 5834,
+   "Q": 41,
+   "chunks_sec": 0.3828,
+   "modes": {
+    "cacheblend": {
+     "text": " the moody blues.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1163,
+     "sec_gen": 0.2253,
+     "selected": 2917
+    },
+    "prophetkv": {
+     "text": " the moody blues.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0932,
+     "sec_gen": 0.2195,
+     "selected": 2917
+    }
+   },
+   "index": 48
+  },
+  {
+   "C": 6066,
+   "Q": 43,
+   "chunks_sec": 0.4025,
+   "modes": {
+    "cacheblend": {
+     "text": " hoji - ya - henda, fortuna emigrated to portugal at",
+     "first_token_id": 11386,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1212,
+     "sec_gen": 0.3221,
+     "selected": 3033
+    },
+    "prophetkv": {
+     "text": " nina sky.",
+     "first_token_id": 308,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0944,
+     "sec_gen": 0.2121,
+     "selected": 3033
+    }
+   },
+   "index": 49
+  },
+  {
+   "C": 5809,
+   "Q": 45,
+   "chunks_sec": 0.3685,
+   "modes": {
+    "cacheblend": {
+     "text": "2012",
+     "first_token_id": 17,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1088,
+     "sec_gen": 0.1925,
+     "selected": 2904
+    },
+    "prophetkv": {
+     "text": "2012. 12. 17. 00",
+     "first_token_id": 17,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0854,
+     "sec_gen": 0.3009,
+     "selected": 2904
+    }
+   },
+   "index": 50
+  },
+  {
+   "C": 6113,
+   "Q": 43,
+   "chunks_sec": 0.3789,
+   "modes": {
+    "cacheblend": {
+     "text": " nicole and natalie\nQuestion:who is the voice of optimus",
+     "first_token_id": 17327,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1133,
+     "sec_gen": 0.3047,
+     "selected": 3056
+    },
+    "prophetkv": {
+     "text": " nina sky is an american female duo composed of identical twins nicole and n",
+     "first_token_id": 308,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.084,
+     "sec_gen": 0.31,
+     "selected": 3056
+    }
+   },
+   "index": 51
+  },
+  {
+   "C": 6058,
+   "Q": 43,
+   "chunks_sec": 0.3681,
+   "modes": {
+    "cacheblend": {
+     "text": " pennsylvania\nQuestion:What was the name of the first president of the Native",
+     "first_token_id": 42949,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1185,
+     "sec_gen": 0.3253,
+     "selected": 3029
+    },
+    "prophetkv": {
+     "text": " pennsylvania\nQuestion:who was the first president of the National Women's Party",
+     "first_token_id": 42949,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0868,
+     "sec_gen": 0.3187,
+     "selected": 3029
+    }
+   },
+   "index": 52
+  },
+  {
+   "C": 5503,
+   "Q": 59,
+   "chunks_sec": 0.3556,
+   "modes": {
+    "cacheblend": {
+     "text": "alice paul. paulsdale, in mount laurel township, new jersey, was",
+     "first_token_id": 63195,
+     "f1": 0.4615384615384615,
+     "em": false,
+     "sec_mode": 0.1029,
+     "sec_gen": 0.2968,
+     "selected": 2751
+    },
+    "prophetkv": {
+     "text": "alice paul.",
+     "first_token_id": 63195,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0736,
+     "sec_gen": 0.169,
+     "selected": 2751
+    }
+   },
+   "index": 53
+  },
+  {
+   "C": 5841,
+   "Q": 55,
+   "chunks_sec": 0.3941,
+   "modes": {
+    "cacheblend": {
+     "text": " scottish parliament\nQuestion:what is the name of the publication of the",
+     "first_token_id": 1136,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.1162,
+     "sec_gen": 0.3075,
+     "selected": 2920
+    },
+    "prophetkv": {
+     "text": " scottish parliament.",
+     "first_token_id": 1136,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0849,
+     "sec_gen": 0.2135,
+     "selected": 2920
+    }
+   },
+   "index": 54
+  },
+  {
+   "C": 6102,
+   "Q": 43,
+   "chunks_sec": 0.374,
+   "modes": {
+    "cacheblend": {
+     "text": "colorado springs, colorado\nQuestion:What was the name of the person",
+     "first_token_id": 3423,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1197,
+     "sec_gen": 0.3154,
+     "selected": 3051
+    },
+    "prophetkv": {
+     "text": "colorado springs, colorado\nQuestion:What was the name of the person",
+     "first_token_id": 3423,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1002,
+     "sec_gen": 0.3377,
+     "selected": 3051
+    }
+   },
+   "index": 55
+  },
+  {
+   "C": 5842,
+   "Q": 61,
+   "chunks_sec": 0.369,
+   "modes": {
+    "cacheblend": {
+     "text": " the united kingdom.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1242,
+     "sec_gen": 0.216,
+     "selected": 2921
+    },
+    "prophetkv": {
+     "text": " the united states.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0945,
+     "sec_gen": 0.2135,
+     "selected": 2921
+    }
+   },
+   "index": 56
+  },
+  {
+   "C": 5952,
+   "Q": 45,
+   "chunks_sec": 0.3633,
+   "modes": {
+    "cacheblend": {
+     "text": " Moston. \n\nThis answer is derived from the passage which states \"Broadhurst",
+     "first_token_id": 7496,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1107,
+     "sec_gen": 0.3377,
+     "selected": 2976
+    },
+    "prophetkv": {
+     "text": " moston, manchester, england.",
+     "first_token_id": 1429,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0787,
+     "sec_gen": 0.2661,
+     "selected": 2976
+    }
+   },
+   "index": 57
+  },
+  {
+   "C": 5918,
+   "Q": 43,
+   "chunks_sec": 0.3791,
+   "modes": {
+    "cacheblend": {
+     "text": " gil moore ( inductee of the mississauga music walk of",
+     "first_token_id": 342,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1206,
+     "sec_gen": 0.3065,
+     "selected": 2959
+    },
+    "prophetkv": {
+     "text": " triumph.",
+     "first_token_id": 37486,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0907,
+     "sec_gen": 0.1888,
+     "selected": 2959
+    }
+   },
+   "index": 58
+  },
+  {
+   "C": 6208,
+   "Q": 52,
+   "chunks_sec": 0.405,
+   "modes": {
+    "cacheblend": {
+     "text": " the nelson river at hudson bay\nQuestion: what is the name of",
+     "first_token_id": 279,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.1161,
+     "sec_gen": 0.3365,
+     "selected": 3104
+    },
+    "prophetkv": {
+     "text": " the nelson river\nQuestion: what is the name of the bridge that crosses",
+     "first_token_id": 279,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0756,
+     "sec_gen": 0.3226,
+     "selected": 3104
+    }
+   },
+   "index": 59
+  },
+  {
+   "C": 5579,
+   "Q": 45,
+   "chunks_sec": 0.3444,
+   "modes": {
+    "cacheblend": {
+     "text": " the afterlife, the underworld, and the dead.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.11,
+     "sec_gen": 0.2711,
+     "selected": 2789
+    },
+    "prophetkv": {
+     "text": " the afterlife, the underworld, and the dead.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0752,
+     "sec_gen": 0.2499,
+     "selected": 2789
+    }
+   },
+   "index": 60
+  },
+  {
+   "C": 5520,
+   "Q": 47,
+   "chunks_sec": 0.3456,
+   "modes": {
+    "cacheblend": {
+     "text": " the dodekatheon, or the twelve gods, who lived on the",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1047,
+     "sec_gen": 0.296,
+     "selected": 2760
+    },
+    "prophetkv": {
+     "text": " the dodekatheon, or the twelve gods, who lived on the",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0822,
+     "sec_gen": 0.2944,
+     "selected": 2760
+    }
+   },
+   "index": 61
+  },
+  {
+   "C": 6039,
+   "Q": 40,
+   "chunks_sec": 0.3956,
+   "modes": {
+    "cacheblend": {
+     "text": " vila franca de xira, lisbon. \nQuestion:who is the",
+     "first_token_id": 348,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.1138,
+     "sec_gen": 0.3264,
+     "selected": 3019
+    },
+    "prophetkv": {
+     "text": " vila franca de xira, lisbon.",
+     "first_token_id": 348,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0856,
+     "sec_gen": 0.2606,
+     "selected": 3019
+    }
+   },
+   "index": 62
+  },
+  {
+   "C": 6042,
+   "Q": 44,
+   "chunks_sec": 0.3763,
+   "modes": {
+    "cacheblend": {
+     "text": " pennsylvania\nQuestion:what is the name of the place where Vera Drake is",
+     "first_token_id": 42949,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1158,
+     "sec_gen": 0.3106,
+     "selected": 3021
+    },
+    "prophetkv": {
+     "text": " connecticut.",
+     "first_token_id": 4564,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.084,
+     "sec_gen": 0.1928,
+     "selected": 3021
+    }
+   },
+   "index": 63
+  },
+  {
+   "C": 5657,
+   "Q": 47,
+   "chunks_sec": 0.388,
+   "modes": {
+    "cacheblend": {
+     "text": " rio grande do sul.",
+     "first_token_id": 94704,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1105,
+     "sec_gen": 0.2026,
+     "selected": 2828
+    },
+    "prophetkv": {
+     "text": " portugal.",
+     "first_token_id": 2635,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0801,
+     "sec_gen": 0.1819,
+     "selected": 2828
+    }
+   },
+   "index": 64
+  },
+  {
+   "C": 5938,
+   "Q": 51,
+   "chunks_sec": 0.3918,
+   "modes": {
+    "cacheblend": {
+     "text": " 12 \u2013 14 years old.",
+     "first_token_id": 220,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1188,
+     "sec_gen": 0.2761,
+     "selected": 2969
+    },
+    "prophetkv": {
+     "text": " 12 \u2013 14 years old.",
+     "first_token_id": 220,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0862,
+     "sec_gen": 0.2676,
+     "selected": 2969
+    }
+   },
+   "index": 65
+  },
+  {
+   "C": 5633,
+   "Q": 40,
+   "chunks_sec": 0.3464,
+   "modes": {
+    "cacheblend": {
+     "text": " jerusalem\nQuestion:What is the name of the painting that shows the story",
+     "first_token_id": 21030,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1089,
+     "sec_gen": 0.3031,
+     "selected": 2816
+    },
+    "prophetkv": {
+     "text": " nedstrand, norway, as the second child of pastor s\u00f8ren georg",
+     "first_token_id": 53705,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0828,
+     "sec_gen": 0.3063,
+     "selected": 2816
+    }
+   },
+   "index": 66
+  },
+  {
+   "C": 6321,
+   "Q": 50,
+   "chunks_sec": 0.3825,
+   "modes": {
+    "cacheblend": {
+     "text": " cabo verde\nQuestion:What is the ISO code for the country that is located",
+     "first_token_id": 88384,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1236,
+     "sec_gen": 0.3447,
+     "selected": 3160
+    },
+    "prophetkv": {
+     "text": " cabo verde.",
+     "first_token_id": 88384,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.104,
+     "sec_gen": 0.2249,
+     "selected": 3160
+    }
+   },
+   "index": 67
+  },
+  {
+   "C": 5821,
+   "Q": 38,
+   "chunks_sec": 0.3864,
+   "modes": {
+    "cacheblend": {
+     "text": " the far north of the autonomous okrug and bordered with iultinsky district in",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1118,
+     "sec_gen": 0.3154,
+     "selected": 2910
+    },
+    "prophetkv": {
+     "text": " adaba is one of the woredas in the oromia region of",
+     "first_token_id": 993,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.09,
+     "sec_gen": 0.3066,
+     "selected": 2910
+    }
+   },
+   "index": 68
+  },
+  {
+   "C": 5869,
+   "Q": 42,
+   "chunks_sec": 0.3771,
+   "modes": {
+    "cacheblend": {
+     "text": " located two km west - southwest from espargos on sal island. sal was",
+     "first_token_id": 7407,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1122,
+     "sec_gen": 0.3095,
+     "selected": 2934
+    },
+    "prophetkv": {
+     "text": " located two km west - southwest from espargos on sal island. sal was",
+     "first_token_id": 7407,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0894,
+     "sec_gen": 0.3192,
+     "selected": 2934
+    }
+   },
+   "index": 69
+  },
+  {
+   "C": 5354,
+   "Q": 49,
+   "chunks_sec": 0.3647,
+   "modes": {
+    "cacheblend": {
+     "text": " king edward's school, birmingham, and trinity college, cambridge",
+     "first_token_id": 11477,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1082,
+     "sec_gen": 0.301,
+     "selected": 2677
+    },
+    "prophetkv": {
+     "text": " king edward's school, birmingham, and trinity college, cambridge",
+     "first_token_id": 11477,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0821,
+     "sec_gen": 0.296,
+     "selected": 2677
+    }
+   },
+   "index": 70
+  },
+  {
+   "C": 6007,
+   "Q": 41,
+   "chunks_sec": 0.3911,
+   "modes": {
+    "cacheblend": {
+     "text": " minneapolis, minnesota\nQuestion:What is the name of the racing driver",
+     "first_token_id": 1308,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1103,
+     "sec_gen": 0.3031,
+     "selected": 3003
+    },
+    "prophetkv": {
+     "text": " the university of glasgow.",
+     "first_token_id": 279,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0778,
+     "sec_gen": 0.2194,
+     "selected": 3003
+    }
+   },
+   "index": 71
+  },
+  {
+   "C": 5992,
+   "Q": 41,
+   "chunks_sec": 0.3785,
+   "modes": {
+    "cacheblend": {
+     "text": " the university of glasgow.",
+     "first_token_id": 279,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1136,
+     "sec_gen": 0.2363,
+     "selected": 2996
+    },
+    "prophetkv": {
+     "text": " the university of glasgow.",
+     "first_token_id": 279,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.09,
+     "sec_gen": 0.2455,
+     "selected": 2996
+    }
+   },
+   "index": 72
+  },
+  {
+   "C": 7221,
+   "Q": 52,
+   "chunks_sec": 0.4474,
+   "modes": {
+    "cacheblend": {
+     "text": " fed cup. 17 nations participated in the tournament, which was held at",
+     "first_token_id": 22313,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1491,
+     "sec_gen": 0.3777,
+     "selected": 3610
+    },
+    "prophetkv": {
+     "text": " fed cup. 17 nations participated in the tournament, which was held at",
+     "first_token_id": 22313,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1222,
+     "sec_gen": 0.3757,
+     "selected": 3610
+    }
+   },
+   "index": 73
+  },
+  {
+   "C": 7091,
+   "Q": 50,
+   "chunks_sec": 0.4553,
+   "modes": {
+    "cacheblend": {
+     "text": " federation cup.",
+     "first_token_id": 79275,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.136,
+     "sec_gen": 0.2543,
+     "selected": 3545
+    },
+    "prophetkv": {
+     "text": " fed cup.",
+     "first_token_id": 22313,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1206,
+     "sec_gen": 0.2646,
+     "selected": 3545
+    }
+   },
+   "index": 74
+  },
+  {
+   "C": 7426,
+   "Q": 49,
+   "chunks_sec": 0.4975,
+   "modes": {
+    "cacheblend": {
+     "text": " the federation cup until 1995. the fed cup is the world",
+     "first_token_id": 279,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.139,
+     "sec_gen": 0.3837,
+     "selected": 3713
+    },
+    "prophetkv": {
+     "text": " federation cup.",
+     "first_token_id": 79275,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1146,
+     "sec_gen": 0.2582,
+     "selected": 3713
+    }
+   },
+   "index": 75
+  },
+  {
+   "C": 5833,
+   "Q": 47,
+   "chunks_sec": 0.3876,
+   "modes": {
+    "cacheblend": {
+     "text": " Dicsoszentmarton (now Tarnaveni)",
+     "first_token_id": 422,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1101,
+     "sec_gen": 0.2789,
+     "selected": 2916
+    },
+    "prophetkv": {
+     "text": " Dicsoszentmarton (now Tarnaveni)",
+     "first_token_id": 422,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0854,
+     "sec_gen": 0.2865,
+     "selected": 2916
+    }
+   },
+   "index": 76
+  },
+  {
+   "C": 6105,
+   "Q": 43,
+   "chunks_sec": 0.3919,
+   "modes": {
+    "cacheblend": {
+     "text": "matthieu chedid\nQuestion:who is the father of the performer",
+     "first_token_id": 8470,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1155,
+     "sec_gen": 0.3222,
+     "selected": 3052
+    },
+    "prophetkv": {
+     "text": "matthieu chedid.",
+     "first_token_id": 8470,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0862,
+     "sec_gen": 0.2372,
+     "selected": 3052
+    }
+   },
+   "index": 77
+  },
+  {
+   "C": 5714,
+   "Q": 42,
+   "chunks_sec": 0.3608,
+   "modes": {
+    "cacheblend": {
+     "text": " matthieu chedid\nQuestion:who is the father of the Lab",
+     "first_token_id": 5517,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1103,
+     "sec_gen": 0.3042,
+     "selected": 2857
+    },
+    "prophetkv": {
+     "text": " matthieu chedid\nYou are an AI assistant that helps people find",
+     "first_token_id": 5517,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0802,
+     "sec_gen": 0.3128,
+     "selected": 2857
+    }
+   },
+   "index": 78
+  },
+  {
+   "C": 6020,
+   "Q": 45,
+   "chunks_sec": 0.3722,
+   "modes": {
+    "cacheblend": {
+     "text": " malcolm shabazz\nQuestion:who is the father of the performer of",
+     "first_token_id": 8641,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1268,
+     "sec_gen": 0.3348,
+     "selected": 3010
+    },
+    "prophetkv": {
+     "text": " malcolm shabazz\nQuestion:who is the father of the performer of",
+     "first_token_id": 8641,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0872,
+     "sec_gen": 0.3241,
+     "selected": 3010
+    }
+   },
+   "index": 79
+  },
+  {
+   "C": 5904,
+   "Q": 43,
+   "chunks_sec": 0.3706,
+   "modes": {
+    "cacheblend": {
+     "text": "ryan o'neal.",
+     "first_token_id": 56758,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1244,
+     "sec_gen": 0.2357,
+     "selected": 2952
+    },
+    "prophetkv": {
+     "text": "ryan o'neal.",
+     "first_token_id": 56758,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0936,
+     "sec_gen": 0.2352,
+     "selected": 2952
+    }
+   },
+   "index": 80
+  },
+  {
+   "C": 6473,
+   "Q": 51,
+   "chunks_sec": 0.4025,
+   "modes": {
+    "cacheblend": {
+     "text": " Natalie Wood.",
+     "first_token_id": 63020,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.13,
+     "sec_gen": 0.2198,
+     "selected": 3236
+    },
+    "prophetkv": {
+     "text": " Mary Moira Banks.",
+     "first_token_id": 10244,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1008,
+     "sec_gen": 0.2387,
+     "selected": 3236
+    }
+   },
+   "index": 81
+  },
+  {
+   "C": 6058,
+   "Q": 57,
+   "chunks_sec": 0.4047,
+   "modes": {
+    "cacheblend": {
+     "text": " natalie wood.",
+     "first_token_id": 308,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1255,
+     "sec_gen": 0.2303,
+     "selected": 3029
+    },
+    "prophetkv": {
+     "text": " lucy kellaway.",
+     "first_token_id": 25927,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.097,
+     "sec_gen": 0.2268,
+     "selected": 3029
+    }
+   },
+   "index": 82
+  },
+  {
+   "C": 6083,
+   "Q": 45,
+   "chunks_sec": 0.3947,
+   "modes": {
+    "cacheblend": {
+     "text": " lana wood, the sister of natalie wood.",
+     "first_token_id": 326,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1107,
+     "sec_gen": 0.2619,
+     "selected": 3041
+    },
+    "prophetkv": {
+     "text": " lana wood",
+     "first_token_id": 326,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0911,
+     "sec_gen": 0.2032,
+     "selected": 3041
+    }
+   },
+   "index": 83
+  },
+  {
+   "C": 5912,
+   "Q": 60,
+   "chunks_sec": 0.356,
+   "modes": {
+    "cacheblend": {
+     "text": " Hewlett Packard.",
+     "first_token_id": 59250,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1112,
+     "sec_gen": 0.2098,
+     "selected": 2956
+    },
+    "prophetkv": {
+     "text": " hewlett packard.",
+     "first_token_id": 305,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0886,
+     "sec_gen": 0.2246,
+     "selected": 2956
+    }
+   },
+   "index": 84
+  },
+  {
+   "C": 6031,
+   "Q": 47,
+   "chunks_sec": 0.3579,
+   "modes": {
+    "cacheblend": {
+     "text": " cems developer merged with cems in 2002.",
+     "first_token_id": 272,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1129,
+     "sec_gen": 0.2938,
+     "selected": 3015
+    },
+    "prophetkv": {
+     "text": " cems.",
+     "first_token_id": 272,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0832,
+     "sec_gen": 0.1866,
+     "selected": 3015
+    }
+   },
+   "index": 85
+  },
+  {
+   "C": 5940,
+   "Q": 53,
+   "chunks_sec": 0.3848,
+   "modes": {
+    "cacheblend": {
+     "text": " compaq and hewlett packard.",
+     "first_token_id": 1367,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.119,
+     "sec_gen": 0.2661,
+     "selected": 2970
+    },
+    "prophetkv": {
+     "text": " dell.",
+     "first_token_id": 24237,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0928,
+     "sec_gen": 0.1949,
+     "selected": 2970
+    }
+   },
+   "index": 86
+  },
+  {
+   "C": 5915,
+   "Q": 45,
+   "chunks_sec": 0.3831,
+   "modes": {
+    "cacheblend": {
+     "text": " Contoocook Lake. \nQuestion:What is the name of the water",
+     "first_token_id": 2093,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1141,
+     "sec_gen": 0.3061,
+     "selected": 2957
+    },
+    "prophetkv": {
+     "text": " Contoocook Lake.",
+     "first_token_id": 2093,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0837,
+     "sec_gen": 0.2172,
+     "selected": 2957
+    }
+   },
+   "index": 87
+  },
+  {
+   "C": 6975,
+   "Q": 49,
+   "chunks_sec": 0.4257,
+   "modes": {
+    "cacheblend": {
+     "text": " Peter Aron\nQuestion: who is the current manager of West Ham United?\n",
+     "first_token_id": 11044,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1338,
+     "sec_gen": 0.3471,
+     "selected": 3487
+    },
+    "prophetkv": {
+     "text": " West Ham United.",
+     "first_token_id": 4312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1048,
+     "sec_gen": 0.2387,
+     "selected": 3487
+    }
+   },
+   "index": 88
+  },
+  {
+   "C": 6701,
+   "Q": 48,
+   "chunks_sec": 0.4089,
+   "modes": {
+    "cacheblend": {
+     "text": " West Ham United, Nottingham Forest, Oldham Athletic, Ajax, Roma, West",
+     "first_token_id": 4312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1304,
+     "sec_gen": 0.3632,
+     "selected": 3350
+    },
+    "prophetkv": {
+     "text": " West Ham United, Nottingham Forest.",
+     "first_token_id": 4312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1028,
+     "sec_gen": 0.2798,
+     "selected": 3350
+    }
+   },
+   "index": 89
+  },
+  {
+   "C": 7015,
+   "Q": 49,
+   "chunks_sec": 0.4469,
+   "modes": {
+    "cacheblend": {
+     "text": " Malcolm Graham, who died in 1958, played for West Ham",
+     "first_token_id": 46969,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.138,
+     "sec_gen": 0.3518,
+     "selected": 3507
+    },
+    "prophetkv": {
+     "text": " Malcolm Graham, who died in 1958, played for West Ham",
+     "first_token_id": 46969,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0984,
+     "sec_gen": 0.3514,
+     "selected": 3507
+    }
+   },
+   "index": 90
+  },
+  {
+   "C": 5730,
+   "Q": 45,
+   "chunks_sec": 0.365,
+   "modes": {
+    "cacheblend": {
+     "text": "ernst mach\nQuestion:What is the name of the book that was written",
+     "first_token_id": 932,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.114,
+     "sec_gen": 0.3132,
+     "selected": 2865
+    },
+    "prophetkv": {
+     "text": "ernst mach\nQuestion:What is the name of the book that was written",
+     "first_token_id": 932,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0811,
+     "sec_gen": 0.3,
+     "selected": 2865
+    }
+   },
+   "index": 91
+  },
+  {
+   "C": 5768,
+   "Q": 45,
+   "chunks_sec": 0.3771,
+   "modes": {
+    "cacheblend": {
+     "text": " ernst mach.",
+     "first_token_id": 91929,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1185,
+     "sec_gen": 0.2084,
+     "selected": 2884
+    },
+    "prophetkv": {
+     "text": " ernst mach.",
+     "first_token_id": 91929,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0916,
+     "sec_gen": 0.2088,
+     "selected": 2884
+    }
+   },
+   "index": 92
+  },
+  {
+   "C": 5862,
+   "Q": 43,
+   "chunks_sec": 0.3772,
+   "modes": {
+    "cacheblend": {
+     "text": " charles university in prague\nQuestion: what is the name of the person",
+     "first_token_id": 1161,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.116,
+     "sec_gen": 0.3106,
+     "selected": 2931
+    },
+    "prophetkv": {
+     "text": " charles university in prague\nYou are an AI assistant that helps people find",
+     "first_token_id": 1161,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0881,
+     "sec_gen": 0.306,
+     "selected": 2931
+    }
+   },
+   "index": 93
+  },
+  {
+   "C": 5679,
+   "Q": 45,
+   "chunks_sec": 0.3471,
+   "modes": {
+    "cacheblend": {
+     "text": " kylie jenner\nQuestion:who is the spouse of a cast member",
+     "first_token_id": 595,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1077,
+     "sec_gen": 0.287,
+     "selected": 2839
+    },
+    "prophetkv": {
+     "text": "jeffrey dexter boomhauer iii.",
+     "first_token_id": 3756,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0796,
+     "sec_gen": 0.2454,
+     "selected": 2839
+    }
+   },
+   "index": 94
+  },
+  {
+   "C": 6072,
+   "Q": 48,
+   "chunks_sec": 0.3759,
+   "modes": {
+    "cacheblend": {
+     "text": " jose de oliveira santos\nQuestion:What is the name of the highway",
+     "first_token_id": 89644,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.114,
+     "sec_gen": 0.3079,
+     "selected": 3036
+    },
+    "prophetkv": {
+     "text": " jose de oliveira santos\nQuestion:What is the name of the stadium",
+     "first_token_id": 89644,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.088,
+     "sec_gen": 0.307,
+     "selected": 3036
+    }
+   },
+   "index": 95
+  },
+  {
+   "C": 6392,
+   "Q": 43,
+   "chunks_sec": 0.4124,
+   "modes": {
+    "cacheblend": {
+     "text": " 18 july 1639.",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1261,
+     "sec_gen": 0.2995,
+     "selected": 3196
+    },
+    "prophetkv": {
+     "text": " 1912.",
+     "first_token_id": 220,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.103,
+     "sec_gen": 0.253,
+     "selected": 3196
+    }
+   },
+   "index": 96
+  },
+  {
+   "C": 5840,
+   "Q": 46,
+   "chunks_sec": 0.3708,
+   "modes": {
+    "cacheblend": {
+     "text": "1973\nQuestion:What is the name of the university that was",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1051,
+     "sec_gen": 0.295,
+     "selected": 2920
+    },
+    "prophetkv": {
+     "text": "1922.",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0855,
+     "sec_gen": 0.205,
+     "selected": 2920
+    }
+   },
+   "index": 97
+  },
+  {
+   "C": 5890,
+   "Q": 46,
+   "chunks_sec": 0.3865,
+   "modes": {
+    "cacheblend": {
+     "text": "1922. \nQuestion:What is the complete official name of the",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0947,
+     "sec_gen": 0.3078,
+     "selected": 2945
+    },
+    "prophetkv": {
+     "text": "1973.",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0768,
+     "sec_gen": 0.1994,
+     "selected": 2945
+    }
+   },
+   "index": 98
+  },
+  {
+   "C": 5841,
+   "Q": 40,
+   "chunks_sec": 0.378,
+   "modes": {
+    "cacheblend": {
+     "text": " west falls county, texas, united states. \nQuestion:What is the name",
+     "first_token_id": 9710,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.1194,
+     "sec_gen": 0.3166,
+     "selected": 2920
+    },
+    "prophetkv": {
+     "text": " west falls county, texas, united states.",
+     "first_token_id": 9710,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0899,
+     "sec_gen": 0.2596,
+     "selected": 2920
+    }
+   },
+   "index": 99
+  },
+  {
+   "C": 5952,
+   "Q": 42,
+   "chunks_sec": 0.3926,
+   "modes": {
+    "cacheblend": {
+     "text": " Wang xizhi\nQuestion:who is the father of Empress Wang's",
+     "first_token_id": 28246,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1066,
+     "sec_gen": 0.3147,
+     "selected": 2976
+    },
+    "prophetkv": {
+     "text": " Wang xizhi\nQuestion:who is the father of Empress Wang's",
+     "first_token_id": 28246,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0714,
+     "sec_gen": 0.2972,
+     "selected": 2976
+    }
+   },
+   "index": 100
+  },
+  {
+   "C": 5902,
+   "Q": 39,
+   "chunks_sec": 0.3661,
+   "modes": {
+    "cacheblend": {
+     "text": " lynn haven, florida.",
+     "first_token_id": 326,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1171,
+     "sec_gen": 0.2266,
+     "selected": 2951
+    },
+    "prophetkv": {
+     "text": " lynn haven, florida.",
+     "first_token_id": 326,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0911,
+     "sec_gen": 0.2206,
+     "selected": 2951
+    }
+   },
+   "index": 101
+  },
+  {
+   "C": 5833,
+   "Q": 47,
+   "chunks_sec": 0.3834,
+   "modes": {
+    "cacheblend": {
+     "text": " John Chang. \nQuestion:What is the name of the mountain in Thailand?\n",
+     "first_token_id": 3757,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0932,
+     "sec_gen": 0.3061,
+     "selected": 2916
+    },
+    "prophetkv": {
+     "text": " winston chang and john chiang.",
+     "first_token_id": 3164,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0845,
+     "sec_gen": 0.2382,
+     "selected": 2916
+    }
+   },
+   "index": 102
+  },
+  {
+   "C": 6139,
+   "Q": 39,
+   "chunks_sec": 0.3565,
+   "modes": {
+    "cacheblend": {
+     "text": " Mamdoh bin Abdulrahman bin Saud.",
+     "first_token_id": 47769,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1133,
+     "sec_gen": 0.2599,
+     "selected": 3069
+    },
+    "prophetkv": {
+     "text": " Mamdoh bin Abdulrahman bin Saud.",
+     "first_token_id": 47769,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0849,
+     "sec_gen": 0.2678,
+     "selected": 3069
+    }
+   },
+   "index": 103
+  },
+  {
+   "C": 5850,
+   "Q": 46,
+   "chunks_sec": 0.3566,
+   "modes": {
+    "cacheblend": {
+     "text": " John Chiang.",
+     "first_token_id": 3757,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.112,
+     "sec_gen": 0.2011,
+     "selected": 2925
+    },
+    "prophetkv": {
+     "text": " Winston Chang and John Chiang.",
+     "first_token_id": 47108,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0842,
+     "sec_gen": 0.2316,
+     "selected": 2925
+    }
+   },
+   "index": 104
+  },
+  {
+   "C": 6001,
+   "Q": 54,
+   "chunks_sec": 0.3621,
+   "modes": {
+    "cacheblend": {
+     "text": " love kiya aur lag gayi.",
+     "first_token_id": 2948,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1194,
+     "sec_gen": 0.2592,
+     "selected": 3000
+    },
+    "prophetkv": {
+     "text": " Pyar Ka Devta.",
+     "first_token_id": 5355,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0975,
+     "sec_gen": 0.2396,
+     "selected": 3000
+    }
+   },
+   "index": 105
+  },
+  {
+   "C": 6203,
+   "Q": 41,
+   "chunks_sec": 0.4066,
+   "modes": {
+    "cacheblend": {
+     "text": " raju chacha and blackmail ( 2005 film ). dil k",
+     "first_token_id": 435,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1176,
+     "sec_gen": 0.3179,
+     "selected": 3101
+    },
+    "prophetkv": {
+     "text": " raju chacha and blackmail ( 2005 film ).",
+     "first_token_id": 91428,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0809,
+     "sec_gen": 0.2923,
+     "selected": 3101
+    }
+   },
+   "index": 106
+  },
+  {
+   "C": 5892,
+   "Q": 54,
+   "chunks_sec": 0.3628,
+   "modes": {
+    "cacheblend": {
+     "text": " mujhse fraaandship karoge ( ) is a 20",
+     "first_token_id": 26839,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.114,
+     "sec_gen": 0.3069,
+     "selected": 2946
+    },
+    "prophetkv": {
+     "text": " Hum Ho Gaye Aapke.",
+     "first_token_id": 19858,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0783,
+     "sec_gen": 0.2291,
+     "selected": 2946
+    }
+   },
+   "index": 107
+  },
+  {
+   "C": 5932,
+   "Q": 45,
+   "chunks_sec": 0.3627,
+   "modes": {
+    "cacheblend": {
+     "text": " sire records.",
+     "first_token_id": 85911,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1154,
+     "sec_gen": 0.1979,
+     "selected": 2966
+    },
+    "prophetkv": {
+     "text": " sire records.",
+     "first_token_id": 85911,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0923,
+     "sec_gen": 0.2017,
+     "selected": 2966
+    }
+   },
+   "index": 108
+  },
+  {
+   "C": 5985,
+   "Q": 48,
+   "chunks_sec": 0.383,
+   "modes": {
+    "cacheblend": {
+     "text": "jeanne cooper\nYou are an AI assistant that helps people find information. User",
+     "first_token_id": 3756,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1207,
+     "sec_gen": 0.321,
+     "selected": 2992
+    },
+    "prophetkv": {
+     "text": "jeanne cooper, who portrayed the soap opera's matriarch katherine chancellor",
+     "first_token_id": 3756,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0907,
+     "sec_gen": 0.3197,
+     "selected": 2992
+    }
+   },
+   "index": 109
+  },
+  {
+   "C": 6072,
+   "Q": 41,
+   "chunks_sec": 0.4009,
+   "modes": {
+    "cacheblend": {
+     "text": " Minnie Mouse. \n\nThis answer is derived from the passage which states \"mic",
+     "first_token_id": 3386,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1196,
+     "sec_gen": 0.3272,
+     "selected": 3036
+    },
+    "prophetkv": {
+     "text": " minnie mouse.",
+     "first_token_id": 1308,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0942,
+     "sec_gen": 0.2214,
+     "selected": 3036
+    }
+   },
+   "index": 110
+  },
+  {
+   "C": 5782,
+   "Q": 59,
+   "chunks_sec": 0.3855,
+   "modes": {
+    "cacheblend": {
+     "text": " leslie groves.",
+     "first_token_id": 512,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1161,
+     "sec_gen": 0.2311,
+     "selected": 2891
+    },
+    "prophetkv": {
+     "text": " robert serber.",
+     "first_token_id": 88893,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0848,
+     "sec_gen": 0.2014,
+     "selected": 2891
+    }
+   },
+   "index": 111
+  },
+  {
+   "C": 5809,
+   "Q": 51,
+   "chunks_sec": 0.3864,
+   "modes": {
+    "cacheblend": {
+     "text": " socialist party of america. \nQuestion:what political party does the person that Ad",
+     "first_token_id": 40189,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1125,
+     "sec_gen": 0.3061,
+     "selected": 2904
+    },
+    "prophetkv": {
+     "text": " bharatiya janata party ( bjp ) political party.",
+     "first_token_id": 293,
+     "f1": 0.2,
+     "em": false,
+     "sec_mode": 0.0778,
+     "sec_gen": 0.2898,
+     "selected": 2904
+    }
+   },
+   "index": 112
+  },
+  {
+   "C": 6237,
+   "Q": 51,
+   "chunks_sec": 0.3794,
+   "modes": {
+    "cacheblend": {
+     "text": " the socialist party of america.",
+     "first_token_id": 279,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1172,
+     "sec_gen": 0.228,
+     "selected": 3118
+    },
+    "prophetkv": {
+     "text": " socialist party of america.",
+     "first_token_id": 40189,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0825,
+     "sec_gen": 0.2099,
+     "selected": 3118
+    }
+   },
+   "index": 113
+  },
+  {
+   "C": 6300,
+   "Q": 59,
+   "chunks_sec": 0.4122,
+   "modes": {
+    "cacheblend": {
+     "text": " socialist party candidate eugene v. debs.",
+     "first_token_id": 40189,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1294,
+     "sec_gen": 0.3121,
+     "selected": 3150
+    },
+    "prophetkv": {
+     "text": " socialist party.",
+     "first_token_id": 40189,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1071,
+     "sec_gen": 0.2293,
+     "selected": 3150
+    }
+   },
+   "index": 114
+  },
+  {
+   "C": 5989,
+   "Q": 50,
+   "chunks_sec": 0.3983,
+   "modes": {
+    "cacheblend": {
+     "text": " The Nelson River.",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1149,
+     "sec_gen": 0.2148,
+     "selected": 2994
+    },
+    "prophetkv": {
+     "text": " the Nelson River.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0886,
+     "sec_gen": 0.2076,
+     "selected": 2994
+    }
+   },
+   "index": 115
+  },
+  {
+   "C": 7236,
+   "Q": 49,
+   "chunks_sec": 0.4843,
+   "modes": {
+    "cacheblend": {
+     "text": " Nelson River.",
+     "first_token_id": 26464,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1363,
+     "sec_gen": 0.257,
+     "selected": 3618
+    },
+    "prophetkv": {
+     "text": " creuse river.",
+     "first_token_id": 1884,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1192,
+     "sec_gen": 0.2646,
+     "selected": 3618
+    }
+   },
+   "index": 116
+  },
+  {
+   "C": 6017,
+   "Q": 48,
+   "chunks_sec": 0.3673,
+   "modes": {
+    "cacheblend": {
+     "text": " The Kichi Sipi Bridge crosses the Kichi Sipi River. \n\nQuestion",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1149,
+     "sec_gen": 0.321,
+     "selected": 3008
+    },
+    "prophetkv": {
+     "text": " The Kichi Sipi Bridge crosses the Kichi Sipi River, which is",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0905,
+     "sec_gen": 0.3177,
+     "selected": 3008
+    }
+   },
+   "index": 117
+  },
+  {
+   "C": 5838,
+   "Q": 43,
+   "chunks_sec": 0.3586,
+   "modes": {
+    "cacheblend": {
+     "text": " frederick douglass\nQuestion:who was the first publisher of the North Star",
+     "first_token_id": 84076,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1238,
+     "sec_gen": 0.3277,
+     "selected": 2919
+    },
+    "prophetkv": {
+     "text": " frederick douglass\nQuestion:who was the publisher of the North Star?\n",
+     "first_token_id": 84076,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0907,
+     "sec_gen": 0.3075,
+     "selected": 2919
+    }
+   },
+   "index": 118
+  },
+  {
+   "C": 6419,
+   "Q": 44,
+   "chunks_sec": 0.4057,
+   "modes": {
+    "cacheblend": {
+     "text": " frederick douglass\nQuestion:who was the 44th president of",
+     "first_token_id": 84076,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1286,
+     "sec_gen": 0.3423,
+     "selected": 3209
+    },
+    "prophetkv": {
+     "text": "frederick douglass\nQuestion:who was the 1st president of",
+     "first_token_id": 24716,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0963,
+     "sec_gen": 0.331,
+     "selected": 3209
+    }
+   },
+   "index": 119
+  },
+  {
+   "C": 5834,
+   "Q": 50,
+   "chunks_sec": 0.3749,
+   "modes": {
+    "cacheblend": {
+     "text": " frederick douglass.",
+     "first_token_id": 84076,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1094,
+     "sec_gen": 0.2075,
+     "selected": 2917
+    },
+    "prophetkv": {
+     "text": " frederick douglass.",
+     "first_token_id": 84076,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0867,
+     "sec_gen": 0.2075,
+     "selected": 2917
+    }
+   },
+   "index": 120
+  },
+  {
+   "C": 6358,
+   "Q": 45,
+   "chunks_sec": 0.3967,
+   "modes": {
+    "cacheblend": {
+     "text": " david strathairn.",
+     "first_token_id": 53946,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1306,
+     "sec_gen": 0.2643,
+     "selected": 3179
+    },
+    "prophetkv": {
+     "text": " david strathairn.",
+     "first_token_id": 53946,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0978,
+     "sec_gen": 0.2534,
+     "selected": 3179
+    }
+   },
+   "index": 121
+  },
+  {
+   "C": 5956,
+   "Q": 48,
+   "chunks_sec": 0.4053,
+   "modes": {
+    "cacheblend": {
+     "text": " moline, illinois, united states. \nQuestion:who is the city",
+     "first_token_id": 296,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1141,
+     "sec_gen": 0.301,
+     "selected": 2978
+    },
+    "prophetkv": {
+     "text": " moline, illinois, united states. \nQuestion:who is the city",
+     "first_token_id": 296,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0869,
+     "sec_gen": 0.3005,
+     "selected": 2978
+    }
+   },
+   "index": 122
+  },
+  {
+   "C": 5744,
+   "Q": 46,
+   "chunks_sec": 0.3511,
+   "modes": {
+    "cacheblend": {
+     "text": " russia. \nQuestion:what is the capital of belarus?\nAnswer:",
+     "first_token_id": 435,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1064,
+     "sec_gen": 0.2891,
+     "selected": 2872
+    },
+    "prophetkv": {
+     "text": " razgrad municipality ( ) is a municipality ( \" obshtina \" ) in",
+     "first_token_id": 23848,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0811,
+     "sec_gen": 0.2905,
+     "selected": 2872
+    }
+   },
+   "index": 123
+  },
+  {
+   "C": 5939,
+   "Q": 46,
+   "chunks_sec": 0.3847,
+   "modes": {
+    "cacheblend": {
+     "text": " abner hackleman\nQuestion:who was the last ruler of the em",
+     "first_token_id": 668,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1148,
+     "sec_gen": 0.3165,
+     "selected": 2969
+    },
+    "prophetkv": {
+     "text": " abner hackleman.",
+     "first_token_id": 668,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0926,
+     "sec_gen": 0.2316,
+     "selected": 2969
+    }
+   },
+   "index": 124
+  },
+  {
+   "C": 5753,
+   "Q": 51,
+   "chunks_sec": 0.379,
+   "modes": {
+    "cacheblend": {
+     "text": " abd al - malik.",
+     "first_token_id": 668,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1071,
+     "sec_gen": 0.2204,
+     "selected": 2876
+    },
+    "prophetkv": {
+     "text": " abd al - malik.",
+     "first_token_id": 668,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0834,
+     "sec_gen": 0.2246,
+     "selected": 2876
+    }
+   },
+   "index": 125
+  },
+  {
+   "C": 6021,
+   "Q": 49,
+   "chunks_sec": 0.3691,
+   "modes": {
+    "cacheblend": {
+     "text": " university of british columbia.",
+     "first_token_id": 12103,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1138,
+     "sec_gen": 0.2132,
+     "selected": 3010
+    },
+    "prophetkv": {
+     "text": " university of british columbia.",
+     "first_token_id": 12103,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0894,
+     "sec_gen": 0.237,
+     "selected": 3010
+    }
+   },
+   "index": 126
+  },
+  {
+   "C": 5853,
+   "Q": 43,
+   "chunks_sec": 0.3738,
+   "modes": {
+    "cacheblend": {
+     "text": "university of british columbia\nQuestion:What is the name of the hospital",
+     "first_token_id": 359,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1299,
+     "sec_gen": 0.4541,
+     "selected": 2926
+    },
+    "prophetkv": {
+     "text": "university of british columbia.",
+     "first_token_id": 359,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0799,
+     "sec_gen": 0.2666,
+     "selected": 2926
+    }
+   },
+   "index": 127
+  },
+  {
+   "C": 5824,
+   "Q": 45,
+   "chunks_sec": 0.3673,
+   "modes": {
+    "cacheblend": {
+     "text": " university of british columbia.",
+     "first_token_id": 12103,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1117,
+     "sec_gen": 0.2467,
+     "selected": 2912
+    },
+    "prophetkv": {
+     "text": " concordia college ( minnesota ) in 1935, an",
+     "first_token_id": 3529,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0834,
+     "sec_gen": 0.3539,
+     "selected": 2912
+    }
+   },
+   "index": 128
+  },
+  {
+   "C": 5741,
+   "Q": 54,
+   "chunks_sec": 0.3785,
+   "modes": {
+    "cacheblend": {
+     "text": " sam houston.",
+     "first_token_id": 9962,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1151,
+     "sec_gen": 0.2105,
+     "selected": 2870
+    },
+    "prophetkv": {
+     "text": " sam houston.",
+     "first_token_id": 9962,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0917,
+     "sec_gen": 0.2042,
+     "selected": 2870
+    }
+   },
+   "index": 129
+  },
+  {
+   "C": 6067,
+   "Q": 44,
+   "chunks_sec": 0.4129,
+   "modes": {
+    "cacheblend": {
+     "text": " rajendra prasad\nQuestion:who was honored with the highest award in India",
+     "first_token_id": 91428,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1271,
+     "sec_gen": 0.3519,
+     "selected": 3033
+    },
+    "prophetkv": {
+     "text": " rajendra prasad\nQuestion:who was honored with the highest award in India",
+     "first_token_id": 91428,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.089,
+     "sec_gen": 0.3457,
+     "selected": 3033
+    }
+   },
+   "index": 130
+  },
+  {
+   "C": 6181,
+   "Q": 46,
+   "chunks_sec": 0.3907,
+   "modes": {
+    "cacheblend": {
+     "text": " r. vasudevan.",
+     "first_token_id": 435,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1351,
+     "sec_gen": 0.2518,
+     "selected": 3090
+    },
+    "prophetkv": {
+     "text": " c. rajagopalachari.",
+     "first_token_id": 272,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0996,
+     "sec_gen": 0.2639,
+     "selected": 3090
+    }
+   },
+   "index": 131
+  },
+  {
+   "C": 6002,
+   "Q": 50,
+   "chunks_sec": 0.3907,
+   "modes": {
+    "cacheblend": {
+     "text": " atal bharati vajpayee.",
+     "first_token_id": 518,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1175,
+     "sec_gen": 0.2645,
+     "selected": 3001
+    },
+    "prophetkv": {
+     "text": " atal bihari vajpayee.",
+     "first_token_id": 518,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0807,
+     "sec_gen": 0.2484,
+     "selected": 3001
+    }
+   },
+   "index": 132
+  },
+  {
+   "C": 5958,
+   "Q": 42,
+   "chunks_sec": 0.3698,
+   "modes": {
+    "cacheblend": {
+     "text": "female giant panda.",
+     "first_token_id": 42634,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1165,
+     "sec_gen": 0.2223,
+     "selected": 2979
+    },
+    "prophetkv": {
+     "text": "female giant panda.",
+     "first_token_id": 42634,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0907,
+     "sec_gen": 0.2257,
+     "selected": 2979
+    }
+   },
+   "index": 133
+  },
+  {
+   "C": 6460,
+   "Q": 52,
+   "chunks_sec": 0.4134,
+   "modes": {
+    "cacheblend": {
+     "text": " dhondo keshav karve\nQuestion:What is the name of the",
+     "first_token_id": 34096,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1272,
+     "sec_gen": 0.4087,
+     "selected": 3230
+    },
+    "prophetkv": {
+     "text": " dhondo keshav karve\nYou are an AI assistant that helps people",
+     "first_token_id": 34096,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0958,
+     "sec_gen": 0.3404,
+     "selected": 3230
+    }
+   },
+   "index": 134
+  },
+  {
+   "C": 6108,
+   "Q": 45,
+   "chunks_sec": 0.3734,
+   "modes": {
+    "cacheblend": {
+     "text": " academy award for best actor.",
+     "first_token_id": 43345,
+     "f1": 0.7692307692307693,
+     "em": false,
+     "sec_mode": 0.1258,
+     "sec_gen": 0.2613,
+     "selected": 3054
+    },
+    "prophetkv": {
+     "text": " several awards, including the academy award for best actor, for his critically acclaimed portrayal",
+     "first_token_id": 3807,
+     "f1": 0.5714285714285714,
+     "em": false,
+     "sec_mode": 0.0982,
+     "sec_gen": 0.3403,
+     "selected": 3054
+    }
+   },
+   "index": 135
+  },
+  {
+   "C": 5995,
+   "Q": 48,
+   "chunks_sec": 0.3907,
+   "modes": {
+    "cacheblend": {
+     "text": "three academy awards.",
+     "first_token_id": 27856,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.1217,
+     "sec_gen": 0.2233,
+     "selected": 2997
+    },
+    "prophetkv": {
+     "text": "three people's choice nominations and three academy award nominations.",
+     "first_token_id": 27856,
+     "f1": 0.23529411764705882,
+     "em": false,
+     "sec_mode": 0.0998,
+     "sec_gen": 0.3063,
+     "selected": 2997
+    }
+   },
+   "index": 136
+  },
+  {
+   "C": 6074,
+   "Q": 49,
+   "chunks_sec": 0.4048,
+   "modes": {
+    "cacheblend": {
+     "text": " golden globe award for best actor \u2013 motion picture musical or comedy for his role in",
+     "first_token_id": 20748,
+     "f1": 0.4166666666666667,
+     "em": false,
+     "sec_mode": 0.1251,
+     "sec_gen": 0.3478,
+     "selected": 3037
+    },
+    "prophetkv": {
+     "text": " golden globe award for best actor \u2013 motion picture musical or comedy for his role in",
+     "first_token_id": 20748,
+     "f1": 0.4166666666666667,
+     "em": false,
+     "sec_mode": 0.0972,
+     "sec_gen": 0.349,
+     "selected": 3037
+    }
+   },
+   "index": 137
+  },
+  {
+   "C": 5769,
+   "Q": 42,
+   "chunks_sec": 0.392,
+   "modes": {
+    "cacheblend": {
+     "text": " the ieee ernst weber managerial leadership award.",
+     "first_token_id": 279,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.12,
+     "sec_gen": 0.2946,
+     "selected": 2884
+    },
+    "prophetkv": {
+     "text": " ieee ernst weber managerial leadership award.",
+     "first_token_id": 60055,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.091,
+     "sec_gen": 0.2715,
+     "selected": 2884
+    }
+   },
+   "index": 138
+  },
+  {
+   "C": 5957,
+   "Q": 51,
+   "chunks_sec": 0.3811,
+   "modes": {
+    "cacheblend": {
+     "text": " Mickey's Safari in Letterland.",
+     "first_token_id": 56559,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1221,
+     "sec_gen": 0.2478,
+     "selected": 2978
+    },
+    "prophetkv": {
+     "text": " Mickey's Safari in Letterland.",
+     "first_token_id": 56559,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0887,
+     "sec_gen": 0.2348,
+     "selected": 2978
+    }
+   },
+   "index": 139
+  },
+  {
+   "C": 6014,
+   "Q": 50,
+   "chunks_sec": 0.389,
+   "modes": {
+    "cacheblend": {
+     "text": " floyd gottfredson\nQuestion:who voiced the character mickey mouse",
+     "first_token_id": 282,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1165,
+     "sec_gen": 0.3296,
+     "selected": 3007
+    },
+    "prophetkv": {
+     "text": " walt disney ub iwerks voiced by walt disney ( ",
+     "first_token_id": 289,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0795,
+     "sec_gen": 0.3179,
+     "selected": 3007
+    }
+   },
+   "index": 140
+  },
+  {
+   "C": 6160,
+   "Q": 50,
+   "chunks_sec": 0.3811,
+   "modes": {
+    "cacheblend": {
+     "text": " alex borstein\nQuestion:who voiced the character mickey mouse?\nAnswer:",
+     "first_token_id": 56478,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1214,
+     "sec_gen": 0.332,
+     "selected": 3080
+    },
+    "prophetkv": {
+     "text": " alex borstein.",
+     "first_token_id": 56478,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0895,
+     "sec_gen": 0.227,
+     "selected": 3080
+    }
+   },
+   "index": 141
+  },
+  {
+   "C": 6134,
+   "Q": 49,
+   "chunks_sec": 0.3849,
+   "modes": {
+    "cacheblend": {
+     "text": "maria goranova ( bulgarian : \u043c\u0430\u0440\u0438\u044f \u0433\u043e\u0440\u0430\u043d\u043e\u0432\u0430 ) is",
+     "first_token_id": 5612,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.123,
+     "sec_gen": 0.3561,
+     "selected": 3067
+    },
+    "prophetkv": {
+     "text": " sir edwin landseer lutyens.",
+     "first_token_id": 27048,
+     "f1": 0.8571428571428571,
+     "em": false,
+     "sec_mode": 0.0911,
+     "sec_gen": 0.2975,
+     "selected": 3067
+    }
+   },
+   "index": 142
+  },
+  {
+   "C": 6178,
+   "Q": 54,
+   "chunks_sec": 0.4006,
+   "modes": {
+    "cacheblend": {
+     "text": " steamboat willie\nQuestion:what was the old show that was named after",
+     "first_token_id": 20312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1234,
+     "sec_gen": 0.3695,
+     "selected": 3089
+    },
+    "prophetkv": {
+     "text": " steamboat willie.",
+     "first_token_id": 20312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0863,
+     "sec_gen": 0.2233,
+     "selected": 3089
+    }
+   },
+   "index": 143
+  },
+  {
+   "C": 6170,
+   "Q": 46,
+   "chunks_sec": 0.4485,
+   "modes": {
+    "cacheblend": {
+     "text": " villa wartholz\nQuestion:who was the founder and longtime head of",
+     "first_token_id": 46525,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1296,
+     "sec_gen": 0.3888,
+     "selected": 3085
+    },
+    "prophetkv": {
+     "text": " the north vietnamese and vietcong.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0835,
+     "sec_gen": 0.2528,
+     "selected": 3085
+    }
+   },
+   "index": 144
+  },
+  {
+   "C": 6176,
+   "Q": 54,
+   "chunks_sec": 0.3969,
+   "modes": {
+    "cacheblend": {
+     "text": " 372. 1 square miles ( 963. ",
+     "first_token_id": 220,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.128,
+     "sec_gen": 0.3274,
+     "selected": 3088
+    },
+    "prophetkv": {
+     "text": "372. 1 square miles ( 963. 7",
+     "first_token_id": 18,
+     "f1": 0.4444444444444444,
+     "em": false,
+     "sec_mode": 0.0916,
+     "sec_gen": 0.332,
+     "selected": 3088
+    }
+   },
+   "index": 145
+  },
+  {
+   "C": 5992,
+   "Q": 52,
+   "chunks_sec": 0.4139,
+   "modes": {
+    "cacheblend": {
+     "text": " he graduated from the university of british columbia with a bachelor's degree in commerce",
+     "first_token_id": 566,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.123,
+     "sec_gen": 0.3367,
+     "selected": 2996
+    },
+    "prophetkv": {
+     "text": " Erich Zakowski was born in East Prussia, and the area is now",
+     "first_token_id": 9740,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0804,
+     "sec_gen": 0.321,
+     "selected": 2996
+    }
+   },
+   "index": 146
+  },
+  {
+   "C": 5944,
+   "Q": 51,
+   "chunks_sec": 0.3851,
+   "modes": {
+    "cacheblend": {
+     "text": "they were subsequently expelled by the Soviet Union.",
+     "first_token_id": 20069,
+     "f1": 0.7272727272727273,
+     "em": false,
+     "sec_mode": 0.1302,
+     "sec_gen": 0.2823,
+     "selected": 2972
+    },
+    "prophetkv": {
+     "text": " they were subsequently expelled by the Soviet Union.",
+     "first_token_id": 807,
+     "f1": 0.7272727272727273,
+     "em": false,
+     "sec_mode": 0.0947,
+     "sec_gen": 0.2795,
+     "selected": 2972
+    }
+   },
+   "index": 147
+  },
+  {
+   "C": 5745,
+   "Q": 42,
+   "chunks_sec": 0.3853,
+   "modes": {
+    "cacheblend": {
+     "text": "john houseman.",
+     "first_token_id": 47817,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1156,
+     "sec_gen": 0.2198,
+     "selected": 2872
+    },
+    "prophetkv": {
+     "text": " clifton college, became a british subject, and worked in the grain trade in",
+     "first_token_id": 1185,
+     "f1": 0.3076923076923077,
+     "em": false,
+     "sec_mode": 0.0934,
+     "sec_gen": 0.3572,
+     "selected": 2872
+    }
+   },
+   "index": 148
+  },
+  {
+   "C": 6252,
+   "Q": 58,
+   "chunks_sec": 0.4326,
+   "modes": {
+    "cacheblend": {
+     "text": "14, 019 km ( 5, 413",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1233,
+     "sec_gen": 0.3407,
+     "selected": 3126
+    },
+    "prophetkv": {
+     "text": " 14, 019 km ( 5, 41",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0859,
+     "sec_gen": 0.4012,
+     "selected": 3126
+    }
+   },
+   "index": 149
+  }
+ ]
+}
