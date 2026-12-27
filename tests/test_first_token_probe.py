@@ -36,6 +36,14 @@ class TestGoldFirstTokenIds(unittest.TestCase):
         ex = {"answers": [["hello", "help"], "hi"]}
         self.assertEqual(gold_first_token_ids(ex, FakeTok()), [ord("h")])
 
+    def test_leading_space_follows_layout(self):
+        class PrefixTok:
+            def __call__(self, text, add_special_tokens=False):
+                return SimpleNamespace(input_ids=[ord(text[0])])
+        ex = {"answers": ["Paris"]}
+        self.assertEqual(gold_first_token_ids(ex, PrefixTok()), [ord(" ")])
+        self.assertEqual(gold_first_token_ids(ex, PrefixTok(), leading_space=False), [ord("P")])
+
 
 class TestProbeLogits(unittest.TestCase):
     def test_top1_and_entropy_on_known_distribution(self):
