@@ -133,11 +133,20 @@ class TestStoredEvidence(unittest.TestCase):
 
     def test_first_token_links_recompute_from_sources(self):
         from bench.first_token_links import table
-        for name in ("1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat"):
+        for name in ("1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat", "0.5b_wikimqa_raw"):
             d = _load(f"first_token_links_{name}.json")
             probe = _load(d["probe"].split("bench/results/")[1])
             ev = _load(d["eval"].split("bench/results/")[1])
             self.assertEqual(table(probe["examples"], ev["examples"]), d["pairs"], name)
+
+    def test_first_token_probe_05b_wikimqa_summary_and_crosscheck(self):
+        from bench.first_token_probe import summarize
+        d = _load("first_token_0.5b_wikimqa_n150_p02.json")
+        self.assertEqual(d["n"], 150)
+        self.assertEqual(summarize(d["examples"]), d["summary"])
+        c = _load("first_token_0.5b_wikimqa_crosscheck.json")
+        self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
+                         {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
 
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
