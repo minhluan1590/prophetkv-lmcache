@@ -376,6 +376,65 @@ Reading:
   token on 18 % of examples for full, 13 % naive, 15 % CacheBlend and 15 %
   ProphetKV.
 
+**Anomaly study — first-token logit probe on the chat-template layout,
+Qwen2.5-1.5B-Instruct, Musique n=150, p=0.2**
+(`bench/results/first_token_1.5b_n150_p02_chat.json`, `--layout chat`;
+gold tokens bare, first letter in both cases — no stored chat-layout output
+starts with a space; same prompt/engine as the chat-layout eval above):
+
+| mode | mean top-1 prob | mean entropy | top-1 = gold | mean gold prob | median gold rank |
+|---|---:|---:|---:|---:|---:|
+| full prefill | 0.578 | 1.726 | 0.213 | 0.1732 | 8.5 |
+| naive reuse | 0.323 | 3.360 | 0.207 | 0.0936 | 13.0 |
+| CacheBlend HKVD | 0.533 | 2.012 | 0.167 | 0.1300 | 12.0 |
+| ProphetKV | 0.588 | 1.764 | 0.173 | 0.1487 | 12.0 |
+
+Paired differences (mean, SE, t, p, 95 % CI, W/L/T, sign p; nine uncorrected
+comparisons):
+
+| comparison | metric | Δ | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---|---:|---:|---:|---:|---|---:|---:|
+| ProphetKV − full | gold prob | −0.0245 | 0.0153 | −1.60 | 0.109 | [−0.0556, +0.0046] | 65/84/1 | 0.140 |
+| CacheBlend − full | gold prob | −0.0432 | 0.0156 | −2.76 | 0.006 | [−0.0754, −0.0130] | 62/88/0 | 0.041 |
+| ProphetKV − CacheBlend | gold prob | +0.0187 | 0.0098 | 1.90 | 0.057 | [+0.0003, +0.0391] | 73/75/2 | 0.935 |
+| ProphetKV − full | top-1 prob | +0.0105 | 0.0165 | 0.64 | 0.524 | [−0.0213, +0.0438] | 74/76/0 | 0.935 |
+| CacheBlend − full | top-1 prob | −0.0451 | 0.0177 | −2.55 | 0.011 | [−0.0799, −0.0115] | 53/97/0 | <0.001 |
+| ProphetKV − CacheBlend | top-1 prob | +0.0556 | 0.0169 | 3.30 | 0.001 | [+0.0248, +0.0887] | 92/58/0 | 0.007 |
+| ProphetKV − full | entropy | +0.0378 | 0.0629 | 0.60 | 0.548 | [−0.0853, +0.1580] | 78/72/0 | 0.683 |
+| CacheBlend − full | entropy | +0.2857 | 0.0725 | 3.94 | <0.001 | [+0.1456, +0.4305] | 102/48/0 | <0.001 |
+| ProphetKV − CacheBlend | entropy | −0.2479 | 0.0631 | −3.93 | <0.001 | [−0.3675, −0.1259] | 47/103/0 | <0.001 |
+
+Top-1 agreement: ProphetKV vs full 0.500, CacheBlend vs full 0.473,
+ProphetKV vs CacheBlend 0.613.  Cross-check against the stored chat-layout
+eval (`bench/results/first_token_1.5b_crosscheck_chat.json`, same engine,
+re-tokenised text): matched 145/150 full, 144/150 naive, 141/150 CacheBlend,
+143/150 ProphetKV; every mismatch is a decode-boundary case (5/6/9/7), no
+ties or other.
+
+Reading:
+
+* Under the chat template every mode's first-token distribution is much
+  sharper than in the raw layout (full: top-1 prob 0.578 vs 0.438, entropy
+  1.726 vs 2.388, mean gold prob 0.173 vs 0.112, median gold rank 8.5 vs
+  15.0) — the model is more confident at the answer position when prompted
+  the way it was trained.
+* The sharpness split between the two rules replicates: ProphetKV ≈ full
+  (top-1 prob +0.010, t 0.64; entropy +0.038, t 0.60), CacheBlend flatter
+  than full (top-1 prob −0.045, t −2.55; entropy +0.286, t 3.94, 102/48),
+  ProphetKV sharper than CacheBlend (top-1 prob +0.056, t 3.30; entropy
+  −0.248, t −3.93, lower entropy on 103 of 150 examples).
+* Gold first-token probability: CacheBlend − full −0.043 (t −2.76, p 0.006;
+  62/88, sign p 0.041), ProphetKV − full −0.024 (t −1.60, p 0.109; 65/84,
+  sign p 0.140), ProphetKV − CacheBlend +0.019 (t 1.90, p 0.057; sign
+  73/75, p 0.935).  Under the 0.05/9 threshold only the CacheBlend − full
+  entropy, ProphetKV − CacheBlend entropy and ProphetKV − CacheBlend top-1
+  prob differences survive; CacheBlend − full gold prob (p 0.006) sits on
+  the line.
+* Top-1 agreement is higher than in the raw layout: ProphetKV vs full 50 %,
+  CacheBlend vs full 47 %, ProphetKV vs CacheBlend 61 % (raw: 42/37/53 %).
+  The top-1 token is a plausible first gold token on 21 % of examples for
+  full, 21 % naive, 17 % CacheBlend and 17 % ProphetKV.
+
 **ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
 (`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
 `--modes prophetkv`):
