@@ -541,7 +541,7 @@ Reading:
   t −1.46), ProphetKV sharper than CacheBlend (entropy −0.188, t −2.78,
   p 0.005; top-1 prob +0.023, t 1.81, p 0.070).  Under the 0.05/9 threshold
   only CacheBlend − full entropy and ProphetKV − CacheBlend entropy survive.
-* Summary of the sharpness ordering across the five probes so far:
+* Summary of the sharpness ordering across the seven probes so far:
 
 | probe | sharpness ordering (first-token distribution) |
 |---|---|
@@ -551,6 +551,7 @@ Reading:
 | 0.5B Musique raw | no split (reversed vs 1.5B): CacheBlend slightly sharper than full (top-1 prob +0.040, p 0.026 uncorrected); ProphetKV ≈ CacheBlend |
 | 0.5B Musique chat | both reuse modes sharper than full; ProphetKV ≈ CacheBlend |
 | 0.5B WikiMQA raw | weak same-direction split: ProphetKV ≈ full; CacheBlend slightly flatter than full; ProphetKV slightly sharper than CacheBlend (nominal only) |
+| 1.5B WikiMQA chat | same ordering but weaker: ProphetKV ≈ full; CacheBlend flatter than full (entropy p 0.001); ProphetKV slightly sharper than CacheBlend (n.s.) |
 
 **Anomaly study — first-token logit probe on WikiMQA, Qwen2.5-0.5B-Instruct,
 n=150, p=0.2, raw layout** (`bench/results/first_token_0.5b_wikimqa_n150_p02.json`;
@@ -603,6 +604,61 @@ Reading:
 * Top-1 agreement is much higher than on 0.5B Musique raw: ProphetKV vs
   full 73 %, CacheBlend vs full 69 %, ProphetKV vs CacheBlend 79 % (Musique
   raw 0.5B: 49/51/68 %).
+
+**Anomaly study — first-token logit probe on WikiMQA with the chat-template
+layout, Qwen2.5-1.5B-Instruct, n=150, p=0.2**
+(`bench/results/first_token_1.5b_wikimqa_n150_p02_chat.json`, `--layout chat`;
+gold tokens bare × case; the matching chat-layout eval
+`wikimqa_1.5b_n150_p02_chat.json` gives F1 full 0.276, naive 0.230,
+CacheBlend 0.248, ProphetKV 0.224 — full on top: ProphetKV − full −0.051
+(t −1.94, p 0.052; 7/19/124), CacheBlend − full −0.028 (t −1.22, p 0.224),
+ProphetKV − CacheBlend −0.024 (t −0.88, p 0.381)):
+
+| mode | mean top-1 prob | mean entropy | top-1 = gold | mean gold prob | median gold rank |
+|---|---:|---:|---:|---:|---:|
+| full prefill | 0.617 | 1.564 | 0.300 | 0.2609 | 2.0 |
+| naive reuse | 0.397 | 3.180 | 0.287 | 0.1836 | 3.0 |
+| CacheBlend HKVD | 0.582 | 1.805 | 0.287 | 0.2560 | 2.5 |
+| ProphetKV | 0.597 | 1.691 | 0.267 | 0.2360 | 2.0 |
+
+Paired differences (mean, SE, t, p, 95 % CI, W/L/T, sign p; nine uncorrected
+comparisons):
+
+| comparison | metric | Δ | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---|---:|---:|---:|---:|---|---:|---:|
+| ProphetKV − full | gold prob | −0.0250 | 0.0131 | −1.91 | 0.056 | [−0.0533, +0.0007] | 64/86/0 | 0.086 |
+| CacheBlend − full | gold prob | −0.0050 | 0.0110 | −0.45 | 0.651 | [−0.0259, +0.0159] | 79/71/0 | 0.568 |
+| ProphetKV − CacheBlend | gold prob | −0.0200 | 0.0099 | −2.02 | 0.044 | [−0.0402, −0.0009] | 60/90/0 | 0.018 |
+| ProphetKV − full | top-1 prob | −0.0201 | 0.0185 | −1.08 | 0.279 | [−0.0571, +0.0175] | 66/84/0 | 0.165 |
+| CacheBlend − full | top-1 prob | −0.0356 | 0.0176 | −2.02 | 0.043 | [−0.0691, +0.0009] | 56/94/0 | 0.002 |
+| ProphetKV − CacheBlend | top-1 prob | +0.0156 | 0.0153 | 1.02 | 0.309 | [−0.0152, +0.0449] | 79/71/0 | 0.568 |
+| ProphetKV − full | entropy | +0.1271 | 0.0742 | 1.71 | 0.087 | [−0.0213, +0.2712] | 93/57/0 | 0.004 |
+| CacheBlend − full | entropy | +0.2412 | 0.0713 | 3.38 | 0.001 | [+0.1014, +0.3876] | 98/52/0 | <0.001 |
+| ProphetKV − CacheBlend | entropy | −0.1141 | 0.0642 | −1.78 | 0.075 | [−0.2402, +0.0135] | 72/78/0 | 0.683 |
+
+Top-1 agreement: ProphetKV vs full 0.647, CacheBlend vs full 0.600,
+ProphetKV vs CacheBlend 0.653.  Cross-check against the same-engine chat
+eval (`wikimqa_1.5b_n150_p02_chat.json`, which stores `first_token_id`;
+`bench/results/first_token_1.5b_wikimqa_crosscheck_chat.json`): 150/150
+matched for all four modes.
+
+Reading:
+
+* Gold first-token probability: ProphetKV below full by −0.025 (t −1.91,
+  p 0.056; 64/86/0, sign p 0.086), CacheBlend ≈ full (−0.005, t −0.45,
+  p 0.65), and ProphetKV below CacheBlend by −0.020 (t −2.02, p 0.044;
+  60/90/0, sign p 0.018).  Median gold rank 2.0 (CacheBlend 2.5, naive 3.0);
+  top-1 = gold 30/29/29/27 %.
+* Sharpness: CacheBlend flatter than full (entropy +0.241, t 3.38, p 0.001,
+  98/52; top-1 prob −0.036, t −2.02, p 0.043); ProphetKV ≈ full (entropy
+  +0.127, t 1.71, p 0.087; top-1 prob −0.020, t −1.08, p 0.28); ProphetKV
+  slightly sharper than CacheBlend (entropy −0.114, t −1.78, p 0.075; top-1
+  prob +0.016, t 1.02).  The same ordering direction as the other 1.5B
+  settings, but weaker than Musique raw/chat.  Under the 0.05/9 threshold
+  only CacheBlend − full entropy survives; the ProphetKV − CacheBlend gold
+  prob (p 0.044) and CacheBlend − full top-1 prob (p 0.043) are nominal.
+* Top-1 agreement: ProphetKV vs full 65 %, CacheBlend vs full 60 %, ProphetKV
+  vs CacheBlend 65 %.
 
 **Anomaly study — first-token logit probe on the chat-template layout,
 Qwen2.5-0.5B-Instruct, Musique n=150, p=0.2**
@@ -664,7 +720,7 @@ Reading:
   (F1 0.055).
 
 **First-token statistics vs per-example F1 differences** (`bench/first_token_links.py`;
-`bench/results/first_token_links_{1.5b_raw,1.5b_chat,0.5b_raw,1.5b_wikimqa_raw,0.5b_chat}.json`):
+`bench/results/first_token_links_{1.5b_raw,1.5b_chat,0.5b_raw,1.5b_wikimqa_raw,0.5b_chat,0.5b_wikimqa_raw,1.5b_wikimqa_chat}.json`):
 per example, `dF1 = F1_a − F1_b` (greedy eval, same-engine result) against
 `dgold = gold_prob_a − gold_prob_b` (first-token probe, same examples); plus
 the mean dF1 split by whether the two modes pick the same top-1 token id.
@@ -689,19 +745,23 @@ the mean dF1 split by whether the two modes pick the same top-1 token id.
 | 0.5B WikiMQA raw | prophetkv vs full | 0.451 | 0.199 | -0.0060 (110) | -0.0263 (40) |
 | 0.5B WikiMQA raw | cacheblend vs full | 0.343 | 0.129 | +0.0017 (103) | +0.0360 (47) |
 | 0.5B WikiMQA raw | prophetkv vs cacheblend | 0.332 | 0.258 | -0.0007 (119) | -0.1126 (31) |
+| 1.5B WikiMQA chat | prophetkv vs full | 0.593 | 0.378 | -0.0160 (97) | -0.1161 (53) |
+| 1.5B WikiMQA chat | cacheblend vs full | 0.543 | 0.245 | +0.0052 (90) | -0.0772 (60) |
+| 1.5B WikiMQA chat | prophetkv vs cacheblend | 0.480 | 0.308 | -0.0206 (98) | -0.0293 (52) |
 
 Reading:
 
-* In all 18 cells the correlation is positive: when a mode gives the first
+* In all 21 cells the correlation is positive: when a mode gives the first
   gold token more probability than the other mode, it tends to score a higher
-  F1 on that example too.  Pearson r ranges 0.09–0.53 (with n = 150,
-  |r| ≈ 0.16 is the two-sided 0.05 threshold; 15 uncorrected comparisons).
+  F1 on that example too.  Pearson r ranges 0.09–0.59 (with n = 150,
+  |r| ≈ 0.16 is the two-sided 0.05 threshold; 21 uncorrected comparisons).
   The association is strongest in the settings where reuse is below full on
   F1 (1.5B WikiMQA 0.39–0.48; 0.5B chat 0.40–0.52; 1.5B chat 0.34–0.53) and
   weakest in 1.5B Musique raw (0.14–0.36) — the setting of the raw-layout
   F1 anomaly — so the first-token distribution there carries little of the
   small (not significant) F1 excess of the reuse modes.  The 0.5B WikiMQA
-  cells are 0.33–0.45 (positive, moderate).
+  cells are 0.33–0.45 (positive, moderate); the 1.5B WikiMQA chat cells are
+  0.48–0.59, the strongest of all settings.
 * It is a moderate association, not a mechanism: most of the per-example F1
   difference is decided by later tokens; the probe looks at the first
   position only.
