@@ -153,6 +153,11 @@ the per-token selection happens in the worker.
 * `../../tests/test_lmcache_selection.py` — unit tests, incl. equivalence of
   the context-only softmax with the renormalised full attention and the
   subprocess import check from `/`.
+* `../../tests/test_lmcache_blender_sim.py` — fake-metadata simulation of the
+  v0.5.0 `process_qkv` call pattern on LMCache's flat layouts: the legacy HKVD
+  path (top-k over all rows incl. the query rows) and the ProphetKV path
+  (Stage I `update` per layer, then `T_p ∪ query_rows` at the check layer,
+  same scatter / `update_from_top_indices`).
 
 ## 6. What is *not* done here
 
