@@ -1,0 +1,45 @@
+{
+ "probe": "bench/results/first_token_0.5b_wikimqa_n150_p02.json",
+ "eval": "bench/results/wikimqa_0.5b_n150_p02.json",
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "n_probe": 150,
+ "n_eval": 150,
+ "modes": {
+  "full": {
+   "matched": 150,
+   "total": 150,
+   "decode_boundary": 0,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [],
+   "rate": 1.0
+  },
+  "naive": {
+   "matched": 150,
+   "total": 150,
+   "decode_boundary": 0,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [],
+   "rate": 1.0
+  },
+  "cacheblend": {
+   "matched": 150,
+   "total": 150,
+   "decode_boundary": 0,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [],
+   "rate": 1.0
+  },
+  "prophetkv": {
+   "matched": 150,
+   "total": 150,
+   "decode_boundary": 0,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [],
+   "rate": 1.0
+  }
+ }
+}
