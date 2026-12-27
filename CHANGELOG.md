@@ -2,8 +2,31 @@
 
 One line per commit on `main` (newest first; dates are commit dates).
 
+## 2026-12-28
+
+- `60c8c4b` engine: cuDNN attention kernel for the masked Stage II call (masked_attention=auto)
+- `d7dcbea` bench: timing.py warms each mode once per example shape
+- `3302660` engine: Stage II projects only the last row through lm_head
+- `d4b30b3` bench: latency accounting from stored sec_mode / sec_gen / chunks_sec fields
+
 ## 2026-12-27
 
+- `3673927` results: Qwen2.5-1.5B-Instruct on Musique n=150 p=0.2 (third model point)
+- `9c97485` engine: validate inputs at every entry point (ValueError naming the field)
+- `2156ef2` docs: test count 128 after the added tests
+- `2e8e579` docs: review fixes — DESIGN §6 patch wording, DECISIONS #11 test scope, store 3B ratio-check JSONs and cite them
+- `1c479d7` tests: strengthen qwen3 identity, CI python-version and incomplete-pair checks; fix stale test counts (review findings)
+- `08292bf` bench/overlap: accept a plain-list JSON (was AttributeError on .get); test
+- `b455ae8` tests: README result tables pinned to the stored JSON means (3 decimals)
+- `c6d93c0` perf: SDPA enable_gqa tried for Stage II — 4x slower on this GPU, reverted; evidence + finding
+- `1a8f706` tests: every repo path cited in README/docs exists (guards against renames)
+- `92f4ef7` tests: bench/common.py (prompt layout with a fake tokenizer, normalisation, F1, EM)
+- `d3a2216` integration: unified patch sketch against LMCache v0.5.0 process_qkv + fixture + apply test
+- `10d2d44` docs: README walkthrough from clone to first result (datasets, run_eval, analyze, cost model)
+- `86906ff` eval: 0.5B n=150 re-run with post-review engine; p-sweep (n=20); provenance notes; 3B n=150 re-run queued
+- `d796b30` bench: --store-indices + overlap.py (Jaccard/containment/relative position); 0.5B n=30 overlap result
+- `d70c7a4` docs: CONTRIBUTING.md (setup, rules, adding a model family or dataset) + README link
+- `3c9a8c6` docs: CHANGELOG.md generated from the commit history
 - `8f284fc` ci: GitHub Actions unit-test workflow (CPU torch + transformers) with workflow-file tests
 - `94d853d` tests: fake-metadata simulation of the LMCache v0.5.0 process_qkv call pattern (legacy HKVD and ProphetKV variant)
 - `44a26cf` integration: ProphetKVSelector.reset(); tests for top-p edges, MQA/GQA mapping, empty context, reset
