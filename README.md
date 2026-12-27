@@ -26,7 +26,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`) |
-| `tests/` | CPU tests (177): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
+| `tests/` | CPU tests (180): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -71,7 +71,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 177 tests, ~10 s
+python -m unittest discover -s tests                        # 180 tests, ~10 s
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -113,6 +113,9 @@ follows the CacheBlend drivers: a static instruction prefix (chunk 0), one
 chunk per retrieved passage, then `query prompt + question + "\nAnswer:"` as the
 query span. Each chunk is prefilled in isolation and re-positioned; the
 question is the same for every mode and only the KV-reuse logic differs.
+`--layout chat` re-formats the same pieces with the model's chat template
+(`build_chat_example_tokens` in `bench/common.py`) instead of the raw
+completion prompt.
 
 Results are stored in `bench/results/` (full per-example outputs, F1, EM and
 per-mode wall time). Musique, 150 examples, `p = 0.20`, `check_layer = 1`,

@@ -8,6 +8,7 @@ query-side instruction + question + ``\\nAnswer:`` cue.
 
 from __future__ import annotations
 
+import bisect
 import re
 import string
 from typing import Sequence
@@ -55,6 +56,56 @@ def build_example_tokens(example: dict, tokenizer):
     query_ids = torch.tensor(
         tokenizer(query_text, add_special_tokens=False).input_ids, dtype=torch.long
     )
+    return prefix_ids, chunk_ids, query_ids
+
+
+CHAT_SYSTEM_PROMPT = (
+    "You will be asked a question after reading several passages. "
+    "Please directly answer the question based on the given passages. "
+    "Do NOT repeat the question. The answer should be within 5 words."
+)
+
+
+def build_chat_example_tokens(example: dict, tokenizer):
+    """Same three pieces as ``build_example_tokens``, but with the model's
+    chat template (``tokenizer.apply_chat_template``) instead of the CacheBlend
+    raw completion prompt.
+
+    The templated string is tokenised once with character offsets; the piece
+    boundaries are the character spans of each chunk text inside it, so
+    ``prefix + chunks + query`` equals the templated token sequence exactly
+    (``cut_at(p)`` = first token whose start offset is >= ``p``; a token that
+    straddles a boundary stays in the previous piece).
+    """
+    chunks = chunk_texts(example)
+    q = normalize_question(example["question"])
+    messages = [
+        {"role": "system", "content": CHAT_SYSTEM_PROMPT},
+        {"role": "user", "content": "Passages:\n" + "".join(chunks) + "\nQuestion: " + q},
+    ]
+    text = tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
+    enc = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
+    ids = torch.tensor(enc.input_ids, dtype=torch.long)
+    starts = [int(o[0]) for o in enc.offset_mapping]
+
+    def cut_at(char_pos: int) -> int:
+        return bisect.bisect_left(starts, char_pos)
+
+    spans, pos = [], 0
+    for c in chunks:
+        i = text.index(c, pos)
+        spans.append((i, i + len(c)))
+        pos = i + len(c)
+    prev = cut_at(spans[0][0])
+    prefix_ids = ids[:prev]
+    chunk_ids = []
+    for _, end in spans:
+        nxt = cut_at(end)
+        chunk_ids.append(ids[prev:nxt])
+        prev = nxt
+    query_ids = ids[prev:]
+    if prefix_ids.numel() == 0 or query_ids.numel() == 0 or any(c.numel() == 0 for c in chunk_ids):
+        raise ValueError("chat template produced an empty prompt piece")
     return prefix_ids, chunk_ids, query_ids
 
 

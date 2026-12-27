@@ -43,6 +43,13 @@ class TestRunEvalCli(unittest.TestCase):
         a = self._parse("--start", "50", "--n", "30")
         self.assertEqual((a.start, a.n), (50, 30))
 
+    def test_layout_option(self):
+        self.assertEqual(self._parse().layout, "raw")
+        self.assertEqual(self._parse("--layout", "chat").layout, "chat")
+        with redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self._parse("--layout", "bogus")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -27,7 +27,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from prophetkv.hf_engine import BlendEngine  # noqa: E402
-from bench.common import best_f1, build_example_tokens, exact_match, first_line  # noqa: E402
+from bench.common import (  # noqa: E402
+    best_f1, build_chat_example_tokens, build_example_tokens, exact_match, first_line,
+)
 
 MODES = ("full", "naive", "cacheblend", "prophetkv")
 
@@ -52,11 +54,19 @@ def parse_args() -> argparse.Namespace:
         "--store-indices", action="store_true",
         help="also store the selected token indices for cacheblend/prophetkv",
     )
+    ap.add_argument(
+        "--layout", default="raw", choices=["raw", "chat"],
+        help="prompt layout: CacheBlend raw completion prompt, or the model's chat template",
+    )
     return ap.parse_args()
 
 
-def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids, device, store_indices=False):
-    prefix_ids, chunk_ids, query_ids = build_example_tokens(ex, tok)
+def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids, device,
+                store_indices=False, layout="raw"):
+    if layout == "chat":
+        prefix_ids, chunk_ids, query_ids = build_chat_example_tokens(ex, tok)
+    else:
+        prefix_ids, chunk_ids, query_ids = build_example_tokens(ex, tok)
     prefix_ids = prefix_ids.to(device)
     chunk_ids = [c.to(device) for c in chunk_ids]
     query_ids = query_ids.to(device)
@@ -140,6 +150,7 @@ def main() -> None:
         rec = run_example(
             engine, tok, ex, modes, args.p, args.check_layer,
             args.max_new_tokens, eos_ids, device, store_indices=args.store_indices,
+            layout=args.layout,
         )
         rec["index"] = args.start + i
         records.append(rec)
@@ -169,6 +180,7 @@ def main() -> None:
         "check_layer": args.check_layer,
         "max_new_tokens": args.max_new_tokens,
         "softmax_domain": args.softmax_domain,
+        "layout": args.layout,
         "store_indices": bool(args.store_indices),
         "modes": modes,
         "summary": summary,

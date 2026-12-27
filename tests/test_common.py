@@ -21,6 +21,80 @@ class FakeTok:
         return SimpleNamespace(input_ids=[ord(c) for c in text])
 
 
+class FakeChatTok:
+    """Character-id tokenizer with a fake ChatML-style chat template."""
+
+    def apply_chat_template(self, messages, add_generation_prompt=False, tokenize=False):
+        out = "".join(f"<|{m['role']}|>{m['content']}<|end|>" for m in messages)
+        if add_generation_prompt:
+            out += "<|assistant|>"
+        return out
+
+    def __call__(self, text, add_special_tokens=False, return_offsets_mapping=False):
+        ids = [ord(c) for c in text]
+        if return_offsets_mapping:
+            return SimpleNamespace(input_ids=ids,
+                                   offset_mapping=[(i, i + 1) for i in range(len(text))])
+        return SimpleNamespace(input_ids=ids)
+
+
+class PairChatTok(FakeChatTok):
+    """Chat template as above, but tokens are 2-character slices, so a token
+    can straddle a piece boundary."""
+
+    def __call__(self, text, add_special_tokens=False, return_offsets_mapping=False):
+        spans = [(i, min(i + 2, len(text))) for i in range(0, len(text), 2)]
+        ids = [ord(text[a]) * 1000 + ord(text[b - 1]) for a, b in spans]
+        if return_offsets_mapping:
+            return SimpleNamespace(input_ids=ids, offset_mapping=spans)
+        return SimpleNamespace(input_ids=ids)
+
+
+class TestChatExampleTokens(unittest.TestCase):
+    EX = {
+        "question": "What is X",
+        "answers": ["x"],
+        "ctxs": [{"title": "T1", "text": "body one"}, {"title": "T2", "text": "two"}],
+    }
+
+    def _full(self, tok):
+        chunks = common.chunk_texts(self.EX)
+        msgs = [
+            {"role": "system", "content": common.CHAT_SYSTEM_PROMPT},
+            {"role": "user", "content": "Passages:\n" + "".join(chunks) + "\nQuestion: what is X?"},
+        ]
+        text = tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
+        return text, tok(text, add_special_tokens=False, return_offsets_mapping=True)
+
+    def test_char_tokenizer_pieces_reconstruct_the_template(self):
+        tok = FakeChatTok()
+        text, enc = self._full(tok)
+        prefix, chunks, query = common.build_chat_example_tokens(self.EX, tok)
+        joined = torch.cat([prefix, *chunks, query]).tolist()
+        self.assertEqual(joined, enc.input_ids)  # exact partition of the template
+        self.assertEqual("".join(map(chr, prefix.tolist())), text[:text.index("T1\n\nbody one\n\n")])
+        self.assertEqual("".join(map(chr, chunks[0].tolist())), "T1\n\nbody one\n\n")
+        self.assertEqual("".join(map(chr, chunks[1].tolist())), "T2\n\ntwo\n\n")
+        self.assertTrue("".join(map(chr, query.tolist())).endswith("<|assistant|>"))
+        self.assertIn("Question: what is X?", "".join(map(chr, query.tolist())))
+
+    def test_straddling_token_stays_in_previous_piece(self):
+        tok = PairChatTok()
+        text, enc = self._full(tok)
+        prefix, chunks, query = common.build_chat_example_tokens(self.EX, tok)
+        joined = torch.cat([prefix, *chunks, query]).tolist()
+        self.assertEqual(joined, enc.input_ids)
+        # every chunk piece is non-empty and the pieces are a pure partition
+        self.assertEqual(len(chunks), 2)
+        self.assertGreater(prefix.numel(), 0)
+        self.assertGreater(query.numel(), 0)
+        # the last token of the prefix starts before the chunk start character
+        chunk0_start = text.index("T1\n\nbody one\n\n")
+        starts = [o[0] for o in enc.offset_mapping]
+        self.assertLessEqual(starts[prefix.numel() - 1], chunk0_start)
+        self.assertGreaterEqual(starts[prefix.numel()], chunk0_start)
+
+
 class TestCommon(unittest.TestCase):
     def test_normalize_question(self):
         self.assertEqual(common.normalize_question("What is X"), "what is X?")
