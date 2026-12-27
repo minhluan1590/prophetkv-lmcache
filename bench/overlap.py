@@ -83,9 +83,12 @@ def main(argv=None) -> int:
     ap.add_argument("--b", default="cacheblend")
     args = ap.parse_args(argv)
     data = json.loads(pathlib.Path(args.result).read_text())
-    ex = data.get("examples", data if isinstance(data, list) else [])
+    if isinstance(data, dict):
+        ex, model = data.get("examples", []), data.get("model", "")
+    else:
+        ex, model = data, ""            # a plain list of example dicts
     s = summarize(ex, args.a, args.b)
-    print(f"# {data.get('model') if isinstance(data, dict) else ''} n={s['n']} "
+    print(f"# {model} n={s['n']} "
           f"{s['a']} vs {s['b']}")
     print(f"mean Jaccard     {s['mean_jaccard']:.3f}")
     print(f"mean containment {s['mean_containment']:.3f}")

@@ -48,6 +48,17 @@ class TestOverlap(unittest.TestCase):
         with self.assertRaises(ValueError):
             overlap.summarize([{"C": 3, "modes": {"prophetkv": {}, "cacheblend": {}}}])
 
+    def test_main_accepts_a_plain_list(self):
+        ex = [_ex(0, 10, [0, 1, 2], [1, 2, 3])]
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "r.json"
+            p.write_text(json.dumps(ex))          # top-level list, no wrapper
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = overlap.main([str(p)])
+        self.assertEqual(rc, 0)
+        self.assertIn("mean Jaccard", buf.getvalue())
+
     def test_main_prints(self):
         ex = [_ex(0, 10, [0, 1, 2], [1, 2, 3])]
         with tempfile.TemporaryDirectory() as td:
