@@ -4,6 +4,25 @@ One line per commit on `main` (newest first; dates are commit dates).
 
 ## 2026-12-28
 
+- `d01930b` docs: test count 218
+- `eec121e` tests: stored evidence for the corrected crosscheck and the cuDNN re-run
+- `bd889f7` docs: README notes the 1.5B current-engine re-run next to the table
+- `0ea6046` docs: FINDINGS — first-token probe corrected (plausible gold encodings, tie-break, true median) and crosschecked
+- `f0fc93d` results: first-token probe vs the same-engine 1.5B eval — 150/150 for all four modes
+- `5651e58` results: 1.5B Musique re-run on the current engine (cuDNN masked attention)
+- `5ae7210` tests: first_token_id helper (list, empty)
+- `5cbad11` bench: first_token_id takes the list greedy_generate returns (int(ids[0]), not .item())
+- `11a7ef5` results: crosscheck classification after the tie-break fix (149/150/140/145 matched)
+- `392f802` tests: crosscheck classification and stored first_token_id
+- `b412558` bench: run_eval stores the greedy first_token_id per mode
+- `e662c34` bench: crosscheck classifies mismatches (decode boundary / tie / other) and prefers a stored first_token_id
+- `2813fb6` results: first-token probe re-run with plausible gold encodings (1.5B raw, n=150)
+- `c6d2dac` tests: probe edge cases — variants, ties, negative/bf16 logits, k bounds, even-n median
+- `aa6e8d5` bench: probe collects plausible gold encodings, breaks ties to the lower id, true median, k guard
+- `94302ef` docs: test count 202
+- `8a004e5` tests: gold first-token prefix follows the layout
+- `5d6c4ce` bench: gold first token without the leading space in chat layout
+- `ba8de26` docs: refresh CHANGELOG snapshot (57 commits, through the probe round)
 - `3df235c` docs: test count 201 after the first-token probe, analyzer, crosscheck and stored-evidence tests
 - `96bd7c8` tests: stored evidence for the first-token probe and crosscheck
 - `1725ea5` docs: FINDINGS — first-token logit probe from the anomaly study
