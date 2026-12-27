@@ -606,6 +606,49 @@ Reading:
   probability (0.0194; top-1 = gold on 2 % of examples) — confidently wrong
   (F1 0.055).
 
+**First-token statistics vs per-example F1 differences** (`bench/first_token_links.py`;
+`bench/results/first_token_links_{1.5b_raw,1.5b_chat,0.5b_raw,1.5b_wikimqa_raw,0.5b_chat}.json`):
+per example, `dF1 = F1_a − F1_b` (greedy eval, same-engine result) against
+`dgold = gold_prob_a − gold_prob_b` (first-token probe, same examples); plus
+the mean dF1 split by whether the two modes pick the same top-1 token id.
+
+| setting | pair | pearson(dF1, dgold) | spearman | dF1, top-1 agree (n) | dF1, top-1 differ (n) |
+|---|---|---:|---:|---:|---:|
+| 1.5B Musique raw | prophetkv vs full | 0.142 | 0.186 | +0.0289 (63) | +0.0179 (87) |
+| 1.5B Musique raw | cacheblend vs full | 0.362 | 0.257 | +0.0039 (56) | +0.0178 (94) |
+| 1.5B Musique raw | prophetkv vs cacheblend | 0.185 | 0.041 | +0.0136 (79) | +0.0057 (71) |
+| 1.5B Musique chat | prophetkv vs full | 0.371 | 0.267 | -0.0004 (75) | +0.0120 (75) |
+| 1.5B Musique chat | cacheblend vs full | 0.335 | 0.234 | -0.0289 (71) | -0.0231 (79) |
+| 1.5B Musique chat | prophetkv vs cacheblend | 0.530 | 0.327 | +0.0206 (92) | +0.0492 (58) |
+| 0.5B Musique raw | prophetkv vs full | 0.325 | 0.124 | +0.0104 (74) | +0.0330 (76) |
+| 0.5B Musique raw | cacheblend vs full | 0.341 | 0.318 | -0.0089 (77) | +0.0507 (73) |
+| 0.5B Musique raw | prophetkv vs cacheblend | 0.087 | 0.072 | +0.0093 (102) | -0.0141 (48) |
+| 1.5B WikiMQA raw | prophetkv vs full | 0.476 | 0.435 | -0.0258 (71) | -0.0618 (79) |
+| 1.5B WikiMQA raw | cacheblend vs full | 0.412 | 0.402 | +0.0005 (74) | -0.0333 (76) |
+| 1.5B WikiMQA raw | prophetkv vs cacheblend | 0.391 | 0.194 | -0.0085 (95) | -0.0621 (55) |
+| 0.5B Musique chat | prophetkv vs full | 0.396 | 0.308 | -0.0265 (77) | -0.0798 (73) |
+| 0.5B Musique chat | cacheblend vs full | 0.523 | 0.283 | -0.0061 (76) | -0.1074 (74) |
+| 0.5B Musique chat | prophetkv vs cacheblend | 0.467 | 0.303 | -0.0032 (107) | +0.0208 (43) |
+
+Reading:
+
+* In all 15 cells the correlation is positive: when a mode gives the first
+  gold token more probability than the other mode, it tends to score a higher
+  F1 on that example too.  Pearson r ranges 0.09–0.53 (with n = 150,
+  |r| ≈ 0.16 is the two-sided 0.05 threshold; 15 uncorrected comparisons).
+  The association is strongest in the settings where reuse is below full on
+  F1 (1.5B WikiMQA 0.39–0.48; 0.5B chat 0.40–0.52; 1.5B chat 0.34–0.53) and
+  weakest in 1.5B Musique raw (0.14–0.36) — the setting of the raw-layout
+  F1 anomaly — so the first-token distribution there carries little of the
+  small (not significant) F1 excess of the reuse modes.
+* It is a moderate association, not a mechanism: most of the per-example F1
+  difference is decided by later tokens; the probe looks at the first
+  position only.
+* Top-1 agreement gives no consistent split across settings: 1.5B Musique
+  raw ProphetKV − full dF1 +0.029 when top-1 agrees vs +0.018 when it
+  differs, while 1.5B WikiMQA gives −0.026 vs −0.062 and 0.5B chat −0.027 vs
+  −0.080.
+
 **ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
 (`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
 `--modes prophetkv`):
