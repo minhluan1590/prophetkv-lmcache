@@ -14,59 +14,59 @@
     "n": 150,
     "mean_top1_prob": 0.4384,
     "mean_entropy": 2.3881,
-    "top1_gold_hit_rate": 0.0333,
-    "mean_gold_prob": 0.0404,
-    "median_gold_rank": 31
+    "top1_gold_hit_rate": 0.18,
+    "mean_gold_prob": 0.1119,
+    "median_gold_rank": 15.0
    },
    "naive": {
     "n": 150,
     "mean_top1_prob": 0.3566,
     "mean_entropy": 3.2737,
-    "top1_gold_hit_rate": 0.0867,
-    "mean_gold_prob": 0.0557,
-    "median_gold_rank": 34
+    "top1_gold_hit_rate": 0.1333,
+    "mean_gold_prob": 0.0716,
+    "median_gold_rank": 25.5
    },
    "cacheblend": {
     "n": 150,
     "mean_top1_prob": 0.3993,
     "mean_entropy": 2.7489,
-    "top1_gold_hit_rate": 0.0333,
-    "mean_gold_prob": 0.0241,
-    "median_gold_rank": 81
+    "top1_gold_hit_rate": 0.1467,
+    "mean_gold_prob": 0.0957,
+    "median_gold_rank": 18.0
    },
    "prophetkv": {
     "n": 150,
     "mean_top1_prob": 0.4686,
     "mean_entropy": 2.3546,
-    "top1_gold_hit_rate": 0.0333,
-    "mean_gold_prob": 0.0236,
-    "median_gold_rank": 127
+    "top1_gold_hit_rate": 0.1467,
+    "mean_gold_prob": 0.1033,
+    "median_gold_rank": 15.5
    }
   },
   "pairs": {
    "prophetkv vs full": {
     "n": 150,
     "top1_agreement": 0.42,
-    "gold_prob_mean_diff": -0.016801,
-    "gold_prob_wins": 33,
-    "gold_prob_losses": 105,
-    "gold_prob_ties": 12
+    "gold_prob_mean_diff": -0.008541,
+    "gold_prob_wins": 75,
+    "gold_prob_losses": 70,
+    "gold_prob_ties": 5
    },
    "cacheblend vs full": {
     "n": 150,
-    "top1_agreement": 0.38,
-    "gold_prob_mean_diff": -0.016292,
-    "gold_prob_wins": 43,
-    "gold_prob_losses": 97,
-    "gold_prob_ties": 10
+    "top1_agreement": 0.3733,
+    "gold_prob_mean_diff": -0.016206,
+    "gold_prob_wins": 76,
+    "gold_prob_losses": 73,
+    "gold_prob_ties": 1
    },
    "prophetkv vs cacheblend": {
     "n": 150,
-    "top1_agreement": 0.5333,
-    "gold_prob_mean_diff": -0.000509,
-    "gold_prob_wins": 35,
-    "gold_prob_losses": 95,
-    "gold_prob_ties": 20
+    "top1_agreement": 0.5267,
+    "gold_prob_mean_diff": 0.007665,
+    "gold_prob_wins": 73,
+    "gold_prob_losses": 77,
+    "gold_prob_ties": 0
    }
   }
  },
@@ -76,6 +76,9 @@
    "C": 6005,
    "Q": 45,
    "gold_ids": [
+    327,
+    505,
+    840,
     1374
    ],
    "modes": {
@@ -97,8 +100,8 @@
       0.016767
      ],
      "entropy": 1.3977,
-     "gold_prob": 0.159079,
-     "gold_rank": 1
+     "gold_prob": 0.629168,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 1374,
@@ -127,8 +130,8 @@
      "topk_ids": [
       327,
       505,
-      1374,
       297,
+      1374,
       840
      ],
      "topk_probs": [
@@ -139,8 +142,8 @@
       0.013786
      ],
      "entropy": 1.0349,
-     "gold_prob": 0.042463,
-     "gold_rank": 2
+     "gold_prob": 0.752668,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 327,
@@ -160,8 +163,8 @@
       0.014521
      ],
      "entropy": 0.9783,
-     "gold_prob": 0.027129,
-     "gold_rank": 3
+     "gold_prob": 0.792839,
+     "gold_rank": 0
     }
    }
   },
@@ -170,7 +173,10 @@
    "C": 5823,
    "Q": 41,
    "gold_ids": [
-    14927
+    1161,
+    1762,
+    14927,
+    53467
    ],
    "modes": {
     "full": {
@@ -191,8 +197,8 @@
       0.001905
      ],
      "entropy": 0.1005,
-     "gold_prob": 0.002446,
-     "gold_rank": 2
+     "gold_prob": 0.986842,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 1161,
@@ -212,8 +218,8 @@
       0.058592
      ],
      "entropy": 2.8402,
-     "gold_prob": 0.140555,
-     "gold_rank": 1
+     "gold_prob": 0.337174,
+     "gold_rank": 0
     },
     "cacheblend": {
      "top1": 1161,
@@ -233,8 +239,8 @@
       0.000996
      ],
      "entropy": 0.234,
-     "gold_prob": 0.000471,
-     "gold_rank": 6
+     "gold_prob": 0.964056,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 1161,
@@ -254,8 +260,8 @@
       0.000544
      ],
      "entropy": 0.1278,
-     "gold_prob": 0.0002,
-     "gold_rank": 7
+     "gold_prob": 0.983624,
+     "gold_rank": 0
     }
    }
   },
@@ -264,7 +270,10 @@
    "C": 5938,
    "Q": 42,
    "gold_ids": [
-    910
+    331,
+    521,
+    910,
+    1143
    ],
    "modes": {
     "full": {
@@ -272,10 +281,10 @@
      "top1_prob": 0.156089,
      "topk_ids": [
       32026,
-      82762,
       17327,
-      11590,
-      308
+      82762,
+      308,
+      11590
      ],
      "topk_probs": [
       0.156089,
@@ -285,8 +294,8 @@
       0.083548
      ],
      "entropy": 3.7589,
-     "gold_prob": 0.000172,
-     "gold_rank": 186
+     "gold_prob": 0.002226,
+     "gold_rank": 23
     },
     "naive": {
      "top1": 576,
@@ -306,8 +315,8 @@
       0.016522
      ],
      "entropy": 3.503,
-     "gold_prob": 0.000143,
-     "gold_rank": 282
+     "gold_prob": 0.000365,
+     "gold_rank": 133
     },
     "cacheblend": {
      "top1": 25516,
@@ -327,8 +336,8 @@
       0.050923
      ],
      "entropy": 4.6315,
-     "gold_prob": 4.6e-05,
-     "gold_rank": 824
+     "gold_prob": 0.000469,
+     "gold_rank": 126
     },
     "prophetkv": {
      "top1": 4370,
@@ -348,8 +357,8 @@
       0.045059
      ],
      "entropy": 4.9885,
-     "gold_prob": 0.000415,
-     "gold_rank": 159
+     "gold_prob": 0.021284,
+     "gold_rank": 9
     }
    }
   },
@@ -358,6 +367,9 @@
    "C": 5920,
    "Q": 40,
    "gold_ids": [
+    12887,
+    19223,
+    25286,
     30914
    ],
    "modes": {
@@ -368,8 +380,8 @@
       52985,
       66484,
       2280,
-      98811,
-      11039
+      11039,
+      98811
      ],
      "topk_probs": [
       0.932461,
@@ -379,8 +391,8 @@
       0.007119
      ],
      "entropy": 0.3942,
-     "gold_prob": 2e-06,
-     "gold_rank": 103
+     "gold_prob": 4e-05,
+     "gold_rank": 27
     },
     "naive": {
      "top1": 52985,
@@ -389,8 +401,8 @@
       52985,
       24378,
       9710,
-      22797,
-      576
+      576,
+      22797
      ],
      "topk_probs": [
       0.578022,
@@ -421,8 +433,8 @@
       0.01101
      ],
      "entropy": 0.6655,
-     "gold_prob": 0.0,
-     "gold_rank": 856
+     "gold_prob": 2.9e-05,
+     "gold_rank": 47
     },
     "prophetkv": {
      "top1": 52985,
@@ -442,8 +454,8 @@
       0.012611
      ],
      "entropy": 0.6468,
-     "gold_prob": 2e-06,
-     "gold_rank": 365
+     "gold_prob": 5.8e-05,
+     "gold_rank": 30
     }
    }
   },
@@ -452,7 +464,10 @@
    "C": 5946,
    "Q": 47,
    "gold_ids": [
-    14533
+    300,
+    14533,
+    35625,
+    67440
    ],
    "modes": {
     "full": {
@@ -473,8 +488,8 @@
       0.063405
      ],
      "entropy": 3.6557,
-     "gold_prob": 0.043577,
-     "gold_rank": 6
+     "gold_prob": 0.055954,
+     "gold_rank": 5
     },
     "naive": {
      "top1": 576,
@@ -494,8 +509,8 @@
       0.021856
      ],
      "entropy": 4.2911,
-     "gold_prob": 0.002958,
-     "gold_rank": 39
+     "gold_prob": 0.003149,
+     "gold_rank": 36
     },
     "cacheblend": {
      "top1": 294,
@@ -515,8 +530,8 @@
       0.03202
      ],
      "entropy": 2.224,
-     "gold_prob": 1e-06,
-     "gold_rank": 4528
+     "gold_prob": 1.6e-05,
+     "gold_rank": 509
     },
     "prophetkv": {
      "top1": 294,
@@ -536,8 +551,8 @@
       0.025796
      ],
      "entropy": 2.5143,
-     "gold_prob": 1.4e-05,
-     "gold_rank": 825
+     "gold_prob": 0.000607,
+     "gold_rank": 42
     }
    }
   },
@@ -546,6 +561,9 @@
    "C": 5747,
    "Q": 46,
    "gold_ids": [
+    336,
+    976,
+    2269,
     5748
    ],
    "modes": {
@@ -556,8 +574,8 @@
       40436,
       8906,
       576,
-      2269,
-      330
+      330,
+      2269
      ],
      "topk_probs": [
       0.234975,
@@ -597,8 +615,8 @@
      "topk_ids": [
       10244,
       3412,
-      60464,
       8906,
+      60464,
       264
      ],
      "topk_probs": [
@@ -640,7 +658,10 @@
    "C": 5780,
    "Q": 46,
    "gold_ids": [
-    390
+    390,
+    443,
+    7261,
+    30421
    ],
    "modes": {
     "full": {
@@ -649,8 +670,8 @@
      "topk_ids": [
       3612,
       46289,
-      8847,
       2926,
+      8847,
       23196
      ],
      "topk_probs": [
@@ -661,8 +682,8 @@
       0.009808
      ],
      "entropy": 1.4423,
-     "gold_prob": 3.1e-05,
-     "gold_rank": 119
+     "gold_prob": 0.000296,
+     "gold_rank": 33
     },
     "naive": {
      "top1": 46289,
@@ -703,8 +724,8 @@
       0.025813
      ],
      "entropy": 1.8843,
-     "gold_prob": 0.001456,
-     "gold_rank": 26
+     "gold_prob": 0.002721,
+     "gold_rank": 17
     },
     "prophetkv": {
      "top1": 3612,
@@ -713,8 +734,8 @@
       3612,
       46289,
       8847,
-      23196,
-      2926
+      2926,
+      23196
      ],
      "topk_probs": [
       0.520489,
@@ -724,8 +745,8 @@
       0.020182
      ],
      "entropy": 1.6251,
-     "gold_prob": 9.3e-05,
-     "gold_rank": 82
+     "gold_prob": 0.001657,
+     "gold_rank": 16
     }
    }
   },
@@ -734,7 +755,10 @@
    "C": 5897,
    "Q": 45,
    "gold_ids": [
-    30452
+    24025,
+    30452,
+    45194,
+    50959
    ],
    "modes": {
     "full": {
@@ -797,8 +821,8 @@
       0.055058
      ],
      "entropy": 2.4852,
-     "gold_prob": 0.0,
-     "gold_rank": 18904
+     "gold_prob": 1e-06,
+     "gold_rank": 5470
     },
     "prophetkv": {
      "top1": 79224,
@@ -818,8 +842,8 @@
       0.072503
      ],
      "entropy": 3.3912,
-     "gold_prob": 0.0,
-     "gold_rank": 22634
+     "gold_prob": 5e-06,
+     "gold_rank": 2601
     }
    }
   },
@@ -828,7 +852,10 @@
    "C": 5999,
    "Q": 50,
    "gold_ids": [
-    16759
+    82,
+    16759,
+    27048,
+    50190
    ],
    "modes": {
     "full": {
@@ -912,8 +939,8 @@
       0.023507
      ],
      "entropy": 2.192,
-     "gold_prob": 0.004629,
-     "gold_rank": 15
+     "gold_prob": 0.05639,
+     "gold_rank": 2
     }
    }
   },
@@ -922,7 +949,10 @@
    "C": 5884,
    "Q": 44,
    "gold_ids": [
-    13658
+    73,
+    502,
+    13658,
+    61282
    ],
    "modes": {
     "full": {
@@ -943,8 +973,8 @@
       0.062852
      ],
      "entropy": 1.8692,
-     "gold_prob": 7.4e-05,
-     "gold_rank": 47
+     "gold_prob": 0.000616,
+     "gold_rank": 15
     },
     "naive": {
      "top1": 576,
@@ -964,8 +994,8 @@
       0.027451
      ],
      "entropy": 2.9011,
-     "gold_prob": 1.6e-05,
-     "gold_rank": 995
+     "gold_prob": 0.000779,
+     "gold_rank": 39
     },
     "cacheblend": {
      "top1": 10865,
@@ -985,8 +1015,8 @@
       0.027363
      ],
      "entropy": 1.4171,
-     "gold_prob": 2e-06,
-     "gold_rank": 1311
+     "gold_prob": 0.000209,
+     "gold_rank": 44
     },
     "prophetkv": {
      "top1": 10865,
@@ -1006,8 +1036,8 @@
       0.010643
      ],
      "entropy": 1.0709,
-     "gold_prob": 0.0,
-     "gold_rank": 3949
+     "gold_prob": 0.00099,
+     "gold_rank": 10
     }
    }
   },
@@ -1016,6 +1046,9 @@
    "C": 5855,
    "Q": 46,
    "gold_ids": [
+    36,
+    291,
+    1578,
     40680
    ],
    "modes": {
@@ -1037,8 +1070,8 @@
       0.055202
      ],
      "entropy": 3.2692,
-     "gold_prob": 0.006194,
-     "gold_rank": 17
+     "gold_prob": 0.062552,
+     "gold_rank": 3
     },
     "naive": {
      "top1": 16364,
@@ -1058,8 +1091,8 @@
       0.038557
      ],
      "entropy": 2.8349,
-     "gold_prob": 3.7e-05,
-     "gold_rank": 387
+     "gold_prob": 0.000378,
+     "gold_rank": 72
     },
     "cacheblend": {
      "top1": 67011,
@@ -1079,8 +1112,8 @@
       0.010161
      ],
      "entropy": 1.279,
-     "gold_prob": 1e-06,
-     "gold_rank": 3766
+     "gold_prob": 0.003299,
+     "gold_rank": 10
     },
     "prophetkv": {
      "top1": 220,
@@ -1100,8 +1133,8 @@
       0.007325
      ],
      "entropy": 1.3796,
-     "gold_prob": 4.6e-05,
-     "gold_rank": 169
+     "gold_prob": 0.01991,
+     "gold_rank": 3
     }
    }
   },
@@ -1110,7 +1143,10 @@
    "C": 5964,
    "Q": 49,
    "gold_ids": [
-    5313
+    5055,
+    5313,
+    30812,
+    41140
    ],
    "modes": {
     "full": {
@@ -1152,8 +1188,8 @@
       0.004577
      ],
      "entropy": 1.5476,
-     "gold_prob": 0.249881,
-     "gold_rank": 1
+     "gold_prob": 0.466839,
+     "gold_rank": 0
     },
     "cacheblend": {
      "top1": 279,
@@ -1204,6 +1240,9 @@
    "C": 6015,
    "Q": 45,
    "gold_ids": [
+    41,
+    73,
+    502,
     26176
    ],
    "modes": {
@@ -1225,8 +1264,8 @@
       0.06714
      ],
      "entropy": 2.7331,
-     "gold_prob": 0.035938,
-     "gold_rank": 5
+     "gold_prob": 0.386365,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 88807,
@@ -1267,8 +1306,8 @@
       0.024437
      ],
      "entropy": 3.6375,
-     "gold_prob": 0.003307,
-     "gold_rank": 19
+     "gold_prob": 0.262725,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 502,
@@ -1288,8 +1327,8 @@
       0.008293
      ],
      "entropy": 2.3478,
-     "gold_prob": 0.000468,
-     "gold_rank": 63
+     "gold_prob": 0.513066,
+     "gold_rank": 0
     }
    }
   },
@@ -1298,7 +1337,10 @@
    "C": 5581,
    "Q": 41,
    "gold_ids": [
-    25803
+    8919,
+    25803,
+    54125,
+    84643
    ],
    "modes": {
     "full": {
@@ -1319,8 +1361,8 @@
       0.030185
      ],
      "entropy": 1.8884,
-     "gold_prob": 0.030185,
-     "gold_rank": 4
+     "gold_prob": 0.472178,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 576,
@@ -1340,8 +1382,8 @@
       0.026588
      ],
      "entropy": 2.5235,
-     "gold_prob": 0.056287,
-     "gold_rank": 3
+     "gold_prob": 0.072274,
+     "gold_rank": 2
     },
     "cacheblend": {
      "top1": 12801,
@@ -1361,16 +1403,16 @@
       0.06051
      ],
      "entropy": 2.3043,
-     "gold_prob": 0.000811,
-     "gold_rank": 19
+     "gold_prob": 0.2112,
+     "gold_rank": 1
     },
     "prophetkv": {
      "top1": 279,
      "top1_prob": 0.344886,
      "topk_ids": [
       279,
-      54125,
       8919,
+      54125,
       1782,
       5750
      ],
@@ -1382,8 +1424,8 @@
       0.036351
      ],
      "entropy": 1.8185,
-     "gold_prob": 0.000458,
-     "gold_rank": 16
+     "gold_prob": 0.237036,
+     "gold_rank": 1
     }
    }
   },
@@ -1392,7 +1434,10 @@
    "C": 5788,
    "Q": 45,
    "gold_ids": [
-    12710
+    5242,
+    12710,
+    15649,
+    45224
    ],
    "modes": {
     "full": {
@@ -1413,8 +1458,8 @@
       0.027694
      ],
      "entropy": 2.2015,
-     "gold_prob": 0.006179,
-     "gold_rank": 9
+     "gold_prob": 0.02444,
+     "gold_rank": 5
     },
     "naive": {
      "top1": 8257,
@@ -1442,8 +1487,8 @@
      "top1_prob": 0.517191,
      "topk_ids": [
       11695,
-      18172,
       7770,
+      18172,
       59248,
       259
      ],
@@ -1455,8 +1500,8 @@
       0.022724
      ],
      "entropy": 2.3482,
-     "gold_prob": 7.2e-05,
-     "gold_rank": 179
+     "gold_prob": 0.000686,
+     "gold_rank": 38
     },
     "prophetkv": {
      "top1": 11695,
@@ -1476,8 +1521,8 @@
       0.018173
      ],
      "entropy": 1.3516,
-     "gold_prob": 1e-06,
-     "gold_rank": 3254
+     "gold_prob": 4.8e-05,
+     "gold_rank": 164
     }
    }
   },
@@ -1486,16 +1531,19 @@
    "C": 6074,
    "Q": 43,
    "gold_ids": [
-    6326
+    6326,
+    10984,
+    36340,
+    60501
    ],
    "modes": {
     "full": {
-     "top1": 4463,
+     "top1": 281,
      "top1_prob": 0.163783,
      "topk_ids": [
-      4463,
-      393,
       281,
+      393,
+      4463,
       1829,
       24242
      ],
@@ -1528,18 +1576,18 @@
       0.009593
      ],
      "entropy": 2.3408,
-     "gold_prob": 3.7e-05,
-     "gold_rank": 461
+     "gold_prob": 8.3e-05,
+     "gold_rank": 232
     },
     "cacheblend": {
-     "top1": 6005,
+     "top1": 1829,
      "top1_prob": 0.156309,
      "topk_ids": [
-      6005,
       1829,
+      6005,
       81598,
-      52303,
-      6470
+      6470,
+      52303
      ],
      "topk_probs": [
       0.156309,
@@ -1549,8 +1597,8 @@
       0.073835
      ],
      "entropy": 3.6852,
-     "gold_prob": 0.001631,
-     "gold_rank": 38
+     "gold_prob": 0.006061,
+     "gold_rank": 18
     },
     "prophetkv": {
      "top1": 15239,
@@ -1570,8 +1618,8 @@
       0.02615
      ],
      "entropy": 3.0586,
-     "gold_prob": 0.000953,
-     "gold_rank": 41
+     "gold_prob": 0.007492,
+     "gold_rank": 10
     }
    }
   },
@@ -1580,6 +1628,9 @@
    "C": 6012,
    "Q": 42,
    "gold_ids": [
+    7305,
+    7647,
+    22493,
     50106
    ],
    "modes": {
@@ -1632,8 +1683,8 @@
       4855,
       595,
       14168,
-      6200,
-      2153
+      2153,
+      6200
      ],
      "topk_probs": [
       0.375882,
@@ -1664,8 +1715,8 @@
       0.031433
      ],
      "entropy": 2.4199,
-     "gold_prob": 5.7e-05,
-     "gold_rank": 231
+     "gold_prob": 0.000448,
+     "gold_rank": 57
     }
    }
   },
@@ -1674,6 +1725,9 @@
    "C": 5979,
    "Q": 46,
    "gold_ids": [
+    34,
+    66,
+    272,
     18796
    ],
    "modes": {
@@ -1695,8 +1749,8 @@
       0.031489
      ],
      "entropy": 6.0216,
-     "gold_prob": 0.001669,
-     "gold_rank": 53
+     "gold_prob": 0.020331,
+     "gold_rank": 8
     },
     "naive": {
      "top1": 576,
@@ -1726,8 +1780,8 @@
       432,
       272,
       5546,
-      25859,
-      6861
+      6861,
+      25859
      ],
      "topk_probs": [
       0.120748,
@@ -1737,8 +1791,8 @@
       0.036826
      ],
      "entropy": 6.1049,
-     "gold_prob": 0.001952,
-     "gold_rank": 48
+     "gold_prob": 0.057037,
+     "gold_rank": 1
     },
     "prophetkv": {
      "top1": 296,
@@ -1758,8 +1812,8 @@
       0.022062
      ],
      "entropy": 5.6396,
-     "gold_prob": 0.000261,
-     "gold_rank": 302
+     "gold_prob": 0.08197,
+     "gold_rank": 1
     }
    }
   },
@@ -1768,7 +1822,10 @@
    "C": 6038,
    "Q": 47,
    "gold_ids": [
-    14205
+    82,
+    14205,
+    35859,
+    56375
    ],
    "modes": {
     "full": {
@@ -1776,8 +1833,8 @@
      "top1_prob": 0.107333,
      "topk_ids": [
       409,
-      386,
       357,
+      386,
       1581,
       296
      ],
@@ -1818,8 +1875,8 @@
      "top1_prob": 0.117529,
      "topk_ids": [
       348,
-      5451,
       279,
+      5451,
       296,
       21766
      ],
@@ -1841,8 +1898,8 @@
       348,
       5451,
       296,
-      25790,
-      279
+      279,
+      25790
      ],
      "topk_probs": [
       0.17254,
@@ -1852,8 +1909,8 @@
       0.056016
      ],
      "entropy": 4.0717,
-     "gold_prob": 0.001917,
-     "gold_rank": 31
+     "gold_prob": 0.004895,
+     "gold_rank": 24
     }
    }
   },
@@ -1862,6 +1919,9 @@
    "C": 6125,
    "Q": 40,
    "gold_ids": [
+    47,
+    79,
+    281,
     27527
    ],
    "modes": {
@@ -1887,11 +1947,11 @@
      "gold_rank": 0
     },
     "naive": {
-     "top1": 595,
+     "top1": 452,
      "top1_prob": 0.169305,
      "topk_ids": [
-      595,
       452,
+      595,
       8364,
       52002,
       576
@@ -1904,8 +1964,8 @@
       0.062284
      ],
      "entropy": 4.1098,
-     "gold_prob": 1e-05,
-     "gold_rank": 2126
+     "gold_prob": 0.0001,
+     "gold_rank": 399
     },
     "cacheblend": {
      "top1": 27527,
@@ -1956,7 +2016,10 @@
    "C": 5803,
    "Q": 49,
    "gold_ids": [
-    18028
+    18028,
+    23149,
+    60501,
+    96388
    ],
    "modes": {
     "full": {
@@ -1977,16 +2040,16 @@
       0.027479
      ],
      "entropy": 1.6685,
-     "gold_prob": 1e-06,
-     "gold_rank": 751
+     "gold_prob": 8.2e-05,
+     "gold_rank": 50
     },
     "naive": {
      "top1": 576,
      "top1_prob": 0.16514,
      "topk_ids": [
       576,
-      512,
       452,
+      512,
       279,
       502
      ],
@@ -1998,8 +2061,8 @@
       0.032518
      ],
      "entropy": 4.263,
-     "gold_prob": 1.9e-05,
-     "gold_rank": 1157
+     "gold_prob": 0.001045,
+     "gold_rank": 71
     },
     "cacheblend": {
      "top1": 655,
@@ -2019,8 +2082,8 @@
       0.027904
      ],
      "entropy": 2.1521,
-     "gold_prob": 2.2e-05,
-     "gold_rank": 391
+     "gold_prob": 0.001574,
+     "gold_rank": 22
     },
     "prophetkv": {
      "top1": 655,
@@ -2040,8 +2103,8 @@
       0.032795
      ],
      "entropy": 2.0181,
-     "gold_prob": 6e-06,
-     "gold_rank": 853
+     "gold_prob": 0.002232,
+     "gold_rank": 17
     }
    }
   },
@@ -2050,7 +2113,10 @@
    "C": 6028,
    "Q": 41,
    "gold_ids": [
-    3303
+    309,
+    1079,
+    3303,
+    6091
    ],
    "modes": {
     "full": {
@@ -2071,8 +2137,8 @@
       0.034428
      ],
      "entropy": 4.2574,
-     "gold_prob": 0.003629,
-     "gold_rank": 37
+     "gold_prob": 0.008177,
+     "gold_rank": 24
     },
     "naive": {
      "top1": 576,
@@ -2113,8 +2179,8 @@
       0.013695
      ],
      "entropy": 2.0186,
-     "gold_prob": 0.000195,
-     "gold_rank": 109
+     "gold_prob": 0.002236,
+     "gold_rank": 13
     },
     "prophetkv": {
      "top1": 42949,
@@ -2134,8 +2200,8 @@
       0.022826
      ],
      "entropy": 3.1741,
-     "gold_prob": 0.00012,
-     "gold_rank": 234
+     "gold_prob": 0.001995,
+     "gold_rank": 30
     }
    }
   },
@@ -2144,6 +2210,9 @@
    "C": 6247,
    "Q": 47,
    "gold_ids": [
+    49,
+    299,
+    926,
     40987
    ],
    "modes": {
@@ -2152,8 +2221,8 @@
      "top1_prob": 0.32328,
      "topk_ids": [
       32862,
-      22838,
       4350,
+      22838,
       8126,
       279
      ],
@@ -2165,8 +2234,8 @@
       0.072133
      ],
      "entropy": 2.6704,
-     "gold_prob": 0.0,
-     "gold_rank": 13844
+     "gold_prob": 1.9e-05,
+     "gold_rank": 334
     },
     "naive": {
      "top1": 8126,
@@ -2186,8 +2255,8 @@
       0.030485
      ],
      "entropy": 2.891,
-     "gold_prob": 1e-06,
-     "gold_rank": 5290
+     "gold_prob": 8e-05,
+     "gold_rank": 254
     },
     "cacheblend": {
      "top1": 279,
@@ -2207,8 +2276,8 @@
       0.051692
      ],
      "entropy": 3.0957,
-     "gold_prob": 0.0,
-     "gold_rank": 16161
+     "gold_prob": 6.4e-05,
+     "gold_rank": 234
     },
     "prophetkv": {
      "top1": 32862,
@@ -2228,8 +2297,8 @@
       0.061185
      ],
      "entropy": 2.9285,
-     "gold_prob": 0.0,
-     "gold_rank": 31422
+     "gold_prob": 3e-05,
+     "gold_rank": 404
     }
    }
   },
@@ -2238,7 +2307,10 @@
    "C": 5788,
    "Q": 40,
    "gold_ids": [
-    19851
+    11866,
+    14761,
+    19851,
+    55941
    ],
    "modes": {
     "full": {
@@ -2259,8 +2331,8 @@
       0.028688
      ],
      "entropy": 4.2442,
-     "gold_prob": 1e-06,
-     "gold_rank": 7638
+     "gold_prob": 0.003882,
+     "gold_rank": 20
     },
     "naive": {
      "top1": 595,
@@ -2280,8 +2352,8 @@
       0.012439
      ],
      "entropy": 1.7053,
-     "gold_prob": 1e-06,
-     "gold_rank": 3327
+     "gold_prob": 0.000122,
+     "gold_rank": 155
     },
     "cacheblend": {
      "top1": 6918,
@@ -2301,8 +2373,8 @@
       0.03773
      ],
      "entropy": 3.243,
-     "gold_prob": 0.0,
-     "gold_rank": 9706
+     "gold_prob": 0.002129,
+     "gold_rank": 30
     },
     "prophetkv": {
      "top1": 6918,
@@ -2322,8 +2394,8 @@
       0.042038
      ],
      "entropy": 3.3916,
-     "gold_prob": 0.0,
-     "gold_rank": 19602
+     "gold_prob": 0.00077,
+     "gold_rank": 64
     }
    }
   },
@@ -2332,6 +2404,9 @@
    "C": 5911,
    "Q": 44,
    "gold_ids": [
+    39,
+    305,
+    9917,
     80267
    ],
    "modes": {
@@ -2353,8 +2428,8 @@
       0.010639
      ],
      "entropy": 0.7371,
-     "gold_prob": 0.0,
-     "gold_rank": 3945
+     "gold_prob": 1.3e-05,
+     "gold_rank": 107
     },
     "naive": {
      "top1": 19761,
@@ -2374,8 +2449,8 @@
       0.051338
      ],
      "entropy": 3.4413,
-     "gold_prob": 1e-06,
-     "gold_rank": 9923
+     "gold_prob": 7.3e-05,
+     "gold_rank": 377
     },
     "cacheblend": {
      "top1": 326,
@@ -2395,8 +2470,8 @@
       0.047771
      ],
      "entropy": 3.3212,
-     "gold_prob": 0.0,
-     "gold_rank": 16046
+     "gold_prob": 0.000343,
+     "gold_rank": 112
     },
     "prophetkv": {
      "top1": 978,
@@ -2416,8 +2491,8 @@
       0.022149
      ],
      "entropy": 1.9256,
-     "gold_prob": 0.0,
-     "gold_rank": 22968
+     "gold_prob": 0.000169,
+     "gold_rank": 104
     }
    }
   },
@@ -2426,6 +2501,9 @@
    "C": 6283,
    "Q": 44,
    "gold_ids": [
+    8212,
+    13535,
+    46841,
     62551
    ],
    "modes": {
@@ -2520,6 +2598,9 @@
    "C": 5817,
    "Q": 43,
    "gold_ids": [
+    54,
+    86,
+    289,
     467
    ],
    "modes": {
@@ -2541,15 +2622,15 @@
       0.008627
      ],
      "entropy": 0.6793,
-     "gold_prob": 2e-06,
-     "gold_rank": 606
+     "gold_prob": 2e-05,
+     "gold_rank": 99
     },
     "naive": {
-     "top1": 1532,
+     "top1": 576,
      "top1_prob": 0.298094,
      "topk_ids": [
-      1532,
       576,
+      1532,
       4787,
       20262,
       39295
@@ -2583,16 +2664,16 @@
       0.009812
      ],
      "entropy": 0.7849,
-     "gold_prob": 2e-06,
-     "gold_rank": 1027
+     "gold_prob": 7e-05,
+     "gold_rank": 72
     },
     "prophetkv": {
      "top1": 501,
      "top1_prob": 0.910059,
      "topk_ids": [
       501,
-      1532,
       1308,
+      1532,
       10200,
       3564
      ],
@@ -2604,8 +2685,8 @@
       0.006948
      ],
      "entropy": 0.6096,
-     "gold_prob": 1e-06,
-     "gold_rank": 1664
+     "gold_prob": 4.7e-05,
+     "gold_rank": 74
     }
    }
   },
@@ -2614,7 +2695,10 @@
    "C": 6155,
    "Q": 47,
    "gold_ids": [
-    8394
+    8394,
+    8641,
+    14649,
+    29600
    ],
    "modes": {
     "full": {
@@ -2623,8 +2707,8 @@
      "topk_ids": [
       4313,
       8641,
-      93967,
       8446,
+      93967,
       8394
      ],
      "topk_probs": [
@@ -2635,8 +2719,8 @@
       0.046929
      ],
      "entropy": 1.7412,
-     "gold_prob": 0.046929,
-     "gold_rank": 4
+     "gold_prob": 0.346759,
+     "gold_rank": 1
     },
     "naive": {
      "top1": 35724,
@@ -2677,8 +2761,8 @@
       0.008721
      ],
      "entropy": 1.2516,
-     "gold_prob": 0.011198,
-     "gold_rank": 3
+     "gold_prob": 0.37082,
+     "gold_rank": 1
     },
     "prophetkv": {
      "top1": 4313,
@@ -2698,8 +2782,8 @@
       0.00156
      ],
      "entropy": 0.4469,
-     "gold_prob": 7.3e-05,
-     "gold_rank": 34
+     "gold_prob": 0.058545,
+     "gold_rank": 1
     }
    }
   },
@@ -2708,7 +2792,10 @@
    "C": 5779,
    "Q": 41,
    "gold_ids": [
-    3757
+    3757,
+    13079,
+    39642,
+    47817
    ],
    "modes": {
     "full": {
@@ -2729,8 +2816,8 @@
       0.040036
      ],
      "entropy": 2.6506,
-     "gold_prob": 0.00614,
-     "gold_rank": 10
+     "gold_prob": 0.074797,
+     "gold_rank": 2
     },
     "naive": {
      "top1": 39642,
@@ -2750,17 +2837,17 @@
       0.027897
      ],
      "entropy": 4.8734,
-     "gold_prob": 0.040589,
-     "gold_rank": 2
+     "gold_prob": 0.181909,
+     "gold_rank": 0
     },
     "cacheblend": {
      "top1": 5342,
      "top1_prob": 0.078639,
      "topk_ids": [
       5342,
-      93987,
       4087,
       43479,
+      93987,
       1626
      ],
      "topk_probs": [
@@ -2771,8 +2858,8 @@
       0.047697
      ],
      "entropy": 4.8369,
-     "gold_prob": 0.000639,
-     "gold_rank": 126
+     "gold_prob": 0.037147,
+     "gold_rank": 6
     },
     "prophetkv": {
      "top1": 88893,
@@ -2792,8 +2879,8 @@
       0.023687
      ],
      "entropy": 2.434,
-     "gold_prob": 0.00011,
-     "gold_rank": 194
+     "gold_prob": 0.009874,
+     "gold_rank": 8
     }
    }
   },
@@ -2802,6 +2889,9 @@
    "C": 6002,
    "Q": 48,
    "gold_ids": [
+    71,
+    18719,
+    19316,
     79900
    ],
    "modes": {
@@ -2812,8 +2902,8 @@
       359,
       650,
       28736,
-      14819,
-      576
+      576,
+      14819
      ],
      "topk_probs": [
       0.415923,
@@ -2823,8 +2913,8 @@
       0.016127
      ],
      "entropy": 3.5005,
-     "gold_prob": 9.6e-05,
-     "gold_rank": 344
+     "gold_prob": 0.002802,
+     "gold_rank": 27
     },
     "naive": {
      "top1": 576,
@@ -2832,9 +2922,9 @@
      "topk_ids": [
       576,
       1584,
-      13867,
+      2014,
       3234,
-      2014
+      13867
      ],
      "topk_probs": [
       0.397628,
@@ -2844,16 +2934,16 @@
       0.028804
      ],
      "entropy": 2.9226,
-     "gold_prob": 4e-06,
-     "gold_rank": 1968
+     "gold_prob": 5e-06,
+     "gold_rank": 1704
     },
     "cacheblend": {
      "top1": 1831,
      "top1_prob": 0.255801,
      "topk_ids": [
       1831,
-      32069,
       576,
+      32069,
       279,
       2454
      ],
@@ -2865,8 +2955,8 @@
       0.044452
      ],
      "entropy": 4.0136,
-     "gold_prob": 3e-06,
-     "gold_rank": 3983
+     "gold_prob": 5.2e-05,
+     "gold_rank": 577
     },
     "prophetkv": {
      "top1": 32069,
@@ -2874,8 +2964,8 @@
      "topk_ids": [
       32069,
       1831,
-      5302,
       2454,
+      5302,
       576
      ],
      "topk_probs": [
@@ -2886,8 +2976,8 @@
       0.045118
      ],
      "entropy": 3.4786,
-     "gold_prob": 1e-06,
-     "gold_rank": 6461
+     "gold_prob": 2.1e-05,
+     "gold_rank": 839
     }
    }
   },
@@ -2896,7 +2986,10 @@
    "C": 5943,
    "Q": 46,
    "gold_ids": [
-    1527
+    1020,
+    1527,
+    2082,
+    2935
    ],
    "modes": {
     "full": {
@@ -2917,8 +3010,8 @@
       0.007801
      ],
      "entropy": 1.3634,
-     "gold_prob": 0.000267,
-     "gold_rank": 32
+     "gold_prob": 0.546896,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 576,
@@ -2927,8 +3020,8 @@
       576,
       3639,
       279,
-      87429,
-      6624
+      6624,
+      87429
      ],
      "topk_probs": [
       0.637703,
@@ -2938,8 +3031,8 @@
       0.021821
      ],
      "entropy": 2.1533,
-     "gold_prob": 0.001683,
-     "gold_rank": 25
+     "gold_prob": 0.007084,
+     "gold_rank": 11
     },
     "cacheblend": {
      "top1": 6624,
@@ -2959,8 +3052,8 @@
       0.035509
      ],
      "entropy": 2.4029,
-     "gold_prob": 0.0001,
-     "gold_rank": 108
+     "gold_prob": 0.007923,
+     "gold_rank": 10
     },
     "prophetkv": {
      "top1": 2935,
@@ -2980,8 +3073,8 @@
       0.047935
      ],
      "entropy": 2.0309,
-     "gold_prob": 6.4e-05,
-     "gold_rank": 96
+     "gold_prob": 0.275848,
+     "gold_rank": 0
     }
    }
   },
@@ -2990,6 +3083,9 @@
    "C": 5918,
    "Q": 42,
    "gold_ids": [
+    36,
+    261,
+    2714,
     79915
    ],
    "modes": {
@@ -3011,8 +3107,8 @@
       0.017366
      ],
      "entropy": 3.4813,
-     "gold_prob": 0.007706,
-     "gold_rank": 14
+     "gold_prob": 0.348814,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 576,
@@ -3032,8 +3128,8 @@
       0.02456
      ],
      "entropy": 3.2967,
-     "gold_prob": 0.000188,
-     "gold_rank": 192
+     "gold_prob": 0.00051,
+     "gold_rank": 79
     },
     "cacheblend": {
      "top1": 502,
@@ -3042,8 +3138,8 @@
       502,
       4855,
       14148,
-      25790,
-      293
+      293,
+      25790
      ],
      "topk_probs": [
       0.158903,
@@ -3053,8 +3149,8 @@
       0.058457
      ],
      "entropy": 4.3063,
-     "gold_prob": 6.4e-05,
-     "gold_rank": 456
+     "gold_prob": 0.018978,
+     "gold_rank": 9
     },
     "prophetkv": {
      "top1": 2714,
@@ -3074,8 +3170,8 @@
       0.033885
      ],
      "entropy": 3.9965,
-     "gold_prob": 0.001912,
-     "gold_rank": 47
+     "gold_prob": 0.283718,
+     "gold_rank": 0
     }
    }
   },
@@ -3084,6 +3180,9 @@
    "C": 5860,
    "Q": 43,
    "gold_ids": [
+    47,
+    79,
+    96874,
     99136
    ],
    "modes": {
@@ -3094,8 +3193,8 @@
       708,
       51350,
       749,
-      2516,
-      1233
+      1233,
+      2516
      ],
      "topk_probs": [
       0.533732,
@@ -3105,8 +3204,8 @@
       0.043811
      ],
      "entropy": 2.0843,
-     "gold_prob": 3e-06,
-     "gold_rank": 1141
+     "gold_prob": 9e-06,
+     "gold_rank": 535
     },
     "naive": {
      "top1": 76819,
@@ -3147,8 +3246,8 @@
       0.029815
      ],
      "entropy": 3.6884,
-     "gold_prob": 4e-06,
-     "gold_rank": 2855
+     "gold_prob": 3.7e-05,
+     "gold_rank": 662
     },
     "prophetkv": {
      "top1": 708,
@@ -3156,8 +3255,8 @@
      "topk_ids": [
       708,
       749,
-      8210,
       279,
+      8210,
       305
      ],
      "topk_probs": [
@@ -3168,8 +3267,8 @@
       0.034871
      ],
      "entropy": 3.0102,
-     "gold_prob": 0.0,
-     "gold_rank": 15291
+     "gold_prob": 1.7e-05,
+     "gold_rank": 852
     }
    }
   },
@@ -3178,6 +3277,9 @@
    "C": 5489,
    "Q": 41,
    "gold_ids": [
+    42,
+    74,
+    595,
     17734
    ],
    "modes": {
@@ -3187,8 +3289,8 @@
      "topk_ids": [
       11845,
       595,
-      11002,
       3969,
+      11002,
       84756
      ],
      "topk_probs": [
@@ -3199,8 +3301,8 @@
       0.014506
      ],
      "entropy": 1.1661,
-     "gold_prob": 0.004156,
-     "gold_rank": 7
+     "gold_prob": 0.423917,
+     "gold_rank": 1
     },
     "naive": {
      "top1": 595,
@@ -3208,8 +3310,8 @@
      "topk_ids": [
       595,
       1532,
-      11845,
       576,
+      11845,
       11002
      ],
      "topk_probs": [
@@ -3220,8 +3322,8 @@
       0.06187
      ],
      "entropy": 4.2163,
-     "gold_prob": 0.004771,
-     "gold_rank": 24
+     "gold_prob": 0.168179,
+     "gold_rank": 0
     },
     "cacheblend": {
      "top1": 11845,
@@ -3241,8 +3343,8 @@
       0.008028
      ],
      "entropy": 0.4635,
-     "gold_prob": 4e-05,
-     "gold_rank": 50
+     "gold_prob": 0.01168,
+     "gold_rank": 3
     },
     "prophetkv": {
      "top1": 11845,
@@ -3262,8 +3364,8 @@
       0.00544
      ],
      "entropy": 0.4536,
-     "gold_prob": 5.3e-05,
-     "gold_rank": 25
+     "gold_prob": 0.018986,
+     "gold_rank": 2
     }
    }
   },
@@ -3272,7 +3374,10 @@
    "C": 5904,
    "Q": 46,
    "gold_ids": [
-    24019
+    42,
+    74,
+    24019,
+    44519
    ],
    "modes": {
     "full": {
@@ -3293,8 +3398,8 @@
       0.023005
      ],
      "entropy": 1.7783,
-     "gold_prob": 0.280258,
-     "gold_rank": 1
+     "gold_prob": 0.523591,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 576,
@@ -3324,8 +3429,8 @@
       44519,
       21030,
       24019,
-      11477,
-      220
+      220,
+      11477
      ],
      "topk_probs": [
       0.822742,
@@ -3335,8 +3440,8 @@
       0.011736
      ],
      "entropy": 1.1523,
-     "gold_prob": 0.031901,
-     "gold_rank": 2
+     "gold_prob": 0.822742,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 44519,
@@ -3356,8 +3461,8 @@
       0.0052
      ],
      "entropy": 0.9155,
-     "gold_prob": 0.004589,
-     "gold_rank": 5
+     "gold_prob": 0.874508,
+     "gold_rank": 0
     }
    }
   },
@@ -3366,7 +3471,10 @@
    "C": 5961,
    "Q": 40,
    "gold_ids": [
-    4312
+    4312,
+    9710,
+    11039,
+    23306
    ],
    "modes": {
     "full": {
@@ -3376,8 +3484,8 @@
       501,
       1622,
       9710,
-      8169,
-      650
+      650,
+      8169
      ],
      "topk_probs": [
       0.167782,
@@ -3387,8 +3495,8 @@
       0.02573
      ],
      "entropy": 4.9076,
-     "gold_prob": 0.006111,
-     "gold_rank": 23
+     "gold_prob": 0.079254,
+     "gold_rank": 2
     },
     "naive": {
      "top1": 576,
@@ -3397,8 +3505,8 @@
       576,
       31763,
       2014,
-      42949,
-      1532
+      1532,
+      42949
      ],
      "topk_probs": [
       0.098578,
@@ -3408,18 +3516,18 @@
       0.041093
      ],
      "entropy": 5.3416,
-     "gold_prob": 0.001406,
-     "gold_rank": 80
+     "gold_prob": 0.019411,
+     "gold_rank": 9
     },
     "cacheblend": {
      "top1": 25790,
      "top1_prob": 0.112735,
      "topk_ids": [
       25790,
-      9710,
       9290,
-      501,
-      304
+      9710,
+      304,
+      501
      ],
      "topk_probs": [
       0.112735,
@@ -3429,8 +3537,8 @@
       0.046995
      ],
      "entropy": 5.0812,
-     "gold_prob": 0.000279,
-     "gold_rank": 254
+     "gold_prob": 0.060343,
+     "gold_rank": 1
     },
     "prophetkv": {
      "top1": 9290,
@@ -3450,8 +3558,8 @@
       0.033462
      ],
      "entropy": 4.1577,
-     "gold_prob": 0.000155,
-     "gold_rank": 306
+     "gold_prob": 0.055169,
+     "gold_rank": 1
     }
    }
   },
@@ -3460,7 +3568,10 @@
    "C": 6077,
    "Q": 42,
    "gold_ids": [
-    17035
+    76,
+    2544,
+    17035,
+    88337
    ],
    "modes": {
     "full": {
@@ -3482,16 +3593,16 @@
      ],
      "entropy": 0.7448,
      "gold_prob": 0.0,
-     "gold_rank": 23571
+     "gold_rank": 1883
     },
     "naive": {
      "top1": 76186,
      "top1_prob": 0.168564,
      "topk_ids": [
       76186,
-      20441,
       576,
       4882,
+      20441,
       3984
      ],
      "topk_probs": [
@@ -3523,8 +3634,8 @@
       0.037027
      ],
      "entropy": 2.7918,
-     "gold_prob": 0.0,
-     "gold_rank": 11020
+     "gold_prob": 1.7e-05,
+     "gold_rank": 606
     },
     "prophetkv": {
      "top1": 88595,
@@ -3545,7 +3656,7 @@
      ],
      "entropy": 0.3384,
      "gold_prob": 0.0,
-     "gold_rank": 76437
+     "gold_rank": 2902
     }
    }
   },
@@ -3554,7 +3665,10 @@
    "C": 6142,
    "Q": 43,
    "gold_ids": [
-    12193
+    7364,
+    12164,
+    12193,
+    43930
    ],
    "modes": {
     "full": {
@@ -3575,8 +3689,8 @@
       0.018946
      ],
      "entropy": 2.3212,
-     "gold_prob": 0.0,
-     "gold_rank": 6609
+     "gold_prob": 2.1e-05,
+     "gold_rank": 493
     },
     "naive": {
      "top1": 9815,
@@ -3596,8 +3710,8 @@
       0.040675
      ],
      "entropy": 3.4077,
-     "gold_prob": 1e-06,
-     "gold_rank": 9477
+     "gold_prob": 6e-06,
+     "gold_rank": 2670
     },
     "cacheblend": {
      "top1": 9815,
@@ -3606,8 +3720,8 @@
       9815,
       1319,
       3116,
-      39642,
-      274
+      274,
+      39642
      ],
      "topk_probs": [
       0.057221,
@@ -3617,8 +3731,8 @@
       0.034706
      ],
      "entropy": 5.6949,
-     "gold_prob": 1e-06,
-     "gold_rank": 12708
+     "gold_prob": 3e-05,
+     "gold_rank": 1534
     },
     "prophetkv": {
      "top1": 5591,
@@ -3626,9 +3740,9 @@
      "topk_ids": [
       5591,
       1319,
-      84946,
+      13479,
       39642,
-      13479
+      84946
      ],
      "topk_probs": [
       0.141783,
@@ -3638,8 +3752,8 @@
       0.059104
      ],
      "entropy": 4.3824,
-     "gold_prob": 0.0,
-     "gold_rank": 45722
+     "gold_prob": 1.4e-05,
+     "gold_rank": 1365
     }
    }
   },
@@ -3648,7 +3762,10 @@
    "C": 5947,
    "Q": 43,
    "gold_ids": [
-    46978
+    45,
+    13049,
+    46978,
+    55023
    ],
    "modes": {
     "full": {
@@ -3690,8 +3807,8 @@
       0.01491
      ],
      "entropy": 2.8437,
-     "gold_prob": 0.124838,
-     "gold_rank": 2
+     "gold_prob": 0.160295,
+     "gold_rank": 1
     },
     "cacheblend": {
      "top1": 279,
@@ -3711,8 +3828,8 @@
       0.023862
      ],
      "entropy": 2.6474,
-     "gold_prob": 0.012773,
-     "gold_rank": 8
+     "gold_prob": 0.023862,
+     "gold_rank": 4
     },
     "prophetkv": {
      "top1": 279,
@@ -3732,8 +3849,8 @@
       0.036261
      ],
      "entropy": 2.1104,
-     "gold_prob": 0.001922,
-     "gold_rank": 18
+     "gold_prob": 0.111691,
+     "gold_rank": 1
     }
    }
   },
@@ -3742,6 +3859,9 @@
    "C": 5890,
    "Q": 46,
    "gold_ids": [
+    398,
+    14528,
+    47312,
     90966
    ],
    "modes": {
@@ -3771,8 +3891,8 @@
      "top1_prob": 0.325176,
      "topk_ids": [
       576,
-      88893,
       279,
+      88893,
       8397,
       43232
      ],
@@ -3784,8 +3904,8 @@
       0.030246
      ],
      "entropy": 3.3231,
-     "gold_prob": 6.2e-05,
-     "gold_rank": 419
+     "gold_prob": 0.000297,
+     "gold_rank": 113
     },
     "cacheblend": {
      "top1": 279,
@@ -3805,8 +3925,8 @@
       0.025181
      ],
      "entropy": 3.6497,
-     "gold_prob": 3e-06,
-     "gold_rank": 3730
+     "gold_prob": 3.1e-05,
+     "gold_rank": 719
     },
     "prophetkv": {
      "top1": 279,
@@ -3826,8 +3946,8 @@
       0.009775
      ],
      "entropy": 1.9061,
-     "gold_prob": 0.0,
-     "gold_rank": 10423
+     "gold_prob": 2e-06,
+     "gold_rank": 2961
     }
    }
   },
@@ -3836,6 +3956,9 @@
    "C": 5943,
    "Q": 48,
    "gold_ids": [
+    398,
+    14528,
+    47312,
     90966
    ],
    "modes": {
@@ -3857,8 +3980,8 @@
       0.023405
      ],
      "entropy": 3.3506,
-     "gold_prob": 0.003167,
-     "gold_rank": 20
+     "gold_prob": 0.014196,
+     "gold_rank": 9
     },
     "naive": {
      "top1": 576,
@@ -3878,8 +4001,8 @@
       0.035534
      ],
      "entropy": 3.1293,
-     "gold_prob": 0.000348,
-     "gold_rank": 96
+     "gold_prob": 0.000836,
+     "gold_rank": 48
     },
     "cacheblend": {
      "top1": 88893,
@@ -3899,8 +4022,8 @@
       0.016056
      ],
      "entropy": 1.9929,
-     "gold_prob": 2.9e-05,
-     "gold_rank": 425
+     "gold_prob": 0.00159,
+     "gold_rank": 24
     },
     "prophetkv": {
      "top1": 88893,
@@ -3920,8 +4043,8 @@
       0.012794
      ],
      "entropy": 1.7875,
-     "gold_prob": 0.000234,
-     "gold_rank": 72
+     "gold_prob": 0.012794,
+     "gold_rank": 4
     }
    }
   },
@@ -3930,7 +4053,8 @@
    "C": 6763,
    "Q": 55,
    "gold_ids": [
-    6938
+    6938,
+    21651
    ],
    "modes": {
     "full": {
@@ -4024,7 +4148,10 @@
    "C": 5663,
    "Q": 51,
    "gold_ids": [
-    11044
+    79,
+    11044,
+    36559,
+    93987
    ],
    "modes": {
     "full": {
@@ -4108,8 +4235,8 @@
       0.017104
      ],
      "entropy": 2.2485,
-     "gold_prob": 3e-06,
-     "gold_rank": 2273
+     "gold_prob": 1.4e-05,
+     "gold_rank": 769
     }
    }
   },
@@ -4118,7 +4245,10 @@
    "C": 5761,
    "Q": 44,
    "gold_ids": [
-    29290
+    75,
+    326,
+    29290,
+    88495
    ],
    "modes": {
     "full": {
@@ -4170,8 +4300,8 @@
       342,
       84946,
       3739,
-      39642,
-      479
+      479,
+      39642
      ],
      "topk_probs": [
       0.21548,
@@ -4212,6 +4342,9 @@
    "C": 5671,
    "Q": 44,
    "gold_ids": [
+    504,
+    1499,
+    3830,
     5542
    ],
    "modes": {
@@ -4233,8 +4366,8 @@
       0.005608
      ],
      "entropy": 1.0586,
-     "gold_prob": 1e-06,
-     "gold_rank": 370
+     "gold_prob": 1.3e-05,
+     "gold_rank": 67
     },
     "naive": {
      "top1": 220,
@@ -4275,8 +4408,8 @@
       0.021707
      ],
      "entropy": 1.5169,
-     "gold_prob": 0.0,
-     "gold_rank": 857
+     "gold_prob": 3.7e-05,
+     "gold_rank": 55
     },
     "prophetkv": {
      "top1": 220,
@@ -4296,8 +4429,8 @@
       0.026447
      ],
      "entropy": 1.5522,
-     "gold_prob": 0.0,
-     "gold_rank": 1895
+     "gold_prob": 2.9e-05,
+     "gold_rank": 57
     }
    }
   },
@@ -4306,6 +4439,9 @@
    "C": 5915,
    "Q": 43,
    "gold_ids": [
+    504,
+    1499,
+    3830,
     5542
    ],
    "modes": {
@@ -4316,8 +4452,8 @@
       3309,
       220,
       279,
-      308,
-      16
+      16,
+      308
      ],
      "topk_probs": [
       0.62523,
@@ -4327,8 +4463,8 @@
       0.027471
      ],
      "entropy": 1.6538,
-     "gold_prob": 2.4e-05,
-     "gold_rank": 147
+     "gold_prob": 0.000163,
+     "gold_rank": 51
     },
     "naive": {
      "top1": 279,
@@ -4369,8 +4505,8 @@
       0.029398
      ],
      "entropy": 1.8908,
-     "gold_prob": 4e-06,
-     "gold_rank": 381
+     "gold_prob": 0.0001,
+     "gold_rank": 49
     },
     "prophetkv": {
      "top1": 3309,
@@ -4390,8 +4526,8 @@
       0.039852
      ],
      "entropy": 1.5468,
-     "gold_prob": 9e-06,
-     "gold_rank": 244
+     "gold_prob": 0.000269,
+     "gold_rank": 25
     }
    }
   },
@@ -4400,6 +4536,9 @@
    "C": 5988,
    "Q": 47,
    "gold_ids": [
+    504,
+    1499,
+    3830,
     5542
    ],
    "modes": {
@@ -4421,8 +4560,8 @@
       0.030256
      ],
      "entropy": 2.1643,
-     "gold_prob": 1.2e-05,
-     "gold_rank": 381
+     "gold_prob": 0.00018,
+     "gold_rank": 58
     },
     "naive": {
      "top1": 220,
@@ -4450,8 +4589,8 @@
      "top1_prob": 0.36745,
      "topk_ids": [
       220,
-      3309,
       279,
+      3309,
       16,
       17
      ],
@@ -4463,8 +4602,8 @@
       0.063853
      ],
      "entropy": 2.4135,
-     "gold_prob": 7e-06,
-     "gold_rank": 648
+     "gold_prob": 0.00038,
+     "gold_rank": 42
     },
     "prophetkv": {
      "top1": 3309,
@@ -4484,8 +4623,8 @@
       0.046374
      ],
      "entropy": 2.0797,
-     "gold_prob": 3e-06,
-     "gold_rank": 815
+     "gold_prob": 0.000259,
+     "gold_rank": 37
     }
    }
   },
@@ -4494,6 +4633,9 @@
    "C": 5971,
    "Q": 43,
    "gold_ids": [
+    45,
+    1229,
+    45507,
     85083
    ],
    "modes": {
@@ -4523,8 +4665,8 @@
      "top1_prob": 0.588417,
      "topk_ids": [
       9305,
-      2935,
       576,
+      2935,
       595,
       279
      ],
@@ -4546,8 +4688,8 @@
       557,
       2935,
       1207,
-      37047,
-      2804
+      2804,
+      37047
      ],
      "topk_probs": [
       0.233429,
@@ -4565,10 +4707,10 @@
      "top1_prob": 0.118894,
      "topk_ids": [
       557,
-      2935,
       2804,
-      1207,
-      595
+      2935,
+      595,
+      1207
      ],
      "topk_probs": [
       0.118894,
@@ -4588,7 +4730,10 @@
    "C": 5834,
    "Q": 41,
    "gold_ids": [
-    63020
+    45,
+    308,
+    63020,
+    73339
    ],
    "modes": {
     "full": {
@@ -4609,8 +4754,8 @@
       0.018745
      ],
      "entropy": 3.3372,
-     "gold_prob": 9e-06,
-     "gold_rank": 1663
+     "gold_prob": 0.001539,
+     "gold_rank": 43
     },
     "naive": {
      "top1": 330,
@@ -4630,8 +4775,8 @@
       0.030501
      ],
      "entropy": 4.2111,
-     "gold_prob": 0.000409,
-     "gold_rank": 129
+     "gold_prob": 0.030501,
+     "gold_rank": 4
     },
     "cacheblend": {
      "top1": 279,
@@ -4651,8 +4796,8 @@
       0.033859
      ],
      "entropy": 4.546,
-     "gold_prob": 2.6e-05,
-     "gold_rank": 1330
+     "gold_prob": 0.038367,
+     "gold_rank": 2
     },
     "prophetkv": {
      "top1": 279,
@@ -4672,8 +4817,8 @@
       0.030115
      ],
      "entropy": 4.3629,
-     "gold_prob": 1.6e-05,
-     "gold_rank": 1904
+     "gold_prob": 0.043817,
+     "gold_rank": 3
     }
    }
   },
@@ -4682,7 +4827,10 @@
    "C": 6066,
    "Q": 43,
    "gold_ids": [
-    63020
+    45,
+    308,
+    63020,
+    73339
    ],
    "modes": {
     "full": {
@@ -4703,8 +4851,8 @@
       0.050962
      ],
      "entropy": 2.6806,
-     "gold_prob": 1.3e-05,
-     "gold_rank": 807
+     "gold_prob": 0.258806,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 44030,
@@ -4724,8 +4872,8 @@
       0.022767
      ],
      "entropy": 3.0139,
-     "gold_prob": 0.000883,
-     "gold_rank": 48
+     "gold_prob": 0.015647,
+     "gold_rank": 6
     },
     "cacheblend": {
      "top1": 11386,
@@ -4745,8 +4893,8 @@
       0.031754
      ],
      "entropy": 2.3609,
-     "gold_prob": 6e-06,
-     "gold_rank": 1282
+     "gold_prob": 0.007085,
+     "gold_rank": 11
     },
     "prophetkv": {
      "top1": 91929,
@@ -4766,8 +4914,8 @@
       0.052625
      ],
      "entropy": 3.5773,
-     "gold_prob": 6e-06,
-     "gold_rank": 3025
+     "gold_prob": 0.111407,
+     "gold_rank": 1
     }
    }
   },
@@ -4776,7 +4924,10 @@
    "C": 5809,
    "Q": 45,
    "gold_ids": [
-    6156
+    6156,
+    19179,
+    31459,
+    70619
    ],
    "modes": {
     "full": {
@@ -4839,8 +4990,8 @@
       0.045877
      ],
      "entropy": 4.0415,
-     "gold_prob": 0.006209,
-     "gold_rank": 19
+     "gold_prob": 0.027826,
+     "gold_rank": 6
     },
     "prophetkv": {
      "top1": 17,
@@ -4860,8 +5011,8 @@
       0.030279
      ],
      "entropy": 3.6932,
-     "gold_prob": 0.004643,
-     "gold_rank": 21
+     "gold_prob": 0.026721,
+     "gold_rank": 5
     }
    }
   },
@@ -4870,7 +5021,10 @@
    "C": 6113,
    "Q": 43,
    "gold_ids": [
-    63020
+    45,
+    308,
+    63020,
+    73339
    ],
    "modes": {
     "full": {
@@ -4891,8 +5045,8 @@
       0.035625
      ],
      "entropy": 2.5319,
-     "gold_prob": 0.005816,
-     "gold_rank": 10
+     "gold_prob": 0.205006,
+     "gold_rank": 1
     },
     "naive": {
      "top1": 44030,
@@ -4912,8 +5066,8 @@
       0.021353
      ],
      "entropy": 2.5464,
-     "gold_prob": 0.00255,
-     "gold_rank": 17
+     "gold_prob": 0.021353,
+     "gold_rank": 4
     },
     "cacheblend": {
      "top1": 17327,
@@ -4933,8 +5087,8 @@
       0.022208
      ],
      "entropy": 2.2072,
-     "gold_prob": 0.001177,
-     "gold_rank": 22
+     "gold_prob": 0.164096,
+     "gold_rank": 1
     },
     "prophetkv": {
      "top1": 308,
@@ -4954,8 +5108,8 @@
       0.018758
      ],
      "entropy": 2.0585,
-     "gold_prob": 0.0005,
-     "gold_rank": 35
+     "gold_prob": 0.48377,
+     "gold_rank": 0
     }
    }
   },
@@ -4964,7 +5118,10 @@
    "C": 6058,
    "Q": 43,
    "gold_ids": [
-    10423
+    6470,
+    10423,
+    16284,
+    16557
    ],
    "modes": {
     "full": {
@@ -4985,8 +5142,8 @@
       0.003097
      ],
      "entropy": 0.9176,
-     "gold_prob": 0.000164,
-     "gold_rank": 27
+     "gold_prob": 0.010808,
+     "gold_rank": 3
     },
     "naive": {
      "top1": 19771,
@@ -5027,8 +5184,8 @@
       0.006107
      ],
      "entropy": 0.5872,
-     "gold_prob": 0.0,
-     "gold_rank": 9542
+     "gold_prob": 2.8e-05,
+     "gold_rank": 98
     },
     "prophetkv": {
      "top1": 42949,
@@ -5048,8 +5205,8 @@
       0.003914
      ],
      "entropy": 0.33,
-     "gold_prob": 0.0,
-     "gold_rank": 2810
+     "gold_prob": 0.000134,
+     "gold_rank": 29
     }
    }
   },
@@ -5058,7 +5215,10 @@
    "C": 5503,
    "Q": 59,
    "gold_ids": [
-    10423
+    6470,
+    10423,
+    16284,
+    16557
    ],
    "modes": {
     "full": {
@@ -5079,8 +5239,8 @@
       0.002881
      ],
      "entropy": 0.9402,
-     "gold_prob": 4.1e-05,
-     "gold_rank": 37
+     "gold_prob": 0.06556,
+     "gold_rank": 2
     },
     "naive": {
      "top1": 576,
@@ -5088,8 +5248,8 @@
      "topk_ids": [
       576,
       84946,
-      67011,
       25673,
+      67011,
       264
      ],
      "topk_probs": [
@@ -5100,8 +5260,8 @@
       0.031367
      ],
      "entropy": 4.4427,
-     "gold_prob": 0.013076,
-     "gold_rank": 12
+     "gold_prob": 0.031367,
+     "gold_rank": 4
     },
     "cacheblend": {
      "top1": 63195,
@@ -5121,8 +5281,8 @@
       0.01312
      ],
      "entropy": 2.0339,
-     "gold_prob": 0.0,
-     "gold_rank": 5748
+     "gold_prob": 0.00024,
+     "gold_rank": 89
     },
     "prophetkv": {
      "top1": 63195,
@@ -5142,8 +5302,8 @@
       0.005009
      ],
      "entropy": 0.9449,
-     "gold_prob": 1.1e-05,
-     "gold_rank": 196
+     "gold_prob": 0.015428,
+     "gold_rank": 3
     }
    }
   },
@@ -5152,7 +5312,10 @@
    "C": 5841,
    "Q": 55,
    "gold_ids": [
-    26096
+    1136,
+    2388,
+    26096,
+    38220
    ],
    "modes": {
     "full": {
@@ -5173,8 +5336,8 @@
       0.019893
      ],
      "entropy": 1.6798,
-     "gold_prob": 0.004439,
-     "gold_rank": 9
+     "gold_prob": 0.452763,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 46943,
@@ -5215,8 +5378,8 @@
       0.00689
      ],
      "entropy": 1.6857,
-     "gold_prob": 0.000682,
-     "gold_rank": 30
+     "gold_prob": 0.54735,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 1136,
@@ -5236,8 +5399,8 @@
       0.040911
      ],
      "entropy": 2.2858,
-     "gold_prob": 0.000108,
-     "gold_rank": 93
+     "gold_prob": 0.302296,
+     "gold_rank": 0
     }
    }
   },
@@ -5246,7 +5409,10 @@
    "C": 6102,
    "Q": 43,
    "gold_ids": [
-    10423
+    6470,
+    10423,
+    16284,
+    16557
    ],
    "modes": {
     "full": {
@@ -5267,8 +5433,8 @@
       0.026713
      ],
      "entropy": 1.7047,
-     "gold_prob": 4e-06,
-     "gold_rank": 862
+     "gold_prob": 0.000489,
+     "gold_rank": 36
     },
     "naive": {
      "top1": 52412,
@@ -5309,8 +5475,8 @@
       0.017937
      ],
      "entropy": 2.0861,
-     "gold_prob": 0.0,
-     "gold_rank": 3907
+     "gold_prob": 0.000839,
+     "gold_rank": 27
     },
     "prophetkv": {
      "top1": 96130,
@@ -5330,8 +5496,8 @@
       0.013268
      ],
      "entropy": 1.4227,
-     "gold_prob": 0.0,
-     "gold_rank": 6522
+     "gold_prob": 0.000427,
+     "gold_rank": 39
     }
    }
   },
@@ -5340,7 +5506,10 @@
    "C": 5842,
    "Q": 61,
    "gold_ids": [
-    26096
+    1136,
+    2388,
+    26096,
+    38220
    ],
    "modes": {
     "full": {
@@ -5361,8 +5530,8 @@
       0.042543
      ],
      "entropy": 5.0478,
-     "gold_prob": 3.2e-05,
-     "gold_rank": 1294
+     "gold_prob": 0.001065,
+     "gold_rank": 84
     },
     "naive": {
      "top1": 576,
@@ -5403,8 +5572,8 @@
       0.024133
      ],
      "entropy": 5.0875,
-     "gold_prob": 9e-06,
-     "gold_rank": 3306
+     "gold_prob": 0.002708,
+     "gold_rank": 33
     },
     "prophetkv": {
      "top1": 279,
@@ -5412,9 +5581,9 @@
      "topk_ids": [
       279,
       1782,
-      9806,
+      359,
       3196,
-      359
+      9806
      ],
      "topk_probs": [
       0.185155,
@@ -5424,8 +5593,8 @@
       0.032175
      ],
      "entropy": 5.1042,
-     "gold_prob": 1e-06,
-     "gold_rank": 10512
+     "gold_prob": 0.000589,
+     "gold_rank": 161
     }
    }
   },
@@ -5434,6 +5603,9 @@
    "C": 5952,
    "Q": 45,
    "gold_ids": [
+    6149,
+    19656,
+    43935,
     91614
    ],
    "modes": {
@@ -5455,8 +5627,8 @@
       0.043484
      ],
      "entropy": 2.1128,
-     "gold_prob": 1e-06,
-     "gold_rank": 1904
+     "gold_prob": 8e-06,
+     "gold_rank": 563
     },
     "naive": {
      "top1": 7496,
@@ -5497,8 +5669,8 @@
       0.007813
      ],
      "entropy": 1.8104,
-     "gold_prob": 0.0,
-     "gold_rank": 5163
+     "gold_prob": 5e-06,
+     "gold_rank": 592
     },
     "prophetkv": {
      "top1": 1429,
@@ -5518,8 +5690,8 @@
       0.052361
      ],
      "entropy": 2.8228,
-     "gold_prob": 0.0,
-     "gold_rank": 10942
+     "gold_prob": 8e-06,
+     "gold_rank": 1136
     }
    }
   },
@@ -5528,6 +5700,9 @@
    "C": 5918,
    "Q": 43,
    "gold_ids": [
+    51,
+    83,
+    259,
     350
    ],
    "modes": {
@@ -5536,8 +5711,8 @@
      "top1_prob": 0.429744,
      "topk_ids": [
       20793,
-      342,
       279,
+      342,
       9317,
       576
      ],
@@ -5549,8 +5724,8 @@
       0.039972
      ],
      "entropy": 3.4423,
-     "gold_prob": 0.00021,
-     "gold_rank": 141
+     "gold_prob": 0.000607,
+     "gold_rank": 58
     },
     "naive": {
      "top1": 19206,
@@ -5591,8 +5766,8 @@
       0.04576
      ],
      "entropy": 3.4144,
-     "gold_prob": 0.000226,
-     "gold_rank": 142
+     "gold_prob": 0.004531,
+     "gold_rank": 18
     },
     "prophetkv": {
      "top1": 342,
@@ -5612,8 +5787,8 @@
       0.035871
      ],
      "entropy": 4.0554,
-     "gold_prob": 8e-06,
-     "gold_rank": 2489
+     "gold_prob": 0.007063,
+     "gold_rank": 16
     }
    }
   },
@@ -5622,6 +5797,9 @@
    "C": 6208,
    "Q": 52,
    "gold_ids": [
+    1594,
+    9588,
+    16532,
     39738
    ],
    "modes": {
@@ -5685,8 +5863,8 @@
       0.059959
      ],
      "entropy": 3.4966,
-     "gold_prob": 0.010419,
-     "gold_rank": 12
+     "gold_prob": 0.126933,
+     "gold_rank": 1
     },
     "prophetkv": {
      "top1": 8652,
@@ -5694,8 +5872,8 @@
      "topk_ids": [
       8652,
       279,
-      19936,
       1782,
+      19936,
       308
      ],
      "topk_probs": [
@@ -5706,8 +5884,8 @@
       0.065663
      ],
      "entropy": 3.1089,
-     "gold_prob": 0.001203,
-     "gold_rank": 30
+     "gold_prob": 0.045129,
+     "gold_rank": 5
     }
    }
   },
@@ -5716,7 +5894,10 @@
    "C": 5579,
    "Q": 45,
    "gold_ids": [
-    13833
+    1129,
+    13833,
+    36950,
+    88067
    ],
    "modes": {
     "full": {
@@ -5810,7 +5991,10 @@
    "C": 5520,
    "Q": 47,
    "gold_ids": [
-    13833
+    1129,
+    13833,
+    36950,
+    88067
    ],
    "modes": {
     "full": {
@@ -5904,6 +6088,9 @@
    "C": 6039,
    "Q": 40,
    "gold_ids": [
+    43,
+    40280,
+    47203,
     80701
    ],
    "modes": {
@@ -5934,8 +6121,8 @@
      "topk_ids": [
       57023,
       758,
-      576,
       220,
+      576,
       304
      ],
      "topk_probs": [
@@ -5967,8 +6154,8 @@
       0.006211
      ],
      "entropy": 0.5611,
-     "gold_prob": 0.000129,
-     "gold_rank": 39
+     "gold_prob": 0.000137,
+     "gold_rank": 36
     },
     "prophetkv": {
      "top1": 348,
@@ -5988,8 +6175,8 @@
       0.001611
      ],
      "entropy": 0.4233,
-     "gold_prob": 4e-06,
-     "gold_rank": 478
+     "gold_prob": 3.8e-05,
+     "gold_rank": 79
     }
    }
   },
@@ -5998,6 +6185,9 @@
    "C": 6042,
    "Q": 44,
    "gold_ids": [
+    43,
+    40280,
+    47203,
     80701
    ],
    "modes": {
@@ -6019,8 +6209,8 @@
       0.035021
      ],
      "entropy": 2.5143,
-     "gold_prob": 0.0,
-     "gold_rank": 74069
+     "gold_prob": 1.4e-05,
+     "gold_rank": 408
     },
     "naive": {
      "top1": 30361,
@@ -6029,8 +6219,8 @@
       30361,
       96646,
       15948,
-      2739,
-      305
+      305,
+      2739
      ],
      "topk_probs": [
       0.293669,
@@ -6040,8 +6230,8 @@
       0.030952
      ],
      "entropy": 3.4241,
-     "gold_prob": 7e-06,
-     "gold_rank": 1716
+     "gold_prob": 1.7e-05,
+     "gold_rank": 908
     },
     "cacheblend": {
      "top1": 4564,
@@ -6049,8 +6239,8 @@
      "topk_ids": [
       4564,
       42949,
-      55217,
       9806,
+      55217,
       796
      ],
      "topk_probs": [
@@ -6061,8 +6251,8 @@
       0.035849
      ],
      "entropy": 3.5935,
-     "gold_prob": 0.0,
-     "gold_rank": 38749
+     "gold_prob": 0.000617,
+     "gold_rank": 83
     },
     "prophetkv": {
      "top1": 4564,
@@ -6082,8 +6272,8 @@
       0.009325
      ],
      "entropy": 1.376,
-     "gold_prob": 0.0,
-     "gold_rank": 102233
+     "gold_prob": 1.2e-05,
+     "gold_rank": 357
     }
    }
   },
@@ -6092,6 +6282,9 @@
    "C": 5657,
    "Q": 47,
    "gold_ids": [
+    43,
+    40280,
+    47203,
     80701
    ],
    "modes": {
@@ -6113,8 +6306,8 @@
       0.011527
      ],
      "entropy": 1.8086,
-     "gold_prob": 1e-06,
-     "gold_rank": 1424
+     "gold_prob": 1e-05,
+     "gold_rank": 353
     },
     "naive": {
      "top1": 76376,
@@ -6155,8 +6348,8 @@
       0.055046
      ],
      "entropy": 3.9252,
-     "gold_prob": 1.4e-05,
-     "gold_rank": 1211
+     "gold_prob": 0.000348,
+     "gold_rank": 130
     },
     "prophetkv": {
      "top1": 94704,
@@ -6176,8 +6369,8 @@
       0.021208
      ],
      "entropy": 3.0867,
-     "gold_prob": 1e-06,
-     "gold_rank": 5289
+     "gold_prob": 0.000111,
+     "gold_rank": 213
     }
    }
   },
@@ -6186,6 +6379,7 @@
    "C": 5938,
    "Q": 51,
    "gold_ids": [
+    16,
     220
    ],
    "modes": {
@@ -6207,8 +6401,8 @@
       0.069812
      ],
      "entropy": 2.0119,
-     "gold_prob": 0.243669,
-     "gold_rank": 1
+     "gold_prob": 0.312878,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 220,
@@ -6216,8 +6410,8 @@
      "topk_ids": [
       220,
       20205,
-      10548,
       10244,
+      10548,
       576
      ],
      "topk_probs": [
@@ -6237,8 +6431,8 @@
      "topk_ids": [
       220,
       2326,
-      27856,
       18,
+      27856,
       16
      ],
      "topk_probs": [
@@ -6257,10 +6451,10 @@
      "top1_prob": 0.45333,
      "topk_ids": [
       220,
-      2326,
       16,
-      27856,
-      18
+      2326,
+      18,
+      27856
      ],
      "topk_probs": [
       0.45333,
@@ -6280,7 +6474,10 @@
    "C": 5633,
    "Q": 40,
    "gold_ids": [
-    28774
+    28774,
+    45802,
+    87296,
+    93071
    ],
    "modes": {
     "full": {
@@ -6310,9 +6507,9 @@
      "topk_ids": [
       576,
       10244,
-      25445,
+      279,
       758,
-      279
+      25445
      ],
      "topk_probs": [
       0.272018,
@@ -6330,8 +6527,8 @@
      "top1_prob": 0.113954,
      "topk_ids": [
       21030,
-      84630,
       20645,
+      84630,
       3756,
       51335
      ],
@@ -6343,8 +6540,8 @@
       0.041921
      ],
      "entropy": 4.9362,
-     "gold_prob": 0.000637,
-     "gold_rank": 133
+     "gold_prob": 0.001434,
+     "gold_rank": 64
     },
     "prophetkv": {
      "top1": 20645,
@@ -6364,8 +6561,8 @@
       0.035842
      ],
      "entropy": 4.8012,
-     "gold_prob": 0.000129,
-     "gold_rank": 404
+     "gold_prob": 0.000699,
+     "gold_rank": 107
     }
    }
   },
@@ -6374,7 +6571,10 @@
    "C": 6321,
    "Q": 50,
    "gold_ids": [
-    8622
+    8622,
+    10684,
+    43403,
+    51811
    ],
    "modes": {
     "full": {
@@ -6395,8 +6595,8 @@
       0.023153
      ],
      "entropy": 1.2617,
-     "gold_prob": 0.000792,
-     "gold_rank": 28
+     "gold_prob": 0.002154,
+     "gold_rank": 17
     },
     "naive": {
      "top1": 88384,
@@ -6437,8 +6637,8 @@
       0.007859
      ],
      "entropy": 1.1717,
-     "gold_prob": 0.000305,
-     "gold_rank": 29
+     "gold_prob": 0.000324,
+     "gold_rank": 28
     },
     "prophetkv": {
      "top1": 88384,
@@ -6458,8 +6658,8 @@
       0.002366
      ],
      "entropy": 0.3511,
-     "gold_prob": 3.4e-05,
-     "gold_rank": 61
+     "gold_prob": 7.6e-05,
+     "gold_rank": 44
     }
    }
   },
@@ -6468,7 +6668,10 @@
    "C": 5821,
    "Q": 38,
    "gold_ids": [
-    8622
+    8622,
+    10684,
+    43403,
+    51811
    ],
    "modes": {
     "full": {
@@ -6562,7 +6765,10 @@
    "C": 5869,
    "Q": 42,
    "gold_ids": [
-    8622
+    8622,
+    10684,
+    43403,
+    51811
    ],
    "modes": {
     "full": {
@@ -6593,8 +6799,8 @@
       576,
       30219,
       1079,
-      6252,
-      279
+      279,
+      6252
      ],
      "topk_probs": [
       0.13163,
@@ -6656,7 +6862,10 @@
    "C": 5354,
    "Q": 49,
    "gold_ids": [
-    3822
+    359,
+    3822,
+    12103,
+    30172
    ],
    "modes": {
     "full": {
@@ -6677,8 +6886,8 @@
       0.050104
      ],
      "entropy": 1.9102,
-     "gold_prob": 0.000317,
-     "gold_rank": 31
+     "gold_prob": 0.000977,
+     "gold_rank": 15
     },
     "naive": {
      "top1": 84946,
@@ -6698,8 +6907,8 @@
       0.043444
      ],
      "entropy": 3.0352,
-     "gold_prob": 0.000258,
-     "gold_rank": 103
+     "gold_prob": 0.000426,
+     "gold_rank": 78
     },
     "cacheblend": {
      "top1": 11477,
@@ -6719,8 +6928,8 @@
       0.074733
      ],
      "entropy": 2.6408,
-     "gold_prob": 0.000253,
-     "gold_rank": 66
+     "gold_prob": 0.002722,
+     "gold_rank": 16
     },
     "prophetkv": {
      "top1": 11477,
@@ -6740,8 +6949,8 @@
       0.01798
      ],
      "entropy": 1.7161,
-     "gold_prob": 2.9e-05,
-     "gold_rank": 189
+     "gold_prob": 0.001149,
+     "gold_rank": 18
     }
    }
   },
@@ -6750,7 +6959,10 @@
    "C": 6007,
    "Q": 41,
    "gold_ids": [
-    3822
+    359,
+    3822,
+    12103,
+    30172
    ],
    "modes": {
     "full": {
@@ -6771,8 +6983,8 @@
       0.046732
      ],
      "entropy": 3.5359,
-     "gold_prob": 0.028344,
-     "gold_rank": 8
+     "gold_prob": 0.087307,
+     "gold_rank": 2
     },
     "naive": {
      "top1": 576,
@@ -6781,8 +6993,8 @@
       576,
       279,
       220,
-      12375,
-      2014
+      2014,
+      12375
      ],
      "topk_probs": [
       0.272681,
@@ -6813,8 +7025,8 @@
       0.061179
      ],
      "entropy": 4.3463,
-     "gold_prob": 0.003242,
-     "gold_rank": 29
+     "gold_prob": 0.078555,
+     "gold_rank": 3
     },
     "prophetkv": {
      "top1": 1308,
@@ -6834,8 +7046,8 @@
       0.028759
      ],
      "entropy": 3.3168,
-     "gold_prob": 0.001115,
-     "gold_rank": 44
+     "gold_prob": 0.068989,
+     "gold_rank": 3
     }
    }
   },
@@ -6844,7 +7056,10 @@
    "C": 5992,
    "Q": 41,
    "gold_ids": [
-    3822
+    359,
+    3822,
+    12103,
+    30172
    ],
    "modes": {
     "full": {
@@ -6865,8 +7080,8 @@
       0.04045
      ],
      "entropy": 3.0714,
-     "gold_prob": 0.010227,
-     "gold_rank": 12
+     "gold_prob": 0.04045,
+     "gold_rank": 4
     },
     "naive": {
      "top1": 576,
@@ -6907,8 +7122,8 @@
       0.027445
      ],
      "entropy": 2.9499,
-     "gold_prob": 0.001988,
-     "gold_rank": 22
+     "gold_prob": 0.027445,
+     "gold_rank": 4
     },
     "prophetkv": {
      "top1": 1308,
@@ -6928,8 +7143,8 @@
       0.034594
      ],
      "entropy": 2.7763,
-     "gold_prob": 0.00152,
-     "gold_rank": 22
+     "gold_prob": 0.073236,
+     "gold_rank": 2
     }
    }
   },
@@ -6938,7 +7153,10 @@
    "C": 7221,
    "Q": 52,
    "gold_ids": [
-    7179
+    6489,
+    7179,
+    33646,
+    97597
    ],
    "modes": {
     "full": {
@@ -6959,8 +7177,8 @@
       0.032503
      ],
      "entropy": 1.4298,
-     "gold_prob": 0.000384,
-     "gold_rank": 25
+     "gold_prob": 0.00126,
+     "gold_rank": 12
     },
     "naive": {
      "top1": 576,
@@ -7001,8 +7219,8 @@
       0.049787
      ],
      "entropy": 1.6177,
-     "gold_prob": 1.7e-05,
-     "gold_rank": 119
+     "gold_prob": 8.5e-05,
+     "gold_rank": 33
     },
     "prophetkv": {
      "top1": 22313,
@@ -7022,8 +7240,8 @@
       0.059798
      ],
      "entropy": 1.8843,
-     "gold_prob": 2.3e-05,
-     "gold_rank": 135
+     "gold_prob": 9.6e-05,
+     "gold_rank": 58
     }
    }
   },
@@ -7032,7 +7250,10 @@
    "C": 7091,
    "Q": 50,
    "gold_ids": [
-    7179
+    6489,
+    7179,
+    33646,
+    97597
    ],
    "modes": {
     "full": {
@@ -7041,8 +7262,8 @@
      "topk_ids": [
       22313,
       279,
-      23608,
       1782,
+      23608,
       51123
      ],
      "topk_probs": [
@@ -7053,8 +7274,8 @@
       0.052141
      ],
      "entropy": 2.3537,
-     "gold_prob": 5e-06,
-     "gold_rank": 1213
+     "gold_prob": 7e-06,
+     "gold_rank": 910
     },
     "naive": {
      "top1": 576,
@@ -7084,8 +7305,8 @@
       79275,
       22313,
       279,
-      41107,
-      1782
+      1782,
+      41107
      ],
      "topk_probs": [
       0.316362,
@@ -7095,8 +7316,8 @@
       0.07059
      ],
      "entropy": 2.0809,
-     "gold_prob": 3e-06,
-     "gold_rank": 807
+     "gold_prob": 1.4e-05,
+     "gold_rank": 214
     },
     "prophetkv": {
      "top1": 22313,
@@ -7116,8 +7337,8 @@
       0.054851
      ],
      "entropy": 2.1469,
-     "gold_prob": 3e-06,
-     "gold_rank": 975
+     "gold_prob": 1.5e-05,
+     "gold_rank": 234
     }
    }
   },
@@ -7126,7 +7347,10 @@
    "C": 7426,
    "Q": 49,
    "gold_ids": [
-    7179
+    6489,
+    7179,
+    33646,
+    97597
    ],
    "modes": {
     "full": {
@@ -7135,8 +7359,8 @@
      "topk_ids": [
       22313,
       79275,
-      27232,
       279,
+      27232,
       51123
      ],
      "topk_probs": [
@@ -7147,8 +7371,8 @@
       0.048151
      ],
      "entropy": 1.9596,
-     "gold_prob": 8.2e-05,
-     "gold_rank": 60
+     "gold_prob": 0.000209,
+     "gold_rank": 30
     },
     "naive": {
      "top1": 576,
@@ -7189,8 +7413,8 @@
       0.042868
      ],
      "entropy": 1.8244,
-     "gold_prob": 5.3e-05,
-     "gold_rank": 55
+     "gold_prob": 0.000225,
+     "gold_rank": 23
     },
     "prophetkv": {
      "top1": 79275,
@@ -7210,8 +7434,8 @@
       0.058683
      ],
      "entropy": 2.3352,
-     "gold_prob": 0.000255,
-     "gold_rank": 45
+     "gold_prob": 0.000837,
+     "gold_rank": 23
     }
    }
   },
@@ -7220,6 +7444,9 @@
    "C": 5833,
    "Q": 47,
    "gold_ids": [
+    267,
+    623,
+    37146,
     46749
    ],
    "modes": {
@@ -7304,8 +7531,8 @@
       0.015336
      ],
      "entropy": 1.6712,
-     "gold_prob": 1e-06,
-     "gold_rank": 4451
+     "gold_prob": 3e-06,
+     "gold_rank": 1516
     }
    }
   },
@@ -7314,7 +7541,10 @@
    "C": 6105,
    "Q": 43,
    "gold_ids": [
-    11876
+    75,
+    11876,
+    66115,
+    96130
    ],
    "modes": {
     "full": {
@@ -7335,8 +7565,8 @@
       0.03474
      ],
      "entropy": 2.0462,
-     "gold_prob": 0.000104,
-     "gold_rank": 88
+     "gold_prob": 0.000234,
+     "gold_rank": 56
     },
     "naive": {
      "top1": 576,
@@ -7356,8 +7586,8 @@
       0.027745
      ],
      "entropy": 4.704,
-     "gold_prob": 0.002277,
-     "gold_rank": 46
+     "gold_prob": 0.027745,
+     "gold_rank": 4
     },
     "cacheblend": {
      "top1": 8641,
@@ -7377,8 +7607,8 @@
       0.006492
      ],
      "entropy": 2.0032,
-     "gold_prob": 0.000135,
-     "gold_rank": 102
+     "gold_prob": 0.001642,
+     "gold_rank": 14
     },
     "prophetkv": {
      "top1": 5517,
@@ -7386,8 +7616,8 @@
      "topk_ids": [
       5517,
       8470,
-      68198,
       1626,
+      68198,
       481
      ],
      "topk_probs": [
@@ -7398,8 +7628,8 @@
       0.010033
      ],
      "entropy": 1.2873,
-     "gold_prob": 1e-06,
-     "gold_rank": 1640
+     "gold_prob": 3.9e-05,
+     "gold_rank": 97
     }
    }
   },
@@ -7408,7 +7638,10 @@
    "C": 5714,
    "Q": 42,
    "gold_ids": [
-    11876
+    75,
+    11876,
+    66115,
+    96130
    ],
    "modes": {
     "full": {
@@ -7450,8 +7683,8 @@
       0.052772
      ],
      "entropy": 4.3997,
-     "gold_prob": 0.000908,
-     "gold_rank": 76
+     "gold_prob": 0.003169,
+     "gold_rank": 39
     },
     "cacheblend": {
      "top1": 3594,
@@ -7471,8 +7704,8 @@
       0.039453
      ],
      "entropy": 2.2686,
-     "gold_prob": 0.000529,
-     "gold_rank": 40
+     "gold_prob": 0.001845,
+     "gold_rank": 18
     },
     "prophetkv": {
      "top1": 5517,
@@ -7492,8 +7725,8 @@
       0.011082
      ],
      "entropy": 1.2537,
-     "gold_prob": 8e-06,
-     "gold_rank": 211
+     "gold_prob": 0.000131,
+     "gold_rank": 30
     }
    }
   },
@@ -7502,7 +7735,10 @@
    "C": 6020,
    "Q": 45,
    "gold_ids": [
-    11876
+    75,
+    11876,
+    66115,
+    96130
    ],
    "modes": {
     "full": {
@@ -7532,8 +7768,8 @@
      "topk_ids": [
       96130,
       96621,
-      576,
       326,
+      576,
       11876
      ],
      "topk_probs": [
@@ -7544,8 +7780,8 @@
       0.04084
      ],
      "entropy": 4.6322,
-     "gold_prob": 0.04084,
-     "gold_rank": 4
+     "gold_prob": 0.142544,
+     "gold_rank": 0
     },
     "cacheblend": {
      "top1": 8641,
@@ -7565,8 +7801,8 @@
       0.032634
      ],
      "entropy": 3.7509,
-     "gold_prob": 0.007282,
-     "gold_rank": 11
+     "gold_prob": 0.041903,
+     "gold_rank": 3
     },
     "prophetkv": {
      "top1": 8641,
@@ -7586,8 +7822,8 @@
       0.014583
      ],
      "entropy": 2.5612,
-     "gold_prob": 0.006889,
-     "gold_rank": 5
+     "gold_prob": 0.074059,
+     "gold_rank": 2
     }
    }
   },
@@ -7596,6 +7832,9 @@
    "C": 5904,
    "Q": 43,
    "gold_ids": [
+    51,
+    83,
+    259,
     350
    ],
    "modes": {
@@ -7617,8 +7856,8 @@
       0.006923
      ],
      "entropy": 1.1661,
-     "gold_prob": 0.000135,
-     "gold_rank": 80
+     "gold_prob": 0.00327,
+     "gold_rank": 9
     },
     "naive": {
      "top1": 51079,
@@ -7638,8 +7877,8 @@
       0.041846
      ],
      "entropy": 4.9535,
-     "gold_prob": 0.006029,
-     "gold_rank": 18
+     "gold_prob": 0.01058,
+     "gold_rank": 11
     },
     "cacheblend": {
      "top1": 56758,
@@ -7659,8 +7898,8 @@
       0.011681
      ],
      "entropy": 1.2855,
-     "gold_prob": 0.00013,
-     "gold_rank": 64
+     "gold_prob": 0.006253,
+     "gold_rank": 5
     },
     "prophetkv": {
      "top1": 45194,
@@ -7680,8 +7919,8 @@
       0.072726
      ],
      "entropy": 2.3085,
-     "gold_prob": 0.000975,
-     "gold_rank": 23
+     "gold_prob": 0.093382,
+     "gold_rank": 3
     }
    }
   },
@@ -7690,6 +7929,9 @@
    "C": 6473,
    "Q": 51,
    "gold_ids": [
+    43,
+    75,
+    326,
     94787
    ],
    "modes": {
@@ -7711,8 +7953,8 @@
       0.027533
      ],
      "entropy": 2.9841,
-     "gold_prob": 2.5e-05,
-     "gold_rank": 509
+     "gold_prob": 0.000254,
+     "gold_rank": 123
     },
     "naive": {
      "top1": 91608,
@@ -7732,8 +7974,8 @@
       0.048107
      ],
      "entropy": 4.0071,
-     "gold_prob": 2.3e-05,
-     "gold_rank": 970
+     "gold_prob": 0.001204,
+     "gold_rank": 50
     },
     "cacheblend": {
      "top1": 16064,
@@ -7753,8 +7995,8 @@
       0.051336
      ],
      "entropy": 4.0655,
-     "gold_prob": 0.00165,
-     "gold_rank": 57
+     "gold_prob": 0.011455,
+     "gold_rank": 13
     },
     "prophetkv": {
      "top1": 16064,
@@ -7774,8 +8016,8 @@
       0.058126
      ],
      "entropy": 3.7474,
-     "gold_prob": 0.000105,
-     "gold_rank": 216
+     "gold_prob": 0.014697,
+     "gold_rank": 9
     }
    }
   },
@@ -7784,6 +8026,9 @@
    "C": 6058,
    "Q": 57,
    "gold_ids": [
+    43,
+    75,
+    326,
     94787
    ],
    "modes": {
@@ -7805,15 +8050,15 @@
       0.000965
      ],
      "entropy": 0.3802,
-     "gold_prob": 1e-06,
-     "gold_rank": 756
+     "gold_prob": 0.0049,
+     "gold_rank": 3
     },
     "naive": {
-     "top1": 3116,
+     "top1": 576,
      "top1_prob": 0.135363,
      "topk_ids": [
-      3116,
       576,
+      3116,
       8906,
       4481,
       17317
@@ -7826,8 +8071,8 @@
       0.049797
      ],
      "entropy": 4.0575,
-     "gold_prob": 0.00018,
-     "gold_rank": 196
+     "gold_prob": 0.007174,
+     "gold_rank": 18
     },
     "cacheblend": {
      "top1": 308,
@@ -7847,8 +8092,8 @@
       0.035087
      ],
      "entropy": 2.9945,
-     "gold_prob": 8.7e-05,
-     "gold_rank": 173
+     "gold_prob": 0.027326,
+     "gold_rank": 7
     },
     "prophetkv": {
      "top1": 73339,
@@ -7868,8 +8113,8 @@
       0.017748
      ],
      "entropy": 1.7018,
-     "gold_prob": 1.2e-05,
-     "gold_rank": 459
+     "gold_prob": 0.015662,
+     "gold_rank": 5
     }
    }
   },
@@ -7878,6 +8123,9 @@
    "C": 6083,
    "Q": 45,
    "gold_ids": [
+    43,
+    75,
+    326,
     94787
    ],
    "modes": {
@@ -7899,8 +8147,8 @@
       0.000897
      ],
      "entropy": 1.189,
-     "gold_prob": 0.385199,
-     "gold_rank": 1
+     "gold_prob": 0.436488,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 63020,
@@ -7920,15 +8168,15 @@
       0.044132
      ],
      "entropy": 3.953,
-     "gold_prob": 0.004105,
-     "gold_rank": 21
+     "gold_prob": 0.050008,
+     "gold_rank": 3
     },
     "cacheblend": {
-     "top1": 326,
+     "top1": 308,
      "top1_prob": 0.307915,
      "topk_ids": [
-      326,
       308,
+      326,
       73339,
       63020,
       25927
@@ -7941,8 +8189,8 @@
       0.019684
      ],
      "entropy": 2.1188,
-     "gold_prob": 0.007241,
-     "gold_rank": 8
+     "gold_prob": 0.307915,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 326,
@@ -7962,8 +8210,8 @@
       0.020352
      ],
      "entropy": 1.5645,
-     "gold_prob": 0.007487,
-     "gold_rank": 8
+     "gold_prob": 0.673975,
+     "gold_rank": 0
     }
    }
   },
@@ -7972,6 +8220,9 @@
    "C": 5912,
    "Q": 60,
    "gold_ids": [
+    39,
+    71,
+    305,
     59250
    ],
    "modes": {
@@ -7980,8 +8231,8 @@
      "top1_prob": 0.433702,
      "topk_ids": [
       305,
-      59250,
       1367,
+      59250,
       5689,
       20630
      ],
@@ -7993,8 +8244,8 @@
       0.0356
      ],
      "entropy": 1.8125,
-     "gold_prob": 0.180794,
-     "gold_rank": 1
+     "gold_prob": 0.433702,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 38324,
@@ -8002,8 +8253,8 @@
      "topk_ids": [
       38324,
       24237,
-      13317,
       1367,
+      13317,
       576
      ],
      "topk_probs": [
@@ -8035,8 +8286,8 @@
       0.040436
      ],
      "entropy": 1.9528,
-     "gold_prob": 0.124552,
-     "gold_rank": 2
+     "gold_prob": 0.338568,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 1367,
@@ -8056,8 +8307,8 @@
       0.023028
      ],
      "entropy": 1.4642,
-     "gold_prob": 0.0096,
-     "gold_rank": 7
+     "gold_prob": 0.280543,
+     "gold_rank": 1
     }
    }
   },
@@ -8066,6 +8317,9 @@
    "C": 6031,
    "Q": 47,
    "gold_ids": [
+    39,
+    71,
+    305,
     59250
    ],
    "modes": {
@@ -8087,8 +8341,8 @@
       0.033272
      ],
      "entropy": 2.6691,
-     "gold_prob": 2.4e-05,
-     "gold_rank": 553
+     "gold_prob": 0.000347,
+     "gold_rank": 65
     },
     "naive": {
      "top1": 24237,
@@ -8097,8 +8351,8 @@
       24237,
       469,
       1198,
-      758,
-      576
+      576,
+      758
      ],
      "topk_probs": [
       0.230781,
@@ -8108,8 +8362,8 @@
       0.031233
      ],
      "entropy": 4.6386,
-     "gold_prob": 0.000393,
-     "gold_rank": 151
+     "gold_prob": 0.001555,
+     "gold_rank": 51
     },
     "cacheblend": {
      "top1": 469,
@@ -8129,8 +8383,8 @@
       0.042541
      ],
      "entropy": 4.3469,
-     "gold_prob": 2.2e-05,
-     "gold_rank": 1362
+     "gold_prob": 0.000607,
+     "gold_rank": 85
     },
     "prophetkv": {
      "top1": 3162,
@@ -8150,8 +8404,8 @@
       0.044478
      ],
      "entropy": 3.0744,
-     "gold_prob": 3e-06,
-     "gold_rank": 3237
+     "gold_prob": 0.00041,
+     "gold_rank": 66
     }
    }
   },
@@ -8160,6 +8414,9 @@
    "C": 5940,
    "Q": 53,
    "gold_ids": [
+    39,
+    71,
+    305,
     59250
    ],
    "modes": {
@@ -8181,8 +8438,8 @@
       0.009919
      ],
      "entropy": 0.6546,
-     "gold_prob": 0.009919,
-     "gold_rank": 4
+     "gold_prob": 0.020998,
+     "gold_rank": 1
     },
     "naive": {
      "top1": 38324,
@@ -8202,8 +8459,8 @@
       0.063076
      ],
      "entropy": 2.8282,
-     "gold_prob": 0.001394,
-     "gold_rank": 21
+     "gold_prob": 0.00314,
+     "gold_rank": 14
     },
     "cacheblend": {
      "top1": 1367,
@@ -8223,8 +8480,8 @@
       0.035556
      ],
      "entropy": 1.8659,
-     "gold_prob": 0.000612,
-     "gold_rank": 26
+     "gold_prob": 0.021566,
+     "gold_rank": 5
     },
     "prophetkv": {
      "top1": 1367,
@@ -8232,9 +8489,9 @@
      "topk_ids": [
       1367,
       5689,
-      24237,
+      305,
       2422,
-      305
+      24237
      ],
      "topk_probs": [
       0.537143,
@@ -8244,8 +8501,8 @@
       0.03891
      ],
      "entropy": 1.5751,
-     "gold_prob": 0.001175,
-     "gold_rank": 16
+     "gold_prob": 0.03891,
+     "gold_rank": 2
     }
    }
   },
@@ -8254,7 +8511,10 @@
    "C": 5915,
    "Q": 45,
    "gold_ids": [
-    11678
+    11678,
+    21800,
+    62110,
+    81289
    ],
    "modes": {
     "full": {
@@ -8285,8 +8545,8 @@
       11678,
       576,
       362,
-      79644,
-      2093
+      2093,
+      79644
      ],
      "topk_probs": [
       0.152139,
@@ -8326,8 +8586,8 @@
      "topk_ids": [
       2093,
       772,
-      818,
       683,
+      818,
       14961
      ],
      "topk_probs": [
@@ -8338,8 +8598,8 @@
       0.056908
      ],
      "entropy": 2.7899,
-     "gold_prob": 0.008727,
-     "gold_rank": 14
+     "gold_prob": 0.009889,
+     "gold_rank": 10
     }
    }
   },
@@ -8348,7 +8608,10 @@
    "C": 6975,
    "Q": 49,
    "gold_ids": [
-    386
+    44,
+    76,
+    386,
+    5099
    ],
    "modes": {
     "full": {
@@ -8356,8 +8619,8 @@
      "top1_prob": 0.156787,
      "topk_ids": [
       11044,
-      15037,
       4312,
+      15037,
       8224,
       8051
      ],
@@ -8378,8 +8641,8 @@
      "topk_ids": [
       4312,
       26518,
-      41162,
       19361,
+      41162,
       32002
      ],
      "topk_probs": [
@@ -8442,7 +8705,10 @@
    "C": 6701,
    "Q": 48,
    "gold_ids": [
-    386
+    44,
+    76,
+    386,
+    5099
    ],
    "modes": {
     "full": {
@@ -8492,8 +8758,8 @@
      "top1_prob": 0.244707,
      "topk_ids": [
       4312,
-      41162,
       6798,
+      41162,
       23306,
       431
      ],
@@ -8515,8 +8781,8 @@
       4312,
       41162,
       794,
-      61577,
-      23306
+      23306,
+      61577
      ],
      "topk_probs": [
       0.291001,
@@ -8536,7 +8802,10 @@
    "C": 7015,
    "Q": 49,
    "gold_ids": [
-    386
+    44,
+    76,
+    386,
+    5099
    ],
    "modes": {
     "full": {
@@ -8546,8 +8815,8 @@
       46969,
       8394,
       29600,
-      25124,
-      8641
+      8641,
+      25124
      ],
      "topk_probs": [
       0.852626,
@@ -8565,8 +8834,8 @@
      "top1_prob": 0.372461,
      "topk_ids": [
       9270,
-      8224,
       576,
+      8224,
       4312,
       38648
      ],
@@ -8588,8 +8857,8 @@
       46969,
       9270,
       29600,
-      38648,
-      8641
+      8641,
+      38648
      ],
      "topk_probs": [
       0.200059,
@@ -8630,7 +8899,10 @@
    "C": 5730,
    "Q": 45,
    "gold_ids": [
-    14927
+    1161,
+    1762,
+    14927,
+    53467
    ],
    "modes": {
     "full": {
@@ -8651,8 +8923,8 @@
       0.003484
      ],
      "entropy": 1.0438,
-     "gold_prob": 1e-06,
-     "gold_rank": 1031
+     "gold_prob": 2e-06,
+     "gold_rank": 446
     },
     "naive": {
      "top1": 73110,
@@ -8693,8 +8965,8 @@
       0.003293
      ],
      "entropy": 0.7885,
-     "gold_prob": 0.0,
-     "gold_rank": 4382
+     "gold_prob": 2e-06,
+     "gold_rank": 295
     },
     "prophetkv": {
      "top1": 932,
@@ -8714,8 +8986,8 @@
       0.001947
      ],
      "entropy": 0.8064,
-     "gold_prob": 0.0,
-     "gold_rank": 8689
+     "gold_prob": 3e-06,
+     "gold_rank": 189
     }
    }
   },
@@ -8724,7 +8996,10 @@
    "C": 5768,
    "Q": 45,
    "gold_ids": [
-    14927
+    1161,
+    1762,
+    14927,
+    53467
    ],
    "modes": {
     "full": {
@@ -8745,8 +9020,8 @@
       0.002873
      ],
      "entropy": 0.917,
-     "gold_prob": 2e-06,
-     "gold_rank": 412
+     "gold_prob": 1.1e-05,
+     "gold_rank": 112
     },
     "naive": {
      "top1": 73110,
@@ -8776,8 +9051,8 @@
       91929,
       932,
       14227,
-      73110,
-      2714
+      2714,
+      73110
      ],
      "topk_probs": [
       0.702891,
@@ -8787,8 +9062,8 @@
       0.011361
      ],
      "entropy": 1.1883,
-     "gold_prob": 0.0,
-     "gold_rank": 5904
+     "gold_prob": 1.3e-05,
+     "gold_rank": 273
     },
     "prophetkv": {
      "top1": 91929,
@@ -8797,8 +9072,8 @@
       91929,
       932,
       14227,
-      2714,
-      264
+      264,
+      2714
      ],
      "topk_probs": [
       0.731724,
@@ -8808,8 +9083,8 @@
       0.00299
      ],
      "entropy": 0.7969,
-     "gold_prob": 0.0,
-     "gold_rank": 9587
+     "gold_prob": 8e-06,
+     "gold_rank": 157
     }
    }
   },
@@ -8818,7 +9093,10 @@
    "C": 5862,
    "Q": 43,
    "gold_ids": [
-    14927
+    1161,
+    1762,
+    14927,
+    53467
    ],
    "modes": {
     "full": {
@@ -8827,8 +9105,8 @@
      "topk_ids": [
       1161,
       1762,
-      14927,
       279,
+      14927,
       548
      ],
      "topk_probs": [
@@ -8839,8 +9117,8 @@
       0.008364
      ],
      "entropy": 0.7426,
-     "gold_prob": 0.029192,
-     "gold_rank": 2
+     "gold_prob": 0.853116,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 14927,
@@ -8868,10 +9146,10 @@
      "top1_prob": 0.778163,
      "topk_ids": [
       1161,
-      1762,
       279,
-      1782,
-      548
+      1762,
+      548,
+      1782
      ],
      "topk_probs": [
       0.778163,
@@ -8881,8 +9159,8 @@
       0.012578
      ],
      "entropy": 0.9955,
-     "gold_prob": 0.00097,
-     "gold_rank": 9
+     "gold_prob": 0.778163,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 1161,
@@ -8902,8 +9180,8 @@
       0.007091
      ],
      "entropy": 0.7625,
-     "gold_prob": 0.00066,
-     "gold_rank": 7
+     "gold_prob": 0.819661,
+     "gold_rank": 0
     }
    }
   },
@@ -8912,7 +9190,10 @@
    "C": 5679,
    "Q": 45,
    "gold_ids": [
-    28556
+    75,
+    326,
+    28556,
+    72749
    ],
    "modes": {
     "full": {
@@ -8933,8 +9214,8 @@
       0.025832
      ],
      "entropy": 4.7326,
-     "gold_prob": 0.000112,
-     "gold_rank": 540
+     "gold_prob": 0.001369,
+     "gold_rank": 75
     },
     "naive": {
      "top1": 576,
@@ -8975,8 +9256,8 @@
       0.024791
      ],
      "entropy": 6.0483,
-     "gold_prob": 0.000661,
-     "gold_rank": 162
+     "gold_prob": 0.009708,
+     "gold_rank": 16
     },
     "prophetkv": {
      "top1": 25072,
@@ -8996,8 +9277,8 @@
       0.024379
      ],
      "entropy": 4.3796,
-     "gold_prob": 6e-06,
-     "gold_rank": 2917
+     "gold_prob": 0.001006,
+     "gold_rank": 93
     }
    }
   },
@@ -9006,7 +9287,10 @@
    "C": 6072,
    "Q": 48,
    "gold_ids": [
-    28774
+    28774,
+    45802,
+    87296,
+    93071
    ],
    "modes": {
     "full": {
@@ -9027,8 +9311,8 @@
       0.060536
      ],
      "entropy": 3.1259,
-     "gold_prob": 2e-06,
-     "gold_rank": 2510
+     "gold_prob": 5e-06,
+     "gold_rank": 1324
     },
     "naive": {
      "top1": 89644,
@@ -9048,8 +9332,8 @@
       0.018009
      ],
      "entropy": 1.7463,
-     "gold_prob": 0.0,
-     "gold_rank": 14217
+     "gold_prob": 1e-06,
+     "gold_rank": 3097
     },
     "cacheblend": {
      "top1": 432,
@@ -9069,8 +9353,8 @@
       0.023146
      ],
      "entropy": 2.808,
-     "gold_prob": 0.0,
-     "gold_rank": 23706
+     "gold_prob": 1e-06,
+     "gold_rank": 5848
     },
     "prophetkv": {
      "top1": 89644,
@@ -9079,8 +9363,8 @@
       89644,
       432,
       35859,
-      822,
-      502
+      502,
+      822
      ],
      "topk_probs": [
       0.577144,
@@ -9091,7 +9375,7 @@
      ],
      "entropy": 1.8127,
      "gold_prob": 0.0,
-     "gold_rank": 49727
+     "gold_rank": 5742
     }
    }
   },
@@ -9100,6 +9384,7 @@
    "C": 6392,
    "Q": 43,
    "gold_ids": [
+    16,
     220
    ],
    "modes": {
@@ -9194,6 +9479,7 @@
    "C": 5840,
    "Q": 46,
    "gold_ids": [
+    16,
     220
    ],
    "modes": {
@@ -9215,8 +9501,8 @@
       0.009791
      ],
      "entropy": 1.2614,
-     "gold_prob": 0.324223,
-     "gold_rank": 1
+     "gold_prob": 0.534554,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 220,
@@ -9257,8 +9543,8 @@
       0.02926
      ],
      "entropy": 1.5256,
-     "gold_prob": 0.131135,
-     "gold_rank": 1
+     "gold_prob": 0.665957,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 5075,
@@ -9278,8 +9564,8 @@
       0.015656
      ],
      "entropy": 1.803,
-     "gold_prob": 0.115681,
-     "gold_rank": 3
+     "gold_prob": 0.21612,
+     "gold_rank": 2
     }
    }
   },
@@ -9288,6 +9574,7 @@
    "C": 5890,
    "Q": 46,
    "gold_ids": [
+    16,
     220
    ],
    "modes": {
@@ -9297,8 +9584,8 @@
      "topk_ids": [
       16,
       12629,
-      36926,
       220,
+      36926,
       304
      ],
      "topk_probs": [
@@ -9309,8 +9596,8 @@
       0.048033
      ],
      "entropy": 2.6678,
-     "gold_prob": 0.115225,
-     "gold_rank": 2
+     "gold_prob": 0.313213,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 220,
@@ -9351,8 +9638,8 @@
       0.01751
      ],
      "entropy": 1.7141,
-     "gold_prob": 0.273909,
-     "gold_rank": 1
+     "gold_prob": 0.51173,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 16,
@@ -9361,8 +9648,8 @@
       16,
       220,
       12406,
-      304,
-      17
+      17,
+      304
      ],
      "topk_probs": [
       0.337887,
@@ -9372,8 +9659,8 @@
       0.040355
      ],
      "entropy": 2.8842,
-     "gold_prob": 0.232226,
-     "gold_rank": 1
+     "gold_prob": 0.337887,
+     "gold_rank": 0
     }
    }
   },
@@ -9382,7 +9669,10 @@
    "C": 5841,
    "Q": 40,
    "gold_ids": [
-    17884
+    17250,
+    17884,
+    28419,
+    84138
    ],
    "modes": {
     "full": {
@@ -9445,8 +9735,8 @@
       0.06605
      ],
      "entropy": 2.4008,
-     "gold_prob": 0.06605,
-     "gold_rank": 4
+     "gold_prob": 0.179542,
+     "gold_rank": 1
     },
     "prophetkv": {
      "top1": 9805,
@@ -9454,8 +9744,8 @@
      "topk_ids": [
       9805,
       17250,
-      9710,
       3732,
+      9710,
       28419
      ],
      "topk_probs": [
@@ -9466,8 +9756,8 @@
       0.068022
      ],
      "entropy": 2.579,
-     "gold_prob": 0.019489,
-     "gold_rank": 7
+     "gold_prob": 0.087342,
+     "gold_rank": 1
     }
    }
   },
@@ -9476,7 +9766,10 @@
    "C": 5952,
    "Q": 42,
    "gold_ids": [
-    24474
+    10371,
+    24474,
+    40245,
+    74965
    ],
    "modes": {
     "full": {
@@ -9548,8 +9841,8 @@
      "topk_ids": [
       28246,
       4741,
-      32500,
       4467,
+      32500,
       96944
      ],
      "topk_probs": [
@@ -9570,7 +9863,10 @@
    "C": 5902,
    "Q": 39,
    "gold_ids": [
-    9154
+    9154,
+    22587,
+    22708,
+    46264
    ],
    "modes": {
     "full": {
@@ -9591,8 +9887,8 @@
       0.006838
      ],
      "entropy": 1.6963,
-     "gold_prob": 0.0,
-     "gold_rank": 5918
+     "gold_prob": 0.000125,
+     "gold_rank": 82
     },
     "naive": {
      "top1": 44538,
@@ -9601,8 +9897,8 @@
       44538,
       9589,
       75654,
-      758,
-      576
+      576,
+      758
      ],
      "topk_probs": [
       0.64854,
@@ -9612,8 +9908,8 @@
       0.017283
      ],
      "entropy": 2.3009,
-     "gold_prob": 2.2e-05,
-     "gold_rank": 712
+     "gold_prob": 0.000359,
+     "gold_rank": 78
     },
     "cacheblend": {
      "top1": 326,
@@ -9633,8 +9929,8 @@
       0.012537
      ],
      "entropy": 1.29,
-     "gold_prob": 0.0,
-     "gold_rank": 33365
+     "gold_prob": 0.000108,
+     "gold_rank": 96
     },
     "prophetkv": {
      "top1": 326,
@@ -9654,8 +9950,8 @@
       0.004764
      ],
      "entropy": 0.677,
-     "gold_prob": 0.0,
-     "gold_rank": 48341
+     "gold_prob": 2.1e-05,
+     "gold_rank": 205
     }
    }
   },
@@ -9664,7 +9960,10 @@
    "C": 5833,
    "Q": 47,
    "gold_ids": [
-    910
+    910,
+    1143,
+    14604,
+    25798
    ],
    "modes": {
     "full": {
@@ -9672,8 +9971,8 @@
      "top1_prob": 0.155416,
      "topk_ids": [
       25282,
-      32220,
       434,
+      32220,
       472,
       32283
      ],
@@ -9694,8 +9993,8 @@
      "topk_ids": [
       47108,
       3164,
-      12190,
       5301,
+      12190,
       3757
      ],
      "topk_probs": [
@@ -9706,15 +10005,15 @@
       0.004709
      ],
      "entropy": 0.7409,
-     "gold_prob": 0.000818,
-     "gold_rank": 13
+     "gold_prob": 0.001436,
+     "gold_rank": 10
     },
     "cacheblend": {
-     "top1": 3757,
+     "top1": 3164,
      "top1_prob": 0.179412,
      "topk_ids": [
-      3757,
       3164,
+      3757,
       47108,
       12190,
       69774
@@ -9737,8 +10036,8 @@
       47108,
       3164,
       3757,
-      7526,
-      467
+      467,
+      7526
      ],
      "topk_probs": [
       0.307684,
@@ -9758,6 +10057,9 @@
    "C": 6139,
    "Q": 39,
    "gold_ids": [
+    43,
+    742,
+    898,
     37705
    ],
    "modes": {
@@ -9767,8 +10069,8 @@
      "topk_ids": [
       47769,
       19351,
-      37705,
       1863,
+      37705,
       386
      ],
      "topk_probs": [
@@ -9789,8 +10091,8 @@
       37705,
       898,
       63432,
-      51598,
-      576
+      576,
+      51598
      ],
      "topk_probs": [
       0.203887,
@@ -9852,7 +10154,10 @@
    "C": 5850,
    "Q": 46,
    "gold_ids": [
-    910
+    910,
+    1143,
+    14604,
+    25798
    ],
    "modes": {
     "full": {
@@ -9873,8 +10178,8 @@
       0.056443
      ],
      "entropy": 3.4332,
-     "gold_prob": 0.038793,
-     "gold_rank": 7
+     "gold_prob": 0.049811,
+     "gold_rank": 5
     },
     "naive": {
      "top1": 47108,
@@ -9894,8 +10199,8 @@
       0.035078
      ],
      "entropy": 2.6845,
-     "gold_prob": 0.035078,
-     "gold_rank": 4
+     "gold_prob": 0.095352,
+     "gold_rank": 2
     },
     "cacheblend": {
      "top1": 47108,
@@ -9915,8 +10220,8 @@
       0.045713
      ],
      "entropy": 3.311,
-     "gold_prob": 0.024469,
-     "gold_rank": 9
+     "gold_prob": 0.035602,
+     "gold_rank": 6
     },
     "prophetkv": {
      "top1": 47108,
@@ -9936,8 +10241,8 @@
       0.039252
      ],
      "entropy": 2.9917,
-     "gold_prob": 0.026978,
-     "gold_rank": 6
+     "gold_prob": 0.03057,
+     "gold_rank": 5
     }
    }
   },
@@ -9946,6 +10251,9 @@
    "C": 6001,
    "Q": 54,
    "gold_ids": [
+    56,
+    88,
+    379,
     809
    ],
    "modes": {
@@ -9967,8 +10275,8 @@
       0.06661
      ],
      "entropy": 2.9175,
-     "gold_prob": 0.003758,
-     "gold_rank": 19
+     "gold_prob": 0.004,
+     "gold_rank": 18
     },
     "naive": {
      "top1": 52767,
@@ -9977,8 +10285,8 @@
       52767,
       330,
       10689,
-      2948,
-      576
+      576,
+      2948
      ],
      "topk_probs": [
       0.195752,
@@ -10018,8 +10326,8 @@
      "topk_ids": [
       5355,
       18840,
-      4510,
       379,
+      4510,
       52767
      ],
      "topk_probs": [
@@ -10030,8 +10338,8 @@
       0.055664
      ],
      "entropy": 3.1337,
-     "gold_prob": 0.015948,
-     "gold_rank": 7
+     "gold_prob": 0.133532,
+     "gold_rank": 2
     }
    }
   },
@@ -10040,6 +10348,9 @@
    "C": 6203,
    "Q": 41,
    "gold_ids": [
+    56,
+    88,
+    379,
     809
    ],
    "modes": {
@@ -10061,8 +10372,8 @@
       0.014821
      ],
      "entropy": 1.938,
-     "gold_prob": 0.000255,
-     "gold_rank": 47
+     "gold_prob": 0.001884,
+     "gold_rank": 14
     },
     "naive": {
      "top1": 1527,
@@ -10082,8 +10393,8 @@
       0.03858
      ],
      "entropy": 2.8712,
-     "gold_prob": 0.00124,
-     "gold_rank": 34
+     "gold_prob": 0.001405,
+     "gold_rank": 31
     },
     "cacheblend": {
      "top1": 435,
@@ -10103,8 +10414,8 @@
       0.050294
      ],
      "entropy": 2.7217,
-     "gold_prob": 0.000103,
-     "gold_rank": 133
+     "gold_prob": 0.001721,
+     "gold_rank": 25
     },
     "prophetkv": {
      "top1": 18840,
@@ -10124,8 +10435,8 @@
       0.046438
      ],
      "entropy": 3.3201,
-     "gold_prob": 5.8e-05,
-     "gold_rank": 318
+     "gold_prob": 0.009734,
+     "gold_rank": 13
     }
    }
   },
@@ -10134,6 +10445,9 @@
    "C": 5892,
    "Q": 54,
    "gold_ids": [
+    56,
+    88,
+    379,
     809
    ],
    "modes": {
@@ -10165,8 +10479,8 @@
       26839,
       4968,
       10689,
-      2948,
-      576
+      576,
+      2948
      ],
      "topk_probs": [
       0.172897,
@@ -10176,8 +10490,8 @@
       0.043715
      ],
      "entropy": 4.4084,
-     "gold_prob": 0.014192,
-     "gold_rank": 13
+     "gold_prob": 0.023399,
+     "gold_rank": 7
     },
     "cacheblend": {
      "top1": 379,
@@ -10197,8 +10511,8 @@
       0.060619
      ],
      "entropy": 3.3101,
-     "gold_prob": 0.01968,
-     "gold_rank": 8
+     "gold_prob": 0.211579,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 2784,
@@ -10218,8 +10532,8 @@
       0.069661
      ],
      "entropy": 2.719,
-     "gold_prob": 0.001446,
-     "gold_rank": 26
+     "gold_prob": 0.069661,
+     "gold_rank": 4
     }
    }
   },
@@ -10228,6 +10542,9 @@
    "C": 5932,
    "Q": 45,
    "gold_ids": [
+    42,
+    8656,
+    13422,
     30563
    ],
    "modes": {
@@ -10250,7 +10567,7 @@
      ],
      "entropy": 0.611,
      "gold_prob": 0.0,
-     "gold_rank": 17024
+     "gold_rank": 2901
     },
     "naive": {
      "top1": 576,
@@ -10291,8 +10608,8 @@
       0.037588
      ],
      "entropy": 2.0291,
-     "gold_prob": 0.0,
-     "gold_rank": 6956
+     "gold_prob": 0.000346,
+     "gold_rank": 31
     },
     "prophetkv": {
      "top1": 85911,
@@ -10313,7 +10630,7 @@
      ],
      "entropy": 0.2178,
      "gold_prob": 0.0,
-     "gold_rank": 61740
+     "gold_rank": 15127
     }
    }
   },
@@ -10322,7 +10639,10 @@
    "C": 5985,
    "Q": 48,
    "gold_ids": [
-    13509
+    13509,
+    48336,
+    55784,
+    57893
    ],
    "modes": {
     "full": {
@@ -10331,8 +10651,8 @@
      "topk_ids": [
       3756,
       29650,
-      71426,
       557,
+      71426,
       10581
      ],
      "topk_probs": [
@@ -10343,8 +10663,8 @@
       0.03862
      ],
      "entropy": 5.1953,
-     "gold_prob": 7.9e-05,
-     "gold_rank": 655
+     "gold_prob": 0.000115,
+     "gold_rank": 512
     },
     "naive": {
      "top1": 576,
@@ -10374,8 +10694,8 @@
       3756,
       89263,
       274,
-      502,
-      308
+      308,
+      502
      ],
      "topk_probs": [
       0.229202,
@@ -10385,8 +10705,8 @@
       0.035149
      ],
      "entropy": 4.682,
-     "gold_prob": 1e-05,
-     "gold_rank": 2127
+     "gold_prob": 7.7e-05,
+     "gold_rank": 574
     },
     "prophetkv": {
      "top1": 3756,
@@ -10406,8 +10726,8 @@
       0.02805
      ],
      "entropy": 4.5134,
-     "gold_prob": 1e-06,
-     "gold_rank": 7661
+     "gold_prob": 3.7e-05,
+     "gold_rank": 826
     }
    }
   },
@@ -10416,6 +10736,9 @@
    "C": 6072,
    "Q": 41,
    "gold_ids": [
+    54,
+    86,
+    289,
     35267
    ],
    "modes": {
@@ -10437,8 +10760,8 @@
       0.010547
      ],
      "entropy": 1.6347,
-     "gold_prob": 0.002667,
-     "gold_rank": 11
+     "gold_prob": 0.028669,
+     "gold_rank": 3
     },
     "naive": {
      "top1": 326,
@@ -10458,16 +10781,16 @@
       0.018396
      ],
      "entropy": 1.8825,
-     "gold_prob": 0.018396,
-     "gold_rank": 4
+     "gold_prob": 0.03033,
+     "gold_rank": 3
     },
     "cacheblend": {
      "top1": 326,
      "top1_prob": 0.623259,
      "topk_ids": [
       326,
-      3386,
       444,
+      3386,
       1308,
       289
      ],
@@ -10479,8 +10802,8 @@
       0.007846
      ],
      "entropy": 1.4544,
-     "gold_prob": 3.9e-05,
-     "gold_rank": 113
+     "gold_prob": 0.007846,
+     "gold_rank": 4
     },
     "prophetkv": {
      "top1": 1308,
@@ -10500,8 +10823,8 @@
       0.040461
      ],
      "entropy": 2.0944,
-     "gold_prob": 4.7e-05,
-     "gold_rank": 174
+     "gold_prob": 0.035707,
+     "gold_rank": 5
     }
    }
   },
@@ -10510,7 +10833,10 @@
    "C": 5782,
    "Q": 59,
    "gold_ids": [
-    8397
+    299,
+    8397,
+    34532,
+    88893
    ],
    "modes": {
     "full": {
@@ -10531,8 +10857,8 @@
       0.00666
      ],
      "entropy": 1.1905,
-     "gold_prob": 0.194632,
-     "gold_rank": 1
+     "gold_prob": 0.679331,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 88893,
@@ -10552,8 +10878,8 @@
       0.019492
      ],
      "entropy": 2.2445,
-     "gold_prob": 0.18493,
-     "gold_rank": 1
+     "gold_prob": 0.443625,
+     "gold_rank": 0
     },
     "cacheblend": {
      "top1": 88893,
@@ -10562,8 +10888,8 @@
       88893,
       512,
       8397,
-      34532,
-      299
+      299,
+      34532
      ],
      "topk_probs": [
       0.576507,
@@ -10573,8 +10899,8 @@
       0.011965
      ],
      "entropy": 1.2705,
-     "gold_prob": 0.041762,
-     "gold_rank": 2
+     "gold_prob": 0.576507,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 88893,
@@ -10582,8 +10908,8 @@
      "topk_ids": [
       88893,
       512,
-      8397,
       502,
+      8397,
       926
      ],
      "topk_probs": [
@@ -10594,8 +10920,8 @@
       0.004967
      ],
      "entropy": 0.9022,
-     "gold_prob": 0.00928,
-     "gold_rank": 2
+     "gold_prob": 0.737227,
+     "gold_rank": 0
     }
    }
   },
@@ -10604,6 +10930,9 @@
    "C": 5809,
    "Q": 51,
    "gold_ids": [
+    22386,
+    26317,
+    40189,
     56110
    ],
    "modes": {
@@ -10625,8 +10954,8 @@
       0.04895
      ],
      "entropy": 2.3978,
-     "gold_prob": 0.004553,
-     "gold_rank": 11
+     "gold_prob": 0.062854,
+     "gold_rank": 3
     },
     "naive": {
      "top1": 576,
@@ -10646,8 +10975,8 @@
       0.028515
      ],
      "entropy": 3.0959,
-     "gold_prob": 0.006363,
-     "gold_rank": 12
+     "gold_prob": 0.025164,
+     "gold_rank": 6
     },
     "cacheblend": {
      "top1": 40189,
@@ -10667,8 +10996,8 @@
       0.070469
      ],
      "entropy": 2.45,
-     "gold_prob": 0.001878,
-     "gold_rank": 16
+     "gold_prob": 0.31582,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 40189,
@@ -10688,8 +11017,8 @@
       0.089597
      ],
      "entropy": 2.4449,
-     "gold_prob": 0.001278,
-     "gold_rank": 18
+     "gold_prob": 0.312726,
+     "gold_rank": 0
     }
    }
   },
@@ -10698,6 +11027,9 @@
    "C": 6237,
    "Q": 51,
    "gold_ids": [
+    22386,
+    26317,
+    40189,
     56110
    ],
    "modes": {
@@ -10719,8 +11051,8 @@
       0.015591
      ],
      "entropy": 1.3928,
-     "gold_prob": 0.009457,
-     "gold_rank": 6
+     "gold_prob": 0.662967,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 40189,
@@ -10740,8 +11072,8 @@
       0.009949
      ],
      "entropy": 1.1663,
-     "gold_prob": 0.044586,
-     "gold_rank": 2
+     "gold_prob": 0.697444,
+     "gold_rank": 0
     },
     "cacheblend": {
      "top1": 1782,
@@ -10761,8 +11093,8 @@
       0.016944
      ],
      "entropy": 1.7498,
-     "gold_prob": 0.00031,
-     "gold_rank": 28
+     "gold_prob": 0.23391,
+     "gold_rank": 2
     },
     "prophetkv": {
      "top1": 40189,
@@ -10782,8 +11114,8 @@
       0.013054
      ],
      "entropy": 1.4107,
-     "gold_prob": 0.000574,
-     "gold_rank": 16
+     "gold_prob": 0.489866,
+     "gold_rank": 0
     }
    }
   },
@@ -10792,6 +11124,9 @@
    "C": 6300,
    "Q": 59,
    "gold_ids": [
+    22386,
+    26317,
+    40189,
     56110
    ],
    "modes": {
@@ -10813,8 +11148,8 @@
       0.006996
      ],
      "entropy": 0.4915,
-     "gold_prob": 0.006996,
-     "gold_rank": 4
+     "gold_prob": 0.91628,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 50458,
@@ -10823,8 +11158,8 @@
       50458,
       40189,
       576,
-      56110,
-      384
+      384,
+      56110
      ],
      "topk_probs": [
       0.596027,
@@ -10834,8 +11169,8 @@
       0.02311
      ],
      "entropy": 1.6598,
-     "gold_prob": 0.02311,
-     "gold_rank": 3
+     "gold_prob": 0.219266,
+     "gold_rank": 1
     },
     "cacheblend": {
      "top1": 40189,
@@ -10855,16 +11190,16 @@
       0.036443
      ],
      "entropy": 2.0545,
-     "gold_prob": 0.001413,
-     "gold_rank": 22
+     "gold_prob": 0.570059,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 40189,
      "top1_prob": 0.782056,
      "topk_ids": [
       40189,
-      3590,
       279,
+      3590,
       1782,
       384
      ],
@@ -10876,8 +11211,8 @@
       0.008688
      ],
      "entropy": 1.0494,
-     "gold_prob": 0.000337,
-     "gold_rank": 22
+     "gold_prob": 0.782056,
+     "gold_rank": 0
     }
    }
   },
@@ -10886,6 +11221,9 @@
    "C": 5989,
    "Q": 50,
    "gold_ids": [
+    39,
+    71,
+    305,
     38153
    ],
    "modes": {
@@ -10936,8 +11274,8 @@
      "top1_prob": 0.410288,
      "topk_ids": [
       730,
-      72318,
       42,
+      72318,
       576,
       279
      ],
@@ -10958,8 +11296,8 @@
      "topk_ids": [
       279,
       72318,
-      730,
       576,
+      730,
       595
      ],
      "topk_probs": [
@@ -10970,8 +11308,8 @@
       0.068839
      ],
      "entropy": 2.2107,
-     "gold_prob": 8e-06,
-     "gold_rank": 305
+     "gold_prob": 7.1e-05,
+     "gold_rank": 62
     }
    }
   },
@@ -10980,6 +11318,9 @@
    "C": 7236,
    "Q": 49,
    "gold_ids": [
+    39,
+    71,
+    305,
     38153
    ],
    "modes": {
@@ -11064,8 +11405,8 @@
       0.015375
      ],
      "entropy": 1.6339,
-     "gold_prob": 4.9e-05,
-     "gold_rank": 92
+     "gold_prob": 8.1e-05,
+     "gold_rank": 67
     }
    }
   },
@@ -11074,6 +11415,9 @@
    "C": 6017,
    "Q": 48,
    "gold_ids": [
+    39,
+    71,
+    305,
     38153
    ],
    "modes": {
@@ -11137,8 +11481,8 @@
       0.066308
      ],
      "entropy": 2.6249,
-     "gold_prob": 6e-06,
-     "gold_rank": 830
+     "gold_prob": 6.9e-05,
+     "gold_rank": 111
     },
     "prophetkv": {
      "top1": 279,
@@ -11146,8 +11490,8 @@
      "topk_ids": [
       279,
       576,
-      1782,
       308,
+      1782,
       595
      ],
      "topk_probs": [
@@ -11158,8 +11502,8 @@
       0.068657
      ],
      "entropy": 1.9927,
-     "gold_prob": 0.000117,
-     "gold_rank": 58
+     "gold_prob": 0.00015,
+     "gold_rank": 47
     }
    }
   },
@@ -11168,6 +11512,9 @@
    "C": 5838,
    "Q": 43,
    "gold_ids": [
+    39,
+    71,
+    305,
     42781
    ],
    "modes": {
@@ -11189,8 +11536,8 @@
       0.007629
      ],
      "entropy": 1.0845,
-     "gold_prob": 0.000261,
-     "gold_rank": 31
+     "gold_prob": 0.000804,
+     "gold_rank": 15
     },
     "naive": {
      "top1": 84076,
@@ -11210,8 +11557,8 @@
       0.026229
      ],
      "entropy": 3.2311,
-     "gold_prob": 0.003779,
-     "gold_rank": 24
+     "gold_prob": 0.007059,
+     "gold_rank": 10
     },
     "cacheblend": {
      "top1": 84076,
@@ -11219,8 +11566,8 @@
      "topk_ids": [
       84076,
       1578,
-      50664,
       39642,
+      50664,
       3457
      ],
      "topk_probs": [
@@ -11231,8 +11578,8 @@
       0.005362
      ],
      "entropy": 0.6179,
-     "gold_prob": 2e-06,
-     "gold_rank": 658
+     "gold_prob": 6.3e-05,
+     "gold_rank": 58
     },
     "prophetkv": {
      "top1": 84076,
@@ -11252,8 +11599,8 @@
       0.006145
      ],
      "entropy": 0.5576,
-     "gold_prob": 5e-06,
-     "gold_rank": 259
+     "gold_prob": 0.000942,
+     "gold_rank": 11
     }
    }
   },
@@ -11262,6 +11609,9 @@
    "C": 6419,
    "Q": 44,
    "gold_ids": [
+    39,
+    71,
+    305,
     42781
    ],
    "modes": {
@@ -11272,8 +11622,8 @@
       14387,
       686,
       24716,
-      84076,
-      59672
+      59672,
+      84076
      ],
      "topk_probs": [
       0.245803,
@@ -11283,8 +11633,8 @@
       0.090426
      ],
      "entropy": 2.8899,
-     "gold_prob": 0.000113,
-     "gold_rank": 126
+     "gold_prob": 0.002565,
+     "gold_rank": 24
     },
     "naive": {
      "top1": 576,
@@ -11325,8 +11675,8 @@
       0.032535
      ],
      "entropy": 2.471,
-     "gold_prob": 3.2e-05,
-     "gold_rank": 322
+     "gold_prob": 0.003886,
+     "gold_rank": 15
     },
     "prophetkv": {
      "top1": 84076,
@@ -11346,8 +11696,8 @@
       0.019208
      ],
      "entropy": 2.5755,
-     "gold_prob": 2e-05,
-     "gold_rank": 470
+     "gold_prob": 0.005503,
+     "gold_rank": 14
     }
    }
   },
@@ -11356,6 +11706,9 @@
    "C": 5834,
    "Q": 50,
    "gold_ids": [
+    39,
+    71,
+    305,
     42781
    ],
    "modes": {
@@ -11377,8 +11730,8 @@
       0.013752
      ],
      "entropy": 0.9037,
-     "gold_prob": 0.000415,
-     "gold_rank": 27
+     "gold_prob": 0.01071,
+     "gold_rank": 5
     },
     "naive": {
      "top1": 84076,
@@ -11398,8 +11751,8 @@
       0.016651
      ],
      "entropy": 2.7951,
-     "gold_prob": 0.005406,
-     "gold_rank": 14
+     "gold_prob": 0.006941,
+     "gold_rank": 11
     },
     "cacheblend": {
      "top1": 84076,
@@ -11407,8 +11760,8 @@
      "topk_ids": [
       84076,
       24716,
-      3457,
       1578,
+      3457,
       3619
      ],
      "topk_probs": [
@@ -11419,8 +11772,8 @@
       0.026671
      ],
      "entropy": 1.2715,
-     "gold_prob": 9.6e-05,
-     "gold_rank": 75
+     "gold_prob": 0.005252,
+     "gold_rank": 10
     },
     "prophetkv": {
      "top1": 84076,
@@ -11440,8 +11793,8 @@
       0.031725
      ],
      "entropy": 1.8692,
-     "gold_prob": 0.000513,
-     "gold_rank": 29
+     "gold_prob": 0.031725,
+     "gold_rank": 4
     }
    }
   },
@@ -11450,6 +11803,9 @@
    "C": 6358,
    "Q": 45,
    "gold_ids": [
+    39,
+    71,
+    305,
     42781
    ],
    "modes": {
@@ -11471,16 +11827,16 @@
       0.037016
      ],
      "entropy": 2.9976,
-     "gold_prob": 0.00119,
-     "gold_rank": 35
+     "gold_prob": 0.037016,
+     "gold_rank": 4
     },
     "naive": {
      "top1": 576,
      "top1_prob": 0.137718,
      "topk_ids": [
       576,
-      21270,
       272,
+      21270,
       32862,
       259
      ],
@@ -11513,8 +11869,8 @@
       0.026424
      ],
      "entropy": 1.9888,
-     "gold_prob": 6.2e-05,
-     "gold_rank": 168
+     "gold_prob": 0.00757,
+     "gold_rank": 9
     },
     "prophetkv": {
      "top1": 39642,
@@ -11534,8 +11890,8 @@
       0.011142
      ],
      "entropy": 1.1569,
-     "gold_prob": 4e-06,
-     "gold_rank": 560
+     "gold_prob": 0.005964,
+     "gold_rank": 7
     }
    }
   },
@@ -11544,6 +11900,9 @@
    "C": 5956,
    "Q": 48,
    "gold_ids": [
+    47,
+    79,
+    32452,
     32478
    ],
    "modes": {
@@ -11565,8 +11924,8 @@
       0.04652
      ],
      "entropy": 4.7175,
-     "gold_prob": 8e-06,
-     "gold_rank": 2540
+     "gold_prob": 7.4e-05,
+     "gold_rank": 574
     },
     "naive": {
      "top1": 32418,
@@ -11575,8 +11934,8 @@
       32418,
       576,
       36255,
-      3757,
-      386
+      386,
+      3757
      ],
      "topk_probs": [
       0.254804,
@@ -11607,8 +11966,8 @@
       0.009095
      ],
      "entropy": 1.8338,
-     "gold_prob": 0.0,
-     "gold_rank": 11483
+     "gold_prob": 1e-06,
+     "gold_rank": 2765
     },
     "prophetkv": {
      "top1": 21609,
@@ -11617,8 +11976,8 @@
       21609,
       296,
       32418,
-      39642,
-      435
+      435,
+      39642
      ],
      "topk_probs": [
       0.401916,
@@ -11628,8 +11987,8 @@
       0.037384
      ],
      "entropy": 3.3927,
-     "gold_prob": 0.0,
-     "gold_rank": 17855
+     "gold_prob": 4e-06,
+     "gold_rank": 3246
     }
    }
   },
@@ -11638,6 +11997,9 @@
    "C": 5744,
    "Q": 46,
    "gold_ids": [
+    47,
+    79,
+    32452,
     32478
    ],
    "modes": {
@@ -11659,8 +12021,8 @@
       0.03426
      ],
      "entropy": 2.3093,
-     "gold_prob": 0.0,
-     "gold_rank": 30281
+     "gold_prob": 1e-06,
+     "gold_rank": 6617
     },
     "naive": {
      "top1": 8363,
@@ -11680,8 +12042,8 @@
       0.026322
      ],
      "entropy": 5.0706,
-     "gold_prob": 2.6e-05,
-     "gold_rank": 1813
+     "gold_prob": 2.9e-05,
+     "gold_rank": 1661
     },
     "cacheblend": {
      "top1": 11615,
@@ -11701,8 +12063,8 @@
       0.020427
      ],
      "entropy": 2.8061,
-     "gold_prob": 0.0,
-     "gold_rank": 29162
+     "gold_prob": 2e-06,
+     "gold_rank": 4791
     },
     "prophetkv": {
      "top1": 7019,
@@ -11722,8 +12084,8 @@
       0.025074
      ],
      "entropy": 2.6734,
-     "gold_prob": 0.0,
-     "gold_rank": 44777
+     "gold_prob": 3e-06,
+     "gold_rank": 2942
     }
    }
   },
@@ -11732,6 +12094,9 @@
    "C": 5939,
    "Q": 46,
    "gold_ids": [
+    47,
+    79,
+    32452,
     32478
    ],
    "modes": {
@@ -11754,7 +12119,7 @@
      ],
      "entropy": 1.7181,
      "gold_prob": 0.0,
-     "gold_rank": 72826
+     "gold_rank": 17065
     },
     "naive": {
      "top1": 431,
@@ -11795,8 +12160,8 @@
       0.046196
      ],
      "entropy": 3.6153,
-     "gold_prob": 0.0,
-     "gold_rank": 65379
+     "gold_prob": 1e-06,
+     "gold_rank": 6643
     },
     "prophetkv": {
      "top1": 435,
@@ -11816,8 +12181,8 @@
       0.018132
      ],
      "entropy": 2.2074,
-     "gold_prob": 0.0,
-     "gold_rank": 52042
+     "gold_prob": 8e-06,
+     "gold_rank": 1133
     }
    }
   },
@@ -11826,6 +12191,7 @@
    "C": 5753,
    "Q": 51,
    "gold_ids": [
+    21,
     220
    ],
    "modes": {
@@ -11836,8 +12202,8 @@
       668,
       22,
       220,
-      3594,
-      370
+      370,
+      3594
      ],
      "topk_probs": [
       0.564859,
@@ -11855,8 +12221,8 @@
      "top1_prob": 0.18443,
      "topk_ids": [
       576,
-      30129,
       668,
+      30129,
       14787,
       220
      ],
@@ -11920,7 +12286,10 @@
    "C": 6021,
    "Q": 49,
    "gold_ids": [
-    3822
+    359,
+    3822,
+    12103,
+    30172
    ],
    "modes": {
     "full": {
@@ -11941,8 +12310,8 @@
       0.013694
      ],
      "entropy": 1.0138,
-     "gold_prob": 0.017584,
-     "gold_rank": 3
+     "gold_prob": 0.747689,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 576,
@@ -11962,8 +12331,8 @@
       0.041912
      ],
      "entropy": 2.6782,
-     "gold_prob": 0.069101,
-     "gold_rank": 3
+     "gold_prob": 0.113928,
+     "gold_rank": 2
     },
     "cacheblend": {
      "top1": 12103,
@@ -11983,8 +12352,8 @@
       0.016362
      ],
      "entropy": 1.3553,
-     "gold_prob": 0.002843,
-     "gold_rank": 7
+     "gold_prob": 0.613984,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 12103,
@@ -12004,8 +12373,8 @@
       0.018557
      ],
      "entropy": 1.2147,
-     "gold_prob": 0.00072,
-     "gold_rank": 8
+     "gold_prob": 0.614521,
+     "gold_rank": 0
     }
    }
   },
@@ -12014,7 +12383,10 @@
    "C": 5853,
    "Q": 43,
    "gold_ids": [
-    3822
+    359,
+    3822,
+    12103,
+    30172
    ],
    "modes": {
     "full": {
@@ -12024,8 +12396,8 @@
       12103,
       359,
       484,
-      31763,
-      1782
+      1782,
+      31763
      ],
      "topk_probs": [
       0.230788,
@@ -12035,8 +12407,8 @@
       0.084902
      ],
      "entropy": 2.9899,
-     "gold_prob": 0.024325,
-     "gold_rank": 7
+     "gold_prob": 0.230788,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 576,
@@ -12044,8 +12416,8 @@
      "topk_ids": [
       576,
       2014,
-      38442,
       279,
+      38442,
       3822
      ],
      "topk_probs": [
@@ -12077,8 +12449,8 @@
       0.058584
      ],
      "entropy": 1.9997,
-     "gold_prob": 0.001073,
-     "gold_rank": 16
+     "gold_prob": 0.432881,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 359,
@@ -12098,8 +12470,8 @@
       0.017834
      ],
      "entropy": 1.5965,
-     "gold_prob": 0.000446,
-     "gold_rank": 19
+     "gold_prob": 0.521188,
+     "gold_rank": 0
     }
    }
   },
@@ -12108,7 +12480,10 @@
    "C": 5824,
    "Q": 45,
    "gold_ids": [
-    3822
+    359,
+    3822,
+    12103,
+    30172
    ],
    "modes": {
     "full": {
@@ -12129,8 +12504,8 @@
       0.005771
      ],
      "entropy": 0.7455,
-     "gold_prob": 0.000347,
-     "gold_rank": 19
+     "gold_prob": 0.002123,
+     "gold_rank": 9
     },
     "naive": {
      "top1": 576,
@@ -12160,8 +12535,8 @@
       12103,
       279,
       359,
-      24936,
-      6592
+      6592,
+      24936
      ],
      "topk_probs": [
       0.768935,
@@ -12171,8 +12546,8 @@
       0.026312
      ],
      "entropy": 1.267,
-     "gold_prob": 0.004035,
-     "gold_rank": 10
+     "gold_prob": 0.768935,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 3529,
@@ -12192,8 +12567,8 @@
       0.016037
      ],
      "entropy": 1.2743,
-     "gold_prob": 0.000122,
-     "gold_rank": 36
+     "gold_prob": 0.134277,
+     "gold_rank": 1
     }
    }
   },
@@ -12202,7 +12577,10 @@
    "C": 5741,
    "Q": 54,
    "gold_ids": [
-    3639
+    359,
+    3639,
+    22372,
+    28192
    ],
    "modes": {
     "full": {
@@ -12223,8 +12601,8 @@
       0.001066
      ],
      "entropy": 0.5336,
-     "gold_prob": 1e-06,
-     "gold_rank": 1601
+     "gold_prob": 7e-06,
+     "gold_rank": 290
     },
     "naive": {
      "top1": 1578,
@@ -12265,8 +12643,8 @@
       0.002883
      ],
      "entropy": 1.2769,
-     "gold_prob": 1e-06,
-     "gold_rank": 2277
+     "gold_prob": 1.5e-05,
+     "gold_rank": 406
     },
     "prophetkv": {
      "top1": 9962,
@@ -12286,8 +12664,8 @@
       0.001454
      ],
      "entropy": 0.243,
-     "gold_prob": 0.0,
-     "gold_rank": 2733
+     "gold_prob": 2e-06,
+     "gold_rank": 349
     }
    }
   },
@@ -12296,6 +12674,9 @@
    "C": 6067,
    "Q": 44,
    "gold_ids": [
+    32,
+    64,
+    264,
     362
    ],
    "modes": {
@@ -12317,8 +12698,8 @@
       0.035791
      ],
      "entropy": 2.4812,
-     "gold_prob": 7.4e-05,
-     "gold_rank": 182
+     "gold_prob": 0.000398,
+     "gold_rank": 54
     },
     "naive": {
      "top1": 272,
@@ -12338,8 +12719,8 @@
       0.047092
      ],
      "entropy": 4.5702,
-     "gold_prob": 0.004663,
-     "gold_rank": 31
+     "gold_prob": 0.015289,
+     "gold_rank": 7
     },
     "cacheblend": {
      "top1": 91428,
@@ -12348,8 +12729,8 @@
       91428,
       518,
       668,
-      55386,
-      348
+      348,
+      55386
      ],
      "topk_probs": [
       0.183663,
@@ -12359,8 +12740,8 @@
       0.076562
      ],
      "entropy": 3.6662,
-     "gold_prob": 8.4e-05,
-     "gold_rank": 301
+     "gold_prob": 0.00262,
+     "gold_rank": 40
     },
     "prophetkv": {
      "top1": 91428,
@@ -12380,8 +12761,8 @@
       0.030545
      ],
      "entropy": 2.9906,
-     "gold_prob": 1e-05,
-     "gold_rank": 970
+     "gold_prob": 0.000718,
+     "gold_rank": 66
     }
    }
   },
@@ -12390,6 +12771,9 @@
    "C": 6181,
    "Q": 46,
    "gold_ids": [
+    32,
+    64,
+    264,
     362
    ],
    "modes": {
@@ -12411,16 +12795,16 @@
       0.035251
      ],
      "entropy": 3.7405,
-     "gold_prob": 0.000287,
-     "gold_rank": 129
+     "gold_prob": 0.000779,
+     "gold_rank": 68
     },
     "naive": {
      "top1": 348,
      "top1_prob": 0.136439,
      "topk_ids": [
       348,
-      595,
       435,
+      595,
       1822,
       576
      ],
@@ -12432,8 +12816,8 @@
       0.03909
      ],
      "entropy": 4.6714,
-     "gold_prob": 0.004386,
-     "gold_rank": 29
+     "gold_prob": 0.02371,
+     "gold_rank": 11
     },
     "cacheblend": {
      "top1": 272,
@@ -12453,8 +12837,8 @@
       0.054301
      ],
      "entropy": 3.6645,
-     "gold_prob": 0.001745,
-     "gold_rank": 43
+     "gold_prob": 0.012116,
+     "gold_rank": 10
     },
     "prophetkv": {
      "top1": 348,
@@ -12463,8 +12847,8 @@
       348,
       518,
       595,
-      91428,
-      668
+      668,
+      91428
      ],
      "topk_probs": [
       0.248457,
@@ -12474,8 +12858,8 @@
       0.06282
      ],
      "entropy": 3.4455,
-     "gold_prob": 0.000241,
-     "gold_rank": 127
+     "gold_prob": 0.008502,
+     "gold_rank": 15
     }
    }
   },
@@ -12484,6 +12868,9 @@
    "C": 6002,
    "Q": 50,
    "gold_ids": [
+    32,
+    64,
+    264,
     362
    ],
    "modes": {
@@ -12505,8 +12892,8 @@
       0.035859
      ],
      "entropy": 4.1739,
-     "gold_prob": 0.000843,
-     "gold_rank": 73
+     "gold_prob": 0.009067,
+     "gold_rank": 18
     },
     "naive": {
      "top1": 272,
@@ -12526,8 +12913,8 @@
       0.030603
      ],
      "entropy": 5.0267,
-     "gold_prob": 0.006828,
-     "gold_rank": 30
+     "gold_prob": 0.030603,
+     "gold_rank": 4
     },
     "cacheblend": {
      "top1": 518,
@@ -12547,16 +12934,16 @@
       0.039513
      ],
      "entropy": 4.1123,
-     "gold_prob": 0.000126,
-     "gold_rank": 276
+     "gold_prob": 0.003912,
+     "gold_rank": 37
     },
     "prophetkv": {
      "top1": 518,
      "top1_prob": 0.277648,
      "topk_ids": [
       518,
-      348,
       326,
+      348,
       435,
       308
      ],
@@ -12568,8 +12955,8 @@
       0.029264
      ],
      "entropy": 3.6827,
-     "gold_prob": 1.4e-05,
-     "gold_rank": 1108
+     "gold_prob": 0.001066,
+     "gold_rank": 60
     }
    }
   },
@@ -12578,6 +12965,9 @@
    "C": 5958,
    "Q": 42,
    "gold_ids": [
+    47,
+    79,
+    72410,
     88222
    ],
    "modes": {
@@ -12587,8 +12977,8 @@
      "topk_ids": [
       42634,
       8778,
-      40718,
       28638,
+      40718,
       14538
      ],
      "topk_probs": [
@@ -12607,10 +12997,10 @@
      "top1_prob": 0.144698,
      "topk_ids": [
       88222,
-      8778,
       362,
-      84908,
-      72410
+      8778,
+      72410,
+      84908
      ],
      "topk_probs": [
       0.144698,
@@ -12672,6 +13062,9 @@
    "C": 6460,
    "Q": 52,
    "gold_ids": [
+    32,
+    64,
+    264,
     362
    ],
    "modes": {
@@ -12714,8 +13107,8 @@
       0.026938
      ],
      "entropy": 4.9624,
-     "gold_prob": 0.002667,
-     "gold_rank": 44
+     "gold_prob": 0.003646,
+     "gold_rank": 36
     },
     "cacheblend": {
      "top1": 34096,
@@ -12735,8 +13128,8 @@
       0.048876
      ],
      "entropy": 3.1481,
-     "gold_prob": 0.0002,
-     "gold_rank": 141
+     "gold_prob": 0.000273,
+     "gold_rank": 114
     },
     "prophetkv": {
      "top1": 34096,
@@ -12756,8 +13149,8 @@
       0.023938
      ],
      "entropy": 2.5716,
-     "gold_prob": 0.000111,
-     "gold_rank": 194
+     "gold_prob": 0.00025,
+     "gold_rank": 107
     }
    }
   },
@@ -12766,6 +13159,9 @@
    "C": 6108,
    "Q": 45,
    "gold_ids": [
+    45,
+    77,
+    451,
     37948
    ],
    "modes": {
@@ -12774,8 +13170,8 @@
      "top1_prob": 0.312659,
      "topk_ids": [
       3807,
-      49857,
       43345,
+      49857,
       15815,
       25694
      ],
@@ -12796,8 +13192,8 @@
      "topk_ids": [
       25179,
       576,
-      10664,
       1260,
+      10664,
       79836
      ],
      "topk_probs": [
@@ -12808,8 +13204,8 @@
       0.046016
      ],
      "entropy": 4.4955,
-     "gold_prob": 0.000511,
-     "gold_rank": 132
+     "gold_prob": 0.000579,
+     "gold_rank": 122
     },
     "cacheblend": {
      "top1": 43345,
@@ -12817,8 +13213,8 @@
      "topk_ids": [
       43345,
       3807,
-      566,
       279,
+      566,
       49857
      ],
      "topk_probs": [
@@ -12860,6 +13256,9 @@
    "C": 5995,
    "Q": 48,
    "gold_ids": [
+    45,
+    77,
+    451,
     37948
    ],
    "modes": {
@@ -12870,8 +13269,8 @@
       27856,
       2326,
       31727,
-      34024,
-      4843
+      4843,
+      34024
      ],
      "topk_probs": [
       0.294111,
@@ -12954,6 +13353,9 @@
    "C": 6074,
    "Q": 49,
    "gold_ids": [
+    45,
+    77,
+    451,
     37948
    ],
    "modes": {
@@ -12996,8 +13398,8 @@
       0.031831
      ],
      "entropy": 3.136,
-     "gold_prob": 0.000427,
-     "gold_rank": 93
+     "gold_prob": 0.001023,
+     "gold_rank": 44
     },
     "cacheblend": {
      "top1": 458,
@@ -13048,6 +13450,9 @@
    "C": 5769,
    "Q": 42,
    "gold_ids": [
+    45,
+    77,
+    451,
     37948
    ],
    "modes": {
@@ -13090,8 +13495,8 @@
       0.021817
      ],
      "entropy": 2.9568,
-     "gold_prob": 5.4e-05,
-     "gold_rank": 476
+     "gold_prob": 0.000156,
+     "gold_rank": 206
     },
     "cacheblend": {
      "top1": 279,
@@ -13142,7 +13547,10 @@
    "C": 5957,
    "Q": 51,
    "gold_ids": [
-    576
+    279,
+    576,
+    785,
+    1782
    ],
    "modes": {
     "full": {
@@ -13151,8 +13559,8 @@
      "topk_ids": [
       56559,
       576,
-      330,
       279,
+      330,
       9536
      ],
      "topk_probs": [
@@ -13226,8 +13634,8 @@
       0.012694
      ],
      "entropy": 2.0262,
-     "gold_prob": 0.007699,
-     "gold_rank": 7
+     "gold_prob": 0.012694,
+     "gold_rank": 4
     }
    }
   },
@@ -13236,6 +13644,9 @@
    "C": 6014,
    "Q": 50,
    "gold_ids": [
+    54,
+    86,
+    289,
     35267
    ],
    "modes": {
@@ -13288,8 +13699,8 @@
       282,
       289,
       2248,
-      97126,
-      35267
+      35267,
+      97126
      ],
      "topk_probs": [
       0.455647,
@@ -13299,8 +13710,8 @@
       0.025706
      ],
      "entropy": 3.632,
-     "gold_prob": 0.025706,
-     "gold_rank": 3
+     "gold_prob": 0.069876,
+     "gold_rank": 1
     },
     "prophetkv": {
      "top1": 282,
@@ -13309,8 +13720,8 @@
       282,
       289,
       21220,
-      97126,
-      87906
+      87906,
+      97126
      ],
      "topk_probs": [
       0.327878,
@@ -13320,8 +13731,8 @@
       0.020961
      ],
      "entropy": 3.669,
-     "gold_prob": 0.016324,
-     "gold_rank": 5
+     "gold_prob": 0.198868,
+     "gold_rank": 1
     }
    }
   },
@@ -13330,6 +13741,9 @@
    "C": 6160,
    "Q": 50,
    "gold_ids": [
+    54,
+    86,
+    289,
     35267
    ],
    "modes": {
@@ -13351,15 +13765,15 @@
       0.019581
      ],
      "entropy": 2.021,
-     "gold_prob": 0.000916,
-     "gold_rank": 22
+     "gold_prob": 0.004951,
+     "gold_rank": 7
     },
     "naive": {
-     "top1": 576,
+     "top1": 435,
      "top1_prob": 0.122329,
      "topk_ids": [
-      576,
       435,
+      576,
       56559,
       35267,
       289
@@ -13381,8 +13795,8 @@
      "topk_ids": [
       289,
       56478,
-      55875,
       3541,
+      55875,
       3619
      ],
      "topk_probs": [
@@ -13393,8 +13807,8 @@
       0.034259
      ],
      "entropy": 5.2098,
-     "gold_prob": 0.000972,
-     "gold_rank": 107
+     "gold_prob": 0.105526,
+     "gold_rank": 0
     },
     "prophetkv": {
      "top1": 56478,
@@ -13414,8 +13828,8 @@
       0.023046
      ],
      "entropy": 3.7934,
-     "gold_prob": 8.8e-05,
-     "gold_rank": 375
+     "gold_prob": 0.062644,
+     "gold_rank": 2
     }
    }
   },
@@ -13424,6 +13838,9 @@
    "C": 6134,
    "Q": 49,
    "gold_ids": [
+    291,
+    1578,
+    2715,
     75149
    ],
    "modes": {
@@ -13445,8 +13862,8 @@
       0.010329
      ],
      "entropy": 2.184,
-     "gold_prob": 0.000201,
-     "gold_rank": 103
+     "gold_prob": 0.000401,
+     "gold_rank": 55
     },
     "naive": {
      "top1": 53090,
@@ -13466,8 +13883,8 @@
       0.019409
      ],
      "entropy": 3.744,
-     "gold_prob": 1.3e-05,
-     "gold_rank": 1864
+     "gold_prob": 0.00019,
+     "gold_rank": 264
     },
     "cacheblend": {
      "top1": 53090,
@@ -13487,8 +13904,8 @@
       0.038705
      ],
      "entropy": 3.9743,
-     "gold_prob": 4e-05,
-     "gold_rank": 753
+     "gold_prob": 0.003832,
+     "gold_rank": 21
     },
     "prophetkv": {
      "top1": 27048,
@@ -13497,8 +13914,8 @@
       27048,
       3594,
       326,
-      16759,
-      5612
+      5612,
+      16759
      ],
      "topk_probs": [
       0.375319,
@@ -13508,8 +13925,8 @@
       0.057557
      ],
      "entropy": 3.1425,
-     "gold_prob": 0.00025,
-     "gold_rank": 125
+     "gold_prob": 0.006874,
+     "gold_rank": 10
     }
    }
   },
@@ -13518,7 +13935,10 @@
    "C": 6178,
    "Q": 54,
    "gold_ids": [
-    576
+    279,
+    576,
+    785,
+    1782
    ],
    "modes": {
     "full": {
@@ -13527,8 +13947,8 @@
      "topk_ids": [
       41644,
       20312,
-      1782,
       279,
+      1782,
       330
      ],
      "topk_probs": [
@@ -13539,8 +13959,8 @@
       0.086067
      ],
      "entropy": 2.3211,
-     "gold_prob": 0.040655,
-     "gold_rank": 6
+     "gold_prob": 0.1419,
+     "gold_rank": 2
     },
     "naive": {
      "top1": 56559,
@@ -13570,8 +13990,8 @@
       20312,
       19197,
       4087,
-      46590,
-      21220
+      21220,
+      46590
      ],
      "topk_probs": [
       0.426029,
@@ -13581,16 +14001,16 @@
       0.050882
      ],
      "entropy": 2.3195,
-     "gold_prob": 0.002697,
-     "gold_rank": 12
+     "gold_prob": 0.034971,
+     "gold_rank": 5
     },
     "prophetkv": {
      "top1": 19197,
      "top1_prob": 0.643474,
      "topk_ids": [
       19197,
-      21220,
       20312,
+      21220,
       4087,
       279
      ],
@@ -13602,8 +14022,8 @@
       0.028272
      ],
      "entropy": 1.6534,
-     "gold_prob": 0.000854,
-     "gold_rank": 17
+     "gold_prob": 0.028272,
+     "gold_rank": 4
     }
    }
   },
@@ -13612,7 +14032,10 @@
    "C": 6170,
    "Q": 46,
    "gold_ids": [
-    8522
+    81,
+    8522,
+    47707,
+    63145
    ],
    "modes": {
     "full": {
@@ -13621,8 +14044,8 @@
      "topk_ids": [
       17117,
       6755,
-      67837,
       517,
+      67837,
       279
      ],
      "topk_probs": [
@@ -13675,8 +14098,8 @@
       0.037986
      ],
      "entropy": 4.446,
-     "gold_prob": 2e-06,
-     "gold_rank": 7371
+     "gold_prob": 1.2e-05,
+     "gold_rank": 2177
     },
     "prophetkv": {
      "top1": 46525,
@@ -13696,8 +14119,8 @@
       0.014175
      ],
      "entropy": 2.8336,
-     "gold_prob": 1e-06,
-     "gold_rank": 6685
+     "gold_prob": 1.5e-05,
+     "gold_rank": 1052
     }
    }
   },
@@ -13706,6 +14129,7 @@
    "C": 6176,
    "Q": 54,
    "gold_ids": [
+    16,
     220
    ],
    "modes": {
@@ -13737,8 +14161,8 @@
       220,
       576,
       10548,
-      78804,
-      13187
+      13187,
+      78804
      ],
      "topk_probs": [
       0.864581,
@@ -13800,7 +14224,10 @@
    "C": 5992,
    "Q": 52,
    "gold_ids": [
-    5036
+    5036,
+    7980,
+    11400,
+    34875
    ],
    "modes": {
     "full": {
@@ -13842,18 +14269,18 @@
       0.037495
      ],
      "entropy": 4.2352,
-     "gold_prob": 2e-06,
-     "gold_rank": 6039
+     "gold_prob": 5e-06,
+     "gold_rank": 3817
     },
     "cacheblend": {
      "top1": 2714,
      "top1_prob": 0.098687,
      "topk_ids": [
       2714,
-      9740,
       566,
-      1260,
-      383
+      9740,
+      383,
+      1260
      ],
      "topk_probs": [
       0.098687,
@@ -13894,15 +14321,18 @@
    "C": 5944,
    "Q": 51,
    "gold_ids": [
+    4580,
+    7787,
+    8033,
     66231
    ],
    "modes": {
     "full": {
-     "top1": 807,
+     "top1": 576,
      "top1_prob": 0.14688,
      "topk_ids": [
-      807,
       576,
+      807,
       20069,
       2379,
       1782
@@ -13940,11 +14370,11 @@
      "gold_rank": 17
     },
     "cacheblend": {
-     "top1": 576,
+     "top1": 279,
      "top1_prob": 0.162882,
      "topk_ids": [
-      576,
       279,
+      576,
       807,
       1782,
       20069
@@ -13988,7 +14418,10 @@
    "C": 5745,
    "Q": 42,
    "gold_ids": [
-    2435
+    564,
+    1185,
+    2435,
+    5066
    ],
    "modes": {
     "full": {
@@ -13998,8 +14431,8 @@
       1185,
       47817,
       437,
-      39642,
-      1389
+      1389,
+      39642
      ],
      "topk_probs": [
       0.14719,
@@ -14009,16 +14442,16 @@
       0.047786
      ],
      "entropy": 4.1745,
-     "gold_prob": 0.001273,
-     "gold_rank": 63
+     "gold_prob": 0.14719,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 576,
      "top1_prob": 0.139374,
      "topk_ids": [
       576,
-      2014,
       1597,
+      2014,
       279,
       758
      ],
@@ -14030,8 +14463,8 @@
       0.035239
      ],
      "entropy": 5.2063,
-     "gold_prob": 0.000503,
-     "gold_rank": 161
+     "gold_prob": 0.002116,
+     "gold_rank": 43
     },
     "cacheblend": {
      "top1": 323,
@@ -14039,9 +14472,9 @@
      "topk_ids": [
       323,
       437,
-      47817,
+      304,
       39642,
-      304
+      47817
      ],
      "topk_probs": [
       0.169615,
@@ -14051,8 +14484,8 @@
       0.048596
      ],
      "entropy": 4.6701,
-     "gold_prob": 8.8e-05,
-     "gold_rank": 525
+     "gold_prob": 0.042885,
+     "gold_rank": 5
     },
     "prophetkv": {
      "top1": 47817,
@@ -14072,8 +14505,8 @@
       0.023731
      ],
      "entropy": 1.6172,
-     "gold_prob": 0.0,
-     "gold_rank": 15583
+     "gold_prob": 0.00011,
+     "gold_rank": 73
     }
    }
   },
@@ -14082,6 +14515,7 @@
    "C": 6252,
    "Q": 58,
    "gold_ids": [
+    16,
     220
    ],
    "modes": {
@@ -14103,8 +14537,8 @@
       0.010298
      ],
      "entropy": 1.1564,
-     "gold_prob": 0.30096,
-     "gold_rank": 1
+     "gold_prob": 0.562267,
+     "gold_rank": 0
     },
     "naive": {
      "top1": 220,
