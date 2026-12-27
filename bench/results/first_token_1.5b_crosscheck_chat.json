@@ -1,0 +1,265 @@
+{
+ "probe": "bench/results/first_token_1.5b_n150_p02_chat.json",
+ "eval": "bench/results/musique_1.5b_n150_p02_chat.json",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "n_probe": 150,
+ "n_eval": 150,
+ "modes": {
+  "full": {
+   "matched": 145,
+   "total": 150,
+   "decode_boundary": 5,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 10,
+     "kind": "decode_boundary",
+     "top1": 68,
+     "top1_token": "e",
+     "stored_first_token": "ed",
+     "stored_text": "eddie argos"
+    },
+    {
+     "index": 41,
+     "kind": "decode_boundary",
+     "top1": 65,
+     "top1_token": "b",
+     "stored_first_token": "bur",
+     "stored_text": "burma"
+    },
+    {
+     "index": 57,
+     "kind": "decode_boundary",
+     "top1": 13319,
+     "top1_token": "Most",
+     "stored_first_token": "M",
+     "stored_text": "Moston"
+    },
+    {
+     "index": 117,
+     "kind": "decode_boundary",
+     "top1": 77,
+     "top1_token": "n",
+     "stored_first_token": "nel",
+     "stored_text": "nelson"
+    },
+    {
+     "index": 132,
+     "kind": "decode_boundary",
+     "top1": 266,
+     "top1_token": "at",
+     "stored_first_token": "atal",
+     "stored_text": "atal bihari vajpayee"
+    }
+   ],
+   "rate": 0.9667
+  },
+  "naive": {
+   "matched": 144,
+   "total": 150,
+   "decode_boundary": 6,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 38,
+     "kind": "decode_boundary",
+     "top1": 77,
+     "top1_token": "n",
+     "stored_first_token": "nob",
+     "stored_text": "nobel prize in literature"
+    },
+    {
+     "index": 57,
+     "kind": "decode_boundary",
+     "top1": 13319,
+     "top1_token": "Most",
+     "stored_first_token": "M",
+     "stored_text": "Moston"
+    },
+    {
+     "index": 64,
+     "kind": "decode_boundary",
+     "top1": 73,
+     "top1_token": "j",
+     "stored_first_token": "jal",
+     "stored_text": "jalisco"
+    },
+    {
+     "index": 82,
+     "kind": "decode_boundary",
+     "top1": 77,
+     "top1_token": "n",
+     "stored_first_token": "natal",
+     "stored_text": "natalie wood"
+    },
+    {
+     "index": 116,
+     "kind": "decode_boundary",
+     "top1": 77,
+     "top1_token": "n",
+     "stored_first_token": "nel",
+     "stored_text": "nelson river"
+    },
+    {
+     "index": 117,
+     "kind": "decode_boundary",
+     "top1": 77,
+     "top1_token": "n",
+     "stored_first_token": "nel",
+     "stored_text": "nelson river"
+    }
+   ],
+   "rate": 0.96
+  },
+  "cacheblend": {
+   "matched": 141,
+   "total": 150,
+   "decode_boundary": 9,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 4,
+     "kind": "decode_boundary",
+     "top1": 79,
+     "top1_token": "p",
+     "stored_first_token": "pi",
+     "stored_text": "pias"
+    },
+    {
+     "index": 41,
+     "kind": "decode_boundary",
+     "top1": 65,
+     "top1_token": "b",
+     "stored_first_token": "bur",
+     "stored_text": "burma"
+    },
+    {
+     "index": 57,
+     "kind": "decode_boundary",
+     "top1": 13319,
+     "top1_token": "Most",
+     "stored_first_token": "M",
+     "stored_text": "Moston"
+    },
+    {
+     "index": 64,
+     "kind": "decode_boundary",
+     "top1": 73,
+     "top1_token": "j",
+     "stored_first_token": "jal",
+     "stored_text": "jalisco"
+    },
+    {
+     "index": 102,
+     "kind": "decode_boundary",
+     "top1": 7526,
+     "top1_token": "win",
+     "stored_first_token": "w",
+     "stored_text": "winston chang"
+    },
+    {
+     "index": 117,
+     "kind": "decode_boundary",
+     "top1": 77,
+     "top1_token": "n",
+     "stored_first_token": "nel",
+     "stored_text": "nelson river"
+    },
+    {
+     "index": 130,
+     "kind": "decode_boundary",
+     "top1": 266,
+     "top1_token": "at",
+     "stored_first_token": "atal",
+     "stored_text": "atal bihari vajpayee"
+    },
+    {
+     "index": 132,
+     "kind": "decode_boundary",
+     "top1": 266,
+     "top1_token": "at",
+     "stored_first_token": "atal",
+     "stored_text": "atal bihari vajpayee"
+    },
+    {
+     "index": 135,
+     "kind": "decode_boundary",
+     "top1": 580,
+     "top1_token": "ac",
+     "stored_first_token": "acad",
+     "stored_text": "academy award"
+    }
+   ],
+   "rate": 0.94
+  },
+  "prophetkv": {
+   "matched": 143,
+   "total": 150,
+   "decode_boundary": 7,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 4,
+     "kind": "decode_boundary",
+     "top1": 79,
+     "top1_token": "p",
+     "stored_first_token": "pi",
+     "stored_text": "pias"
+    },
+    {
+     "index": 25,
+     "kind": "decode_boundary",
+     "top1": 75,
+     "top1_token": "l",
+     "stored_first_token": "lo",
+     "stored_text": "lorenzo de' Medici"
+    },
+    {
+     "index": 41,
+     "kind": "decode_boundary",
+     "top1": 65,
+     "top1_token": "b",
+     "stored_first_token": "bur",
+     "stored_text": "burma"
+    },
+    {
+     "index": 58,
+     "kind": "decode_boundary",
+     "top1": 2245,
+     "top1_token": "inter",
+     "stored_first_token": "inters",
+     "stored_text": "interscope records"
+    },
+    {
+     "index": 64,
+     "kind": "decode_boundary",
+     "top1": 73,
+     "top1_token": "j",
+     "stored_first_token": "jal",
+     "stored_text": "jalisco"
+    },
+    {
+     "index": 117,
+     "kind": "decode_boundary",
+     "top1": 77,
+     "top1_token": "n",
+     "stored_first_token": "nel",
+     "stored_text": "nelson"
+    },
+    {
+     "index": 135,
+     "kind": "decode_boundary",
+     "top1": 580,
+     "top1_token": "ac",
+     "stored_first_token": "acad",
+     "stored_text": "academy award"
+    }
+   ],
+   "rate": 0.9533
+  }
+ }
+}
