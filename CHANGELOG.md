@@ -4,6 +4,49 @@ One line per commit on `main` (newest first; dates are commit dates).
 
 ## 2026-12-28
 
+- `5f3df82` docs: test count 235
+- `8bec60a` tests: pin the 0.5B WikiMQA README table, probe summary, crosscheck and link table
+- `5f33d44` docs: README — 0.5B WikiMQA results table
+- `7e9856c` docs: FINDINGS — 0.5B WikiMQA probe, summary-table row, links table row (18 cells)
+- `696d5ea` results: 0.5B WikiMQA first-token ↔ F1 link table (Pearson 0.33–0.45, positive)
+- `f046970` results: 0.5B WikiMQA probe vs same-engine eval — 150/150 all four modes
+- `040b100` results: first-token probe on 0.5B WikiMQA (raw, n=150)
+- `14151ba` results: 0.5B WikiMQA eval (n=150, p=0.2)
+- `d939998` tests: pin the crosscheck decode_boundary/tie/other breakdown (1.5B and 0.5B raw)
+- `ef87ad4` docs: review fixes — 0.5B raw wording, 0.5B chat 'paper-like' claim, five-probe count, sign p 0.288
+- `d3bf3c2` docs: test count 233
+- `ccdeec3` tests: link tables recompute from their probe/eval sources
+- `25cc3a4` docs: FINDINGS — first-token stats vs per-example F1 differences (15 cells, five settings)
+- `93daa4d` results: first-token ↔ per-example F1 link tables for the five probe/eval pairs
+- `c894d89` tests: first-token link analysis (correlations, agreement split, CLI)
+- `2527c2e` bench: first_token_links.py — first-token probe stats vs per-example F1 differences
+- `370f885` docs: test count 223
+- `f588394` tests: stored evidence for the 0.5B chat probe and crosscheck
+- `1ff435e` tests: README 0.5B chat table pinned to its result JSON
+- `e094af8` docs: README — 0.5B chat-layout results table
+- `34a918d` docs: FINDINGS — 0.5B chat-layout probe and the sharpness-ordering summary row
+- `a70b618` results: 0.5B chat probe vs same-engine chat eval — 150/150 all four modes
+- `53399d6` results: first-token probe on the 0.5B chat-template layout
+- `982322e` results: 0.5B Musique chat-layout eval (n=150, p=0.2)
+- `8fc1e88` docs: test count 221
+- `023a3f7` tests: stored evidence for the WikiMQA probe and crosscheck
+- `932aaec` docs: FINDINGS — WikiMQA first-token probe and sharpness-ordering summary table
+- `844609a` results: WikiMQA probe vs stored WikiMQA eval — 149/150 every mode (decode boundary only)
+- `9b4125e` results: first-token probe on WikiMQA (1.5B, n=150, p=0.2, raw layout)
+- `921e170` docs: test count 220
+- `ac416e9` tests: stored evidence for the 0.5B probe, crosschecks and re-run
+- `3f9e1cb` docs: README notes the 0.5B current-engine re-run next to the table
+- `1572d9f` docs: FINDINGS — 0.5B first-token probe and 0.5B current-engine provenance
+- `685c321` results: 0.5B probe vs same-engine eval — 150/150 for all four modes
+- `0bd9ee8` results: 0.5B Musique re-run on the current engine (cuDNN masked attention)
+- `0e968ad` results: 0.5B probe vs stored 0.5B eval — 145/147/135/141 matched (pre-cuDNN engine)
+- `5dda2b0` results: first-token probe on Qwen2.5-0.5B (raw layout, n=150, p=0.2)
+- `d77a808` docs: test count 219
+- `913e0f7` tests: stored evidence for the chat-layout probe and crosscheck
+- `e14cca0` docs: FINDINGS — first-token probe on the chat-template layout
+- `415e06f` results: chat-layout probe vs chat-layout eval — 145/144/141/143 matched, all mismatches decode boundary
+- `ce2942c` results: first-token probe on the chat-template layout (1.5B, n=150, p=0.2)
+- `2c54265` docs: refresh CHANGELOG snapshot (76 commits, through d01930b)
 - `d01930b` docs: test count 218
 - `eec121e` tests: stored evidence for the corrected crosscheck and the cuDNN re-run
 - `bd889f7` docs: README notes the 1.5B current-engine re-run next to the table
