@@ -241,6 +241,47 @@ Interpretation:
   cuDNN kernel agrees with the default kernel to bf16 rounding:
   `bench/results/attn_microbench_0.5b.json`).
 
+**Anomaly study — chat-template layout vs the raw completion prompt,
+Qwen2.5-1.5B-Instruct, Musique n=150, p=0.2**
+(`bench/results/musique_1.5b_n150_p02_chat.json`, run with `--layout chat`;
+the same 150 examples as the raw-layout 1.5B run above):
+
+| mode | raw F1 | chat F1 | chat − raw (paired) | W/L/T |
+|---|---:|---:|---:|---:|
+| full prefill | 0.195 | 0.240 | +0.045 (SE 0.024, t 1.93) | 30/18/102 |
+| naive reuse | 0.155 | 0.187 | +0.032 (t 1.42) | 32/24/94 |
+| CacheBlend HKVD | 0.210 | 0.214 | +0.004 (t 0.18) | 25/21/104 |
+| ProphetKV | 0.215 | 0.246 | +0.031 (t 1.31) | 26/20/104 |
+
+Paired differences within the chat-layout run (mean, SE, t, p, 95 % CI,
+W/L/T, sign p; `bench/analyze.py`):
+
+| comparison | ΔF1 | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---:|---:|---:|---:|---|---:|---:|
+| ProphetKV − naive | +0.059 | 0.024 | 2.42 | 0.016 | [+0.011, +0.106] | 27/14/109 | 0.060 |
+| CacheBlend − naive | +0.027 | 0.023 | 1.19 | 0.234 | [−0.017, +0.072] | 20/13/117 | 0.296 |
+| ProphetKV − CacheBlend | +0.032 | 0.019 | 1.68 | 0.094 | [−0.005, +0.068] | 15/10/125 | 0.424 |
+| ProphetKV − full | +0.006 | 0.022 | 0.27 | 0.788 | [−0.037, +0.046] | 18/13/119 | 0.473 |
+| CacheBlend − full | −0.026 | 0.024 | −1.06 | 0.290 | [−0.073, +0.021] | 17/16/117 | 1.000 |
+
+Interpretation:
+
+* The chat template lifts `full` prefill the most (+0.045, t 1.93) and
+  CacheBlend almost not at all (+0.004). The raw-layout excess of the reuse
+  methods over full prefill (ProphetKV − full +0.020, CacheBlend − full
+  +0.015) becomes ProphetKV − full +0.006 (t 0.27) and CacheBlend − full
+  −0.026 (t −1.06): under the model's own chat template full prefill is back
+  at the top (tied with ProphetKV). The anomaly is tied to the raw completion
+  prompt, as the WikiMQA run also suggested.
+* ProphetKV − CacheBlend is +0.032 (SE 0.019, t 1.68, p 0.094; 15/10/125):
+  still not significant at n = 150, in the same direction as the raw-layout
+  Musique run (+0.005).
+* The prompt layout: `bench/common.py: build_chat_example_tokens` applies
+  `tokenizer.apply_chat_template` (system + user: passages + question) and
+  cuts the token sequence at the chunk-text character spans, so
+  `prefix + chunks + query` equals the templated token sequence exactly.
+  This run used the current engine defaults (cuDNN masked attention).
+
 **ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
 (`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
 `--modes prophetkv`):

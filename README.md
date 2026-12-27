@@ -26,7 +26,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`) |
-| `tests/` | CPU tests (180): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
+| `tests/` | CPU tests (181): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -71,7 +71,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 180 tests, ~10 s
+python -m unittest discover -s tests                        # 181 tests, ~10 s
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -168,6 +168,20 @@ the paper (ProphetKV − full −0.045, SE 0.030, t −1.5; CacheBlend − full
 neither difference significant at n = 150. Both beat naive reuse (CacheBlend
 +0.083, t 2.7; ProphetKV +0.055, t 1.8). The Musique anomaly (reuse ≥ full)
 does not replicate here.
+
+**Qwen2.5-1.5B-Instruct, Musique with the chat-template layout** (`bench/results/musique_1.5b_n150_p02_chat.json`, `--layout chat`, current engine):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.240 | 0.127 |
+| naive reuse (no recompute) | 0.187 | 0.067 |
+| CacheBlend (HKVD) | 0.214 | 0.087 |
+| ProphetKV | 0.246 | 0.100 |
+
+Under the chat template the raw-layout excess of the reuse methods over full
+prefill shrinks to zero: ProphetKV − full +0.006 (t 0.27), CacheBlend − full
+−0.026 (t −1.06), ProphetKV − CacheBlend +0.032 (SE 0.019, t 1.68, p 0.09),
+ProphetKV − naive +0.059 (t 2.42, p 0.016) — FINDINGS §4, anomaly study.
 
 Reproduce any table (per-mode means, paired differences, standard errors, t and a
 95% percentile bootstrap CI) with

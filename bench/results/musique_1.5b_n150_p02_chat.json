@@ -1,0 +1,5746 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 150,
+ "start": 0,
+ "p": 0.2,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "layout": "chat",
+ "store_indices": false,
+ "modes": [
+  "full",
+  "naive",
+  "cacheblend",
+  "prophetkv"
+ ],
+ "summary": {
+  "full": {
+   "f1": 0.24,
+   "em": 0.1267,
+   "mean_mode_sec": 0.0526,
+   "mean_selected": null
+  },
+  "naive": {
+   "f1": 0.1873,
+   "em": 0.0667,
+   "mean_mode_sec": 0.0256,
+   "mean_selected": null
+  },
+  "cacheblend": {
+   "f1": 0.2142,
+   "em": 0.0867,
+   "mean_mode_sec": 0.1016,
+   "mean_selected": 1201
+  },
+  "prophetkv": {
+   "f1": 0.2459,
+   "em": 0.1,
+   "mean_mode_sec": 0.0521,
+   "mean_selected": 1201
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 21,
+   "chunks_sec": 2.5906,
+   "modes": {
+    "full": {
+     "text": "exeter college, oxford",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.3505,
+     "sec_gen": 0.9712
+    },
+    "naive": {
+     "text": "exeter college, oxford",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.2369,
+     "sec_gen": 0.0684
+    },
+    "cacheblend": {
+     "text": "exeter college, oxford",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 1.1563,
+     "sec_gen": 0.111,
+     "selected": 1201
+    },
+    "prophetkv": {
+     "text": "exeter college, oxford",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0456,
+     "sec_gen": 0.1247,
+     "selected": 1201
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5821,
+   "Q": 17,
+   "chunks_sec": 0.333,
+   "modes": {
+    "full": {
+     "text": "charles county",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0456,
+     "sec_gen": 0.3699
+    },
+    "naive": {
+     "text": "charles county",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0317,
+     "sec_gen": 0.0469
+    },
+    "cacheblend": {
+     "text": "charles county",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1011,
+     "sec_gen": 0.1039,
+     "selected": 1164
+    },
+    "prophetkv": {
+     "text": "charles county",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0576,
+     "sec_gen": 0.091,
+     "selected": 1164
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5937,
+   "Q": 18,
+   "chunks_sec": 0.3394,
+   "modes": {
+    "full": {
+     "text": "Michelle Phillips",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.045,
+     "sec_gen": 1.0795
+    },
+    "naive": {
+     "text": "sally",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1139,
+     "sec_gen": 0.0351
+    },
+    "cacheblend": {
+     "text": "Michael Feinstein",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0874,
+     "sec_gen": 0.0853,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": "nicole",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0582,
+     "sec_gen": 0.0883,
+     "selected": 1187
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5918,
+   "Q": 16,
+   "chunks_sec": 0.3242,
+   "modes": {
+    "full": {
+     "text": "missouri",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0445,
+     "sec_gen": 0.329
+    },
+    "naive": {
+     "text": "southwest city",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1267,
+     "sec_gen": 0.0416
+    },
+    "cacheblend": {
+     "text": "southwest city, missouri",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0794,
+     "sec_gen": 0.1123,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": "taylor county",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0488,
+     "sec_gen": 0.1791,
+     "selected": 1183
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5944,
+   "Q": 23,
+   "chunks_sec": 0.4855,
+   "modes": {
+    "full": {
+     "text": "pias",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0302,
+     "sec_gen": 0.7944
+    },
+    "naive": {
+     "text": "Mike Park",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.3618,
+     "sec_gen": 0.4225
+    },
+    "cacheblend": {
+     "text": "pias",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 1.2469,
+     "sec_gen": 0.8394,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "pias",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2747,
+     "sec_gen": 0.0732,
+     "selected": 1188
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5746,
+   "Q": 22,
+   "chunks_sec": 0.3207,
+   "modes": {
+    "full": {
+     "text": "Emilia Galotti",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0432,
+     "sec_gen": 0.5007
+    },
+    "naive": {
+     "text": "Mary ann sampson is an american artist living and working in ragland, al",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0233,
+     "sec_gen": 0.2447
+    },
+    "cacheblend": {
+     "text": "Miss Mary Ann Sampson",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1036,
+     "sec_gen": 0.1226,
+     "selected": 1149
+    },
+    "prophetkv": {
+     "text": "Emilia galotti",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0645,
+     "sec_gen": 0.0938,
+     "selected": 1149
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5778,
+   "Q": 22,
+   "chunks_sec": 0.3528,
+   "modes": {
+    "full": {
+     "text": "drums",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0424,
+     "sec_gen": 0.3262
+    },
+    "naive": {
+     "text": "drums",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0146,
+     "sec_gen": 0.0347
+    },
+    "cacheblend": {
+     "text": "drums",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.071,
+     "sec_gen": 0.0743,
+     "selected": 1155
+    },
+    "prophetkv": {
+     "text": "drums",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0494,
+     "sec_gen": 0.0873,
+     "selected": 1155
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5896,
+   "Q": 21,
+   "chunks_sec": 0.334,
+   "modes": {
+    "full": {
+     "text": "mountrail county",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.045,
+     "sec_gen": 0.3457
+    },
+    "naive": {
+     "text": "Mountrail County",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.016,
+     "sec_gen": 0.0608
+    },
+    "cacheblend": {
+     "text": "mountrail county",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0792,
+     "sec_gen": 0.0994,
+     "selected": 1179
+    },
+    "prophetkv": {
+     "text": "mountrail county",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.1016,
+     "selected": 1179
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5997,
+   "Q": 26,
+   "chunks_sec": 0.3292,
+   "modes": {
+    "full": {
+     "text": "Henry Baring",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0451,
+     "sec_gen": 0.354
+    },
+    "naive": {
+     "text": "henry baring",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0151,
+     "sec_gen": 0.0527
+    },
+    "cacheblend": {
+     "text": "henry baring",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0807,
+     "sec_gen": 0.1013,
+     "selected": 1199
+    },
+    "prophetkv": {
+     "text": "henry baring",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0508,
+     "sec_gen": 0.128,
+     "selected": 1199
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5883,
+   "Q": 20,
+   "chunks_sec": 0.3408,
+   "modes": {
+    "full": {
+     "text": "jackie jackson",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0333,
+     "sec_gen": 0.3869
+    },
+    "naive": {
+     "text": "broken social scene",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0227,
+     "sec_gen": 0.0519
+    },
+    "cacheblend": {
+     "text": "broken social scene",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0998,
+     "sec_gen": 0.1027,
+     "selected": 1176
+    },
+    "prophetkv": {
+     "text": "broken social scene",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0509,
+     "sec_gen": 0.1032,
+     "selected": 1176
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5854,
+   "Q": 22,
+   "chunks_sec": 0.359,
+   "modes": {
+    "full": {
+     "text": "eddie argos",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0259,
+     "sec_gen": 0.3706
+    },
+    "naive": {
+     "text": "Kevin Sussman",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0216,
+     "sec_gen": 0.0645
+    },
+    "cacheblend": {
+     "text": "paul chomnycky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0901,
+     "sec_gen": 0.1278,
+     "selected": 1170
+    },
+    "prophetkv": {
+     "text": "69 boyz",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.045,
+     "sec_gen": 0.1006,
+     "selected": 1170
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5963,
+   "Q": 25,
+   "chunks_sec": 0.3354,
+   "modes": {
+    "full": {
+     "text": "national cycle network",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0454,
+     "sec_gen": 0.3489
+    },
+    "naive": {
+     "text": "national cycle network",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0143,
+     "sec_gen": 0.0478
+    },
+    "cacheblend": {
+     "text": "national cycle network",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0757,
+     "sec_gen": 0.1263,
+     "selected": 1192
+    },
+    "prophetkv": {
+     "text": "national cycling route network of the united kingdom",
+     "f1": 0.7272727272727273,
+     "em": false,
+     "sec_mode": 0.0455,
+     "sec_gen": 0.1489,
+     "selected": 1192
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 21,
+   "chunks_sec": 0.335,
+   "modes": {
+    "full": {
+     "text": "johanne luise heiberg",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0455,
+     "sec_gen": 0.4123
+    },
+    "naive": {
+     "text": "Johanne luise heiberg",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0147,
+     "sec_gen": 0.0888
+    },
+    "cacheblend": {
+     "text": "johan ludvig heiberg",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0725,
+     "sec_gen": 0.1414,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": "johan ludvig heiberg",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0458,
+     "sec_gen": 0.1344,
+     "selected": 1203
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5579,
+   "Q": 17,
+   "chunks_sec": 0.3145,
+   "modes": {
+    "full": {
+     "text": "peace corps",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.042,
+     "sec_gen": 0.3145
+    },
+    "naive": {
+     "text": "peace corps",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0162,
+     "sec_gen": 0.028
+    },
+    "cacheblend": {
+     "text": "peace corps",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0978,
+     "sec_gen": 0.0772,
+     "selected": 1115
+    },
+    "prophetkv": {
+     "text": "peace corps",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0431,
+     "sec_gen": 0.0737,
+     "selected": 1115
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5787,
+   "Q": 21,
+   "chunks_sec": 0.3228,
+   "modes": {
+    "full": {
+     "text": "Islamabad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0436,
+     "sec_gen": 0.3347
+    },
+    "naive": {
+     "text": "texas",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0142,
+     "sec_gen": 0.0301
+    },
+    "cacheblend": {
+     "text": "texas",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0757,
+     "sec_gen": 0.0756,
+     "selected": 1157
+    },
+    "prophetkv": {
+     "text": "Islamabad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0446,
+     "sec_gen": 0.075,
+     "selected": 1157
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 19,
+   "chunks_sec": 0.3362,
+   "modes": {
+    "full": {
+     "text": "pangi",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0495,
+     "sec_gen": 0.3537
+    },
+    "naive": {
+     "text": "detroit",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0193,
+     "sec_gen": 0.055
+    },
+    "cacheblend": {
+     "text": "taputapuatea",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1315,
+     "sec_gen": 0.1113,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": "taputapuatea",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0507,
+     "sec_gen": 0.1548,
+     "selected": 1214
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6010,
+   "Q": 18,
+   "chunks_sec": 0.3507,
+   "modes": {
+    "full": {
+     "text": "coretta scott king",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0438,
+     "sec_gen": 0.3762
+    },
+    "naive": {
+     "text": "Katharina von Bora",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0153,
+     "sec_gen": 0.0804
+    },
+    "cacheblend": {
+     "text": "coretta scott king",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0758,
+     "sec_gen": 0.1303,
+     "selected": 1202
+    },
+    "prophetkv": {
+     "text": "katharina von bora",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0452,
+     "sec_gen": 0.1271,
+     "selected": 1202
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5977,
+   "Q": 22,
+   "chunks_sec": 0.3297,
+   "modes": {
+    "full": {
+     "text": "ornament records",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0456,
+     "sec_gen": 0.352
+    },
+    "naive": {
+     "text": "counterpoint for six valves",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0146,
+     "sec_gen": 0.0621
+    },
+    "cacheblend": {
+     "text": "columbia records",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0793,
+     "sec_gen": 0.0877,
+     "selected": 1195
+    },
+    "prophetkv": {
+     "text": "mca records",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0496,
+     "sec_gen": 0.096,
+     "selected": 1195
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6037,
+   "Q": 23,
+   "chunks_sec": 0.3559,
+   "modes": {
+    "full": {
+     "text": "Miroslav",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0457,
+     "sec_gen": 0.4063
+    },
+    "naive": {
+     "text": "Miroslav Tihomir",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0246,
+     "sec_gen": 0.0928
+    },
+    "cacheblend": {
+     "text": "mita reljin",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0804,
+     "sec_gen": 0.1016,
+     "selected": 1207
+    },
+    "prophetkv": {
+     "text": "mihailo",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.064,
+     "sec_gen": 0.0866,
+     "selected": 1207
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6124,
+   "Q": 16,
+   "chunks_sec": 0.3407,
+   "modes": {
+    "full": {
+     "text": "New Orleans Voodoo",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0421,
+     "sec_gen": 0.3754
+    },
+    "naive": {
+     "text": "pittsburgh pirates",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0158,
+     "sec_gen": 0.0552
+    },
+    "cacheblend": {
+     "text": "pittsburgh pirates",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0817,
+     "sec_gen": 0.1143,
+     "selected": 1224
+    },
+    "prophetkv": {
+     "text": "pittsburgh pirates",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0483,
+     "sec_gen": 0.1003,
+     "selected": 1224
+    }
+   },
+   "index": 19
+  },
+  {
+   "C": 5801,
+   "Q": 25,
+   "chunks_sec": 0.3487,
+   "modes": {
+    "full": {
+     "text": "south sudan",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0432,
+     "sec_gen": 0.3451
+    },
+    "naive": {
+     "text": "virginia",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0148,
+     "sec_gen": 0.0414
+    },
+    "cacheblend": {
+     "text": "el salvador",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0766,
+     "sec_gen": 0.0884,
+     "selected": 1160
+    },
+    "prophetkv": {
+     "text": "el salvador",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0517,
+     "sec_gen": 0.103,
+     "selected": 1160
+    }
+   },
+   "index": 20
+  },
+  {
+   "C": 6029,
+   "Q": 17,
+   "chunks_sec": 0.3985,
+   "modes": {
+    "full": {
+     "text": "paris",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1212,
+     "sec_gen": 0.517
+    },
+    "naive": {
+     "text": "nevele",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1083,
+     "sec_gen": 0.4477
+    },
+    "cacheblend": {
+     "text": "nevele",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1644,
+     "sec_gen": 0.086,
+     "selected": 1205
+    },
+    "prophetkv": {
+     "text": "pennsylvania",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0529,
+     "sec_gen": 0.1198,
+     "selected": 1205
+    }
+   },
+   "index": 21
+  },
+  {
+   "C": 6245,
+   "Q": 23,
+   "chunks_sec": 0.3396,
+   "modes": {
+    "full": {
+     "text": "janatha vimukthi peramuna",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0466,
+     "sec_gen": 0.5262
+    },
+    "naive": {
+     "text": "janusz korwin - mikke",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0198,
+     "sec_gen": 0.085
+    },
+    "cacheblend": {
+     "text": "janusz korwin - mikke",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0968,
+     "sec_gen": 0.1371,
+     "selected": 1249
+    },
+    "prophetkv": {
+     "text": "janusz korwin - mikke",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0566,
+     "sec_gen": 0.2778,
+     "selected": 1249
+    }
+   },
+   "index": 22
+  },
+  {
+   "C": 5786,
+   "Q": 16,
+   "chunks_sec": 0.4409,
+   "modes": {
+    "full": {
+     "text": "kent",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0433,
+     "sec_gen": 0.3305
+    },
+    "naive": {
+     "text": "kent county",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0239,
+     "sec_gen": 0.0515
+    },
+    "cacheblend": {
+     "text": "caroline",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0877,
+     "sec_gen": 0.0775,
+     "selected": 1157
+    },
+    "prophetkv": {
+     "text": "kent",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.05,
+     "sec_gen": 0.0827,
+     "selected": 1157
+    }
+   },
+   "index": 23
+  },
+  {
+   "C": 5910,
+   "Q": 20,
+   "chunks_sec": 0.3682,
+   "modes": {
+    "full": {
+     "text": "taylor county",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0466,
+     "sec_gen": 0.3972
+    },
+    "naive": {
+     "text": "pennsylvania",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0369,
+     "sec_gen": 0.0708
+    },
+    "cacheblend": {
+     "text": "l'escala",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1037,
+     "sec_gen": 0.1203,
+     "selected": 1182
+    },
+    "prophetkv": {
+     "text": "clearfield county",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0456,
+     "sec_gen": 0.1229,
+     "selected": 1182
+    }
+   },
+   "index": 24
+  },
+  {
+   "C": 6281,
+   "Q": 20,
+   "chunks_sec": 0.5231,
+   "modes": {
+    "full": {
+     "text": "Lorenzo de' Medici",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0972,
+     "sec_gen": 0.3726
+    },
+    "naive": {
+     "text": "Lorenzo de Medici",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.115
+    },
+    "cacheblend": {
+     "text": "Lorenzo de' Medici",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1387,
+     "sec_gen": 0.1688,
+     "selected": 1256
+    },
+    "prophetkv": {
+     "text": "lorenzo de' Medici",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0675,
+     "sec_gen": 0.139,
+     "selected": 1256
+    }
+   },
+   "index": 25
+  },
+  {
+   "C": 5816,
+   "Q": 19,
+   "chunks_sec": 0.3288,
+   "modes": {
+    "full": {
+     "text": "new richland, minnesota",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0454,
+     "sec_gen": 0.4169
+    },
+    "naive": {
+     "text": "north dakota",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2197,
+     "sec_gen": 0.5594
+    },
+    "cacheblend": {
+     "text": "new richland, minnesota",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.3087,
+     "sec_gen": 0.106,
+     "selected": 1163
+    },
+    "prophetkv": {
+     "text": "new richland, minnesota",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0566,
+     "sec_gen": 0.1279,
+     "selected": 1163
+    }
+   },
+   "index": 26
+  },
+  {
+   "C": 6153,
+   "Q": 23,
+   "chunks_sec": 0.3336,
+   "modes": {
+    "full": {
+     "text": "maltese premier league",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0495,
+     "sec_gen": 0.4093
+    },
+    "naive": {
+     "text": "Morocco",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0245,
+     "sec_gen": 0.0351
+    },
+    "cacheblend": {
+     "text": "maltese premier league",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1041,
+     "sec_gen": 0.1409,
+     "selected": 1230
+    },
+    "prophetkv": {
+     "text": "morocco premier league",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.049,
+     "sec_gen": 0.1633,
+     "selected": 1230
+    }
+   },
+   "index": 27
+  },
+  {
+   "C": 5778,
+   "Q": 17,
+   "chunks_sec": 0.3418,
+   "modes": {
+    "full": {
+     "text": "Gene Hackman",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0438,
+     "sec_gen": 0.3352
+    },
+    "naive": {
+     "text": "johnny depp",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0374,
+     "sec_gen": 0.0754
+    },
+    "cacheblend": {
+     "text": "peter van houten",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1011,
+     "sec_gen": 0.1959,
+     "selected": 1155
+    },
+    "prophetkv": {
+     "text": "frankie laflil",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1078,
+     "sec_gen": 0.127,
+     "selected": 1155
+    }
+   },
+   "index": 28
+  },
+  {
+   "C": 6001,
+   "Q": 24,
+   "chunks_sec": 0.3311,
+   "modes": {
+    "full": {
+     "text": "park rapids, minnesota",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0464,
+     "sec_gen": 0.3901
+    },
+    "naive": {
+     "text": "The answer is: texas",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0215,
+     "sec_gen": 0.0718
+    },
+    "cacheblend": {
+     "text": "states",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0734,
+     "sec_gen": 0.0699,
+     "selected": 1200
+    },
+    "prophetkv": {
+     "text": "states",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.1051,
+     "selected": 1200
+    }
+   },
+   "index": 29
+  },
+  {
+   "C": 5943,
+   "Q": 22,
+   "chunks_sec": 0.3452,
+   "modes": {
+    "full": {
+     "text": "annapolis, maryland",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0469,
+     "sec_gen": 0.3993
+    },
+    "naive": {
+     "text": "fairfield, connecticut",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.024,
+     "sec_gen": 0.087
+    },
+    "cacheblend": {
+     "text": "fairfield, connecticut",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1032,
+     "sec_gen": 0.142,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "fairfield, connecticut",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0511,
+     "sec_gen": 0.1396,
+     "selected": 1188
+    }
+   },
+   "index": 30
+  },
+  {
+   "C": 5917,
+   "Q": 18,
+   "chunks_sec": 0.3411,
+   "modes": {
+    "full": {
+     "text": "def squad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0464,
+     "sec_gen": 0.349
+    },
+    "naive": {
+     "text": "unexploded",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0233,
+     "sec_gen": 0.0538
+    },
+    "cacheblend": {
+     "text": "unexploded",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1038,
+     "sec_gen": 0.1052,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": "def squad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0506,
+     "sec_gen": 0.0907,
+     "selected": 1183
+    }
+   },
+   "index": 31
+  },
+  {
+   "C": 5858,
+   "Q": 19,
+   "chunks_sec": 0.3377,
+   "modes": {
+    "full": {
+     "text": "bohol island",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.047,
+     "sec_gen": 0.3549
+    },
+    "naive": {
+     "text": "northern philippines",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0177,
+     "sec_gen": 0.0415
+    },
+    "cacheblend": {
+     "text": "bohol island",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0766,
+     "sec_gen": 0.0929,
+     "selected": 1171
+    },
+    "prophetkv": {
+     "text": "bohol island",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0509,
+     "sec_gen": 0.1114,
+     "selected": 1171
+    }
+   },
+   "index": 32
+  },
+  {
+   "C": 5489,
+   "Q": 17,
+   "chunks_sec": 0.3187,
+   "modes": {
+    "full": {
+     "text": "kenton county",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.043,
+     "sec_gen": 0.3236
+    },
+    "naive": {
+     "text": "New Haven",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0146,
+     "sec_gen": 0.0286
+    },
+    "cacheblend": {
+     "text": "fort mitchell",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0684,
+     "sec_gen": 0.0928,
+     "selected": 1097
+    },
+    "prophetkv": {
+     "text": "kenton county",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0424,
+     "sec_gen": 0.0828,
+     "selected": 1097
+    }
+   },
+   "index": 33
+  },
+  {
+   "C": 5903,
+   "Q": 22,
+   "chunks_sec": 0.3448,
+   "modes": {
+    "full": {
+     "text": "jeremy oxley",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.046,
+     "sec_gen": 0.3563
+    },
+    "naive": {
+     "text": "kingscliff, new south wales",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0143,
+     "sec_gen": 0.1031
+    },
+    "cacheblend": {
+     "text": "jeremy oxley",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0709,
+     "sec_gen": 0.0992,
+     "selected": 1180
+    },
+    "prophetkv": {
+     "text": "kingscliff, new south wales",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0493,
+     "sec_gen": 0.1537,
+     "selected": 1180
+    }
+   },
+   "index": 34
+  },
+  {
+   "C": 5959,
+   "Q": 16,
+   "chunks_sec": 0.3535,
+   "modes": {
+    "full": {
+     "text": "westboro",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0426,
+     "sec_gen": 0.3397
+    },
+    "naive": {
+     "text": "new york",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0142,
+     "sec_gen": 0.0341
+    },
+    "cacheblend": {
+     "text": "westboro",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0728,
+     "sec_gen": 0.0806,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": "westboro",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0524,
+     "sec_gen": 0.0803,
+     "selected": 1191
+    }
+   },
+   "index": 35
+  },
+  {
+   "C": 6076,
+   "Q": 18,
+   "chunks_sec": 0.3448,
+   "modes": {
+    "full": {
+     "text": "dane county",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0491,
+     "sec_gen": 0.358
+    },
+    "naive": {
+     "text": "Wisconsin",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0291
+    },
+    "cacheblend": {
+     "text": "dane county",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0724,
+     "sec_gen": 0.086,
+     "selected": 1215
+    },
+    "prophetkv": {
+     "text": "dane county",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0455,
+     "sec_gen": 0.086,
+     "selected": 1215
+    }
+   },
+   "index": 36
+  },
+  {
+   "C": 6142,
+   "Q": 19,
+   "chunks_sec": 0.3559,
+   "modes": {
+    "full": {
+     "text": "stephen hensley",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0523,
+     "sec_gen": 0.3874
+    },
+    "naive": {
+     "text": "melissa brennan",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0145,
+     "sec_gen": 0.0612
+    },
+    "cacheblend": {
+     "text": "john green",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0739,
+     "sec_gen": 0.081,
+     "selected": 1228
+    },
+    "prophetkv": {
+     "text": "john green",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.0828,
+     "selected": 1228
+    }
+   },
+   "index": 37
+  },
+  {
+   "C": 5945,
+   "Q": 19,
+   "chunks_sec": 0.3362,
+   "modes": {
+    "full": {
+     "text": "the bharat ratna",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0482,
+     "sec_gen": 0.3826
+    },
+    "naive": {
+     "text": "nobel prize in literature",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0144,
+     "sec_gen": 0.0591
+    },
+    "cacheblend": {
+     "text": "noble prize in literature",
+     "f1": 0.75,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.1054,
+     "selected": 1189
+    },
+    "prophetkv": {
+     "text": "noble prize in literature",
+     "f1": 0.75,
+     "em": false,
+     "sec_mode": 0.0452,
+     "sec_gen": 0.1063,
+     "selected": 1189
+    }
+   },
+   "index": 38
+  },
+  {
+   "C": 5888,
+   "Q": 22,
+   "chunks_sec": 0.3378,
+   "modes": {
+    "full": {
+     "text": "1949",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0483,
+     "sec_gen": 0.3623
+    },
+    "naive": {
+     "text": "the great depression",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0158,
+     "sec_gen": 0.0396
+    },
+    "cacheblend": {
+     "text": "the great depression",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0718,
+     "sec_gen": 0.09,
+     "selected": 1177
+    },
+    "prophetkv": {
+     "text": "the great depression",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0424,
+     "sec_gen": 0.0895,
+     "selected": 1177
+    }
+   },
+   "index": 39
+  },
+  {
+   "C": 5941,
+   "Q": 24,
+   "chunks_sec": 0.3388,
+   "modes": {
+    "full": {
+     "text": "the death of robert menzies",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0486,
+     "sec_gen": 0.3929
+    },
+    "naive": {
+     "text": "the death of robert menzies",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0147,
+     "sec_gen": 0.0818
+    },
+    "cacheblend": {
+     "text": "death of john curtin",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0749,
+     "sec_gen": 0.1121,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "death of john curtin",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0501,
+     "sec_gen": 0.1131,
+     "selected": 1188
+    }
+   },
+   "index": 40
+  },
+  {
+   "C": 6761,
+   "Q": 31,
+   "chunks_sec": 0.3879,
+   "modes": {
+    "full": {
+     "text": "burma",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0604,
+     "sec_gen": 0.3963
+    },
+    "naive": {
+     "text": "$ 1, 000",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0146,
+     "sec_gen": 0.0895
+    },
+    "cacheblend": {
+     "text": "burma",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0757,
+     "sec_gen": 0.0912,
+     "selected": 1352
+    },
+    "prophetkv": {
+     "text": "burma",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0555,
+     "sec_gen": 0.092,
+     "selected": 1352
+    }
+   },
+   "index": 41
+  },
+  {
+   "C": 5661,
+   "Q": 27,
+   "chunks_sec": 0.3332,
+   "modes": {
+    "full": {
+     "text": "fran drescher",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.045,
+     "sec_gen": 0.3513
+    },
+    "naive": {
+     "text": "The spouse of the creator of The Nanny Reunion: A Nosh to",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0148,
+     "sec_gen": 0.154
+    },
+    "cacheblend": {
+     "text": "lingnan martial arts grandmaster wong fei - hung",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0707,
+     "sec_gen": 0.1722,
+     "selected": 1132
+    },
+    "prophetkv": {
+     "text": "lingnan martial arts grandmaster wong fei - hung",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0445,
+     "sec_gen": 0.1772,
+     "selected": 1132
+    }
+   },
+   "index": 42
+  },
+  {
+   "C": 5759,
+   "Q": 20,
+   "chunks_sec": 0.3319,
+   "modes": {
+    "full": {
+     "text": "gagosian gallery",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0469,
+     "sec_gen": 0.3525
+    },
+    "naive": {
+     "text": "Gagosian Gallery",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0142,
+     "sec_gen": 0.0503
+    },
+    "cacheblend": {
+     "text": "gagosian gallery",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0737,
+     "sec_gen": 0.097,
+     "selected": 1151
+    },
+    "prophetkv": {
+     "text": "gagosian gallery",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0487,
+     "sec_gen": 0.0982,
+     "selected": 1151
+    }
+   },
+   "index": 43
+  },
+  {
+   "C": 5670,
+   "Q": 20,
+   "chunks_sec": 0.3301,
+   "modes": {
+    "full": {
+     "text": "late 19th century",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0459,
+     "sec_gen": 0.3632
+    },
+    "naive": {
+     "text": "late 19th century",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0143,
+     "sec_gen": 0.0696
+    },
+    "cacheblend": {
+     "text": "1950s",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0697,
+     "sec_gen": 0.1035,
+     "selected": 1134
+    },
+    "prophetkv": {
+     "text": "1957",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0435,
+     "sec_gen": 0.0942,
+     "selected": 1134
+    }
+   },
+   "index": 44
+  },
+  {
+   "C": 5915,
+   "Q": 19,
+   "chunks_sec": 0.3411,
+   "modes": {
+    "full": {
+     "text": "umayyad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0466,
+     "sec_gen": 0.3627
+    },
+    "naive": {
+     "text": "1902",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.015,
+     "sec_gen": 0.0504
+    },
+    "cacheblend": {
+     "text": "1945",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.074,
+     "sec_gen": 0.1004,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": "1902",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0458,
+     "sec_gen": 0.105,
+     "selected": 1183
+    }
+   },
+   "index": 45
+  },
+  {
+   "C": 5987,
+   "Q": 23,
+   "chunks_sec": 0.348,
+   "modes": {
+    "full": {
+     "text": "1945",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0485,
+     "sec_gen": 0.3598
+    },
+    "naive": {
+     "text": "1902",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0486
+    },
+    "cacheblend": {
+     "text": "1950",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0714,
+     "sec_gen": 0.0947,
+     "selected": 1197
+    },
+    "prophetkv": {
+     "text": "1950s",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0457,
+     "sec_gen": 0.106,
+     "selected": 1197
+    }
+   },
+   "index": 46
+  },
+  {
+   "C": 5969,
+   "Q": 19,
+   "chunks_sec": 0.3413,
+   "modes": {
+    "full": {
+     "text": "ann arbor",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0461,
+     "sec_gen": 0.3556
+    },
+    "naive": {
+     "text": "The city is located in the county containing Qiantong.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0156,
+     "sec_gen": 0.142
+    },
+    "cacheblend": {
+     "text": "kashi county",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0766,
+     "sec_gen": 0.0923,
+     "selected": 1193
+    },
+    "prophetkv": {
+     "text": "kashiwanoha",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0456,
+     "sec_gen": 0.0976,
+     "selected": 1193
+    }
+   },
+   "index": 47
+  },
+  {
+   "C": 5833,
+   "Q": 17,
+   "chunks_sec": 0.3377,
+   "modes": {
+    "full": {
+     "text": "grateful blues",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0466,
+     "sec_gen": 0.3493
+    },
+    "naive": {
+     "text": "The song \"Heartbeat\" is named after the album \"Heartbeat in the",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0185,
+     "sec_gen": 0.1821
+    },
+    "cacheblend": {
+     "text": "katy perry",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0825,
+     "sec_gen": 0.1414,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": "nina sky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0595,
+     "sec_gen": 0.0814,
+     "selected": 1166
+    }
+   },
+   "index": 48
+  },
+  {
+   "C": 6066,
+   "Q": 19,
+   "chunks_sec": 0.372,
+   "modes": {
+    "full": {
+     "text": "nina sky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0541,
+     "sec_gen": 0.3647
+    },
+    "naive": {
+     "text": "Nina Sky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0144,
+     "sec_gen": 0.0431
+    },
+    "cacheblend": {
+     "text": "nina sky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0774,
+     "sec_gen": 0.0971,
+     "selected": 1213
+    },
+    "prophetkv": {
+     "text": "nina sky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0524,
+     "sec_gen": 0.0968,
+     "selected": 1213
+    }
+   },
+   "index": 49
+  },
+  {
+   "C": 5807,
+   "Q": 21,
+   "chunks_sec": 0.3625,
+   "modes": {
+    "full": {
+     "text": "11 july 2011",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.049,
+     "sec_gen": 0.4331
+    },
+    "naive": {
+     "text": "1989",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0487
+    },
+    "cacheblend": {
+     "text": "2012",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0731,
+     "sec_gen": 0.0968,
+     "selected": 1161
+    },
+    "prophetkv": {
+     "text": "1989",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0455,
+     "sec_gen": 0.103,
+     "selected": 1161
+    }
+   },
+   "index": 50
+  },
+  {
+   "C": 6112,
+   "Q": 19,
+   "chunks_sec": 0.368,
+   "modes": {
+    "full": {
+     "text": "nina sky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0509,
+     "sec_gen": 0.3617
+    },
+    "naive": {
+     "text": "Nina Sky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0149,
+     "sec_gen": 0.0427
+    },
+    "cacheblend": {
+     "text": "nicole and natalie",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0773,
+     "sec_gen": 0.1257,
+     "selected": 1222
+    },
+    "prophetkv": {
+     "text": "nina sky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0509,
+     "sec_gen": 0.0955,
+     "selected": 1222
+    }
+   },
+   "index": 51
+  },
+  {
+   "C": 6056,
+   "Q": 19,
+   "chunks_sec": 0.3671,
+   "modes": {
+    "full": {
+     "text": "alice paul",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0499,
+     "sec_gen": 0.3516
+    },
+    "naive": {
+     "text": "Pennsylvania",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0148,
+     "sec_gen": 0.0328
+    },
+    "cacheblend": {
+     "text": "argentina",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0763,
+     "sec_gen": 0.0806,
+     "selected": 1211
+    },
+    "prophetkv": {
+     "text": "pennsylvania",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0507,
+     "sec_gen": 0.0928,
+     "selected": 1211
+    }
+   },
+   "index": 52
+  },
+  {
+   "C": 5501,
+   "Q": 35,
+   "chunks_sec": 0.336,
+   "modes": {
+    "full": {
+     "text": "alice paul",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0455,
+     "sec_gen": 0.326
+    },
+    "naive": {
+     "text": "mount laurel township, new jersey",
+     "f1": 0.7499999999999999,
+     "em": false,
+     "sec_mode": 0.4527,
+     "sec_gen": 0.0801
+    },
+    "cacheblend": {
+     "text": "alice paul",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0712,
+     "sec_gen": 0.0717,
+     "selected": 1100
+    },
+    "prophetkv": {
+     "text": "alice paul",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0451,
+     "sec_gen": 0.0733,
+     "selected": 1100
+    }
+   },
+   "index": 53
+  },
+  {
+   "C": 5840,
+   "Q": 31,
+   "chunks_sec": 0.3454,
+   "modes": {
+    "full": {
+     "text": "scottish parliament",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0465,
+     "sec_gen": 0.3594
+    },
+    "naive": {
+     "text": "scottish parliament",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0154,
+     "sec_gen": 0.0531
+    },
+    "cacheblend": {
+     "text": "scottish parliament",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.076,
+     "sec_gen": 0.0997,
+     "selected": 1168
+    },
+    "prophetkv": {
+     "text": "scottish parliament",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0498,
+     "sec_gen": 0.1007,
+     "selected": 1168
+    }
+   },
+   "index": 54
+  },
+  {
+   "C": 6100,
+   "Q": 19,
+   "chunks_sec": 0.3534,
+   "modes": {
+    "full": {
+     "text": "switzerland",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.3579
+    },
+    "naive": {
+     "text": "Chester, United States",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0244,
+     "sec_gen": 0.0591
+    },
+    "cacheblend": {
+     "text": "Louisville, kentucky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0787,
+     "sec_gen": 0.1209,
+     "selected": 1220
+    },
+    "prophetkv": {
+     "text": "louisville, kentucky",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0508,
+     "sec_gen": 0.132,
+     "selected": 1220
+    }
+   },
+   "index": 55
+  },
+  {
+   "C": 5840,
+   "Q": 37,
+   "chunks_sec": 0.3469,
+   "modes": {
+    "full": {
+     "text": "uk antarctic place - names committee",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0483,
+     "sec_gen": 0.4027
+    },
+    "naive": {
+     "text": "The answer is: the european union",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0181,
+     "sec_gen": 0.0855
+    },
+    "cacheblend": {
+     "text": "uk antarctic territory",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0802,
+     "sec_gen": 0.1121,
+     "selected": 1168
+    },
+    "prophetkv": {
+     "text": "norfolk island",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0519,
+     "sec_gen": 0.0911,
+     "selected": 1168
+    }
+   },
+   "index": 56
+  },
+  {
+   "C": 5951,
+   "Q": 21,
+   "chunks_sec": 0.3598,
+   "modes": {
+    "full": {
+     "text": "Moston",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.052,
+     "sec_gen": 0.3495
+    },
+    "naive": {
+     "text": "Moston",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0137,
+     "sec_gen": 0.031
+    },
+    "cacheblend": {
+     "text": "Moston",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0775,
+     "sec_gen": 0.0755,
+     "selected": 1190
+    },
+    "prophetkv": {
+     "text": "moston",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.046,
+     "sec_gen": 0.0765,
+     "selected": 1190
+    }
+   },
+   "index": 57
+  },
+  {
+   "C": 5916,
+   "Q": 19,
+   "chunks_sec": 0.3435,
+   "modes": {
+    "full": {
+     "text": "triumph",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0507,
+     "sec_gen": 0.3587
+    },
+    "naive": {
+     "text": "Metalworks Studios",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0144,
+     "sec_gen": 0.042
+    },
+    "cacheblend": {
+     "text": "equity music group",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0754,
+     "sec_gen": 0.0987,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": "interscope records",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0489,
+     "sec_gen": 0.089,
+     "selected": 1183
+    }
+   },
+   "index": 58
+  },
+  {
+   "C": 6206,
+   "Q": 28,
+   "chunks_sec": 0.3546,
+   "modes": {
+    "full": {
+     "text": "Delaware River",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0605,
+     "sec_gen": 0.3767
+    },
+    "naive": {
+     "text": "Delaware river",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0398
+    },
+    "cacheblend": {
+     "text": "delaware river",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.073,
+     "sec_gen": 0.0907,
+     "selected": 1241
+    },
+    "prophetkv": {
+     "text": "miramichi river",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0492,
+     "sec_gen": 0.1016,
+     "selected": 1241
+    }
+   },
+   "index": 59
+  },
+  {
+   "C": 5578,
+   "Q": 21,
+   "chunks_sec": 0.3235,
+   "modes": {
+    "full": {
+     "text": "the afterlife",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0441,
+     "sec_gen": 0.3323
+    },
+    "naive": {
+     "text": "underworld",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0136,
+     "sec_gen": 0.0312
+    },
+    "cacheblend": {
+     "text": "the underworld",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0715,
+     "sec_gen": 0.0801,
+     "selected": 1115
+    },
+    "prophetkv": {
+     "text": "the underworld",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0488,
+     "sec_gen": 0.0797,
+     "selected": 1115
+    }
+   },
+   "index": 60
+  },
+  {
+   "C": 5518,
+   "Q": 23,
+   "chunks_sec": 0.3242,
+   "modes": {
+    "full": {
+     "text": "the dodekatheon",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0443,
+     "sec_gen": 0.3647
+    },
+    "naive": {
+     "text": "ancient egyptian religion",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0709
+    },
+    "cacheblend": {
+     "text": "the dodekatheon",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.074,
+     "sec_gen": 0.113,
+     "selected": 1103
+    },
+    "prophetkv": {
+     "text": "dodekatheon",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0465,
+     "sec_gen": 0.1041,
+     "selected": 1103
+    }
+   },
+   "index": 61
+  },
+  {
+   "C": 6037,
+   "Q": 16,
+   "chunks_sec": 0.3672,
+   "modes": {
+    "full": {
+     "text": "vila franca de xira, lisbon",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0501,
+     "sec_gen": 0.4186
+    },
+    "naive": {
+     "text": "sardinia",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0136,
+     "sec_gen": 0.044
+    },
+    "cacheblend": {
+     "text": "vila franca de xira",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0737,
+     "sec_gen": 0.1157,
+     "selected": 1207
+    },
+    "prophetkv": {
+     "text": "vila franca de xira",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0519,
+     "sec_gen": 0.1168,
+     "selected": 1207
+    }
+   },
+   "index": 62
+  },
+  {
+   "C": 6040,
+   "Q": 20,
+   "chunks_sec": 0.3566,
+   "modes": {
+    "full": {
+     "text": "texas",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0517,
+     "sec_gen": 0.3516
+    },
+    "naive": {
+     "text": "vera barbosa tabata",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0137,
+     "sec_gen": 0.0771
+    },
+    "cacheblend": {
+     "text": "south carolina",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0726,
+     "sec_gen": 0.0854,
+     "selected": 1208
+    },
+    "prophetkv": {
+     "text": "connecticut",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0456,
+     "sec_gen": 0.0761,
+     "selected": 1208
+    }
+   },
+   "index": 63
+  },
+  {
+   "C": 5656,
+   "Q": 23,
+   "chunks_sec": 0.3485,
+   "modes": {
+    "full": {
+     "text": "rio grande do sul",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0457,
+     "sec_gen": 0.3452
+    },
+    "naive": {
+     "text": "jalisco",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0141,
+     "sec_gen": 0.0416
+    },
+    "cacheblend": {
+     "text": "jalisco",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0742,
+     "sec_gen": 0.0927,
+     "selected": 1131
+    },
+    "prophetkv": {
+     "text": "jalisco",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0498,
+     "sec_gen": 0.0939,
+     "selected": 1131
+    }
+   },
+   "index": 64
+  },
+  {
+   "C": 5936,
+   "Q": 27,
+   "chunks_sec": 0.3621,
+   "modes": {
+    "full": {
+     "text": "12 - 14",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.3868
+    },
+    "naive": {
+     "text": "12 - 14",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0143,
+     "sec_gen": 0.0701
+    },
+    "cacheblend": {
+     "text": "12 - 14",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0733,
+     "sec_gen": 0.1179,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": "12 - 14",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0507,
+     "sec_gen": 0.1219,
+     "selected": 1187
+    }
+   },
+   "index": 65
+  },
+  {
+   "C": 5631,
+   "Q": 16,
+   "chunks_sec": 0.3548,
+   "modes": {
+    "full": {
+     "text": "Nedstrand",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0471,
+     "sec_gen": 0.3385
+    },
+    "naive": {
+     "text": "temple",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0131,
+     "sec_gen": 0.0344
+    },
+    "cacheblend": {
+     "text": "jesus",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0725,
+     "sec_gen": 0.0748,
+     "selected": 1126
+    },
+    "prophetkv": {
+     "text": "jesus",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0492,
+     "sec_gen": 0.0746,
+     "selected": 1126
+    }
+   },
+   "index": 66
+  },
+  {
+   "C": 6319,
+   "Q": 26,
+   "chunks_sec": 0.3672,
+   "modes": {
+    "full": {
+     "text": "cabo verde",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0549,
+     "sec_gen": 0.3865
+    },
+    "naive": {
+     "text": "cabo verde",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0137,
+     "sec_gen": 0.043
+    },
+    "cacheblend": {
+     "text": "cabo verde",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0759,
+     "sec_gen": 0.1074,
+     "selected": 1263
+    },
+    "prophetkv": {
+     "text": "cabo verde",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0602,
+     "sec_gen": 0.1063,
+     "selected": 1263
+    }
+   },
+   "index": 67
+  },
+  {
+   "C": 5819,
+   "Q": 14,
+   "chunks_sec": 0.3583,
+   "modes": {
+    "full": {
+     "text": "northern territory",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.048,
+     "sec_gen": 0.3514
+    },
+    "naive": {
+     "text": "northern brazil",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0142,
+     "sec_gen": 0.0427
+    },
+    "cacheblend": {
+     "text": "afdera",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0753,
+     "sec_gen": 0.0839,
+     "selected": 1163
+    },
+    "prophetkv": {
+     "text": "sudan",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0519,
+     "sec_gen": 0.0954,
+     "selected": 1163
+    }
+   },
+   "index": 68
+  },
+  {
+   "C": 5867,
+   "Q": 18,
+   "chunks_sec": 0.3596,
+   "modes": {
+    "full": {
+     "text": "two km west - southwest from espargos on sal island",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0505,
+     "sec_gen": 0.4423
+    },
+    "naive": {
+     "text": "Kai Tak International Airport",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0605
+    },
+    "cacheblend": {
+     "text": "two km west - southwest from espargos on sal island",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.075,
+     "sec_gen": 0.1769,
+     "selected": 1173
+    },
+    "prophetkv": {
+     "text": "two km west - southwest from espargos on sal island",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0495,
+     "sec_gen": 0.1795,
+     "selected": 1173
+    }
+   },
+   "index": 69
+  },
+  {
+   "C": 5352,
+   "Q": 25,
+   "chunks_sec": 0.3258,
+   "modes": {
+    "full": {
+     "text": "trinity college, cambridge",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0438,
+     "sec_gen": 0.358
+    },
+    "naive": {
+     "text": "trinity college, cambridge",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0144,
+     "sec_gen": 0.0696
+    },
+    "cacheblend": {
+     "text": "trinity college, cambridge",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.071,
+     "sec_gen": 0.115,
+     "selected": 1070
+    },
+    "prophetkv": {
+     "text": "trinity college, cambridge",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0465,
+     "sec_gen": 0.1161,
+     "selected": 1070
+    }
+   },
+   "index": 70
+  },
+  {
+   "C": 6005,
+   "Q": 17,
+   "chunks_sec": 0.3563,
+   "modes": {
+    "full": {
+     "text": "university of glasgow",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0496,
+     "sec_gen": 0.3969
+    },
+    "naive": {
+     "text": "The Continental O-470 engine was designed by James Watt.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0147,
+     "sec_gen": 0.1461
+    },
+    "cacheblend": {
+     "text": "the university of glasgow",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.1147,
+     "selected": 1201
+    },
+    "prophetkv": {
+     "text": "the university of glasgow",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0451,
+     "sec_gen": 0.1148,
+     "selected": 1201
+    }
+   },
+   "index": 71
+  },
+  {
+   "C": 5990,
+   "Q": 17,
+   "chunks_sec": 0.3608,
+   "modes": {
+    "full": {
+     "text": "the university of glasgow",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0503,
+     "sec_gen": 0.3922
+    },
+    "naive": {
+     "text": "The creator of the Lap Engine, James Watt, was educated at the University of",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0145,
+     "sec_gen": 0.16
+    },
+    "cacheblend": {
+     "text": "the city college of new york",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0802,
+     "sec_gen": 0.1211,
+     "selected": 1198
+    },
+    "prophetkv": {
+     "text": "the university of glasgow",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.1224,
+     "selected": 1198
+    }
+   },
+   "index": 72
+  },
+  {
+   "C": 7219,
+   "Q": 28,
+   "chunks_sec": 0.4184,
+   "modes": {
+    "full": {
+     "text": "federation",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.069,
+     "sec_gen": 0.4377
+    },
+    "naive": {
+     "text": "federation cup",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0143,
+     "sec_gen": 0.0472
+    },
+    "cacheblend": {
+     "text": "federation",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0749,
+     "sec_gen": 0.1026,
+     "selected": 1443
+    },
+    "prophetkv": {
+     "text": "federation cup",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0598,
+     "sec_gen": 0.1162,
+     "selected": 1443
+    }
+   },
+   "index": 73
+  },
+  {
+   "C": 7089,
+   "Q": 26,
+   "chunks_sec": 0.4231,
+   "modes": {
+    "full": {
+     "text": "fed cup",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0579,
+     "sec_gen": 0.429
+    },
+    "naive": {
+     "text": "federation cup",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0145,
+     "sec_gen": 0.0475
+    },
+    "cacheblend": {
+     "text": "federation cup",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0822,
+     "sec_gen": 0.1147,
+     "selected": 1417
+    },
+    "prophetkv": {
+     "text": "federation cup",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0595,
+     "sec_gen": 0.1176,
+     "selected": 1417
+    }
+   },
+   "index": 74
+  },
+  {
+   "C": 7425,
+   "Q": 25,
+   "chunks_sec": 0.4344,
+   "modes": {
+    "full": {
+     "text": "federation cup",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0584,
+     "sec_gen": 0.4723
+    },
+    "naive": {
+     "text": "The fed cup",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0141,
+     "sec_gen": 0.0436
+    },
+    "cacheblend": {
+     "text": "federation cup",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0748,
+     "sec_gen": 0.1194,
+     "selected": 1485
+    },
+    "prophetkv": {
+     "text": "federation cup",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0586,
+     "sec_gen": 0.1195,
+     "selected": 1485
+    }
+   },
+   "index": 75
+  },
+  {
+   "C": 5833,
+   "Q": 23,
+   "chunks_sec": 0.3672,
+   "modes": {
+    "full": {
+     "text": "Tarnaveni",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0482,
+     "sec_gen": 0.3622
+    },
+    "naive": {
+     "text": "Stony Plain",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0128,
+     "sec_gen": 0.0384
+    },
+    "cacheblend": {
+     "text": "dicsoszentmarton",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0699,
+     "sec_gen": 0.1195,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": "dicsoszentmarton",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0463,
+     "sec_gen": 0.1187,
+     "selected": 1166
+    }
+   },
+   "index": 76
+  },
+  {
+   "C": 6103,
+   "Q": 19,
+   "chunks_sec": 0.3661,
+   "modes": {
+    "full": {
+     "text": "matthieu chedid",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.051,
+     "sec_gen": 0.3936
+    },
+    "naive": {
+     "text": "frank borzaga",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0147,
+     "sec_gen": 0.0586
+    },
+    "cacheblend": {
+     "text": "matthieu chedid",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0732,
+     "sec_gen": 0.1135,
+     "selected": 1220
+    },
+    "prophetkv": {
+     "text": "matthieu chedid",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0455,
+     "sec_gen": 0.1142,
+     "selected": 1220
+    }
+   },
+   "index": 77
+  },
+  {
+   "C": 5714,
+   "Q": 18,
+   "chunks_sec": 0.3432,
+   "modes": {
+    "full": {
+     "text": "matthieu chedid",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0476,
+     "sec_gen": 0.3663
+    },
+    "naive": {
+     "text": "matthieu chedid",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0129,
+     "sec_gen": 0.0657
+    },
+    "cacheblend": {
+     "text": "matthieu chedid",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0672,
+     "sec_gen": 0.1137,
+     "selected": 1142
+    },
+    "prophetkv": {
+     "text": "matthieu chedid",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0446,
+     "sec_gen": 0.1155,
+     "selected": 1142
+    }
+   },
+   "index": 78
+  },
+  {
+   "C": 6018,
+   "Q": 21,
+   "chunks_sec": 0.376,
+   "modes": {
+    "full": {
+     "text": "louis chedid",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0545,
+     "sec_gen": 0.3779
+    },
+    "naive": {
+     "text": "jean - claude pirotte",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0153,
+     "sec_gen": 0.0906
+    },
+    "cacheblend": {
+     "text": "louis philippe ii",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0733,
+     "sec_gen": 0.1164,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": "louis philippe i",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0503,
+     "sec_gen": 0.1184,
+     "selected": 1203
+    }
+   },
+   "index": 79
+  },
+  {
+   "C": 5902,
+   "Q": 19,
+   "chunks_sec": 0.354,
+   "modes": {
+    "full": {
+     "text": "ryan o'neal",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0524,
+     "sec_gen": 0.3862
+    },
+    "naive": {
+     "text": "jenny sarah slate",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0136,
+     "sec_gen": 0.0599
+    },
+    "cacheblend": {
+     "text": "ryan o'neal",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0725,
+     "sec_gen": 0.1159,
+     "selected": 1180
+    },
+    "prophetkv": {
+     "text": "ryan o'neal",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.1149,
+     "selected": 1180
+    }
+   },
+   "index": 80
+  },
+  {
+   "C": 6472,
+   "Q": 27,
+   "chunks_sec": 0.374,
+   "modes": {
+    "full": {
+     "text": "Mary Moira Banks",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0591,
+     "sec_gen": 0.4065
+    },
+    "naive": {
+     "text": "mister noodle",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0151,
+     "sec_gen": 0.0547
+    },
+    "cacheblend": {
+     "text": "Mister Noodle",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0781,
+     "sec_gen": 0.1122,
+     "selected": 1294
+    },
+    "prophetkv": {
+     "text": "mister noodle",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0631,
+     "sec_gen": 0.1321,
+     "selected": 1294
+    }
+   },
+   "index": 81
+  },
+  {
+   "C": 6057,
+   "Q": 33,
+   "chunks_sec": 0.348,
+   "modes": {
+    "full": {
+     "text": "lucy kellaway",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0524,
+     "sec_gen": 0.3866
+    },
+    "naive": {
+     "text": "natalie wood",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0148,
+     "sec_gen": 0.0513
+    },
+    "cacheblend": {
+     "text": "natalie wood",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0701,
+     "sec_gen": 0.0851,
+     "selected": 1211
+    },
+    "prophetkv": {
+     "text": "natalie wood",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0488,
+     "sec_gen": 0.0877,
+     "selected": 1211
+    }
+   },
+   "index": 82
+  },
+  {
+   "C": 6082,
+   "Q": 21,
+   "chunks_sec": 0.3758,
+   "modes": {
+    "full": {
+     "text": "lana wood",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.3638
+    },
+    "naive": {
+     "text": "natalie wood",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0138,
+     "sec_gen": 0.0428
+    },
+    "cacheblend": {
+     "text": "natalie wood",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0765,
+     "sec_gen": 0.0892,
+     "selected": 1216
+    },
+    "prophetkv": {
+     "text": "lana wood",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0503,
+     "sec_gen": 0.0911,
+     "selected": 1216
+    }
+   },
+   "index": 83
+  },
+  {
+   "C": 5910,
+   "Q": 36,
+   "chunks_sec": 0.3496,
+   "modes": {
+    "full": {
+     "text": "hewlett packard",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0488,
+     "sec_gen": 0.3797
+    },
+    "naive": {
+     "text": "compaq",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0318
+    },
+    "cacheblend": {
+     "text": "hewlett packard",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.071,
+     "sec_gen": 0.1087,
+     "selected": 1182
+    },
+    "prophetkv": {
+     "text": "hewlett packard",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.1115,
+     "selected": 1182
+    }
+   },
+   "index": 84
+  },
+  {
+   "C": 6030,
+   "Q": 23,
+   "chunks_sec": 0.3667,
+   "modes": {
+    "full": {
+     "text": "at & t comcast",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0545,
+     "sec_gen": 0.3787
+    },
+    "naive": {
+     "text": "at & t comcast",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0611
+    },
+    "cacheblend": {
+     "text": "at & t comcast",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0727,
+     "sec_gen": 0.1092,
+     "selected": 1206
+    },
+    "prophetkv": {
+     "text": "software 2000",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.05,
+     "sec_gen": 0.1194,
+     "selected": 1206
+    }
+   },
+   "index": 85
+  },
+  {
+   "C": 5938,
+   "Q": 29,
+   "chunks_sec": 0.3423,
+   "modes": {
+    "full": {
+     "text": "hewlett - packard",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.05,
+     "sec_gen": 0.386
+    },
+    "naive": {
+     "text": "compaq",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0157,
+     "sec_gen": 0.0325
+    },
+    "cacheblend": {
+     "text": "hewlett packard",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0769,
+     "sec_gen": 0.1148,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": "hp",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0508,
+     "sec_gen": 0.0747,
+     "selected": 1187
+    }
+   },
+   "index": 86
+  },
+  {
+   "C": 5913,
+   "Q": 21,
+   "chunks_sec": 0.3601,
+   "modes": {
+    "full": {
+     "text": "lake contoocook",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0499,
+     "sec_gen": 0.3773
+    },
+    "naive": {
+     "text": "lake",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0201
+    },
+    "cacheblend": {
+     "text": "lake",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0703,
+     "sec_gen": 0.0663,
+     "selected": 1182
+    },
+    "prophetkv": {
+     "text": "lake",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0475,
+     "sec_gen": 0.0673,
+     "selected": 1182
+    }
+   },
+   "index": 87
+  },
+  {
+   "C": 6973,
+   "Q": 25,
+   "chunks_sec": 0.4156,
+   "modes": {
+    "full": {
+     "text": "Ajax",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0631,
+     "sec_gen": 0.4111
+    },
+    "naive": {
+     "text": "West Ham United",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.015,
+     "sec_gen": 0.0434
+    },
+    "cacheblend": {
+     "text": "West Ham United",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.077,
+     "sec_gen": 0.1079,
+     "selected": 1394
+    },
+    "prophetkv": {
+     "text": "West Ham United",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0543,
+     "sec_gen": 0.1134,
+     "selected": 1394
+    }
+   },
+   "index": 88
+  },
+  {
+   "C": 6699,
+   "Q": 24,
+   "chunks_sec": 0.3888,
+   "modes": {
+    "full": {
+     "text": "Ajax",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0548,
+     "sec_gen": 0.3972
+    },
+    "naive": {
+     "text": "Ajax",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0148,
+     "sec_gen": 0.0259
+    },
+    "cacheblend": {
+     "text": "West Ham United",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0819,
+     "sec_gen": 0.1158,
+     "selected": 1339
+    },
+    "prophetkv": {
+     "text": "Ajax",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0622,
+     "sec_gen": 0.0952,
+     "selected": 1339
+    }
+   },
+   "index": 89
+  },
+  {
+   "C": 7014,
+   "Q": 25,
+   "chunks_sec": 0.4329,
+   "modes": {
+    "full": {
+     "text": "Malcolm Graham",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0571,
+     "sec_gen": 0.4327
+    },
+    "naive": {
+     "text": "West Ham United",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.015,
+     "sec_gen": 0.0462
+    },
+    "cacheblend": {
+     "text": "Gerald Gazzard",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0755,
+     "sec_gen": 0.1305,
+     "selected": 1402
+    },
+    "prophetkv": {
+     "text": "Malcolm Graham",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0572,
+     "sec_gen": 0.1125,
+     "selected": 1402
+    }
+   },
+   "index": 90
+  },
+  {
+   "C": 5729,
+   "Q": 21,
+   "chunks_sec": 0.3387,
+   "modes": {
+    "full": {
+     "text": "ernst mach",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0464,
+     "sec_gen": 0.3393
+    },
+    "naive": {
+     "text": "Ernst Mach",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0138,
+     "sec_gen": 0.0389
+    },
+    "cacheblend": {
+     "text": "ernst mach",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0715,
+     "sec_gen": 0.0852,
+     "selected": 1145
+    },
+    "prophetkv": {
+     "text": "ernst mach",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0443,
+     "sec_gen": 0.0855,
+     "selected": 1145
+    }
+   },
+   "index": 91
+  },
+  {
+   "C": 5766,
+   "Q": 21,
+   "chunks_sec": 0.3501,
+   "modes": {
+    "full": {
+     "text": "ernst mach",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0482,
+     "sec_gen": 0.349
+    },
+    "naive": {
+     "text": "Ernst Mach",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0136,
+     "sec_gen": 0.0415
+    },
+    "cacheblend": {
+     "text": "ernst mach",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0713,
+     "sec_gen": 0.0931,
+     "selected": 1153
+    },
+    "prophetkv": {
+     "text": "ernst mach",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0494,
+     "sec_gen": 0.0894,
+     "selected": 1153
+    }
+   },
+   "index": 92
+  },
+  {
+   "C": 5860,
+   "Q": 19,
+   "chunks_sec": 0.3477,
+   "modes": {
+    "full": {
+     "text": "charles university",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0477,
+     "sec_gen": 0.3426
+    },
+    "naive": {
+     "text": "charles university in prague",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0139,
+     "sec_gen": 0.0707
+    },
+    "cacheblend": {
+     "text": "charles university",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0724,
+     "sec_gen": 0.0891,
+     "selected": 1172
+    },
+    "prophetkv": {
+     "text": "charles university",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0494,
+     "sec_gen": 0.09,
+     "selected": 1172
+    }
+   },
+   "index": 93
+  },
+  {
+   "C": 5677,
+   "Q": 21,
+   "chunks_sec": 0.3412,
+   "modes": {
+    "full": {
+     "text": "katherine jackson",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0465,
+     "sec_gen": 0.3502
+    },
+    "naive": {
+     "text": "katie walker",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0138,
+     "sec_gen": 0.0392
+    },
+    "cacheblend": {
+     "text": "katie miller",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0711,
+     "sec_gen": 0.0931,
+     "selected": 1135
+    },
+    "prophetkv": {
+     "text": "katie jenner",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0441,
+     "sec_gen": 0.104,
+     "selected": 1135
+    }
+   },
+   "index": 94
+  },
+  {
+   "C": 6070,
+   "Q": 24,
+   "chunks_sec": 0.356,
+   "modes": {
+    "full": {
+     "text": "mary",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0527,
+     "sec_gen": 0.3457
+    },
+    "naive": {
+     "text": "sao jose dos quatro marcos",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0133,
+     "sec_gen": 0.0859
+    },
+    "cacheblend": {
+     "text": "sao jose do rio preto",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0692,
+     "sec_gen": 0.1283,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": "jose do rego maciel",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.046,
+     "sec_gen": 0.1239,
+     "selected": 1214
+    }
+   },
+   "index": 95
+  },
+  {
+   "C": 6392,
+   "Q": 19,
+   "chunks_sec": 0.3763,
+   "modes": {
+    "full": {
+     "text": "1912",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0561,
+     "sec_gen": 0.3996
+    },
+    "naive": {
+     "text": "1881",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0139,
+     "sec_gen": 0.0527
+    },
+    "cacheblend": {
+     "text": "1914",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0784,
+     "sec_gen": 0.1191,
+     "selected": 1278
+    },
+    "prophetkv": {
+     "text": "1912",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0583,
+     "sec_gen": 0.1203,
+     "selected": 1278
+    }
+   },
+   "index": 96
+  },
+  {
+   "C": 5839,
+   "Q": 22,
+   "chunks_sec": 0.3534,
+   "modes": {
+    "full": {
+     "text": "1922",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0475,
+     "sec_gen": 0.3634
+    },
+    "naive": {
+     "text": "1973",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0141,
+     "sec_gen": 0.0511
+    },
+    "cacheblend": {
+     "text": "1973",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.072,
+     "sec_gen": 0.0984,
+     "selected": 1167
+    },
+    "prophetkv": {
+     "text": "1922",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0487,
+     "sec_gen": 0.0998,
+     "selected": 1167
+    }
+   },
+   "index": 97
+  },
+  {
+   "C": 5888,
+   "Q": 22,
+   "chunks_sec": 0.3516,
+   "modes": {
+    "full": {
+     "text": "1973",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.3737
+    },
+    "naive": {
+     "text": "1973",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0141,
+     "sec_gen": 0.0502
+    },
+    "cacheblend": {
+     "text": "1972",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0325,
+     "sec_gen": 0.0979,
+     "selected": 1177
+    },
+    "prophetkv": {
+     "text": "1973",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0423,
+     "sec_gen": 0.1018,
+     "selected": 1177
+    }
+   },
+   "index": 98
+  },
+  {
+   "C": 5839,
+   "Q": 16,
+   "chunks_sec": 0.342,
+   "modes": {
+    "full": {
+     "text": "west falls county",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0492,
+     "sec_gen": 0.3532
+    },
+    "naive": {
+     "text": "southwestern part of the state of texas",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0137,
+     "sec_gen": 0.0923
+    },
+    "cacheblend": {
+     "text": "west falls county",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0711,
+     "sec_gen": 0.0933,
+     "selected": 1167
+    },
+    "prophetkv": {
+     "text": "lincoln county",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0532,
+     "sec_gen": 0.0937,
+     "selected": 1167
+    }
+   },
+   "index": 99
+  },
+  {
+   "C": 5951,
+   "Q": 18,
+   "chunks_sec": 0.3679,
+   "modes": {
+    "full": {
+     "text": "Fu Jian",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0508,
+     "sec_gen": 0.3514
+    },
+    "naive": {
+     "text": "emperor jing of han",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0135,
+     "sec_gen": 0.0706
+    },
+    "cacheblend": {
+     "text": "Sima Yan",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0745,
+     "sec_gen": 0.0893,
+     "selected": 1190
+    },
+    "prophetkv": {
+     "text": "Sima Zhao",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0501,
+     "sec_gen": 0.0908,
+     "selected": 1190
+    }
+   },
+   "index": 100
+  },
+  {
+   "C": 5902,
+   "Q": 15,
+   "chunks_sec": 0.3495,
+   "modes": {
+    "full": {
+     "text": "florida",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0556,
+     "sec_gen": 0.3488
+    },
+    "naive": {
+     "text": "Florida",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0131,
+     "sec_gen": 0.0255
+    },
+    "cacheblend": {
+     "text": "lynn haven, florida",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0746,
+     "sec_gen": 0.1181,
+     "selected": 1180
+    },
+    "prophetkv": {
+     "text": "lynn haven, florida",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0529,
+     "sec_gen": 0.1148,
+     "selected": 1180
+    }
+   },
+   "index": 101
+  },
+  {
+   "C": 5832,
+   "Q": 23,
+   "chunks_sec": 0.3619,
+   "modes": {
+    "full": {
+     "text": "hsiao - chang",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0471,
+     "sec_gen": 0.3633
+    },
+    "naive": {
+     "text": "Winston chang",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0141,
+     "sec_gen": 0.0422
+    },
+    "cacheblend": {
+     "text": "winston chang",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.0873,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": "winston chang",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0487,
+     "sec_gen": 0.0879,
+     "selected": 1166
+    }
+   },
+   "index": 102
+  },
+  {
+   "C": 6138,
+   "Q": 15,
+   "chunks_sec": 0.3603,
+   "modes": {
+    "full": {
+     "text": "Mamdoh bin Abdulrahman bin Saud",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0525,
+     "sec_gen": 0.4318
+    },
+    "naive": {
+     "text": "liu ju",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0135,
+     "sec_gen": 0.0438
+    },
+    "cacheblend": {
+     "text": "Mamdoh bin Abdulrahman bin Saud",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0723,
+     "sec_gen": 0.1475,
+     "selected": 1227
+    },
+    "prophetkv": {
+     "text": "mamdoh bin abdulrahman bin saud",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0524,
+     "sec_gen": 0.1903,
+     "selected": 1227
+    }
+   },
+   "index": 103
+  },
+  {
+   "C": 5849,
+   "Q": 22,
+   "chunks_sec": 0.3482,
+   "modes": {
+    "full": {
+     "text": "Winston Chang",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0509,
+     "sec_gen": 0.3543
+    },
+    "naive": {
+     "text": "Chiang Ching-kuo",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0143,
+     "sec_gen": 0.0726
+    },
+    "cacheblend": {
+     "text": "Winston Chang",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0728,
+     "sec_gen": 0.0882,
+     "selected": 1169
+    },
+    "prophetkv": {
+     "text": "winston chang",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0489,
+     "sec_gen": 0.0893,
+     "selected": 1169
+    }
+   },
+   "index": 104
+  },
+  {
+   "C": 5999,
+   "Q": 30,
+   "chunks_sec": 0.3447,
+   "modes": {
+    "full": {
+     "text": "love kiya aur lag gayi",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0524,
+     "sec_gen": 0.4126
+    },
+    "naive": {
+     "text": "Panduga Chesko",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0154,
+     "sec_gen": 0.0733
+    },
+    "cacheblend": {
+     "text": "love kiya aur lag gayi",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0775,
+     "sec_gen": 0.1303,
+     "selected": 1199
+    },
+    "prophetkv": {
+     "text": "pyar kiya aur lag gayi",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0507,
+     "sec_gen": 0.1396,
+     "selected": 1199
+    }
+   },
+   "index": 105
+  },
+  {
+   "C": 6201,
+   "Q": 17,
+   "chunks_sec": 0.3697,
+   "modes": {
+    "full": {
+     "text": "panduga chesko",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0564,
+     "sec_gen": 0.4091
+    },
+    "naive": {
+     "text": "rajju chacha",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0146,
+     "sec_gen": 0.0502
+    },
+    "cacheblend": {
+     "text": "panduga chesko",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0735,
+     "sec_gen": 0.1207,
+     "selected": 1240
+    },
+    "prophetkv": {
+     "text": "dil kya kare",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0476,
+     "sec_gen": 0.1216,
+     "selected": 1240
+    }
+   },
+   "index": 106
+  },
+  {
+   "C": 5890,
+   "Q": 30,
+   "chunks_sec": 0.3637,
+   "modes": {
+    "full": {
+     "text": "mujhse fraaandship karoge",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0518,
+     "sec_gen": 0.4306
+    },
+    "naive": {
+     "text": "mujhse fraaandship karoge",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0148,
+     "sec_gen": 0.1109
+    },
+    "cacheblend": {
+     "text": "pyar ka devta",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0699,
+     "sec_gen": 0.1058,
+     "selected": 1178
+    },
+    "prophetkv": {
+     "text": "mujhse fraaandship karoge",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0455,
+     "sec_gen": 0.1544,
+     "selected": 1178
+    }
+   },
+   "index": 107
+  },
+  {
+   "C": 5931,
+   "Q": 21,
+   "chunks_sec": 0.3566,
+   "modes": {
+    "full": {
+     "text": "sire records",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.052,
+     "sec_gen": 0.3599
+    },
+    "naive": {
+     "text": "sleaszy rider records",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0141,
+     "sec_gen": 0.0674
+    },
+    "cacheblend": {
+     "text": "wyatt",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 1.2389,
+     "sec_gen": 0.0776,
+     "selected": 1186
+    },
+    "prophetkv": {
+     "text": "sire records",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0531,
+     "sec_gen": 0.0941,
+     "selected": 1186
+    }
+   },
+   "index": 108
+  },
+  {
+   "C": 5984,
+   "Q": 24,
+   "chunks_sec": 0.3357,
+   "modes": {
+    "full": {
+     "text": "keith thibodeaux",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.3791
+    },
+    "naive": {
+     "text": "sister husband",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0134,
+     "sec_gen": 0.0398
+    },
+    "cacheblend": {
+     "text": "jeanne cooper",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0718,
+     "sec_gen": 0.0896,
+     "selected": 1196
+    },
+    "prophetkv": {
+     "text": "jeanne cooper",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0472,
+     "sec_gen": 0.0914,
+     "selected": 1196
+    }
+   },
+   "index": 109
+  },
+  {
+   "C": 6070,
+   "Q": 17,
+   "chunks_sec": 0.3617,
+   "modes": {
+    "full": {
+     "text": "Minnie Mouse",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.3694
+    },
+    "naive": {
+     "text": "lillian disney",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0134,
+     "sec_gen": 0.0513
+    },
+    "cacheblend": {
+     "text": "lillian disney",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0714,
+     "sec_gen": 0.0983,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": "lillian disney",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.1006,
+     "selected": 1214
+    }
+   },
+   "index": 110
+  },
+  {
+   "C": 5780,
+   "Q": 35,
+   "chunks_sec": 0.3481,
+   "modes": {
+    "full": {
+     "text": "Robert Oppenheimer",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0503,
+     "sec_gen": 0.361
+    },
+    "naive": {
+     "text": "Robert Oppenheimer",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0146,
+     "sec_gen": 0.0544
+    },
+    "cacheblend": {
+     "text": "Leslie Groves",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0717,
+     "sec_gen": 0.0982,
+     "selected": 1156
+    },
+    "prophetkv": {
+     "text": "robert serber",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0517,
+     "sec_gen": 0.0993,
+     "selected": 1156
+    }
+   },
+   "index": 111
+  },
+  {
+   "C": 5807,
+   "Q": 27,
+   "chunks_sec": 0.3488,
+   "modes": {
+    "full": {
+     "text": "bharatiya janata party",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0487,
+     "sec_gen": 0.3918
+    },
+    "naive": {
+     "text": "pirate party of belgium",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0141,
+     "sec_gen": 0.0683
+    },
+    "cacheblend": {
+     "text": "pirate party of belgium",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0724,
+     "sec_gen": 0.1231,
+     "selected": 1161
+    },
+    "prophetkv": {
+     "text": "bharatiya janata party",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0465,
+     "sec_gen": 0.1278,
+     "selected": 1161
+    }
+   },
+   "index": 112
+  },
+  {
+   "C": 6236,
+   "Q": 27,
+   "chunks_sec": 0.3895,
+   "modes": {
+    "full": {
+     "text": "socialist party",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0531,
+     "sec_gen": 0.3788
+    },
+    "naive": {
+     "text": "socialist party",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0137,
+     "sec_gen": 0.0437
+    },
+    "cacheblend": {
+     "text": "socialist party of america",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.072,
+     "sec_gen": 0.1106,
+     "selected": 1247
+    },
+    "prophetkv": {
+     "text": "socialist party of america",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0519,
+     "sec_gen": 0.1102,
+     "selected": 1247
+    }
+   },
+   "index": 113
+  },
+  {
+   "C": 6299,
+   "Q": 35,
+   "chunks_sec": 0.3652,
+   "modes": {
+    "full": {
+     "text": "socialist",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0542,
+     "sec_gen": 0.3786
+    },
+    "naive": {
+     "text": "socialist party",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0144,
+     "sec_gen": 0.0448
+    },
+    "cacheblend": {
+     "text": "socialist party",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0756,
+     "sec_gen": 0.0972,
+     "selected": 1259
+    },
+    "prophetkv": {
+     "text": "socialist party",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0547,
+     "sec_gen": 0.1005,
+     "selected": 1259
+    }
+   },
+   "index": 114
+  },
+  {
+   "C": 5987,
+   "Q": 26,
+   "chunks_sec": 0.3614,
+   "modes": {
+    "full": {
+     "text": "columbia",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0497,
+     "sec_gen": 0.3528
+    },
+    "naive": {
+     "text": "kettle creek",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0137,
+     "sec_gen": 0.0434
+    },
+    "cacheblend": {
+     "text": "kettle river",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0736,
+     "sec_gen": 0.0894,
+     "selected": 1197
+    },
+    "prophetkv": {
+     "text": "kettle river",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0507,
+     "sec_gen": 0.0902,
+     "selected": 1197
+    }
+   },
+   "index": 115
+  },
+  {
+   "C": 7234,
+   "Q": 25,
+   "chunks_sec": 0.4425,
+   "modes": {
+    "full": {
+     "text": "creuse",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0589,
+     "sec_gen": 0.4422
+    },
+    "naive": {
+     "text": "nelson river",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0137,
+     "sec_gen": 0.0451
+    },
+    "cacheblend": {
+     "text": "creuse",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.071,
+     "sec_gen": 0.1132,
+     "selected": 1446
+    },
+    "prophetkv": {
+     "text": "creuse",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0624,
+     "sec_gen": 0.1139,
+     "selected": 1446
+    }
+   },
+   "index": 116
+  },
+  {
+   "C": 6016,
+   "Q": 24,
+   "chunks_sec": 0.3767,
+   "modes": {
+    "full": {
+     "text": "nelson",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.3554
+    },
+    "naive": {
+     "text": "nelson river",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0157,
+     "sec_gen": 0.0365
+    },
+    "cacheblend": {
+     "text": "nelson river",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.066,
+     "sec_gen": 0.0943,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": "nelson",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.044,
+     "sec_gen": 0.0869,
+     "selected": 1203
+    }
+   },
+   "index": 117
+  },
+  {
+   "C": 5837,
+   "Q": 19,
+   "chunks_sec": 0.3609,
+   "modes": {
+    "full": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.05,
+     "sec_gen": 0.3761
+    },
+    "naive": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0133,
+     "sec_gen": 0.0549
+    },
+    "cacheblend": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0634,
+     "sec_gen": 0.1001,
+     "selected": 1167
+    },
+    "prophetkv": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0443,
+     "sec_gen": 0.1012,
+     "selected": 1167
+    }
+   },
+   "index": 118
+  },
+  {
+   "C": 6417,
+   "Q": 20,
+   "chunks_sec": 0.3858,
+   "modes": {
+    "full": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0578,
+     "sec_gen": 0.42
+    },
+    "naive": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0142,
+     "sec_gen": 0.0641
+    },
+    "cacheblend": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0831,
+     "sec_gen": 0.1302,
+     "selected": 1283
+    },
+    "prophetkv": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0587,
+     "sec_gen": 0.1308,
+     "selected": 1283
+    }
+   },
+   "index": 119
+  },
+  {
+   "C": 5833,
+   "Q": 26,
+   "chunks_sec": 0.3722,
+   "modes": {
+    "full": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0497,
+     "sec_gen": 0.3799
+    },
+    "naive": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0142,
+     "sec_gen": 0.0621
+    },
+    "cacheblend": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.074,
+     "sec_gen": 0.1141,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": "frederick douglass",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0508,
+     "sec_gen": 0.1179,
+     "selected": 1166
+    }
+   },
+   "index": 120
+  },
+  {
+   "C": 6356,
+   "Q": 21,
+   "chunks_sec": 0.3953,
+   "modes": {
+    "full": {
+     "text": "david strathairn",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0535,
+     "sec_gen": 0.4226
+    },
+    "naive": {
+     "text": "dolores zohrab liebmann",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0144,
+     "sec_gen": 0.1041
+    },
+    "cacheblend": {
+     "text": "john mccormick",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0776,
+     "sec_gen": 0.112,
+     "selected": 1271
+    },
+    "prophetkv": {
+     "text": "david strathairn",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0571,
+     "sec_gen": 0.1347,
+     "selected": 1271
+    }
+   },
+   "index": 121
+  },
+  {
+   "C": 5955,
+   "Q": 24,
+   "chunks_sec": 0.3722,
+   "modes": {
+    "full": {
+     "text": "Russia",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0529,
+     "sec_gen": 0.3451
+    },
+    "naive": {
+     "text": "moline",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0138,
+     "sec_gen": 0.0329
+    },
+    "cacheblend": {
+     "text": "moline, illinois",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0703,
+     "sec_gen": 0.1131,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": "tolyatti",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0515,
+     "sec_gen": 0.0958,
+     "selected": 1191
+    }
+   },
+   "index": 122
+  },
+  {
+   "C": 5742,
+   "Q": 22,
+   "chunks_sec": 0.3551,
+   "modes": {
+    "full": {
+     "text": "razgrad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0514,
+     "sec_gen": 0.3448
+    },
+    "naive": {
+     "text": "santa sofia",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0144,
+     "sec_gen": 0.0514
+    },
+    "cacheblend": {
+     "text": "san nicola",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0754,
+     "sec_gen": 0.0918,
+     "selected": 1148
+    },
+    "prophetkv": {
+     "text": "razgrad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0469,
+     "sec_gen": 0.083,
+     "selected": 1148
+    }
+   },
+   "index": 123
+  },
+  {
+   "C": 5940,
+   "Q": 21,
+   "chunks_sec": 0.3806,
+   "modes": {
+    "full": {
+     "text": "Abner Hackleman",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.049,
+     "sec_gen": 0.3835
+    },
+    "naive": {
+     "text": "Stavropol",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0134,
+     "sec_gen": 0.0427
+    },
+    "cacheblend": {
+     "text": "Stavropol",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0723,
+     "sec_gen": 0.0881,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "stavropol",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0496,
+     "sec_gen": 0.0896,
+     "selected": 1188
+    }
+   },
+   "index": 124
+  },
+  {
+   "C": 5751,
+   "Q": 27,
+   "chunks_sec": 0.3436,
+   "modes": {
+    "full": {
+     "text": "740",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0486,
+     "sec_gen": 0.3598
+    },
+    "naive": {
+     "text": "740 - 50",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0138,
+     "sec_gen": 0.0767
+    },
+    "cacheblend": {
+     "text": "740",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0689,
+     "sec_gen": 0.0841,
+     "selected": 1150
+    },
+    "prophetkv": {
+     "text": "711",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0453,
+     "sec_gen": 0.0884,
+     "selected": 1150
+    }
+   },
+   "index": 125
+  },
+  {
+   "C": 6019,
+   "Q": 25,
+   "chunks_sec": 0.3583,
+   "modes": {
+    "full": {
+     "text": "university of british columbia",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0514,
+     "sec_gen": 0.3937
+    },
+    "naive": {
+     "text": "university of notre dame",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0132,
+     "sec_gen": 0.0591
+    },
+    "cacheblend": {
+     "text": "university of british columbia",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0712,
+     "sec_gen": 0.1202,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": "university of british columbia",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0455,
+     "sec_gen": 0.1188,
+     "selected": 1203
+    }
+   },
+   "index": 126
+  },
+  {
+   "C": 5851,
+   "Q": 19,
+   "chunks_sec": 0.3568,
+   "modes": {
+    "full": {
+     "text": "indiana university",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0535,
+     "sec_gen": 0.36
+    },
+    "naive": {
+     "text": "university of british columbia",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0136,
+     "sec_gen": 0.0678
+    },
+    "cacheblend": {
+     "text": "university of british columbia",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0722,
+     "sec_gen": 0.1189,
+     "selected": 1170
+    },
+    "prophetkv": {
+     "text": "university of british columbia",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0461,
+     "sec_gen": 0.1196,
+     "selected": 1170
+    }
+   },
+   "index": 127
+  },
+  {
+   "C": 5822,
+   "Q": 21,
+   "chunks_sec": 0.3523,
+   "modes": {
+    "full": {
+     "text": "new york university",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0518,
+     "sec_gen": 0.3578
+    },
+    "naive": {
+     "text": "university of wisconsin - madison",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0143,
+     "sec_gen": 0.0918
+    },
+    "cacheblend": {
+     "text": "university of wisconsin - madison",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0737,
+     "sec_gen": 0.1368,
+     "selected": 1164
+    },
+    "prophetkv": {
+     "text": "university of british columbia",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0506,
+     "sec_gen": 0.1237,
+     "selected": 1164
+    }
+   },
+   "index": 128
+  },
+  {
+   "C": 5739,
+   "Q": 31,
+   "chunks_sec": 0.35,
+   "modes": {
+    "full": {
+     "text": "sam houston",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0479,
+     "sec_gen": 0.3588
+    },
+    "naive": {
+     "text": "edward burleson",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0142,
+     "sec_gen": 0.06
+    },
+    "cacheblend": {
+     "text": "edward burleson",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0719,
+     "sec_gen": 0.1042,
+     "selected": 1147
+    },
+    "prophetkv": {
+     "text": "sam houston",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0452,
+     "sec_gen": 0.0881,
+     "selected": 1147
+    }
+   },
+   "index": 129
+  },
+  {
+   "C": 6065,
+   "Q": 20,
+   "chunks_sec": 0.3674,
+   "modes": {
+    "full": {
+     "text": "c. rajagopalachari",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.052,
+     "sec_gen": 0.4091
+    },
+    "naive": {
+     "text": "rajendra prasad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0133,
+     "sec_gen": 0.0526
+    },
+    "cacheblend": {
+     "text": "atal bihari vajpayee",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0732,
+     "sec_gen": 0.1385,
+     "selected": 1213
+    },
+    "prophetkv": {
+     "text": "rajendra prasad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0505,
+     "sec_gen": 0.1038,
+     "selected": 1213
+    }
+   },
+   "index": 130
+  },
+  {
+   "C": 6179,
+   "Q": 22,
+   "chunks_sec": 0.3949,
+   "modes": {
+    "full": {
+     "text": "mother teresa",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0599,
+     "sec_gen": 0.3814
+    },
+    "naive": {
+     "text": "vishwanath karan Singh",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0136,
+     "sec_gen": 0.0811
+    },
+    "cacheblend": {
+     "text": "vishwanath prabhakar chavda",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0718,
+     "sec_gen": 0.1619,
+     "selected": 1235
+    },
+    "prophetkv": {
+     "text": "rajendra prasad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0506,
+     "sec_gen": 0.0992,
+     "selected": 1235
+    }
+   },
+   "index": 131
+  },
+  {
+   "C": 6000,
+   "Q": 26,
+   "chunks_sec": 0.3565,
+   "modes": {
+    "full": {
+     "text": "atal bihari vajpayee",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.052,
+     "sec_gen": 0.4199
+    },
+    "naive": {
+     "text": "rajendra prasad",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0147,
+     "sec_gen": 0.0508
+    },
+    "cacheblend": {
+     "text": "atal bihari vajpayee",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0702,
+     "sec_gen": 0.1349,
+     "selected": 1200
+    },
+    "prophetkv": {
+     "text": "lal bahadur shastri",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0455,
+     "sec_gen": 0.1368,
+     "selected": 1200
+    }
+   },
+   "index": 132
+  },
+  {
+   "C": 5958,
+   "Q": 18,
+   "chunks_sec": 0.3684,
+   "modes": {
+    "full": {
+     "text": "giant panda",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0533,
+     "sec_gen": 0.3679
+    },
+    "naive": {
+     "text": "panda",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0148,
+     "sec_gen": 0.0294
+    },
+    "cacheblend": {
+     "text": "giant panda",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.068,
+     "sec_gen": 0.084,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": "giant panda",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0449,
+     "sec_gen": 0.0848,
+     "selected": 1191
+    }
+   },
+   "index": 133
+  },
+  {
+   "C": 6458,
+   "Q": 28,
+   "chunks_sec": 0.3966,
+   "modes": {
+    "full": {
+     "text": "dhondo keshav karve",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0535,
+     "sec_gen": 0.4404
+    },
+    "naive": {
+     "text": "sachin tendulkar",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0137,
+     "sec_gen": 0.0687
+    },
+    "cacheblend": {
+     "text": "maharshi dhondo keshav karve",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0739,
+     "sec_gen": 0.162,
+     "selected": 1291
+    },
+    "prophetkv": {
+     "text": "dhondo keshav karve",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0533,
+     "sec_gen": 0.1446,
+     "selected": 1291
+    }
+   },
+   "index": 134
+  },
+  {
+   "C": 6106,
+   "Q": 21,
+   "chunks_sec": 0.3659,
+   "modes": {
+    "full": {
+     "text": "academy award",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0579,
+     "sec_gen": 0.3914
+    },
+    "naive": {
+     "text": "academy award",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0147,
+     "sec_gen": 0.0449
+    },
+    "cacheblend": {
+     "text": "academy award",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0809,
+     "sec_gen": 0.1092,
+     "selected": 1221
+    },
+    "prophetkv": {
+     "text": "academy award",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0522,
+     "sec_gen": 0.1002,
+     "selected": 1221
+    }
+   },
+   "index": 135
+  },
+  {
+   "C": 5993,
+   "Q": 24,
+   "chunks_sec": 0.3564,
+   "modes": {
+    "full": {
+     "text": "three people's choice nominations",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0516,
+     "sec_gen": 0.4121
+    },
+    "naive": {
+     "text": "actor philip seymour hoffman",
+     "f1": 0.16666666666666666,
+     "em": false,
+     "sec_mode": 0.0173,
+     "sec_gen": 0.1269
+    },
+    "cacheblend": {
+     "text": "three academy awards",
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0827,
+     "sec_gen": 0.0911,
+     "selected": 1198
+    },
+    "prophetkv": {
+     "text": "three critics choice nominations",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.051,
+     "sec_gen": 0.1091,
+     "selected": 1198
+    }
+   },
+   "index": 136
+  },
+  {
+   "C": 6073,
+   "Q": 25,
+   "chunks_sec": 0.3751,
+   "modes": {
+    "full": {
+     "text": "best screenplay",
+     "f1": 0.2,
+     "em": false,
+     "sec_mode": 0.0551,
+     "sec_gen": 0.3716
+    },
+    "naive": {
+     "text": "best supporting actor",
+     "f1": 0.5454545454545454,
+     "em": false,
+     "sec_mode": 0.013,
+     "sec_gen": 0.04
+    },
+    "cacheblend": {
+     "text": "best supporting actor nomination",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0719,
+     "sec_gen": 0.1018,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": "best supporting actor nomination",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0489,
+     "sec_gen": 0.1047,
+     "selected": 1214
+    }
+   },
+   "index": 137
+  },
+  {
+   "C": 5768,
+   "Q": 18,
+   "chunks_sec": 0.3626,
+   "modes": {
+    "full": {
+     "text": "ieee ernst weber managerial leadership award",
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0529,
+     "sec_gen": 0.4174
+    },
+    "naive": {
+     "text": "The 1961 film \"Jack Goes Boating\" was directed by",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0136,
+     "sec_gen": 0.1546
+    },
+    "cacheblend": {
+     "text": "ieee ernst weber managerial leadership award",
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0693,
+     "sec_gen": 0.1285,
+     "selected": 1153
+    },
+    "prophetkv": {
+     "text": "ieee ernst weber managerial leadership award",
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0449,
+     "sec_gen": 0.1358,
+     "selected": 1153
+    }
+   },
+   "index": 138
+  },
+  {
+   "C": 5956,
+   "Q": 27,
+   "chunks_sec": 0.3631,
+   "modes": {
+    "full": {
+     "text": "The Challenge",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0517,
+     "sec_gen": 0.3596
+    },
+    "naive": {
+     "text": "Safari in letterland",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0135,
+     "sec_gen": 0.062
+    },
+    "cacheblend": {
+     "text": "wildest africa",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.0866,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": "mickey mouse",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0494,
+     "sec_gen": 0.0874,
+     "selected": 1191
+    }
+   },
+   "index": 139
+  },
+  {
+   "C": 6013,
+   "Q": 26,
+   "chunks_sec": 0.3559,
+   "modes": {
+    "full": {
+     "text": "walt disney",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0526,
+     "sec_gen": 0.3846
+    },
+    "naive": {
+     "text": "floyd gottfredson",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0142,
+     "sec_gen": 0.0729
+    },
+    "cacheblend": {
+     "text": "floyd gottfredson",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0758,
+     "sec_gen": 0.1237,
+     "selected": 1202
+    },
+    "prophetkv": {
+     "text": "floyd gottfredson",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.051,
+     "sec_gen": 0.1263,
+     "selected": 1202
+    }
+   },
+   "index": 140
+  },
+  {
+   "C": 6158,
+   "Q": 26,
+   "chunks_sec": 0.3629,
+   "modes": {
+    "full": {
+     "text": "alex borstein",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0538,
+     "sec_gen": 0.3839
+    },
+    "naive": {
+     "text": "mickey mouse",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0136,
+     "sec_gen": 0.0404
+    },
+    "cacheblend": {
+     "text": "alex borstein",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0675,
+     "sec_gen": 0.0848,
+     "selected": 1231
+    },
+    "prophetkv": {
+     "text": "alex borstein",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0468,
+     "sec_gen": 0.0866,
+     "selected": 1231
+    }
+   },
+   "index": 141
+  },
+  {
+   "C": 6134,
+   "Q": 25,
+   "chunks_sec": 0.3696,
+   "modes": {
+    "full": {
+     "text": "linda joyce greenhouse",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0538,
+     "sec_gen": 0.3993
+    },
+    "naive": {
+     "text": "diane maria disney",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0132,
+     "sec_gen": 0.0689
+    },
+    "cacheblend": {
+     "text": "lillian bounds disney",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0722,
+     "sec_gen": 0.1146,
+     "selected": 1226
+    },
+    "prophetkv": {
+     "text": "linda joyce greenhouse",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0532,
+     "sec_gen": 0.1151,
+     "selected": 1226
+    }
+   },
+   "index": 142
+  },
+  {
+   "C": 6177,
+   "Q": 30,
+   "chunks_sec": 0.3915,
+   "modes": {
+    "full": {
+     "text": "the proud family",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.053,
+     "sec_gen": 0.3761
+    },
+    "naive": {
+     "text": "mickey mouse",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0126,
+     "sec_gen": 0.0443
+    },
+    "cacheblend": {
+     "text": "mickey mouse",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0732,
+     "sec_gen": 0.0939,
+     "selected": 1235
+    },
+    "prophetkv": {
+     "text": "mickey mouse mystery magazine",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0533,
+     "sec_gen": 0.1135,
+     "selected": 1235
+    }
+   },
+   "index": 143
+  },
+  {
+   "C": 6168,
+   "Q": 22,
+   "chunks_sec": 0.3882,
+   "modes": {
+    "full": {
+     "text": "Antigonus",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0536,
+     "sec_gen": 0.3863
+    },
+    "naive": {
+     "text": "antigonus",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0416
+    },
+    "cacheblend": {
+     "text": "antigonus",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0758,
+     "sec_gen": 0.0885,
+     "selected": 1233
+    },
+    "prophetkv": {
+     "text": "antigonus",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0466,
+     "sec_gen": 0.0932,
+     "selected": 1233
+    }
+   },
+   "index": 144
+  },
+  {
+   "C": 6175,
+   "Q": 30,
+   "chunks_sec": 0.3845,
+   "modes": {
+    "full": {
+     "text": "372. 1",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.054,
+     "sec_gen": 0.4191
+    },
+    "naive": {
+     "text": "9. 85",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0138,
+     "sec_gen": 0.065
+    },
+    "cacheblend": {
+     "text": "963. 7 km2",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0792,
+     "sec_gen": 0.1491,
+     "selected": 1235
+    },
+    "prophetkv": {
+     "text": "372. 1",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0541,
+     "sec_gen": 0.1299,
+     "selected": 1235
+    }
+   },
+   "index": 145
+  },
+  {
+   "C": 5991,
+   "Q": 28,
+   "chunks_sec": 0.3808,
+   "modes": {
+    "full": {
+     "text": "reached the coast",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0521,
+     "sec_gen": 0.3792
+    },
+    "naive": {
+     "text": "Erich zakowski was born in vancouver, canada",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0154,
+     "sec_gen": 0.1227
+    },
+    "cacheblend": {
+     "text": "he has worked at a toy factory, and at quahog's brewery.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0756,
+     "sec_gen": 0.2085,
+     "selected": 1198
+    },
+    "prophetkv": {
+     "text": "he was born in east prussia.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.1406,
+     "selected": 1198
+    }
+   },
+   "index": 146
+  },
+  {
+   "C": 5942,
+   "Q": 27,
+   "chunks_sec": 0.3731,
+   "modes": {
+    "full": {
+     "text": "were subsequently expelled by the soviet union.",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0548,
+     "sec_gen": 0.4352
+    },
+    "naive": {
+     "text": "they were expelled by the soviet union",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0999
+    },
+    "cacheblend": {
+     "text": "were subsequently expelled by the soviet union.",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0725,
+     "sec_gen": 0.1573,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "were subsequently expelled by the soviet union.",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.1569,
+     "selected": 1188
+    }
+   },
+   "index": 147
+  },
+  {
+   "C": 5743,
+   "Q": 18,
+   "chunks_sec": 0.3465,
+   "modes": {
+    "full": {
+     "text": "john houseman",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0486,
+     "sec_gen": 0.3614
+    },
+    "naive": {
+     "text": "Andrea Mantegna",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.014,
+     "sec_gen": 0.0641
+    },
+    "cacheblend": {
+     "text": "andrea mantegna",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0772,
+     "sec_gen": 0.1125,
+     "selected": 1148
+    },
+    "prophetkv": {
+     "text": "john houseman",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0489,
+     "sec_gen": 0.0913,
+     "selected": 1148
+    }
+   },
+   "index": 148
+  },
+  {
+   "C": 6251,
+   "Q": 34,
+   "chunks_sec": 0.4028,
+   "modes": {
+    "full": {
+     "text": "14, 019",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0567,
+     "sec_gen": 0.4374
+    },
+    "naive": {
+     "text": "105",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0148,
+     "sec_gen": 0.0457
+    },
+    "cacheblend": {
+     "text": "210. 8 km",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0806,
+     "sec_gen": 0.1507,
+     "selected": 1250
+    },
+    "prophetkv": {
+     "text": "210. 8 km",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0593,
+     "sec_gen": 0.1433,
+     "selected": 1250
+    }
+   },
+   "index": 149
+  }
+ ]
+}
