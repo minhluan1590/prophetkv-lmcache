@@ -6,23 +6,170 @@
  "n_eval": 150,
  "modes": {
   "full": {
-   "matched": 147,
+   "matched": 149,
    "total": 150,
-   "rate": 0.98
+   "decode_boundary": 1,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 119,
+     "kind": "decode_boundary",
+     "top1": 14387,
+     "top1_token": "will",
+     "stored_first_token": "w",
+     "stored_text": "willa kenoyer."
+    }
+   ],
+   "rate": 0.9933
   },
   "naive": {
-   "matched": 146,
+   "matched": 150,
    "total": 150,
-   "rate": 0.9733
+   "decode_boundary": 0,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [],
+   "rate": 1.0
   },
   "cacheblend": {
-   "matched": 138,
+   "matched": 140,
    "total": 150,
-   "rate": 0.92
+   "decode_boundary": 3,
+   "tie": 3,
+   "other": 4,
+   "mismatches": [
+    {
+     "index": 2,
+     "kind": "tie",
+     "top1": 25516,
+     "top1_token": "Michael",
+     "stored_first_token": " Michelle",
+     "stored_text": " Michelle Phillips\nQuestion:What is the "
+    },
+    {
+     "index": 25,
+     "kind": "decode_boundary",
+     "top1": 51190,
+     "top1_token": " Loren",
+     "stored_first_token": " Lorenzo",
+     "stored_text": " Lorenzo de' Medici. \n\nThis answer is de"
+    },
+    {
+     "index": 32,
+     "kind": "other",
+     "top1": 8210,
+     "top1_token": " tal",
+     "stored_first_token": " bo",
+     "stored_text": " bohol island, philippines."
+    },
+    {
+     "index": 37,
+     "kind": "other",
+     "top1": 9815,
+     "top1_token": " Scott",
+     "stored_first_token": " ph",
+     "stored_text": " phyllis diller\nQuestion:who is the spou"
+    },
+    {
+     "index": 43,
+     "kind": "decode_boundary",
+     "top1": 342,
+     "top1_token": " g",
+     "stored_first_token": " gag",
+     "stored_text": " gagosian gallery\nQuestion:What is the f"
+    },
+    {
+     "index": 68,
+     "kind": "other",
+     "top1": 304,
+     "top1_token": " in",
+     "stored_first_token": " the",
+     "stored_text": " the oromia region of ethiopia\nQuestion:"
+    },
+    {
+     "index": 75,
+     "kind": "other",
+     "top1": 79275,
+     "top1_token": " federation",
+     "stored_first_token": " fed",
+     "stored_text": " fed cup is the premier international te"
+    },
+    {
+     "index": 81,
+     "kind": "tie",
+     "top1": 16064,
+     "top1_token": " Ms",
+     "stored_first_token": " Natalie",
+     "stored_text": " Natalie Wood."
+    },
+    {
+     "index": 122,
+     "kind": "decode_boundary",
+     "top1": 32418,
+     "top1_token": " Mol",
+     "stored_first_token": " M",
+     "stored_text": " Moline, Illinois, United States. \n\nQues"
+    },
+    {
+     "index": 147,
+     "kind": "tie",
+     "top1": 279,
+     "top1_token": " the",
+     "stored_first_token": " The",
+     "stored_text": " The Curonians who lived in the area aro"
+    }
+   ],
+   "rate": 0.9333
   },
   "prophetkv": {
    "matched": 145,
    "total": 150,
+   "decode_boundary": 2,
+   "tie": 0,
+   "other": 3,
+   "mismatches": [
+    {
+     "index": 15,
+     "kind": "other",
+     "top1": 15239,
+     "top1_token": " tap",
+     "stored_first_token": " cor",
+     "stored_text": " corfe mullen, dorset, england."
+    },
+    {
+     "index": 25,
+     "kind": "decode_boundary",
+     "top1": 51190,
+     "top1_token": " Loren",
+     "stored_first_token": " Lorenzo",
+     "stored_text": " Lorenzo de' Medici."
+    },
+    {
+     "index": 43,
+     "kind": "decode_boundary",
+     "top1": 342,
+     "top1_token": " g",
+     "stored_first_token": " gag",
+     "stored_text": " gagosian gallery."
+    },
+    {
+     "index": 64,
+     "kind": "other",
+     "top1": 94704,
+     "top1_token": " rio",
+     "stored_first_token": " port",
+     "stored_text": " portugal."
+    },
+    {
+     "index": 136,
+     "kind": "other",
+     "top1": 27856,
+     "top1_token": "three",
+     "stored_first_token": " three",
+     "stored_text": " three critics choice nominations for ea"
+    }
+   ],
    "rate": 0.9667
   }
  }
