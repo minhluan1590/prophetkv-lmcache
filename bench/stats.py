@@ -22,6 +22,8 @@ __all__ = [
     "summarize",
     "bootstrap_ci",
     "normal_two_sided_p",
+    "outcomes",
+    "sign_test",
     "compare",
 ]
 
@@ -97,16 +99,48 @@ def bootstrap_ci(
     return means[lo_idx], means[hi_idx]
 
 
+def outcomes(diffs: Sequence[float]) -> dict:
+    """Per-pair wins / losses / ties of a paired difference sample.
+
+    A difference of exactly 0 is a tie (two modes produced the same score
+    on that example)."""
+    if not diffs:
+        raise ValueError("empty sample")
+    wins = sum(1 for d in diffs if d > 0)
+    losses = sum(1 for d in diffs if d < 0)
+    return {"wins": wins, "losses": losses, "ties": len(diffs) - wins - losses}
+
+
+def sign_test(wins: int, losses: int) -> float:
+    """Exact two-sided sign test over the non-tied pairs (binomial, p = 0.5).
+
+    The mean paired difference can be driven by a few large values; the sign
+    test asks instead whether wins and losses are balanced.  Returns 1.0 when
+    there are no non-tied pairs."""
+    if wins < 0 or losses < 0:
+        raise ValueError("wins and losses must be >= 0")
+    n = wins + losses
+    if n == 0:
+        return 1.0
+    k = min(wins, losses)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / (2 ** n)
+    return min(1.0, 2.0 * tail)
+
+
 def compare(
     a: Sequence[float],
     b: Sequence[float],
     n_boot: int = 2000,
     seed: int = 0,
 ) -> dict:
-    """One paired comparison: summarizes ``a - b`` and adds a bootstrap CI."""
+    """One paired comparison: summarizes ``a - b``, adds a bootstrap CI,
+    the win / loss / tie counts and the exact sign-test p."""
     d = paired_diffs(a, b)
     out = summarize(d)
     lo, hi = bootstrap_ci(d, n_boot=n_boot, seed=seed)
     out["ci_low"] = lo
     out["ci_high"] = hi
+    oc = outcomes(d)
+    out.update(oc)
+    out["sign_p"] = sign_test(oc["wins"], oc["losses"])
     return out

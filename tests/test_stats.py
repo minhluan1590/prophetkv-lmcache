@@ -108,6 +108,37 @@ def _example(i: int, f1s: dict, ems: dict) -> dict:
     return {"C": 100, "Q": 10, "index": i, "modes": modes}
 
 
+class TestSignTest(unittest.TestCase):
+    def test_outcomes_counts(self):
+        self.assertEqual(stats.outcomes([0.1, -0.2, 0.0, 0.0, 0.3]),
+                         {"wins": 2, "losses": 1, "ties": 2})
+        with self.assertRaises(ValueError):
+            stats.outcomes([])
+
+    def test_sign_test_known_values(self):
+        self.assertEqual(stats.sign_test(0, 0), 1.0)
+        self.assertAlmostEqual(stats.sign_test(5, 5), 1.0)
+        self.assertAlmostEqual(stats.sign_test(10, 0), 2.0 / 2 ** 10)
+        self.assertAlmostEqual(stats.sign_test(0, 10), 2.0 / 2 ** 10)
+        # symmetric in wins/losses
+        self.assertEqual(stats.sign_test(33, 10), stats.sign_test(10, 33))
+        # 33 vs 10 of 43: clearly not balanced
+        self.assertLess(stats.sign_test(33, 10), 0.001)
+        # one win vs one loss is as balanced as it gets
+        self.assertEqual(stats.sign_test(1, 1), 1.0)
+
+    def test_sign_test_invalid(self):
+        with self.assertRaises(ValueError):
+            stats.sign_test(-1, 2)
+        with self.assertRaises(ValueError):
+            stats.sign_test(2, -1)
+
+    def test_compare_includes_outcomes(self):
+        r = stats.compare([0.5, 0.5, 0.0, 1.0], [0.0, 0.5, 0.0, 0.0], n_boot=50)
+        self.assertEqual((r["wins"], r["losses"], r["ties"]), (2, 0, 2))
+        self.assertAlmostEqual(r["sign_p"], 2.0 / 2 ** 2)
+
+
 class TestAnalyze(unittest.TestCase):
     def setUp(self):
         # 3 examples, two modes only
@@ -162,6 +193,7 @@ class TestAnalyze(unittest.TestCase):
             text = buf.getvalue()
             self.assertIn("| full |", text)
             self.assertIn("prophetkv − full", text)
+            self.assertIn("| W/L/T | sign p |", text)
             tables = json.loads(out.read_text())
             self.assertEqual(tables["meta"]["n"], 3)
             self.assertEqual(len(tables["paired"]), 1)

@@ -93,14 +93,15 @@ def print_markdown(summary: list[dict], pairs: list[dict], metric: str, meta: di
               f"{'-' if r['selected'] is None else int(round(r['selected']))} |")
     print()
     print(f"Paired differences ({metric}), mean ± SE, t, p (normal approx), "
-          f"95% bootstrap CI:")
+          f"95% bootstrap CI, win/loss/tie and exact sign-test p:")
     print()
-    print("| comparison | Δ | SE | t | p | 95% CI |")
-    print("|---|---:|---:|---:|---:|---|")
+    print("| comparison | Δ | SE | t | p | 95% CI | W/L/T | sign p |")
+    print("|---|---:|---:|---:|---:|---|---:|---:|")
     for r in pairs:
         print(f"| {r['a']} − {r['b']} | {r['mean']:+.4f} | {fmt(r['se'], 4)} | "
               f"{fmt(r['t'], 2)} | {fmt(r['p'], 3)} | "
-              f"[{r['ci_low']:+.4f}, {r['ci_high']:+.4f}] |")
+              f"[{r['ci_low']:+.4f}, {r['ci_high']:+.4f}] | "
+              f"{r['wins']}/{r['losses']}/{r['ties']} | {fmt(r['sign_p'], 3)} |")
 
 
 def main(argv: list[str] | None = None) -> int:

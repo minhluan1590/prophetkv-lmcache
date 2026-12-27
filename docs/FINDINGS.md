@@ -118,8 +118,14 @@ Interpretation:
   the ceiling. The `full` path itself is verified: `p = 1.0` reproduces
   `full` exactly (first 50 examples, `bench/results/musique_3b_n50_p1.0.json`:
   both F1 0.2918, EM 0.16), and the unit tests compare `full` / `naive`
-  against plain HF forwards. So the gap comes
-  from the partial-recompute path, not a broken baseline. Splitting by order
+  against plain HF forwards (on GPU, `full` logits equal a plain HF forward
+  bit for bit on 0.5B and 1.5B example 0 — ad-hoc check, 28 Dec). So the gap
+  comes from the partial-recompute path, not a broken baseline. The per-pair
+  sign test (`bench/analyze.py`: wins/losses/ties) shows the 3B excess is
+  not a few large values: ProphetKV beats full on 33 examples, loses on 10,
+  ties on 107 (sign p 0.001; CacheBlend 30/13/107, p 0.014). In the post-fix
+  0.5B and 1.5B runs the same comparison is balanced (25/18/107, p 0.36;
+  24/17/109, p 0.35). Splitting by order
   and by context length gives the same picture (first 50: full 0.292,
   CacheBlend 0.269, ProphetKV 0.293; last 100: 0.230 / 0.316 / 0.326;
   ProphetKV − full stays positive in both the <6,000 and ≥6,000 token
