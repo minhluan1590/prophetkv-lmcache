@@ -144,6 +144,13 @@ when the GPU has room (`docs/FINDINGS.md` §4).*
 | CacheBlend (HKVD) | 0.154 | 0.027 |
 | ProphetKV | 0.152 | 0.013 |
 
+That run predates the cuDNN masked-attention default (60c8c4b) and the last-row
+`lm_head` change (3302660). A re-run on the current engine
+(`bench/results/musique_0.5b_n150_p02_cudnn.json`) gives full 0.129,
+naive 0.112, CacheBlend 0.149, ProphetKV 0.151 — full and naive outputs are
+identical 150/150, the reuse paths differ on 38/150 (CacheBlend) and 32/150
+(ProphetKV) outputs, ProphetKV − CacheBlend +0.002 (p 0.89).
+
 **Qwen2.5-1.5B-Instruct** (`bench/results/musique_1.5b_n150_p02.json`, post-review engine):
 
 | mode | F1 | EM |
