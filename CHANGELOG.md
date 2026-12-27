@@ -4,6 +4,15 @@ One line per commit on `main` (newest first; dates are commit dates).
 
 ## 2026-12-28
 
+- `62436f5` docs: test count 237
+- `cc9d8c9` tests: pin the 1.5B WikiMQA chat README table, probe summary, crosscheck and link table
+- `dc70ade` docs: README — 1.5B WikiMQA chat-layout results table
+- `989719c` docs: FINDINGS — 1.5B WikiMQA chat probe, summary-table row (seven probes), links table row (21 cells)
+- `25e7f23` results: 1.5B WikiMQA chat first-token ↔ F1 link table (Pearson 0.48–0.59, strongest setting)
+- `4336a27` results: 1.5B WikiMQA chat probe vs same-engine eval — 150/150 all four modes
+- `5e19ca8` results: first-token probe on 1.5B WikiMQA chat layout (n=150)
+- `c9b70a7` results: 1.5B WikiMQA chat-layout eval (n=150, p=0.2)
+- `918923b` docs: refresh CHANGELOG snapshot (119 commits, through 5f3df82)
 - `5f3df82` docs: test count 235
 - `8bec60a` tests: pin the 0.5B WikiMQA README table, probe summary, crosscheck and link table
 - `5f33d44` docs: README — 0.5B WikiMQA results table
