@@ -54,9 +54,12 @@ def parse_args(argv=None) -> argparse.Namespace:
     return ap.parse_args(argv)
 
 
-def gold_first_token_ids(example: dict, tokenizer) -> list[int]:
-    """First token ids of the gold answers, tokenised with a leading space
-    (the greedy answers start after ``\\nAnswer:`` with a leading space)."""
+def gold_first_token_ids(example: dict, tokenizer, leading_space: bool = True) -> list[int]:
+    """First token ids of the gold answers.  In the raw completion layout the
+    answers start after ``\\nAnswer:`` with a leading space (the tokenizer
+    merges it into the first word); in the chat-template layout the assistant
+    turn starts the answer without one."""
+    prefix = " " if leading_space else ""
     ids = set()
     for a in example["answers"]:
         items = a if isinstance(a, (list, tuple)) else [a]
@@ -64,7 +67,7 @@ def gold_first_token_ids(example: dict, tokenizer) -> list[int]:
             s = str(g).strip()
             if not s:
                 continue
-            toks = tokenizer(" " + s, add_special_tokens=False).input_ids
+            toks = tokenizer(prefix + s, add_special_tokens=False).input_ids
             if len(toks):
                 ids.add(int(toks[0]))
     return sorted(ids)
@@ -167,7 +170,7 @@ def run(args) -> dict:
         ctx_ids = torch.cat([prefix_ids] + chunk_ids)
         states = [engine.chunk_kv(prefix_ids)] + [engine.chunk_kv(c) for c in chunk_ids]
         ctx_k, ctx_v = engine.assemble_context(states)
-        gold_ids = gold_first_token_ids(ex, tok)
+        gold_ids = gold_first_token_ids(ex, tok, leading_space=(args.layout == "raw"))
         modes_out = {}
         with torch.no_grad():
             for m in MODES:
