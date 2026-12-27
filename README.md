@@ -125,6 +125,25 @@ the prefix string differs by a trailing double dot and the Mistral-specific
 JSON but is dominated by Python-level bookkeeping in this dense HF engine and
 is **not** a latency measurement.
 
+## Compute accounting (analytic)
+
+`bench/cost_model.py` counts, for the benchmark shape, the token-rows that go
+through a layer and the query-key attention pairs evaluated under the causal
+mask (pure arithmetic on `L, C, Q, p, check_layer`; no timing). L=36, C=5954,
+Q=45, p=0.2, check_layer=1, selected set assumed uniformly spread:
+
+| method | token-rows | rows / full | attn pairs | pairs / full |
+|---|---:|---:|---:|---:|
+| full prefill | 215,964 | 100.0% | 647,892,000 | 100.0% |
+| naive reuse | 1,620 | 0.8% | 9,682,740 | 1.5% |
+| ProphetKV | 46,080 | 21.3% | 146,921,580 | 22.7% |
+| CacheBlend | 49,224 | 22.8% | 151,423,650 | 23.4% |
+
+This is arithmetic, not latency — kernels and memory bandwidth decide wall
+time, and the engine's stored timings are dominated by Python. A selected row
+still attends to every earlier column, so the attention-pair fraction tracks
+the row fraction instead of collapsing to the Stage I cost.
+
 ## LMCache integration
 
 `integration/lmcache/` holds the LMCache side of the replacement. Today the
