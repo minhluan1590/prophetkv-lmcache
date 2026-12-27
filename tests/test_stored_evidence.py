@@ -158,6 +158,19 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
                          {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
 
+    def test_sweep_1p5b_table_recomputes_and_identity(self):
+        from bench.sweep_table import build_table
+        names = ["0.1", "0.2", "0.3", "0.5", "1.0"]
+        files = [_load(f"musique_1.5b_n150_sweep_p{n}.json") for n in names]
+        ref = _load("musique_1.5b_n150_p02_cudnn.json")
+        t = _load("sweep_1.5b_table.json")
+        self.assertEqual(build_table(files, ref), t["rows"])
+        a = ref["examples"]
+        b = _load("musique_1.5b_n150_sweep_p1.0.json")["examples"]
+        same = sum(1 for x, y in zip(a, b)
+                   if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"])
+        self.assertEqual(same, 150)
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
