@@ -1,0 +1,29 @@
+{
+ "probe": "bench/results/first_token_1.5b_n150_p02.json",
+ "eval": "bench/results/musique_1.5b_n150_p02.json",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "n_probe": 150,
+ "n_eval": 150,
+ "modes": {
+  "full": {
+   "matched": 147,
+   "total": 150,
+   "rate": 0.98
+  },
+  "naive": {
+   "matched": 146,
+   "total": 150,
+   "rate": 0.9733
+  },
+  "cacheblend": {
+   "matched": 138,
+   "total": 150,
+   "rate": 0.92
+  },
+  "prophetkv": {
+   "matched": 145,
+   "total": 150,
+   "rate": 0.9667
+  }
+ }
+}
