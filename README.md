@@ -26,7 +26,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`) |
-| `tests/` | CPU tests (152): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
+| `tests/` | CPU tests (155): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -71,7 +71,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 152 tests, ~10 s
+python -m unittest discover -s tests                        # 155 tests, ~10 s
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -214,10 +214,14 @@ for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.jso
 3 Musique examples) has full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms,
 naive 13.0 ms — in this HF engine ProphetKV is not faster than CacheBlend
 (Stage I materialises dense float32 attention weights); reported as measured,
-not as a latency claim. A one-line micro-optimisation since then (Stage II
-projects only the last row through `lm_head`) gives CacheBlend 49.7 ms and
-ProphetKV 59.3 ms with ~300 MB less peak memory
-(`bench/results/timing_0.5b_n3_lmhead.json`; FINDINGS §4).
+not as a latency claim. Two measured changes since then: Stage II projects
+only the last row through `lm_head` → CacheBlend 49.7 ms, ProphetKV 59.3 ms,
+~300 MB less peak memory (`bench/results/timing_0.5b_n3_lmhead.json`); and
+the masked Stage II attention uses the cuDNN kernel on CUDA
+(`masked_attention="auto"`) → CacheBlend 39.2 ms, ProphetKV 47.7 ms
+(`bench/results/timing_0.5b_n3_cudnn.json`; FINDINGS §4). Both are relative
+numbers inside this HF engine; the cuDNN path also has a one-time plan build
+per context shape.
 
 ## LMCache integration
 

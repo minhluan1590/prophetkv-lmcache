@@ -39,6 +39,12 @@ from typing import Optional, Sequence
 import torch
 from torch import Tensor
 
+try:  # torch >= 2.3
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+except Exception:  # pragma: no cover - older torch: default SDPA kernel only
+    SDPBackend = None
+    sdpa_kernel = None
+
 from .rope import apply_inverse_rope, apply_rope
 from .scoring import (
     alpha_from_attention,
@@ -56,9 +62,16 @@ __all__ = ["BlendEngine"]
 class BlendEngine:
     """Runs the KV-reuse procedures above on a HuggingFace causal LM."""
 
-    def __init__(self, model, softmax_domain: str = "context"):
+    def __init__(
+        self,
+        model,
+        softmax_domain: str = "context",
+        masked_attention: str = "auto",
+    ):
         if softmax_domain not in ("context", "full"):
             raise ValueError("softmax_domain must be 'context' or 'full'")
+        if masked_attention not in ("auto", "default"):
+            raise ValueError("masked_attention must be 'auto' or 'default'")
         self.model = model
         self.config = model.config
         self.layers = model.model.layers
@@ -76,6 +89,13 @@ class BlendEngine:
         # "context": alpha uses softmax over the context keys alone (Algorithm 1).
         # "full":    alpha uses the full causal attention weights incl. query keys.
         self.softmax_domain = softmax_domain
+        # "auto": try the cuDNN attention kernel for the masked Stage II call
+        # on CUDA; "default": always the default SDPA kernel (the behaviour
+        # before the cuDNN path was added).
+        self.masked_attention = masked_attention
+        # Whether the cuDNN masked-attention kernel is usable on this device:
+        # None = not tried yet, True = in use, False = rejected, fall back.
+        self._cudnn_masked: Optional[bool] = None
 
     # ------------------------------------------------------------------ basics
     def _dtype(self):
@@ -239,13 +259,48 @@ class BlendEngine:
             )[0]
             probs = None
         else:
-            out = torch.nn.functional.scaled_dot_product_attention(
-                q.unsqueeze(0), kr.unsqueeze(0), vr.unsqueeze(0),
-                attn_mask=allow, scale=self.scaling,
-            )[0]
+            out = self._masked_attention(q, kr, vr, allow)
             probs = None
         out = out.transpose(0, 1).contiguous().view(q.shape[1], self.num_heads * self.head_dim)
         return out, probs
+
+    def _masked_attention(
+        self, q: Tensor, kr: Tensor, vr: Tensor, allow: Tensor
+    ) -> Tensor:
+        """SDPA with an explicit boolean mask for the Stage II rows.
+
+        With ``masked_attention="auto"`` (the default) the cuDNN attention
+        kernel is tried first on CUDA: it handles the ``[R, S]`` boolean mask
+        about twice as fast as the default memory-efficient kernel on this
+        GPU (1.04 -> 0.54 ms for H=14, R=1246, S=6050, D=64 bf16) and agrees
+        with it to bf16 rounding.  cuDNN builds a plan per (R, S) shape on
+        first use (~20 ms, up to ~230 ms observed), so the first call of a
+        new shape is slower.  When torch's SDPA rejects the call (a dtype or
+        shape the kernel does not support, e.g. float32) the engine falls
+        back to the default kernel and remembers that for later calls.
+        ``masked_attention="default"`` always uses the default kernel.
+        """
+        fn = torch.nn.functional.scaled_dot_product_attention
+        if (
+            self.masked_attention == "auto"
+            and q.is_cuda
+            and sdpa_kernel is not None
+            and self._cudnn_masked is not False
+        ):
+            try:
+                with sdpa_kernel([SDPBackend.CUDNN_ATTENTION]):
+                    out = fn(
+                        q.unsqueeze(0), kr.unsqueeze(0), vr.unsqueeze(0),
+                        attn_mask=allow, scale=self.scaling,
+                    )[0]
+                self._cudnn_masked = True
+                return out
+            except RuntimeError:
+                self._cudnn_masked = False
+        return fn(
+            q.unsqueeze(0), kr.unsqueeze(0), vr.unsqueeze(0),
+            attn_mask=allow, scale=self.scaling,
+        )[0]
 
     # ------------------------------------------------------- chunk KV cache
     @torch.no_grad()

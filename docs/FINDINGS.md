@@ -272,7 +272,7 @@ How to read this:
 **CUDA-event timing and peak memory, Qwen2.5-0.5B, Musique examples 0–2,
 p = 0.2, check_layer = 1** (`bench/results/timing_0.5b_n3.json`,
 `bench/timing.py`; `torch.cuda.Event` around the mode call only, each mode
-warmed up once before timing; context 5,823–6,005 tokens):
+warmed up once per example shape before timing; context 5,823–6,005 tokens):
 
 | mode | mean ms | peak allocated MB |
 |---|---:|---:|
@@ -287,7 +287,7 @@ ProphetKV is **not** faster than CacheBlend (its Stage I materialises
 per-layer float32 attention weights over the whole context), and both partial
 methods allocate a little more peak memory than the full prefill because the
 layer state is copied. The un-warmed first call of `naive` was 678 ms vs
-12–14 ms after warm-up, which is why every mode is warmed once. These are
+12–14 ms after warm-up, which is why every mode is warmed before timing. These are
 relative numbers inside this engine, not latency predictions for vLLM/LMCache.
 
 **Where ProphetKV's time goes (Qwen2.5-0.5B, Musique example 0, p = 0.2,
@@ -330,6 +330,47 @@ noise). The first 3 examples of the 0.5B n = 150 run reproduce text and F1
 drops by ~300 MB because the `[R, vocab]` logits tensor is no longer
 materialised. After this, Stage II's attention (~26 ms of ~56 ms GPU time on
 this GPU) and the row projections are the remaining cost.
+
+**Micro-optimisation — cuDNN attention kernel for the masked Stage II call,
+Qwen2.5-0.5B, Musique examples 0–2** (`bench/timing.py`; before =
+`bench/results/timing_0.5b_n3_lmhead.json`, after =
+`bench/results/timing_0.5b_n3_cudnn.json`). The same profiler pass attributed
+25.8 of Stage II's 55.6 ms GPU time to the memory-efficient attention kernel
+(`fmha_cutlassF`, 1.04 ms per layer for H=14, R=1246, S=6050 bf16, boolean
+mask). On the same masked call: cuDNN attention 0.54 ms (1.9× faster),
+default 1.04 ms, MATH 9.9 ms, FLASH has no kernel for a boolean mask, and
+splitting the rows into 4–8 buckets so each bucket attends to a shorter key
+slice was slower (1.5–1.9 ms). `_masked_attention` therefore tries the cuDNN
+kernel first on CUDA (`masked_attention="auto"`, the default) and falls back
+to the default kernel when torch rejects the call (e.g. float32);
+`masked_attention="default"` restores the old path.
+
+| mode | before ms | after ms | change | before peak MB | after peak MB |
+|---|---:|---:|---:|---:|---:|
+| full prefill (control) | 109.30 | 110.81 | 0 | 1336.7 | 1336.7 |
+| naive reuse (control) | 13.12 | 12.68 | 0 | 1141.7 | 1141.9 |
+| CacheBlend | 49.71 | 39.21 | −10.50 ms (−21 %) | 1307.9 | 1308.1 |
+| ProphetKV | 59.25 | 47.70 | −11.55 ms (−19 %) | 1210.7 | 1202.9 |
+
+Against the original baseline (`bench/results/timing_0.5b_n3.json`:
+CacheBlend 54.6 ms, ProphetKV 63.4 ms) the two changes together give −28 %
+and −25 %.
+
+Two caveats, both measured:
+
+* cuDNN builds an attention plan per (R, S) shape on first use: ~20 ms
+  typically and 100–230 ms observed in a sweep over S = 5000…6000 at the
+  same H, D. `bench/timing.py` used to warm each mode once per run, so the
+  new example shapes paid that first-use cost inside the timed call (a first
+  run showed CacheBlend 230 ms on examples 1–2); it now warms each mode once
+  per example shape and the table above is the steady-state number.
+* cuDNN rounds differently from the efficient kernel at bf16 (max |Δ| on the
+  attention output 0.001; deterministic run to run). On the first 3 Musique
+  examples 10 of 12 greedy outputs are identical to the stored run; the two
+  differences are CacheBlend examples 1–2 (example 1 shares its opening
+  sentence and continues further; example 2 takes another completion). A run
+  with the cuDNN path is therefore not bit-identical to the stored results,
+  and the stored n = 150 results were produced with the default kernel.
 
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with

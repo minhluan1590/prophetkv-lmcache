@@ -26,6 +26,7 @@ the choice made here, the reason.
 | 17 | CacheBlend causal mask for selected rows | reference uses a bottom-right triangular mask (approximation) | exact causal mask (position ≤ row position) | correctness; documented divergence |
 | 18 | reference model precision | HF Transformers, eval mode | fp32 reference tests on CPU; bf16 on GPU | same as the paper's framework choice |
 | 19 | input validation of engine parameters | not specified | `ValueError` for malformed context KV (layer count, shape, dtype, device), query ids / positions, `ctx_ids` length, `p` outside [0, 1], `recomp_ratio` outside [0, 1]; `p=0` (naive-equivalent) and `p=1` (full-equivalent) stay valid; `top_p_count` keeps its clamping | fail early with a message naming the field, not an obscure torch shape error deep in the model |
+| 20 | Stage II masked attention kernel | default SDPA picks the memory-efficient kernel on the boolean mask | `masked_attention="auto"` (default) tries the cuDNN kernel on CUDA first (1.9x faster on the benchmark shape), falls back to the default kernel if torch rejects the call; `"default"` restores the old path | speed on the measured GPU; the cuDNN path has a one-time plan build per (R, S) shape and bf16 rounding that can flip a greedy token (FINDINGS §4) |
 
 ## Not decided / limitations
 
