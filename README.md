@@ -36,8 +36,11 @@ pass, then one global top-`p` set for every layer.
 Requirements: Python ≥3.10, `torch`, `transformers>=4.57,<5` (tested with
 torch 2.12.1 and transformers 4.57.6; the engine uses the 4.57-era cache API).
 
+The same unit suite runs in GitHub Actions on CPU (`.github/workflows/tests.yml`,
+ubuntu-latest, torch CPU + transformers).
+
 ```bash
-# 1. unit + invariant tests (CPU, ~5 s)
+# 1. unit + invariant tests (CPU)
 python -m unittest discover -s tests -v
 
 # 2. a single-example GPU smoke (or CPU) on your own data
