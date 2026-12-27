@@ -66,6 +66,42 @@ The tests that make the engine trustworthy:
   identities above hold to 1e-9, and layer-0 `alpha` equals the context-only
   softmax computed straight from the definition.
 
+## Walkthrough: clone to first result
+
+```bash
+git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
+python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
+python -m unittest discover -s tests                        # 112 tests, ~10 s
+```
+
+1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
+   (`https://github.com/YaoJiayi/CacheBlend`, `inputs/`), or any JSON list of
+   `{question, answers, ctxs: [{title, text}]}` examples.
+2. **One tiny run** (GPU if present, else CPU — CPU is slow at 6k tokens):
+
+   ```bash
+   python bench/run_eval.py --model Qwen/Qwen2.5-0.5B-Instruct        --dataset /path/to/musique_s.json --n 3 --out bench/results/smoke.json
+   ```
+
+   It prints per-example lines and a `summary:` with F1/EM per mode and
+   writes the per-example result JSON.
+3. **Read the tables** (per-mode means, paired differences, SE, t, 95 % CI):
+
+   ```bash
+   python bench/analyze.py bench/results/smoke.json
+   ```
+4. **No-GPU checks** — the cost accounting and the unit suite need no GPU:
+
+   ```bash
+   python bench/cost_model.py --L 36 --C 5954 --Q 45 --p 0.2 --check-layer 1
+   ```
+5. **GPU timing** (`torch.cuda.Event`, peak memory): `bench/timing.py`, see
+   the 0.5B numbers in FINDINGS §4.
+6. **Where to look next:** `docs/METHOD.md` (algorithm ↔ code),
+   `docs/DECISIONS.md` (every convention the paper leaves open),
+   `docs/FINDINGS.md` (measured results and the LMCache/vLLM map),
+   `integration/lmcache/DESIGN.md` (what an LMCache patch would change).
+
 ## Evaluation
 
 `bench/run_eval.py` runs the four procedures on the same prompt. Prompt layout
