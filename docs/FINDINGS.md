@@ -190,7 +190,12 @@ float32, not the model dtype; the Stage II mask honours query positions). The
 0.5B table above is the re-run with the post-fix engine
 (`musique_0.5b_n150_p02.json`; `full` outputs identical to the old run
 150/150, the reuse paths shifted: old naive 0.121, CacheBlend 0.153,
-ProphetKV 0.147). The 1.5B run is also with the post-fix engine. The
+ProphetKV 0.147). The 1.5B run is also with the post-fix engine, but it
+predates the cuDNN masked-attention default (60c8c4b) and the last-row
+`lm_head` (3302660); its re-run on the current engine is
+`musique_1.5b_n150_p02_cudnn.json` (full 0.195, naive 0.155, CacheBlend
+0.207, ProphetKV 0.217; outputs identical 150/150, 150/150, 121/150,
+129/150). The
 **3B n = 150 result has not been re-run yet** and comes from the pre-fix
 engine; the 3B ratio-check files (`musique_3b_n50_p1.0.json`,
 `musique_3b_n30_start50_p0.5.json`, `musique_3b_n30_start50_p0.1.json`) are
@@ -285,31 +290,36 @@ Interpretation:
 **Anomaly study — first-token logit probe, Qwen2.5-1.5B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_1.5b_n150_p02.json`,
 `bench/first_token_probe.py`; paired tables from
-`bench/first_token_analyze.py`; the same prompt pieces and engine defaults
-(cuDNN masked attention) as the raw-layout 1.5B run above, no greedy
-decoding):
+`bench/first_token_analyze.py`; no greedy decoding):
 
 For each example the probe records the next-token distribution at the answer
 position of every mode: top-1 probability, entropy, top-1 agreement between
-modes, and the probability / rank each mode gives to the first token of the
-gold answer (each gold answer tokenised as `" " + answer`; the best of the
-gold variants is used).
+modes, and the probability the mode gives to a plausible first token of the
+gold answer.  "Plausible first token" is the set of token ids obtained by
+tokenising each gold answer bare and with a leading space, and with its first
+letter in both cases (the stored raw-layout outputs start with a space on
+124/150 full, 150/150 naive, 136/150 CacheBlend, 133/150 ProphetKV and bare
+on the rest; F1 is case-insensitive).  `gold_prob` is the best probability
+over that set and `gold_rank` counts tokens strictly more probable than it.
+Top-1 ties are broken to the lower token id (a stable sort, as
+`torch.argmax` does).  The probe runs with the current engine defaults
+(cuDNN masked attention, last-row `lm_head`).
 
 | mode | mean top-1 prob | mean entropy | top-1 = gold | mean gold prob | median gold rank |
 |---|---:|---:|---:|---:|---:|
-| full prefill | 0.438 | 2.388 | 0.033 | 0.0404 | 31 |
-| naive reuse | 0.357 | 3.274 | 0.087 | 0.0557 | 34 |
-| CacheBlend HKVD | 0.399 | 2.749 | 0.033 | 0.0241 | 81 |
-| ProphetKV | 0.469 | 2.355 | 0.033 | 0.0236 | 127 |
+| full prefill | 0.438 | 2.388 | 0.180 | 0.1119 | 15.0 |
+| naive reuse | 0.357 | 3.274 | 0.133 | 0.0716 | 25.5 |
+| CacheBlend HKVD | 0.399 | 2.749 | 0.147 | 0.0957 | 18.0 |
+| ProphetKV | 0.469 | 2.355 | 0.147 | 0.1033 | 15.5 |
 
 Paired differences over the 150 examples (mean, SE, t, p, 95 % CI, W/L/T,
-exact sign p):
+exact sign p; nine uncorrected comparisons):
 
 | comparison | metric | Δ | SE | t | p | 95 % CI | W/L/T | sign p |
 |---|---|---:|---:|---:|---:|---|---:|---:|
-| ProphetKV − full | gold prob | −0.0168 | 0.0064 | −2.63 | 0.009 | [−0.0298, −0.0054] | 33/105/12 | <0.001 |
-| CacheBlend − full | gold prob | −0.0163 | 0.0054 | −3.03 | 0.002 | [−0.0273, −0.0069] | 43/97/10 | <0.001 |
-| ProphetKV − CacheBlend | gold prob | −0.0005 | 0.0028 | −0.19 | 0.853 | [−0.0060, +0.0046] | 35/95/20 | <0.001 |
+| ProphetKV − full | gold prob | −0.0085 | 0.0084 | −1.01 | 0.311 | [−0.0256, +0.0068] | 75/70/5 | 0.740 |
+| CacheBlend − full | gold prob | −0.0162 | 0.0102 | −1.59 | 0.112 | [−0.0359, +0.0030] | 76/73/1 | 0.870 |
+| ProphetKV − CacheBlend | gold prob | +0.0077 | 0.0085 | 0.90 | 0.369 | [−0.0095, +0.0245] | 73/77/0 | 0.807 |
 | ProphetKV − full | top-1 prob | +0.0302 | 0.0161 | 1.88 | 0.060 | [−0.0007, +0.0633] | 85/65/0 | 0.121 |
 | CacheBlend − full | top-1 prob | −0.0391 | 0.0167 | −2.34 | 0.019 | [−0.0720, −0.0045] | 64/86/0 | 0.086 |
 | ProphetKV − CacheBlend | top-1 prob | +0.0693 | 0.0132 | 5.24 | <0.001 | [+0.0438, +0.0950] | 104/46/0 | <0.001 |
@@ -317,38 +327,54 @@ exact sign p):
 | CacheBlend − full | entropy | +0.3608 | 0.0770 | 4.68 | <0.001 | [+0.2081, +0.5131] | 99/51/0 | <0.001 |
 | ProphetKV − CacheBlend | entropy | −0.3942 | 0.0598 | −6.59 | <0.001 | [−0.5099, −0.2791] | 39/111/0 | <0.001 |
 
-Top-1 agreement: ProphetKV vs full 0.420, CacheBlend vs full 0.380,
-ProphetKV vs CacheBlend 0.533.
+Top-1 agreement: ProphetKV vs full 0.420, CacheBlend vs full 0.373,
+ProphetKV vs CacheBlend 0.527.
 
-Sanity check (`bench/results/first_token_1.5b_crosscheck.json`,
-`bench/first_token_crosscheck.py`): the probe's top-1 token id equals the
-first token id of the stored greedy text re-tokenised (from the raw-layout
-1.5B run above) on 147/150 (full), 146/150 (naive), 138/150 (CacheBlend) and
-145/150 (ProphetKV); the mismatches are the decode → re-tokenise boundary
-(e.g. the decoded `" Cor"` re-tokenises into two tokens).
+Cross-checks (`bench/first_token_crosscheck.py`; the probe's top-1 token id
+against the greedy first token id of a stored `run_eval.py` result):
+
+* Same engine: against the current-engine 1.5B re-run
+  (`musique_1.5b_n150_p02_cudnn.json`, which stores the greedy
+  `first_token_id`), the probe top-1 matches **150/150 for all four modes**
+  (`bench/results/first_token_1.5b_crosscheck_cudnn.json`) — the probe's
+  logits are the same computation as the evaluation's greedy first step.
+* Earlier engine: against the stored raw-layout 1.5B run above
+  (`musique_1.5b_n150_p02.json`, made before the cuDNN masked-attention
+  kernel 60c8c4b and the last-row `lm_head` 3302660), the match is 149/150
+  full, 150/150 naive, 140/150 CacheBlend, 145/150 ProphetKV
+  (`bench/results/first_token_1.5b_crosscheck.json`; mismatches classified
+  decode-boundary 1/0/3/2, top-2 probability tie 0/0/3/0, other 0/0/4/3).
+  The engine difference is visible in the re-run itself: the cuDNN masked
+  attention changes the decoded text on 21/150 (ProphetKV) and 29/150
+  (CacheBlend) examples but leaves full and naive identical 150/150, and the
+  F1 means stay full 0.195, naive 0.155, CacheBlend 0.207 (was 0.210),
+  ProphetKV 0.217 (was 0.215); the paired differences keep their signs
+  (ProphetKV − CacheBlend +0.010, p 0.66; ProphetKV − full +0.023, t 1.18).
 
 Reading:
 
-* Both reuse procedures give the first gold token less probability than full
-  prefill: −0.017 for ProphetKV (p 0.009; 33 wins, 105 losses) and −0.016 for
-  CacheBlend (p 0.002; 43/97), and the median gold rank rises from 31 (full)
-  to 81 (CacheBlend) and 127 (ProphetKV). The two rules are indistinguishable
-  on this statistic (−0.0005, p 0.85). This is the direction the paper
-  predicts for lossy KV reuse; the raw-layout Musique F1 excess of the reuse
-  methods over full (+0.020 ProphetKV, t 1.07; +0.015 CacheBlend, t 0.65,
-  neither significant) is therefore not accompanied by a better first-token
-  distribution.
-* The sharpness of the first-token distribution separates the two rules:
-  ProphetKV is sharper than CacheBlend (top-1 prob +0.069, t 5.24; entropy
-  −0.394, t −6.59) and statistically indistinguishable from full on entropy
-  (t −0.49) and top-1 prob (t 1.88); CacheBlend is flatter than full
-  (entropy +0.361, t 4.68) with a lower top-1 probability (t −2.34). Only
-  the first answer position is measured here; later tokens are not probed.
+* With the plausible gold encodings the reuse modes are not significantly
+  different from full on the first gold token: ProphetKV − full −0.0085
+  (t −1.01, p 0.31; 75/70/5), CacheBlend − full −0.0162 (t −1.59, p 0.11;
+  76/73/1), ProphetKV − CacheBlend +0.0077 (t 0.90, p 0.37; 73/77/0).  An
+  earlier version of this probe restricted the gold token to `" " + answer`
+  and reported a significant deficit for both reuse modes (−0.017, p 0.009);
+  that was an artefact of one encoding (most stored answers start bare or
+  lowercase) and is withdrawn.
+* Sharpness separates the two rules: ProphetKV is sharper than CacheBlend
+  (top-1 prob +0.069, t 5.24, p < 0.001; entropy −0.394, t −6.59, p < 0.001)
+  and not significantly different from full (entropy t −0.49; top-1 prob
+  +0.030, p 0.060 — not significant at 0.05).  CacheBlend is flatter than
+  full (entropy +0.361, t 4.68, p < 0.001; top-1 prob −0.039, t −2.34,
+  p 0.019), with a lower top-1 probability than full on 86 of 150 examples.
+  With nine uncorrected tests, a Bonferroni-style threshold 0.05/9 ≈ 0.0056
+  leaves only the ProphetKV − CacheBlend top-1 prob and entropy differences
+  and the CacheBlend − full entropy difference.
 * Reuse changes the answer's opening token: top-1 agreement with full is
-  42 % (ProphetKV) and 38 % (CacheBlend), and the two reuse rules agree with
-  each other on 53 % of examples. The top-1 token equals the first gold token
-  on only 5/150 examples for full, CacheBlend and ProphetKV (13/150 for
-  naive).
+  42 % (ProphetKV) and 37 % (CacheBlend), and the two reuse rules agree with
+  each other on 53 % of examples.  The top-1 token is a plausible first gold
+  token on 18 % of examples for full, 13 % naive, 15 % CacheBlend and 15 %
+  ProphetKV.
 
 **ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
 (`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
