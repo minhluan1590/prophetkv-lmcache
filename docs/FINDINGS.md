@@ -168,6 +168,27 @@ but in this engine it is dominated by Python-level bookkeeping and dense HF
 attention, not serving kernels; it is not a latency measurement and is not
 read as one here.
 
+**CUDA-event timing and peak memory, Qwen2.5-0.5B, Musique examples 0–2,
+p = 0.2, check_layer = 1** (`bench/results/timing_0.5b_n3.json`,
+`bench/timing.py`; `torch.cuda.Event` around the mode call only, each mode
+warmed up once before timing; context 5,823–6,005 tokens):
+
+| mode | mean ms | peak allocated MB |
+|---|---:|---:|
+| full prefill | 108.9 | 1,322 |
+| naive reuse | 13.0 | 1,131 |
+| CacheBlend | 54.6 | 1,563 |
+| ProphetKV | 63.4 | 1,499 |
+
+Chunk prefill (11 chunks, `chunk_kv` + `assemble_context`) averaged 140 ms and
+is not part of the per-mode numbers. In this HuggingFace reference engine
+ProphetKV is **not** faster than CacheBlend (its Stage I materialises
+per-layer float32 attention weights over the whole context), and both partial
+methods allocate a little more peak memory than the full prefill because the
+layer state is copied. The un-warmed first call of `naive` was 678 ms vs
+12–14 ms after warm-up, which is why every mode is warmed once. These are
+relative numbers inside this engine, not latency predictions for vLLM/LMCache.
+
 ## 5. Things that surprised us
 
 * LMCache's in-process HKVD scores `K` deviation (the code variable is

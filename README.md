@@ -144,6 +144,13 @@ time, and the engine's stored timings are dominated by Python. A selected row
 still attends to every earlier column, so the attention-pair fraction tracks
 the row fraction instead of collapsing to the Stage I cost.
 
+`bench/timing.py` records `torch.cuda.Event` timings and peak allocated memory
+for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.json`,
+3 Musique examples) has full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms,
+naive 13.0 ms — in this HF engine ProphetKV is not faster than CacheBlend
+(Stage I materialises dense float32 attention weights); reported as measured,
+not as a latency claim.
+
 ## LMCache integration
 
 `integration/lmcache/` holds the LMCache side of the replacement. Today the

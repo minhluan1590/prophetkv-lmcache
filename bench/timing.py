@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""GPU timing and peak memory per procedure with ``torch.cuda.Event``.
+
+Usage (from the repo root):
+
+    python bench/timing.py --model Qwen/Qwen2.5-0.5B-Instruct \
+        --dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 3 \
+        --out bench/results/timing_0.5b_n3.json
+
+For each example it records the CUDA-event time of the chunk prefill
+(``chunk_kv`` per chunk + ``assemble_context``) and, per mode, the mode call
+only (not the greedy decode) plus ``torch.cuda.max_memory_allocated`` during
+that call.
+
+Scope: these are relative numbers inside this HuggingFace reference engine on
+one GPU; they are not latency predictions for a vLLM/LMCache serving stack
+(kernels, batching and page management are different there).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from bench.common import build_example_tokens  # noqa: E402
+from prophetkv.hf_engine import BlendEngine  # noqa: E402
+
+MODES = ("full", "naive", "cacheblend", "prophetkv")
+MB = 1024.0 * 1024.0
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
+    ap.add_argument("--dataset", required=True)
+    ap.add_argument("--n", type=int, default=3)
+    ap.add_argument("--start", type=int, default=0)
+    ap.add_argument("--p", type=float, default=0.2)
+    ap.add_argument("--check-layer", type=int, default=1)
+    ap.add_argument("--modes", default=",".join(MODES))
+    ap.add_argument("--out", default="")
+    return ap.parse_args(argv)
+
+
+def _event_time(fn, device) -> tuple[float, int]:
+    """Run ``fn()`` timed with CUDA events; return (ms, peak_alloc_bytes)."""
+    torch.cuda.synchronize(device)
+    torch.cuda.reset_peak_memory_stats(device)
+    start = torch.cuda.Event(enable_timing=True)
+    end = torch.cuda.Event(enable_timing=True)
+    start.record()
+    fn()
+    end.record()
+    torch.cuda.synchronize(device)
+    return float(start.elapsed_time(end)), int(torch.cuda.max_memory_allocated(device))
+
+
+def run(args) -> dict:
+    if not torch.cuda.is_available():
+        raise SystemExit("timing.py needs CUDA (torch.cuda.is_available() is False)")
+    device = torch.device("cuda")
+    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    tok = AutoTokenizer.from_pretrained(args.model)
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
+    model.eval()
+    engine = BlendEngine(model)
+
+    with open(args.dataset) as f:
+        data = json.load(f)
+    data = data[args.start: args.start + args.n]
+
+    records = []
+    warmed = set()
+    for i, ex in enumerate(data):
+        prefix_ids, chunk_ids, query_ids = build_example_tokens(ex, tok)
+        prefix_ids = prefix_ids.to(device)
+        chunk_ids = [c.to(device) for c in chunk_ids]
+        query_ids = query_ids.to(device)
+        ctx_ids = torch.cat([prefix_ids] + chunk_ids)
+        c = int(ctx_ids.numel())
+        q = int(query_ids.numel())
+
+        def chunk_prefill():
+            states = [engine.chunk_kv(prefix_ids)] + [engine.chunk_kv(ch) for ch in chunk_ids]
+            return engine.assemble_context(states)
+
+        # one warm-up of the chunk prefill + full path (allocator, kernels)
+        ctx_k, ctx_v = chunk_prefill()
+        engine.full(ctx_ids, query_ids)
+        torch.cuda.synchronize(device)
+        torch.cuda.empty_cache()
+
+        chunks_ms, chunks_peak = _event_time(chunk_prefill, device)
+        ctx_k, ctx_v = chunk_prefill()
+        torch.cuda.empty_cache()
+
+        out = {}
+        for mode in modes:
+            if mode == "full":
+                fn = lambda: engine.full(ctx_ids, query_ids)
+            elif mode == "naive":
+                fn = lambda: engine.naive(ctx_k, ctx_v, query_ids)
+            elif mode == "cacheblend":
+                fn = lambda: engine.cacheblend(
+                    ctx_k, ctx_v, ctx_ids, query_ids,
+                    check_layer=args.check_layer, recomp_ratio=args.p,
+                )
+            elif mode == "prophetkv":
+                fn = lambda: engine.prophetkv(ctx_k, ctx_v, ctx_ids, query_ids, p=args.p)
+            else:
+                raise ValueError(mode)
+            if mode not in warmed:
+                # first call of a mode pays one-time kernel/allocator setup
+                # (the un-warmed run showed a 12 ms mode at 678 ms); warm it
+                # once and discard before timing.
+                fn()
+                torch.cuda.synchronize(device)
+                torch.cuda.empty_cache()
+                warmed.add(mode)
+            ms, peak = _event_time(fn, device)
+            out[mode] = {"ms": round(ms, 2), "peak_mb": round(peak / MB, 1)}
+        rec = {
+            "index": args.start + i, "C": c, "Q": q,
+            "chunks_ms": round(chunks_ms, 2), "chunks_peak_mb": round(chunks_peak / MB, 1),
+            "modes": out,
+        }
+        records.append(rec)
+        print(f"[{rec['index']}] C={c} Q={q} " +
+              " ".join(f"{m}={out[m]['ms']:.1f}ms/{out[m]['peak_mb']:.0f}MB" for m in modes), flush=True)
+
+    summary = {}
+    for m in modes:
+        summary[m] = {
+            "mean_ms": round(sum(r["modes"][m]["ms"] for r in records) / len(records), 2),
+            "mean_peak_mb": round(sum(r["modes"][m]["peak_mb"] for r in records) / len(records), 1),
+        }
+    summary["chunks"] = {
+        "mean_ms": round(sum(r["chunks_ms"] for r in records) / len(records), 2),
+    }
+    result = {
+        "model": args.model, "dataset": str(args.dataset), "n": len(records),
+        "start": args.start, "p": args.p, "check_layer": args.check_layer,
+        "timing": "torch.cuda.Event around the mode call only (no greedy decode)",
+        "summary": summary, "examples": records,
+    }
+    if args.out:
+        outp = pathlib.Path(args.out)
+        outp.parent.mkdir(parents=True, exist_ok=True)
+        outp.write_text(json.dumps(result, indent=1))
+        print("wrote", outp)
+    print("summary:", json.dumps(summary))
+    return result
+
+
+if __name__ == "__main__":
+    run(parse_args())
