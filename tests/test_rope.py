@@ -42,5 +42,30 @@ class TestRope(unittest.TestCase):
         self.assertTrue(torch.allclose(sin[0], torch.zeros(16)))
 
 
+    def test_sinusoidal_tables_match_the_model_rotary_emb(self):
+        """sinusoidal_tables reproduces the (unscaled) Qwen2 rotary tables
+        from the model's own config for arbitrary positions and theta."""
+        from transformers import Qwen2Config, Qwen2ForCausalLM
+
+        torch.manual_seed(0)
+        cfg = Qwen2Config(
+            vocab_size=64, hidden_size=32, intermediate_size=64,
+            num_hidden_layers=1, num_attention_heads=2, num_key_value_heads=1,
+            max_position_embeddings=256, rope_theta=1000000.0,
+        )
+        m = Qwen2ForCausalLM(cfg).eval()
+        pos = torch.arange(0, 40)
+        x = torch.empty(1, pos.numel(), 1)
+        cos_m, sin_m = m.model.rotary_emb(x, pos.unsqueeze(0))
+        cos_s, sin_s = sinusoidal_tables(pos, cfg.hidden_size // cfg.num_attention_heads,
+                                         theta=1e6)
+        self.assertTrue(torch.allclose(cos_s, cos_m[0], atol=1e-5))
+        self.assertTrue(torch.allclose(sin_s, sin_m[0], atol=1e-5))
+        # a different theta must not match (the check is sensitive)
+        cos_w, _ = sinusoidal_tables(pos, cfg.hidden_size // cfg.num_attention_heads,
+                                     theta=10000.0)
+        self.assertFalse(torch.allclose(cos_w, cos_m[0], atol=1e-3))
+
+
 if __name__ == "__main__":
     unittest.main()
