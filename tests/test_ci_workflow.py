@@ -36,10 +36,15 @@ class TestCiWorkflow(unittest.TestCase):
         proj = (ROOT / "pyproject.toml").read_text()
         m = re.search(r'requires-python\s*=\s*"([^"]+)"', proj)
         self.assertIsNotNone(m)
+        need = re.search(r">=\s*(\d+)\.(\d+)", m.group(1))
+        self.assertIsNotNone(need)
         step = next(s for s in self.wf["jobs"]["unit"]["steps"]
                     if s.get("uses", "").startswith("actions/setup-python"))
-        ver = step["with"]["python-version"]
-        self.assertRegex(ver, r"^3\.\d+$")
+        ver = str(step["with"]["python-version"])
+        vm = re.fullmatch(r"(\d+)\.(\d+)", ver)
+        self.assertIsNotNone(vm, f"unexpected python-version {ver!r}")
+        self.assertGreaterEqual((int(vm.group(1)), int(vm.group(2))),
+                                (int(need.group(1)), int(need.group(2))))
 
 
 if __name__ == "__main__":

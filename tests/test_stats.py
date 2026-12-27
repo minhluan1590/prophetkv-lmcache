@@ -134,6 +134,13 @@ class TestAnalyze(unittest.TestCase):
         self.assertEqual((rows[0]["a"], rows[0]["b"]), ("prophetkv", "full"))
         self.assertAlmostEqual(rows[0]["mean"], (0.2 + 0.1 + 0.2) / 3)
 
+    def test_paired_table_drops_rows_missing_a_mode(self):
+        partial = {"C": 5, "Q": 1, "index": 9,
+                   "modes": {"full": {"f1": 0.5, "em": 0.0}}}
+        rows = analyze.paired_table(self.examples + [partial], "f1", n_boot=50)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["n"], 3)   # only the 3 complete rows
+
     def test_em_metric_used(self):
         rows = analyze.paired_table(self.examples, "em", n_boot=50)
         # differences: 1.0, 0.0, 0.0 -> mean 1/3

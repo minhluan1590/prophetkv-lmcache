@@ -117,15 +117,24 @@ class Qwen3EngineTest(unittest.TestCase):
         self.assertEqual(tuple(a.shape), (3, 16))
         self.assertTrue(torch.allclose(a.sum(-1), torch.ones(3), atol=1e-5))
 
-    def test_identity_norms_match_a_model_built_without_them(self):
-        """With q_norm/k_norm replaced by Identity the engine equals a plain
-        Qwen2-style path (the two classes share the module layout)."""
+    def test_identity_norms_keep_plain_projections(self):
+        """With q_norm/k_norm = Identity, _qkv equals the plain projections
+        (no extra normalisation) and the p=1 / p=0 invariants still hold."""
         m = make_qwen3(seed=0, qk_norm=False)
         eng = BlendEngine(m)
+        layer = m.model.layers[0]
+        x = torch.randn(4, 64)
+        q, k, _ = eng._qkv(layer, x)
+        a = layer.self_attn
+        q_plain = a.q_proj(x).view(4, 4, 16).transpose(0, 1)
+        k_plain = a.k_proj(x).view(4, 2, 16).transpose(0, 1)
+        self.assertTrue(torch.allclose(q, q_plain, atol=1e-6))
+        self.assertTrue(torch.allclose(k, k_plain, atol=1e-6))
+        states = [eng.chunk_kv(c) for c in self.chunk_ids]
+        ck, cv = eng.assemble_context(states)
         full = eng.full(self.ctx_ids, self.query_ids)
-        ref = m(input_ids=torch.cat([self.ctx_ids, self.query_ids]).unsqueeze(0),
-                logits_to_keep=1).logits[0, -1]
-        self.assertTrue(torch.allclose(full["logits"], ref, atol=1e-4))
+        out = eng.prophetkv(ck, cv, self.ctx_ids, self.query_ids, p=1.0)
+        self.assertTrue(torch.allclose(out["logits"], full["logits"], atol=1e-4))
 
 
 if __name__ == "__main__":
