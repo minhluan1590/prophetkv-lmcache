@@ -115,6 +115,16 @@ class TestStoredEvidence(unittest.TestCase):
             self.assertEqual(v["other"], 0)
             self.assertEqual(v["tie"], 0)
 
+    def test_first_token_probe_05b_chat_summary_and_crosscheck(self):
+        from bench.first_token_probe import summarize
+        d = _load("first_token_0.5b_n150_p02_chat.json")
+        self.assertEqual(d["layout"], "chat")
+        self.assertEqual(d["n"], 150)
+        self.assertEqual(summarize(d["examples"]), d["summary"])
+        c = _load("first_token_0.5b_crosscheck_chat.json")
+        self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
+                         {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
