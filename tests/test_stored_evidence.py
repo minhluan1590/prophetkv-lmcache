@@ -102,6 +102,19 @@ class TestStoredEvidence(unittest.TestCase):
                 for m in ("full", "naive", "cacheblend", "prophetkv")}
         self.assertEqual(same, {"full": 150, "naive": 150, "cacheblend": 112, "prophetkv": 118})
 
+    def test_first_token_probe_wikimqa_summary_and_crosscheck(self):
+        from bench.first_token_probe import summarize
+        d = _load("first_token_1.5b_wikimqa_n150_p02.json")
+        self.assertEqual(d["n"], 150)
+        self.assertEqual(summarize(d["examples"]), d["summary"])
+        c = _load("first_token_1.5b_wikimqa_crosscheck.json")
+        self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
+                         {"full": 149, "naive": 149, "cacheblend": 149, "prophetkv": 149})
+        for v in c["modes"].values():
+            self.assertEqual(v["total"], 150)
+            self.assertEqual(v["other"], 0)
+            self.assertEqual(v["tie"], 0)
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
