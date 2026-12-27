@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import statistics
 import sys
 
 import torch
@@ -54,12 +55,18 @@ def parse_args(argv=None) -> argparse.Namespace:
     return ap.parse_args(argv)
 
 
-def gold_first_token_ids(example: dict, tokenizer, leading_space: bool = True) -> list[int]:
-    """First token ids of the gold answers.  In the raw completion layout the
-    answers start after ``\\nAnswer:`` with a leading space (the tokenizer
-    merges it into the first word); in the chat-template layout the assistant
-    turn starts the answer without one."""
-    prefix = " " if leading_space else ""
+def gold_first_token_ids(example: dict, tokenizer, raw_layout: bool = True) -> list[int]:
+    """Plausible first-token ids of the gold answers.
+
+    The first answer token depends on how the prompt ends: in the raw
+    completion layout the stored greedy outputs start with a space token on
+    most examples (``" Paris"``) and bare on the rest (``"exeter"``); the
+    chat-template outputs always start bare.  Each answer is therefore tried
+    bare and, in the raw layout, with a leading space, and with its first
+    letter in both cases (F1 is case-insensitive, so either case is correct).
+    ``gold_prob`` is the best probability over this set and ``gold_rank``
+    counts tokens strictly more probable than it."""
+    prefixes = ("", " ") if raw_layout else ("",)
     ids = set()
     for a in example["answers"]:
         items = a if isinstance(a, (list, tuple)) else [a]
@@ -67,27 +74,42 @@ def gold_first_token_ids(example: dict, tokenizer, leading_space: bool = True) -
             s = str(g).strip()
             if not s:
                 continue
-            toks = tokenizer(prefix + s, add_special_tokens=False).input_ids
-            if len(toks):
-                ids.add(int(toks[0]))
+            variants = {s}
+            if s[0].isalpha():
+                variants.add(s[0].swapcase() + s[1:])
+            for v in variants:
+                for prefix in prefixes:
+                    toks = tokenizer(prefix + v, add_special_tokens=False).input_ids
+                    if len(toks):
+                        ids.add(int(toks[0]))
     return sorted(ids)
 
 
 def probe_logits(logits: torch.Tensor, gold_ids, k: int = 5) -> dict:
-    """Distribution statistics of one mode's next-token logits ([vocab])."""
+    """Distribution statistics of one mode's next-token logits ([vocab]).
+
+    Ties are broken towards the lower token id (a stable descending sort),
+    which is what ``torch.argmax`` returns and hence what the greedy loop in
+    the evaluation picks.  ``k`` must be in [1, vocab]."""
+    if logits.dim() != 1:
+        raise ValueError(f"logits must be 1-D, got shape {tuple(logits.shape)}")
     p = torch.softmax(logits.float(), dim=-1)
-    top = torch.topk(p, k)
+    vocab = p.numel()
+    if k < 1 or k > vocab:
+        raise ValueError(f"k must be in [1, {vocab}], got {k}")
+    order = torch.argsort(p, descending=True, stable=True)[:k]
+    top_probs = p[order]
     rec = {
-        "top1": int(top.indices[0].item()),
-        "top1_prob": round(float(top.values[0].item()), 6),
-        "topk_ids": [int(i) for i in top.indices.tolist()],
-        "topk_probs": [round(float(x), 6) for x in top.values.tolist()],
+        "top1": int(order[0].item()),
+        "top1_prob": round(float(top_probs[0].item()), 6),
+        "topk_ids": [int(i) for i in order.tolist()],
+        "topk_probs": [round(float(x), 6) for x in top_probs.tolist()],
         "entropy": round(float(-(p * torch.log(p.clamp_min(1e-30))).sum().item()), 4),
         "gold_prob": None,
         "gold_rank": None,
     }
     if gold_ids:
-        g = torch.tensor(gold_ids, dtype=torch.long, device=p.device)
+        g = torch.tensor(sorted(set(int(i) for i in gold_ids)), dtype=torch.long, device=p.device)
         gp = p[g]
         best = gp.max()
         rec["gold_prob"] = round(float(best.item()), 6)
@@ -117,7 +139,7 @@ def summarize(records: list[dict]) -> dict:
             "mean_entropy": round(_mean([d["entropy"] for d in rows]), 4),
             "top1_gold_hit_rate": round(_mean(hits), 4) if hits else None,
             "mean_gold_prob": round(_mean(gp), 4) if gp else None,
-            "median_gold_rank": sorted(gr)[len(gr) // 2] if gr else None,
+            "median_gold_rank": statistics.median(gr) if gr else None,
         }
     for a, b in PAIRS:
         both = [r for r in records if a in r["modes"] and b in r["modes"]]
@@ -170,7 +192,7 @@ def run(args) -> dict:
         ctx_ids = torch.cat([prefix_ids] + chunk_ids)
         states = [engine.chunk_kv(prefix_ids)] + [engine.chunk_kv(c) for c in chunk_ids]
         ctx_k, ctx_v = engine.assemble_context(states)
-        gold_ids = gold_first_token_ids(ex, tok, leading_space=(args.layout == "raw"))
+        gold_ids = gold_first_token_ids(ex, tok, raw_layout=(args.layout == "raw"))
         modes_out = {}
         with torch.no_grad():
             for m in MODES:
