@@ -282,6 +282,74 @@ Interpretation:
   `prefix + chunks + query` equals the templated token sequence exactly.
   This run used the current engine defaults (cuDNN masked attention).
 
+**Anomaly study — first-token logit probe, Qwen2.5-1.5B-Instruct, Musique
+n=150, p=0.2, raw layout** (`bench/results/first_token_1.5b_n150_p02.json`,
+`bench/first_token_probe.py`; paired tables from
+`bench/first_token_analyze.py`; the same prompt pieces and engine defaults
+(cuDNN masked attention) as the raw-layout 1.5B run above, no greedy
+decoding):
+
+For each example the probe records the next-token distribution at the answer
+position of every mode: top-1 probability, entropy, top-1 agreement between
+modes, and the probability / rank each mode gives to the first token of the
+gold answer (each gold answer tokenised as `" " + answer`; the best of the
+gold variants is used).
+
+| mode | mean top-1 prob | mean entropy | top-1 = gold | mean gold prob | median gold rank |
+|---|---:|---:|---:|---:|---:|
+| full prefill | 0.438 | 2.388 | 0.033 | 0.0404 | 31 |
+| naive reuse | 0.357 | 3.274 | 0.087 | 0.0557 | 34 |
+| CacheBlend HKVD | 0.399 | 2.749 | 0.033 | 0.0241 | 81 |
+| ProphetKV | 0.469 | 2.355 | 0.033 | 0.0236 | 127 |
+
+Paired differences over the 150 examples (mean, SE, t, p, 95 % CI, W/L/T,
+exact sign p):
+
+| comparison | metric | Δ | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---|---:|---:|---:|---:|---|---:|---:|
+| ProphetKV − full | gold prob | −0.0168 | 0.0064 | −2.63 | 0.009 | [−0.0298, −0.0054] | 33/105/12 | <0.001 |
+| CacheBlend − full | gold prob | −0.0163 | 0.0054 | −3.03 | 0.002 | [−0.0273, −0.0069] | 43/97/10 | <0.001 |
+| ProphetKV − CacheBlend | gold prob | −0.0005 | 0.0028 | −0.19 | 0.853 | [−0.0060, +0.0046] | 35/95/20 | <0.001 |
+| ProphetKV − full | top-1 prob | +0.0302 | 0.0161 | 1.88 | 0.060 | [−0.0007, +0.0633] | 85/65/0 | 0.121 |
+| CacheBlend − full | top-1 prob | −0.0391 | 0.0167 | −2.34 | 0.019 | [−0.0720, −0.0045] | 64/86/0 | 0.086 |
+| ProphetKV − CacheBlend | top-1 prob | +0.0693 | 0.0132 | 5.24 | <0.001 | [+0.0438, +0.0950] | 104/46/0 | <0.001 |
+| ProphetKV − full | entropy | −0.0335 | 0.0679 | −0.49 | 0.622 | [−0.1715, +0.1031] | 68/82/0 | 0.289 |
+| CacheBlend − full | entropy | +0.3608 | 0.0770 | 4.68 | <0.001 | [+0.2081, +0.5131] | 99/51/0 | <0.001 |
+| ProphetKV − CacheBlend | entropy | −0.3942 | 0.0598 | −6.59 | <0.001 | [−0.5099, −0.2791] | 39/111/0 | <0.001 |
+
+Top-1 agreement: ProphetKV vs full 0.420, CacheBlend vs full 0.380,
+ProphetKV vs CacheBlend 0.533.
+
+Sanity check (`bench/results/first_token_1.5b_crosscheck.json`,
+`bench/first_token_crosscheck.py`): the probe's top-1 token id equals the
+first token id of the stored greedy text re-tokenised (from the raw-layout
+1.5B run above) on 147/150 (full), 146/150 (naive), 138/150 (CacheBlend) and
+145/150 (ProphetKV); the mismatches are the decode → re-tokenise boundary
+(e.g. the decoded `" Cor"` re-tokenises into two tokens).
+
+Reading:
+
+* Both reuse procedures give the first gold token less probability than full
+  prefill: −0.017 for ProphetKV (p 0.009; 33 wins, 105 losses) and −0.016 for
+  CacheBlend (p 0.002; 43/97), and the median gold rank rises from 31 (full)
+  to 81 (CacheBlend) and 127 (ProphetKV). The two rules are indistinguishable
+  on this statistic (−0.0005, p 0.85). This is the direction the paper
+  predicts for lossy KV reuse; the raw-layout Musique F1 excess of the reuse
+  methods over full (+0.020 ProphetKV, t 1.07; +0.015 CacheBlend, t 0.65,
+  neither significant) is therefore not accompanied by a better first-token
+  distribution.
+* The sharpness of the first-token distribution separates the two rules:
+  ProphetKV is sharper than CacheBlend (top-1 prob +0.069, t 5.24; entropy
+  −0.394, t −6.59) and statistically indistinguishable from full on entropy
+  (t −0.49) and top-1 prob (t 1.88); CacheBlend is flatter than full
+  (entropy +0.361, t 4.68) with a lower top-1 probability (t −2.34). Only
+  the first answer position is measured here; later tokens are not probed.
+* Reuse changes the answer's opening token: top-1 agreement with full is
+  42 % (ProphetKV) and 38 % (CacheBlend), and the two reuse rules agree with
+  each other on 53 % of examples. The top-1 token equals the first gold token
+  on only 5/150 examples for full, CacheBlend and ProphetKV (13/150 for
+  naive).
+
 **ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
 (`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
 `--modes prophetkv`):
