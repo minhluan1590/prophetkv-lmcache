@@ -84,6 +84,24 @@ class TestStoredEvidence(unittest.TestCase):
             self.assertEqual(v["other"], 0)
             self.assertEqual(v["tie"], 0)
 
+    def test_first_token_probe_05b_summary_and_crosschecks(self):
+        from bench.first_token_probe import summarize
+        d = _load("first_token_0.5b_n150_p02.json")
+        self.assertEqual(d["n"], 150)
+        self.assertEqual(summarize(d["examples"]), d["summary"])
+        c = _load("first_token_0.5b_crosscheck.json")
+        self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
+                         {"full": 145, "naive": 147, "cacheblend": 135, "prophetkv": 141})
+        cc = _load("first_token_0.5b_crosscheck_cudnn.json")
+        self.assertEqual({m: v["matched"] for m, v in cc["modes"].items()},
+                         {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
+        a = _load("musique_0.5b_n150_p02.json")["examples"]
+        b = _load("musique_0.5b_n150_p02_cudnn.json")["examples"]
+        same = {m: sum(1 for x, y in zip(a, b)
+                       if x["modes"][m]["text"] == y["modes"][m]["text"])
+                for m in ("full", "naive", "cacheblend", "prophetkv")}
+        self.assertEqual(same, {"full": 150, "naive": 150, "cacheblend": 112, "prophetkv": 118})
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
