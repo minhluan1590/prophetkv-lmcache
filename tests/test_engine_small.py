@@ -123,6 +123,31 @@ class EngineSmallTest(unittest.TestCase):
             self.assertTrue(torch.allclose(out["k"][l], full["k"][l], atol=1e-4))
             self.assertTrue(torch.allclose(out["v"][l], full["v"][l], atol=1e-4))
 
+    def test_cacheblend_hkvd_is_cached_v_deviation_at_the_check_layer(self):
+        """The HKVD score must be recomputable independently: fresh V of the
+        check layer over the context tokens, minus the cached V of that same
+        layer (not of another layer), squared and summed over KV heads and
+        dims; selected = top-k of it."""
+        cl = 1
+        out = self.engine.cacheblend(
+            self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids,
+            check_layer=cl, recomp_ratio=0.25,
+        )
+        ids = torch.cat([self.ctx_ids, self.query_ids])
+        hs = self.model(input_ids=ids.unsqueeze(0), output_hidden_states=True).hidden_states
+        layer = self.model.model.layers[cl]
+        x = layer.input_layernorm(hs[cl][0])  # hidden_states[cl] = input to layer cl
+        v = layer.self_attn.v_proj(x).view(ids.numel(), 2, 16).transpose(0, 1)
+        c = self.ctx_ids.numel()
+        ref = ((v[:, :c].float() - self.ctx_v[cl].float()) ** 2).sum(dim=(0, 2))
+        self.assertTrue(torch.allclose(out["hkvd"], ref, atol=1e-5))
+        other = ((v[:, :c].float() - self.ctx_v[0].float()) ** 2).sum(dim=(0, 2))
+        self.assertFalse(torch.allclose(out["hkvd"], other, atol=1e-3))
+        k = 4  # floor(0.25 * 16)
+        expect = torch.sort(torch.argsort(out["hkvd"], descending=True, stable=True)[:k]).values
+        self.assertEqual(out["selected"].tolist(), expect.tolist())
+        self.assertEqual(out["hkvd"].numel(), c)
+
     def test_cacheblend_check_layer_out_of_range_raises(self):
         with self.assertRaises(ValueError):
             self.engine.cacheblend(
