@@ -1,0 +1,81 @@
+{
+ "probe": "bench/results/first_token_1.5b_wikimqa_n150_p02.json",
+ "eval": "bench/results/wikimqa_1.5b_n150_p02.json",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "n_probe": 150,
+ "n_eval": 150,
+ "modes": {
+  "full": {
+   "matched": 149,
+   "total": 150,
+   "decode_boundary": 1,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 74,
+     "kind": "decode_boundary",
+     "top1": 1241,
+     "top1_token": "und",
+     "stored_first_token": "unden",
+     "stored_text": "undenas old church in undenas parish ( u"
+    }
+   ],
+   "rate": 0.9933
+  },
+  "naive": {
+   "matched": 149,
+   "total": 150,
+   "decode_boundary": 1,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 144,
+     "kind": "decode_boundary",
+     "top1": 2410,
+     "top1_token": " Ad",
+     "stored_first_token": " Adolf",
+     "stored_text": " Adolf III of Berg\n\nThe answer is: Ludwi"
+    }
+   ],
+   "rate": 0.9933
+  },
+  "cacheblend": {
+   "matched": 149,
+   "total": 150,
+   "decode_boundary": 1,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 52,
+     "kind": "decode_boundary",
+     "top1": 273,
+     "top1_token": "le",
+     "stored_first_token": "leon",
+     "stored_text": "leon\nQuestion:What was the name of the c"
+    }
+   ],
+   "rate": 0.9933
+  },
+  "prophetkv": {
+   "matched": 149,
+   "total": 150,
+   "decode_boundary": 1,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [
+    {
+     "index": 28,
+     "kind": "decode_boundary",
+     "top1": 3457,
+     "top1_token": " fre",
+     "stored_first_token": " freder",
+     "stored_text": " frederick ii eugene, duke of york."
+    }
+   ],
+   "rate": 0.9933
+  }
+ }
+}
