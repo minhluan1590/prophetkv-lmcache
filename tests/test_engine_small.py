@@ -1,0 +1,147 @@
+import unittest
+
+import torch
+from transformers import Qwen2Config, Qwen2ForCausalLM
+
+from prophetkv.hf_engine import BlendEngine
+from prophetkv.rope import apply_inverse_rope, apply_rope
+
+
+def make_model(seed=0, layers=3):
+    torch.manual_seed(seed)
+    cfg = Qwen2Config(
+        vocab_size=256,
+        hidden_size=64,
+        intermediate_size=128,
+        num_hidden_layers=layers,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        max_position_embeddings=512,
+        rope_theta=10000.0,
+    )
+    model = Qwen2ForCausalLM(cfg)
+    model.eval()
+    return model
+
+
+class EngineSmallTest(unittest.TestCase):
+    """Invariants of the reference engine on a tiny random Qwen2 model (CPU)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.model = make_model()
+        cls.engine = BlendEngine(cls.model)
+        cls.chunk_ids = [torch.arange(1, 9), torch.arange(9, 17)]
+        cls.query_ids = torch.arange(20, 25)
+        cls.ctx_ids = torch.cat(cls.chunk_ids)
+        states = [cls.engine.chunk_kv(c) for c in cls.chunk_ids]
+        cls.ctx_k, cls.ctx_v = cls.engine.assemble_context(states)
+
+    def test_00_shapes(self):
+        c = self.ctx_ids.numel()
+        self.assertEqual(c, 16)
+        self.assertEqual(tuple(self.ctx_k[0].shape), (2, c, 16))
+        self.assertEqual(len(self.ctx_k), 3)
+
+    def test_rope_reposition_matches_forward_with_offset_positions(self):
+        """Re-rotating a chunk pre-filled at 0..L-1 to positions 100..L+99 must
+        equal a forward of the same chunk with position_ids = 100..L+99."""
+        ids = self.chunk_ids[0]
+        cos, sin = self.engine.rope_tables(torch.arange(100, 100 + ids.numel()))
+        k_from_cache = self.ctx_k[0][:, : ids.numel(), :]  # positions 0..7 currently
+        # assemble_context rotated the first chunk at positions 0..7 (identity shift)
+        cos0, sin0 = self.engine.rope_tables(torch.arange(ids.numel()))
+        k_new = apply_rope(apply_inverse_rope(k_from_cache, cos0, sin0), cos, sin)
+        pos = torch.arange(100, 100 + ids.numel()).unsqueeze(0)
+        out = self.model(input_ids=ids.unsqueeze(0), position_ids=pos, use_cache=True)
+        legacy = out.past_key_values.to_legacy_cache()
+        k_ref = legacy[0][0][0]
+        self.assertTrue(torch.allclose(k_new, k_ref, atol=1e-5))
+
+    def test_prophetkv_p1_equals_full_prefill(self):
+        full = self.engine.full(self.ctx_ids, self.query_ids)
+        out = self.engine.prophetkv(
+            self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids, p=1.0
+        )
+        self.assertEqual(out["selected"].numel(), self.ctx_ids.numel())
+        self.assertTrue(torch.allclose(out["logits"], full["logits"], atol=1e-4))
+        for l in range(3):
+            self.assertTrue(torch.allclose(out["k"][l], full["k"][l], atol=1e-4))
+            self.assertTrue(torch.allclose(out["v"][l], full["v"][l], atol=1e-4))
+
+    def test_prophetkv_p0_equals_naive(self):
+        naive = self.engine.naive(self.ctx_k, self.ctx_v, self.query_ids)
+        out = self.engine.prophetkv(
+            self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids, p=0.0
+        )
+        self.assertEqual(out["selected"].numel(), 0)
+        self.assertTrue(torch.allclose(out["logits"], naive["logits"], atol=1e-5))
+        for l in range(3):
+            self.assertTrue(torch.allclose(out["k"][l], naive["k"][l], atol=1e-5))
+            self.assertTrue(torch.allclose(out["v"][l], naive["v"][l], atol=1e-5))
+
+    def test_naive_matches_hf_forward_with_prefilled_cache(self):
+        naive = self.engine.naive(self.ctx_k, self.ctx_v, self.query_ids)
+        cache = self.engine.cache_from_kv(self.ctx_k, self.ctx_v)
+        c = self.ctx_ids.numel()
+        q = self.query_ids.numel()
+        out = self.model(
+            input_ids=self.query_ids.unsqueeze(0),
+            past_key_values=cache,
+            position_ids=torch.arange(c, c + q).unsqueeze(0),
+            use_cache=True,
+        )
+        self.assertTrue(torch.allclose(naive["logits"], out.logits[0, -1], atol=1e-4))
+
+    def test_cacheblend_all_ratio_equals_full(self):
+        full = self.engine.full(self.ctx_ids, self.query_ids)
+        for cl in (1, 2):
+            out = self.engine.cacheblend(
+                self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids,
+                check_layer=cl, recomp_ratio=1.0,
+            )
+            self.assertEqual(out["selected"].numel(), self.ctx_ids.numel())
+            self.assertTrue(torch.allclose(out["logits"], full["logits"], atol=1e-4))
+
+    def test_cacheblend_partial_ratio_runs_and_selects_expected_count(self):
+        out = self.engine.cacheblend(
+            self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids,
+            check_layer=1, recomp_ratio=0.25,
+        )
+        self.assertEqual(out["selected"].numel(), 4)  # int(0.25 * 16)
+        self.assertEqual(tuple(out["k"][0].shape), (2, 16 + 5, 16))
+        # cache below and above the check layer are both complete
+        self.assertEqual(tuple(out["k"][2].shape), (2, 16 + 5, 16))
+
+    def test_alpha_is_normalised_per_layer(self):
+        qp = self.engine.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        a = qp["alpha"]
+        self.assertEqual(tuple(a.shape), (3, 16))
+        self.assertTrue(torch.allclose(a.sum(-1), torch.ones(3), atol=1e-5))
+
+    def test_full_softmax_domain_option_runs(self):
+        eng = BlendEngine(self.model, softmax_domain="full")
+        qp = eng.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        a = qp["alpha"]
+        self.assertEqual(tuple(a.shape), (3, 16))
+        # not renormalised: the context mass is <= 1 because query keys take some
+        self.assertTrue(bool((a.sum(-1) <= 1.0 + 1e-5).all()))
+
+    def test_greedy_generate_matches_hf_generate(self):
+        full = self.engine.full(self.ctx_ids, self.query_ids)
+        ids = self.engine.greedy_generate(full["logits"], full["k"], full["v"], max_new_tokens=8)
+        all_ids = torch.cat([self.ctx_ids, self.query_ids])
+        gen = self.model.generate(all_ids.unsqueeze(0), max_new_tokens=8, do_sample=False)
+        ref = gen[0, all_ids.numel():].tolist()
+        self.assertEqual(ids, ref)
+
+    def test_prophetkv_p1_greedy_matches_full(self):
+        full = self.engine.full(self.ctx_ids, self.query_ids)
+        pkv = self.engine.prophetkv(self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids, p=1.0)
+        a = self.engine.greedy_generate(full["logits"], full["k"], full["v"], max_new_tokens=6)
+        b = self.engine.greedy_generate(pkv["logits"], pkv["k"], pkv["v"], max_new_tokens=6)
+        self.assertEqual(a, b)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,23 @@
+ProphetKV for LMCache
+Copyright 2026 Luan Pham (minhluan1590)
+
+Implements the method of:
+
+  ProphetKV: User-Query-Driven Selective Recomputation for Efficient KV Cache
+  Reuse in Retrieval-Augmented Generation
+  Wang et al., arXiv:2602.02579 (the authors did not release code).
+
+Adapted from / follows:
+
+* CacheBlend reference implementation, https://github.com/YaoJiayi/CacheBlend
+  (HKVD selection definition, prompt layout and evaluation datasets):
+  "CacheBlend: Caching LLM Answers with Variable KV Cache Fusion",
+  Yao et al., EuroSys 2025, arXiv:2405.16444.
+
+* LMCache, https://github.com/LMCache/LMCache (Apache-2.0) — the legacy
+  in-process LMCBlender interface (lmcache/v1/compute/blend/blender.py at
+  v0.5.0; lmcache/inprocess/v1/compute/blend/blender.py in LMCache_inprocess)
+  whose HKVD selection block integration/lmcache/ replaces.
+
+* HuggingFace Transformers (Apache-2.0) — Qwen2/Llama module conventions used
+  by the reference engine.

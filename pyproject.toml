@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prophetkv"
+version = "0.1.0"
+description = "ProphetKV reference implementation and CacheBlend HKVD selection replacement for LMCache / vLLM KV reuse"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = ["torch", "transformers"]
+
+[tool.setuptools.packages.find]
+include = ["prophetkv*"]

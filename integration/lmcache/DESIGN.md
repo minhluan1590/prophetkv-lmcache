@@ -1,0 +1,161 @@
+# Replacing CacheBlend's HKVD selection in LMCache with ProphetKV
+
+Status of this directory: **the selection math is implemented and unit-tested
+(`prophetkv_selection.py`, `tests/test_lmcache_selection.py`); the patch below
+is a design + diff sketch, not run inside a live vLLM/LMCache process** (no
+vLLM + LMCache blend stack can run on our test machine — see `docs/FINDINGS.md`
+§3). The algorithm itself is validated end-to-end by the HuggingFace engine in
+`prophetkv/hf_engine.py`.
+
+## 1. What is replaced
+
+The only public CacheBlend token-selection code in LMCache today is the legacy
+in-process blender: `LMCBlender.process_qkv`, LMCache v0.5.0
+`lmcache/v1/compute/blend/blender.py:89-114` (identical code in
+`LMCache_inprocess`, `lmcache/inprocess/v1/compute/blend/blender.py:92-117`):
+
+```python
+        q, k = attn_layer.rotary_emb(self.metadata.positions, q, k)
+
+        if layer_id in self.common_metadata.check_layers:
+            diff_k = torch.sum(
+                (k.to(torch.float32) - old_k.to(torch.float32)) ** 2, dim=[1]
+            )
+            total_len = diff_k.shape[0]
+            topk_num = int(total_len * self.common_metadata.recomp_ratios[0])
+            topk_num = max(topk_num, 1)
+            top_indices = torch.topk(diff_k, k=topk_num).indices
+            top_indices, _ = torch.sort(top_indices)
+            k, v = k[top_indices], v[top_indices]
+            q = q[top_indices]
+            residual = residual[top_indices]
+            self.metadata.imp_indices = top_indices
+            self.metadata.positions = self.metadata.positions[top_indices]
+            attn_output = attn_output[:topk_num]
+            attn_metadata.update_from_top_indices(top_indices)
+
+        if self.metadata.imp_indices is not None:
+            old_k[self.metadata.imp_indices] = k
+            old_v[self.metadata.imp_indices] = v
+            return q, old_k, old_v, residual, attn_output, attn_metadata
+```
+
+The machinery around it — restricting rows to `top_indices`, `imp_indices`,
+`update_from_top_indices`, `old_k[imp_indices] = k` — is the same for
+ProphetKV; only *how `top_indices` is chosen* changes.
+
+## 2. What ProphetKV changes
+
+Today: one check layer scores tokens by `||k_new - k_cached||^2` and keeps the
+top `recomp_ratio` of the whole sequence (suffix included).
+
+ProphetKV:
+
+1. **Stage I (new pass):** query tokens only, through **all** layers, against
+   the cached context KV. Per layer, `alpha_l(t)` = mean over heads and query
+   tokens of the softmax of `q_query · k_ctx^T / sqrt(d)` over the context
+   keys (`prophetkv_selection.ProphetKVSelector.update`).
+2. **Fuse** `alpha_bar(t) = mean_l alpha_l(t)` (Eq. 7) and take one global
+   top-`p` set `T_p` (`ProphetKVSelector.finalize`, same `select_top_p` as the
+   HF engine).
+3. **Stage II:** rows `T_p ∪ query`; the existing `imp_indices` machinery
+   above consumes that set unchanged.
+
+The check layer becomes a set-application point, not a scoring point:
+
+```python
+# in process_qkv (sketch)
+if self.prophetkv is not None and self.prophetkv.query_pass:
+    # Stage I: q rows are ONLY the query tokens; old_k is the cached context
+    self.selector.update(q, old_k)                     # imports from prophetkv_selection
+    return q, k, v, residual, attn_output, attn_metadata   # normal rows, no selection
+
+if layer_id == self.common_metadata.check_layers[0] and self.prophetkv is not None:
+    top_indices = self.selector.finalize()              # sorted context indices, |T| = floor(p*C)
+    top_indices = torch.cat([top_indices, self.prophetkv.query_rows]).sort().values
+    # ... same restriction block as the code above, without the HKVD lines
+```
+
+`recomp_ratio` = ProphetKV's `p` (Algorithm 1); `check_layers[0]` is the layer
+from which the partial rows start in the current engine (CacheBlend default 1;
+ProphetKV's split is instead "Stage I every layer → Stage II every layer", so
+the check layer only decides from where the cached `old_k` begins to be
+scattered; the selection itself is fixed for all layers, as Algorithm 1
+requires).
+
+## 3. The engine change Stage I needs
+
+The in-process layerwise engine (`LMCBaseModel.compute_layer`, v0.5.0
+`lmcache/v1/compute/models/base.py`) runs one forward over all prompt tokens:
+`embed -> per layer: qkv_proj, blend.process_qkv, attention, o_proj, mlp`.
+It has no "query tokens only against cached KV" pass, so the patch has to add
+one. Sketch:
+
+```
+def query_pass(query_ids, query_positions, num_layers):
+    h = embed(query_ids)                        # [Q, hidden]
+    for layer_id in range(num_layers):
+        # same per-layer cache load the blend loop does:
+        retrieve_layer(...)                     # fills gpu_connector for layer_id
+        old_k, old_v = gpu_connector.get_kv(layer_id)      # cached context KV
+        # this layer for the query rows only, attending to [old_k ; query k]:
+        q, k, v = qkv_proj(layer.input_layernorm(h))
+        q, k = rotary_emb(query_positions, q, k)
+        selector.update(q, old_k)               # Stage I alpha_l
+        attn_out = attention(q_rows, cat(old_k, k), cat(old_v, v), causal-within-query)
+        h = h + o_proj(attn_out)                # residual + mlp as in compute_layer
+        h = h + mlp(post_attention_layernorm(h))
+    T = selector.finalize()
+    return T
+```
+
+What is reused from the existing engine: the per-layer `retrieve_layer` /
+`gpu_connector.get_kv` path (already called inside `process_qkv`), the layer
+modules and `qkv_proj`, `rotary_emb`, `o_proj`, `mlp`, layer norms, and the
+post-check "rows attend to the full cache" attention path
+(`lmc_attn_layers[idx].forward_contiguous` + `attn_metadata.update_from_top_indices`,
+exactly what the existing `imp_indices` branch does). What is new: a second,
+much shorter forward over the query rows (cost `O(|Q|·C)` per layer instead of
+`O(C^2)`), and passing `query_rows` (the query span indices in the prompt) to
+the blender.
+
+The HF reference engine (`prophetkv/hf_engine.py`, `query_pass` +
+`_partial_forward`) is the executable version of this same split.
+
+## 4. The current MP path (LMCache 0.5.8+ / vLLM main)
+
+Current LMCache has no in-tree selection code (see `docs/FINDINGS.md` §1):
+
+* `lmcache server --engine-type blend` does chunk matching, lookup/prefetch,
+  re-RoPE, scatter, store — no scoring.
+* the client is the private vLLM plugin `lmcache_cacheblend` (`CBKVConnector`,
+  config `cb.check_layer`, `cb.recomp_ratio`), whose forward is
+  `FULL_RECOMP -> CHECK -> PARTIAL`.
+
+For the MP path the same scorer would sit in that plugin's `CHECK` hook:
+capture per-layer query→context attention during the full-recompute forward
+(or compute the `q_query · k_ctx^T` rows in the attention shim), feed
+`ProphetKVSelector.update(q, k_ctx)` per layer, call `finalize()` once and use
+the resulting row set for the PARTIAL layers. The LMCache server needs no
+wire change: it scatters whatever `cb_match_result` ranges the plugin sends,
+the per-token selection happens in the worker.
+
+## 5. Files
+
+* `prophetkv_selection.py` — `ProphetKVSelector` (Stage I accumulation +
+  Eq. 7 fusion + top-p). Pure torch, no LMCache import. Tested.
+* `../../tests/test_lmcache_selection.py` — unit tests, incl. equivalence of
+  the context-only softmax with the renormalised full attention.
+
+## 6. What is *not* done here
+
+* No patch file against a specific LMCache commit is shipped, because the
+  in-process engine itself has to grow the query pass (§3) and that cannot be
+  exercised without a vLLM build compatible with LMCache in-process blending
+  (vLLM pins lmcache 0.5.8 in main; the old in-process path pins torch 2.2.1 /
+  vLLM 0.4.1-era kernels that do not target sm_120).
+* The position correction of cached keys (`rotary_emb` on `old_k`) is assumed
+  to be what the engine already gives `process_qkv` — in v0.5.0 the blender
+  applies `attn_layer.rotary_emb(self.metadata.positions, q, k)` to the fresh
+  `q, k` and `old_k` comes back from the gpu connector already re-positioned.
+  Check this against the exact LMCache commit you patch.

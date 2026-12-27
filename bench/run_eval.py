@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Run the KV-reuse procedures on a CacheBlend dataset with a HuggingFace model.
+
+Usage (from the repo root):
+
+    python bench/run_eval.py --dataset /path/to/musique_s.json --n 20 \
+        --p 0.2 --out bench/results/musique_n20_p02.json
+
+Modes: ``full`` (ordinary prefill), ``naive`` (cached KV, no recompute),
+``cacheblend`` (HKVD selection at the check layer), ``prophetkv`` (Stage I
+query pass -> alpha -> fuse -> top-p -> Stage II).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+import time
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from prophetkv.hf_engine import BlendEngine  # noqa: E402
+from common import best_f1, build_example_tokens, exact_match, first_line  # noqa: E402
+
+MODES = ("full", "naive", "cacheblend", "prophetkv")
+
+
+def parse_args() -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
+    ap.add_argument("--dataset", required=True, help="musique_s.json / wikimqa_s.json")
+    ap.add_argument("--n", type=int, default=20)
+    ap.add_argument("--start", type=int, default=0)
+    ap.add_argument("--p", type=float, default=0.2, help="recompute ratio for both methods")
+    ap.add_argument("--check-layer", type=int, default=1, help="CacheBlend check layer (0-based)")
+    ap.add_argument("--max-new-tokens", type=int, default=16)
+    ap.add_argument("--modes", default=",".join(MODES))
+    ap.add_argument("--out", default="")
+    ap.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float32"])
+    return ap.parse_args()
+
+
+def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids, device):
+    prefix_ids, chunk_ids, query_ids = build_example_tokens(ex, tok)
+    prefix_ids = prefix_ids.to(device)
+    chunk_ids = [c.to(device) for c in chunk_ids]
+    query_ids = query_ids.to(device)
+    ctx_ids = torch.cat([prefix_ids] + chunk_ids)
+    c = ctx_ids.numel()
+    q = query_ids.numel()
+
+    t0 = time.perf_counter()
+    states = [engine.chunk_kv(prefix_ids)] + [engine.chunk_kv(c) for c in chunk_ids]
+    ctx_k, ctx_v = engine.assemble_context(states)
+    del states
+    t_chunks = time.perf_counter() - t0
+
+    out = {}
+    for mode in modes:
+        t0 = time.perf_counter()
+        if mode == "full":
+            r = engine.full(ctx_ids, query_ids)
+        elif mode == "naive":
+            r = engine.naive(ctx_k, ctx_v, query_ids)
+        elif mode == "cacheblend":
+            r = engine.cacheblend(
+                ctx_k, ctx_v, ctx_ids, query_ids,
+                check_layer=check_layer, recomp_ratio=p,
+            )
+        elif mode == "prophetkv":
+            r = engine.prophetkv(ctx_k, ctx_v, ctx_ids, query_ids, p=p)
+        else:
+            raise ValueError(mode)
+        t_mode = time.perf_counter() - t0
+
+        t0 = time.perf_counter()
+        ids = engine.greedy_generate(
+            r["logits"], r["k"], r["v"], max_new_tokens=max_new_tokens, eos_token_ids=eos_ids
+        )
+        t_gen = time.perf_counter() - t0
+        text = tok.decode(ids, skip_special_tokens=True)
+        pred = first_line(text)
+        rec = {
+            "text": text,
+            "f1": best_f1(pred, ex["answers"]),
+            "em": exact_match(pred, ex["answers"]),
+            "sec_mode": round(t_mode, 4),
+            "sec_gen": round(t_gen, 4),
+        }
+        sel = r.get("selected")
+        if sel is not None:
+            rec["selected"] = int(sel.numel())
+        out[mode] = rec
+        del r
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    return {"C": int(c), "Q": int(q), "chunks_sec": round(t_chunks, 4), "modes": out}
+
+
+def main() -> None:
+    args = parse_args()
+    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    dtype = torch.bfloat16 if args.dtype == "bfloat16" else torch.float32
+
+    tok = AutoTokenizer.from_pretrained(args.model)
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype).to(device)
+    model.eval()
+    engine = BlendEngine(model)
+
+    eos_ids = {i for i in (tok.eos_token_id, 151645, 151643) if i is not None}
+
+    data = json.load(open(args.dataset))
+    data = data[args.start: args.start + args.n]
+    records = []
+    for i, ex in enumerate(data):
+        rec = run_example(
+            engine, tok, ex, modes, args.p, args.check_layer,
+            args.max_new_tokens, eos_ids, device,
+        )
+        rec["index"] = args.start + i
+        records.append(rec)
+        f1s = " ".join(f"{m}={rec['modes'][m]['f1']:.2f}" for m in modes)
+        print(f"[{args.start + i}] C={rec['C']} Q={rec['Q']} {f1s} | q={ex['question'][:70]!r}", flush=True)
+
+    summary = {}
+    for m in modes:
+        f1 = sum(r["modes"][m]["f1"] for r in records) / max(1, len(records))
+        em = sum(1 for r in records if r["modes"][m]["em"]) / max(1, len(records))
+        sec = sum(r["modes"][m]["sec_mode"] for r in records) / max(1, len(records))
+        sel = [r["modes"][m].get("selected") for r in records if "selected" in r["modes"][m]]
+        summary[m] = {
+            "f1": round(f1, 4),
+            "em": round(em, 4),
+            "mean_mode_sec": round(sec, 4),
+            "mean_selected": (round(sum(sel) / len(sel)) if sel else None),
+        }
+    print("\nsummary:", json.dumps(summary))
+
+    result = {
+        "model": args.model,
+        "dataset": str(args.dataset),
+        "n": len(records),
+        "start": args.start,
+        "p": args.p,
+        "check_layer": args.check_layer,
+        "max_new_tokens": args.max_new_tokens,
+        "modes": modes,
+        "summary": summary,
+        "examples": records,
+    }
+    if args.out:
+        outp = pathlib.Path(args.out)
+        outp.parent.mkdir(parents=True, exist_ok=True)
+        outp.write_text(json.dumps(result, indent=1))
+        print("wrote", outp)
+
+
+if __name__ == "__main__":
+    main()
