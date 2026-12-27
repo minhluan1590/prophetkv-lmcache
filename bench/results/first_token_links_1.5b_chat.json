@@ -1,0 +1,37 @@
+{
+ "probe": "bench/results/first_token_1.5b_n150_p02_chat.json",
+ "eval": "bench/results/musique_1.5b_n150_p02_chat.json",
+ "n": 150,
+ "pairs": {
+  "prophetkv vs full": {
+   "n": 150,
+   "pearson_dF1_dgold": 0.371,
+   "spearman_dF1_dgold": 0.267,
+   "mean_dF1": 0.0058,
+   "n_agree": 75,
+   "mean_dF1_top1_agree": -0.0004,
+   "n_differ": 75,
+   "mean_dF1_top1_differ": 0.012
+  },
+  "cacheblend vs full": {
+   "n": 150,
+   "pearson_dF1_dgold": 0.335,
+   "spearman_dF1_dgold": 0.234,
+   "mean_dF1": -0.0258,
+   "n_agree": 71,
+   "mean_dF1_top1_agree": -0.0289,
+   "n_differ": 79,
+   "mean_dF1_top1_differ": -0.0231
+  },
+  "prophetkv vs cacheblend": {
+   "n": 150,
+   "pearson_dF1_dgold": 0.53,
+   "spearman_dF1_dgold": 0.327,
+   "mean_dF1": 0.0317,
+   "n_agree": 92,
+   "mean_dF1_top1_agree": 0.0206,
+   "n_differ": 58,
+   "mean_dF1_top1_differ": 0.0492
+  }
+ }
+}
