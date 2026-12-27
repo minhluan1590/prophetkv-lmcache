@@ -39,11 +39,13 @@ from typing import Optional, Sequence
 import torch
 from torch import Tensor
 
-try:  # torch >= 2.3
+try:  # sdpa_kernel since torch 2.3; SDPBackend.CUDNN_ATTENTION since 2.5
     from torch.nn.attention import SDPBackend, sdpa_kernel
+
+    _CUDNN_ATTENTION = getattr(SDPBackend, "CUDNN_ATTENTION", None)
 except Exception:  # pragma: no cover - older torch: default SDPA kernel only
-    SDPBackend = None
     sdpa_kernel = None
+    _CUDNN_ATTENTION = None
 
 from .rope import apply_inverse_rope, apply_rope
 from .scoring import (
@@ -281,14 +283,9 @@ class BlendEngine:
         ``masked_attention="default"`` always uses the default kernel.
         """
         fn = torch.nn.functional.scaled_dot_product_attention
-        if (
-            self.masked_attention == "auto"
-            and q.is_cuda
-            and sdpa_kernel is not None
-            and self._cudnn_masked is not False
-        ):
+        if self._cudnn_masked_usable(q):
             try:
-                with sdpa_kernel([SDPBackend.CUDNN_ATTENTION]):
+                with sdpa_kernel([_CUDNN_ATTENTION]):
                     out = fn(
                         q.unsqueeze(0), kr.unsqueeze(0), vr.unsqueeze(0),
                         attn_mask=allow, scale=self.scaling,
@@ -301,6 +298,16 @@ class BlendEngine:
             q.unsqueeze(0), kr.unsqueeze(0), vr.unsqueeze(0),
             attn_mask=allow, scale=self.scaling,
         )[0]
+
+    def _cudnn_masked_usable(self, q: Tensor) -> bool:
+        """Whether to try the cuDNN attention kernel for this call."""
+        return (
+            self.masked_attention == "auto"
+            and q.is_cuda
+            and sdpa_kernel is not None
+            and _CUDNN_ATTENTION is not None
+            and self._cudnn_masked is not False
+        )
 
     # ------------------------------------------------------- chunk KV cache
     @torch.no_grad()
