@@ -4,11 +4,30 @@ One line per commit on `main` (newest first; dates are commit dates).
 
 ## 2026-12-28
 
+- `3df235c` docs: test count 201 after the first-token probe, analyzer, crosscheck and stored-evidence tests
+- `96bd7c8` tests: stored evidence for the first-token probe and crosscheck
+- `1725ea5` docs: FINDINGS — first-token logit probe from the anomaly study
+- `d51132e` results: probe top-1 vs stored greedy first token (147/146/138/145 of 150)
+- `f513eb0` tests: first-token crosscheck counts
+- `e4ca700` bench: first-token crosscheck against the stored greedy result
+- `85447fb` results: first-token logit probe, Qwen2.5-1.5B Musique n=150 p=0.2 (raw layout)
+- `de11fe3` tests: first-token analyzer (paired metric, table, CLI output)
+- `a38b36e` bench: paired analysis of first-token probe results
+- `c17b953` tests: first-token probe helpers (gold ids, logit stats, summary)
+- `2bac3a9` bench: first-token logit probe for the anomaly study
+- `3628106` results: anomaly study — Musique with chat-template layout (1.5B, n=150, p=0.2)
+- `49fd4db` bench: --layout chat prompt builder for the anomaly study (chat template)
+- `3befe8e` results: Qwen2.5-1.5B-Instruct on WikiMQA n=150 p=0.2 (second dataset)
+- `1b4a330` stats: win/loss/tie counts and exact sign test in analyze.py
+- `8887780` bench: attn_microbench.py + stored n=3 evidence for the cuDNN and lm_head claims
+- `7b36359` bench: latency accounting drops the cold-start example (--warmup, default 1)
+- `63bced6` engine: validate ctx_ids dtype and full() inputs; share _validate_ids helper
+- `48a3d90` engine: guard SDPBackend.CUDNN_ATTENTION (torch < 2.5) and cover cuDNN branches in tests
+- `c9e3a81` docs: refresh CHANGELOG snapshot (37 commits, through 60c8c4b)
 - `60c8c4b` engine: cuDNN attention kernel for the masked Stage II call (masked_attention=auto)
 - `d7dcbea` bench: timing.py warms each mode once per example shape
 - `3302660` engine: Stage II projects only the last row through lm_head
 - `d4b30b3` bench: latency accounting from stored sec_mode / sec_gen / chunks_sec fields
-
 ## 2026-12-27
 
 - `3673927` results: Qwen2.5-1.5B-Instruct on Musique n=150 p=0.2 (third model point)
