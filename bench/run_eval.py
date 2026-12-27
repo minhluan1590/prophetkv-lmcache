@@ -34,6 +34,11 @@ from bench.common import (  # noqa: E402
 MODES = ("full", "naive", "cacheblend", "prophetkv")
 
 
+def first_token_id(ids) -> int | None:
+    """First token id of a greedy decode (greedy_generate returns list[int])."""
+    return int(ids[0]) if len(ids) else None
+
+
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
@@ -107,7 +112,7 @@ def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids,
         pred = first_line(text)
         rec = {
             "text": text,
-            "first_token_id": int(ids[0].item()) if len(ids) else None,
+            "first_token_id": first_token_id(ids),
             "f1": best_f1(pred, ex["answers"]),
             "em": exact_match(pred, ex["answers"]),
             "sec_mode": round(t_mode, 4),
