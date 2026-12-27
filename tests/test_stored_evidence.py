@@ -62,9 +62,21 @@ class TestStoredEvidence(unittest.TestCase):
     def test_first_token_crosscheck_counts(self):
         d = _load("first_token_1.5b_crosscheck.json")
         self.assertEqual({m: v["matched"] for m, v in d["modes"].items()},
-                         {"full": 147, "naive": 146, "cacheblend": 138, "prophetkv": 145})
+                         {"full": 149, "naive": 150, "cacheblend": 140, "prophetkv": 145})
         for v in d["modes"].values():
             self.assertEqual(v["total"], 150)
+        # same-engine crosscheck: 150/150 for every mode
+        c = _load("first_token_1.5b_crosscheck_cudnn.json")
+        self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
+                         {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
+
+    def test_1p5b_cudnn_rerun_identity_counts(self):
+        a = _load("musique_1.5b_n150_p02.json")["examples"]
+        b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
+        same = {m: sum(1 for x, y in zip(a, b)
+                       if x["modes"][m]["text"] == y["modes"][m]["text"])
+                for m in ("full", "naive", "cacheblend", "prophetkv")}
+        self.assertEqual(same, {"full": 150, "naive": 150, "cacheblend": 121, "prophetkv": 129})
 
 
 if __name__ == "__main__":
