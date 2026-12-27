@@ -189,6 +189,18 @@ layer state is copied. The un-warmed first call of `naive` was 678 ms vs
 12–14 ms after warm-up, which is why every mode is warmed once. These are
 relative numbers inside this engine, not latency predictions for vLLM/LMCache.
 
+**Where ProphetKV's time goes (Qwen2.5-0.5B, Musique example 0, p = 0.2,
+warmed, 3 repeats, `bench/results/stage_profile_0.5b_example0.json`)**:
+`query_pass` (Stage I) 14.9 / 14.8 / 11.6 ms; `_partial_forward` (Stage II,
+1201 selected tokens) 58.5 / 55.0 / 49.6 ms; ProphetKV total 72.7 / 60.6 /
+61.2 ms; CacheBlend 61.7 / 53.1 / 53.2 ms. Stage II dominates (~80 %).
+CacheBlend has no Stage I but runs layer 0 and the check layer's projections
+on the full prompt (about one full layer, ~4.5 ms), so in this engine it stays
+~8–10 ms ahead of ProphetKV. Tried: GQA-grouped score matmul instead of
+`repeat_interleave` of k/v in the `need_probs` path
+(`bench/results/timing_0.5b_n3_after.json`) → 64.9 ms mean vs 63.4 ms before:
+no speedup, reverted.
+
 ## 5. Things that surprised us
 
 * LMCache's in-process HKVD scores `K` deviation (the code variable is

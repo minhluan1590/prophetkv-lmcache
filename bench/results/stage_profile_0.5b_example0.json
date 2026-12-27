@@ -1,0 +1,32 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "index": 0,
+ "C": 6005,
+ "Q": 45,
+ "p": 0.2,
+ "check_layer": 1,
+ "timing": "torch.cuda.Event around each call after one warm-up; 3 repeats",
+ "repeats": 3,
+ "query_pass_ms": [
+  14.9,
+  14.8,
+  11.6
+ ],
+ "stage2_ms": [
+  58.5,
+  55.0,
+  49.6
+ ],
+ "prophetkv_ms": [
+  72.7,
+  60.6,
+  61.2
+ ],
+ "cacheblend_ms": [
+  61.7,
+  53.1,
+  53.2
+ ],
+ "n_selected": 1201
+}
