@@ -228,7 +228,12 @@ on the full prompt (about one full layer, ~4.5 ms), so in this engine it stays
 ~8–10 ms ahead of ProphetKV. Tried: GQA-grouped score matmul instead of
 `repeat_interleave` of k/v in the `need_probs` path
 (`bench/results/timing_0.5b_n3_after.json`) → 64.9 ms mean vs 63.4 ms before:
-no speedup, reverted.
+no speedup, reverted. Also tried: SDPA `enable_gqa=True` instead of
+`repeat_interleave` in the Stage II attention
+(`bench/results/timing_0.5b_n3_gqa.json`) → CacheBlend 253.8 ms / ProphetKV
+265.6 ms mean vs 54.6 / 63.4 ms before, peak +~600 MB, while full (110.1) and
+naive (12.3) were unchanged: the boolean-mask + GQA case falls back to a
+much slower kernel on this GPU → reverted.
 
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
