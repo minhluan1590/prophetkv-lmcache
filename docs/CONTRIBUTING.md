@@ -1,0 +1,73 @@
+# Contributing
+
+Small, tested changes. One idea per commit, a test that can fail, a number
+that comes from a stored result file.
+
+## Setup and checks
+
+```bash
+python -m pip install "torch" "transformers>=4.57,<5"   # CPU is enough
+python -m unittest discover -s tests -v                  # 106 tests, ~10 s
+python bench/analyze.py bench/results/musique_3b_n150_p02.json   # tables
+```
+
+CI runs the same unit suite on CPU (`.github/workflows/tests.yml`).
+GPU-only scripts (`bench/run_eval.py`, `bench/timing.py`) need CUDA and a
+model; they write their evidence to `bench/results/*.json`.
+
+## Rules the code follows
+
+* Every convention the papers leave open is recorded in `docs/DECISIONS.md`;
+  changing one means changing that table and the test that pins it.
+* No claim beyond the evidence: quotes come from `bench/results/*.json`,
+  timing numbers from the HF reference engine are relative only.
+* The LMCache helper (`integration/lmcache/prophetkv_selection.py`) is
+  standalone — no `prophetkv` or `lmcache` import — so it can be copied into
+  an LMCache checkout; the subprocess test enforces that.
+* Positive and negative controls: an invariant test should also show the
+  check is sensitive (see `test_qkv_applies_qk_norm`).
+
+## Adding a model family
+
+`BlendEngine` only touches the standard module names (docstring of
+`prophetkv/hf_engine.py`):
+
+* `model.model.layers[i]`: `input_layernorm`, `self_attn` (`q_proj`,
+  `k_proj`, `v_proj`, `o_proj`, `scaling`, `head_dim`),
+  `post_attention_layernorm`, `mlp`;
+* `model.model.embed_tokens`, `model.model.rotary_emb`, `model.model.norm`,
+  `model.lm_head`.
+
+Optional per-head projection norms `self_attn.q_norm` / `k_norm` (Qwen3,
+Gemma3) are applied on the `[rows, heads, head_dim]` view before RoPE.
+
+To add a family, write a tiny random config of it (a few layers, small
+hidden size) and copy the invariant set from `tests/test_engine_qwen3.py`:
+
+1. `full` == a plain `model(input_ids=..., logits_to_keep=1)` forward;
+2. `prophetkv(p=1.0)` == `full` (logits and per-layer K/V);
+3. `prophetkv(p=0.0)` == `naive`;
+4. `naive` == a HF forward given the prefilled cache at offset positions;
+5. `cacheblend(ratio=1.0)` == `full`;
+6. `query_pass` alpha sums to 1 per layer (context domain).
+
+Known limits (not supported today): sliding-window attention, MLA
+(multi-head latent attention), models whose rotary embedding is not
+`model.model.rotary_emb` (e.g. mRoPE variants).
+
+## Adding a dataset
+
+`bench/run_eval.py` reads the CacheBlend format: a JSON list of examples,
+each with `question`, `answers` (list of gold strings) and `ctxs`
+(`[{title, text}, ...]`). Prompt layout and F1 follow `bench/common.py`.
+
+## Where things live
+
+| path | what to touch |
+|---|---|
+| `prophetkv/scoring.py`, `rope.py` | pure tensor math and selection |
+| `prophetkv/hf_engine.py` | the four procedures on a HF model |
+| `integration/lmcache/` | the LMCache-side selection helper + design |
+| `bench/` | evaluation, statistics, cost model, timing |
+| `docs/` | method ↔ code map, decisions, findings |
+| `tests/` | CPU invariants (no GPU, no network) |

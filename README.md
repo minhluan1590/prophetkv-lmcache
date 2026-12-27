@@ -29,7 +29,7 @@ pass, then one global top-`p` set for every layer.
 | `tests/` | 32 CPU tests: tensor math, RoPE round-trip, invariants on a tiny random Qwen2 model (`p=1` ⇒ full prefill, `p=0` ⇒ naive, …) |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
-| `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today) |
+| `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
 
 ## Quick start
 
