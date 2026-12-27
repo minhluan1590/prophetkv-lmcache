@@ -79,7 +79,6 @@ def run(args) -> dict:
     data = data[args.start: args.start + args.n]
 
     records = []
-    warmed = set()
     for i, ex in enumerate(data):
         prefix_ids, chunk_ids, query_ids = build_example_tokens(ex, tok)
         prefix_ids = prefix_ids.to(device)
@@ -104,6 +103,7 @@ def run(args) -> dict:
         torch.cuda.empty_cache()
 
         out = {}
+        warmed = set()  # per example: cuDNN attention builds a plan per shape
         for mode in modes:
             if mode == "full":
                 fn = lambda: engine.full(ctx_ids, query_ids)
@@ -119,9 +119,11 @@ def run(args) -> dict:
             else:
                 raise ValueError(mode)
             if mode not in warmed:
-                # first call of a mode pays one-time kernel/allocator setup
-                # (the un-warmed run showed a 12 ms mode at 678 ms); warm it
-                # once and discard before timing.
+                # First call of a mode on THIS example's shapes pays one-time
+                # kernel/allocator setup (the un-warmed 0.5B naive call showed
+                # 678 ms vs 12 ms; the cuDNN attention path builds a plan per
+                # (R, S) shape: ~20-230 ms once, ~1 ms after).  Warm it once
+                # on the example's own shapes and discard before timing.
                 fn()
                 torch.cuda.synchronize(device)
                 torch.cuda.empty_cache()
