@@ -1,0 +1,159 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 3,
+ "start": 0,
+ "p": 0.2,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "store_indices": false,
+ "modes": [
+  "full",
+  "naive",
+  "cacheblend",
+  "prophetkv"
+ ],
+ "summary": {
+  "full": {
+   "f1": 0.3238,
+   "em": 0.0,
+   "mean_mode_sec": 0.0473,
+   "mean_selected": null
+  },
+  "naive": {
+   "f1": 0.3016,
+   "em": 0.0,
+   "mean_mode_sec": 0.0538,
+   "mean_selected": null
+  },
+  "cacheblend": {
+   "f1": 0.3016,
+   "em": 0.0,
+   "mean_mode_sec": 0.151,
+   "mean_selected": 1184
+  },
+  "prophetkv": {
+   "f1": 0.4643,
+   "em": 0.0,
+   "mean_mode_sec": 0.0201,
+   "mean_selected": 1184
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 45,
+   "chunks_sec": 1.1153,
+   "modes": {
+    "full": {
+     "text": " Exeter College, Oxford in 1621.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.1197,
+     "sec_gen": 0.7952
+    },
+    "naive": {
+     "text": " the author of Hannibal and Scipio was educated at Exeter College,",
+     "f1": 0.33333333333333337,
+     "em": false,
+     "sec_mode": 0.1397,
+     "sec_gen": 0.1171
+    },
+    "cacheblend": {
+     "text": " Exeter college, Oxford in 1621.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.3428,
+     "sec_gen": 0.1099,
+     "selected": 1201
+    },
+    "prophetkv": {
+     "text": " Exeter college, Oxford in 1621.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0198,
+     "sec_gen": 0.1148,
+     "selected": 1201
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5823,
+   "Q": 41,
+   "chunks_sec": 0.127,
+   "modes": {
+    "full": {
+     "text": " Hughesville, Maryland. \n\nThe answer is Hughesville, Maryland. \n\nThe",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0111,
+     "sec_gen": 0.2191
+    },
+    "naive": {
+     "text": "Charles County, Maryland, United States.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0107,
+     "sec_gen": 0.0711
+    },
+    "cacheblend": {
+     "text": " Southern Maryland Electric Cooperative is headquartered in Charles County, Maryland. \n\nThe passage states",
+     "f1": 0.33333333333333337,
+     "em": false,
+     "sec_mode": 0.0548,
+     "sec_gen": 0.1336,
+     "selected": 1164
+    },
+    "prophetkv": {
+     "text": " Charles County, Maryland, United States.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0205,
+     "sec_gen": 0.085,
+     "selected": 1164
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5938,
+   "Q": 42,
+   "chunks_sec": 0.129,
+   "modes": {
+    "full": {
+     "text": " Michelle Phillips' daughter\nThe answer is Michelle Phillips' daughter. The passage states",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0111,
+     "sec_gen": 0.2198
+    },
+    "naive": {
+     "text": " Michael Feinstein. The victim of romance is Michael Feinstein. He is the",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0109,
+     "sec_gen": 0.1168
+    },
+    "cacheblend": {
+     "text": " Michael Feinstein's wife, Sally ( Susan Saint James )",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0554,
+     "sec_gen": 0.1189,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": " Michelle Phillips' daughter, Michelle Phinney Phillips. \n\nThe answer is Michelle",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0201,
+     "sec_gen": 0.1389,
+     "selected": 1187
+    }
+   },
+   "index": 2
+  }
+ ]
+}

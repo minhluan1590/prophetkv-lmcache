@@ -1,0 +1,90 @@
+{
+ "shape": {
+  "h": 14,
+  "r": 1246,
+  "s": 6050,
+  "d": 64
+ },
+ "dtype": "bfloat16",
+ "timing": "torch.cuda.Event, mean over repeats; one op per call",
+ "backends_ms": {
+  "default": 1.0559359550476075,
+  "efficient": 1.04,
+  "cudnn": 0.55,
+  "math": 9.93
+ },
+ "flash": "no kernel: No available kernel. Aborting execution.",
+ "agreement": {
+  "cudnn_max_abs_diff_two_calls": 0.0,
+  "cudnn_deterministic": true,
+  "cudnn_vs_default_max_abs_diff": 0.0009765625,
+  "cudnn_vs_default_max_rel_diff": 0.00044014083687216043
+ },
+ "bucketed_ms": {
+  "4": 1.31,
+  "8": 1.78
+ },
+ "first_call_sweep": [
+  {
+   "s": 5000,
+   "r": 3000,
+   "first_ms": 118.09,
+   "second_ms": 0.97
+  },
+  {
+   "s": 5001,
+   "r": 3001,
+   "first_ms": 21.34,
+   "second_ms": 1.14
+  },
+  {
+   "s": 5002,
+   "r": 3002,
+   "first_ms": 22.05,
+   "second_ms": 0.97
+  },
+  {
+   "s": 5003,
+   "r": 3003,
+   "first_ms": 21.83,
+   "second_ms": 1.13
+  },
+  {
+   "s": 5004,
+   "r": 3004,
+   "first_ms": 21.33,
+   "second_ms": 0.97
+  },
+  {
+   "s": 5008,
+   "r": 3008,
+   "first_ms": 20.89,
+   "second_ms": 0.96
+  },
+  {
+   "s": 5024,
+   "r": 3024,
+   "first_ms": 21.42,
+   "second_ms": 0.97
+  },
+  {
+   "s": 5100,
+   "r": 3100,
+   "first_ms": 22.01,
+   "second_ms": 0.99
+  },
+  {
+   "s": 6000,
+   "r": 4000,
+   "first_ms": 22.64,
+   "second_ms": 1.88
+  }
+ ],
+ "first_call_summary": {
+  "n": 9,
+  "first_ms_min": 20.89,
+  "first_ms_median": 21.83,
+  "first_ms_max": 118.09,
+  "second_ms_median": 0.97
+ }
+}

@@ -330,7 +330,10 @@ row only (`h[-1:]`); the per-row result is identical.
 
 The two controls run the same code path before and after (unchanged within
 noise). The first 3 examples of the 0.5B n = 150 run reproduce text and F1
-12/12 (all four modes) after the change; the unit suite passes. Peak memory
+12/12 (all four modes) after the change
+(`bench/results/musique_0.5b_n3_p02_lmhead.json`, first 3 examples, vs the
+first 3 of `bench/results/musique_0.5b_n150_p02.json`); the unit suite
+passes. Peak memory
 drops by ~300 MB because the `[R, vocab]` logits tensor is no longer
 materialised. After this, Stage II's attention (~26 ms of ~56 ms GPU time on
 this GPU) and the row projections are the remaining cost.
@@ -341,10 +344,12 @@ Qwen2.5-0.5B, Musique examples 0–2** (`bench/timing.py`; before =
 `bench/results/timing_0.5b_n3_cudnn.json`). The same profiler pass attributed
 25.8 of Stage II's 55.6 ms GPU time to the memory-efficient attention kernel
 (`fmha_cutlassF`, 1.04 ms per layer for H=14, R=1246, S=6050 bf16, boolean
-mask). On the same masked call: cuDNN attention 0.54 ms (1.9× faster),
-default 1.04 ms, MATH 9.9 ms, FLASH has no kernel for a boolean mask, and
-splitting the rows into 4–8 buckets so each bucket attends to a shorter key
-slice was slower (1.5–1.9 ms). `_masked_attention` therefore tries the cuDNN
+mask). On the same masked call (`bench/attn_microbench.py`;
+`bench/results/attn_microbench_0.5b.json`): cuDNN attention 0.55 ms (1.9×
+faster), default 1.06 ms (efficient backend 1.04), MATH 9.93 ms, FLASH has
+no kernel for a boolean mask, and splitting the rows into 4 / 8 buckets so
+each bucket attends to a shorter key slice was slower (1.31 / 1.78 ms).
+`_masked_attention` therefore tries the cuDNN
 kernel first on CUDA (`masked_attention="auto"`, the default) and falls back
 to the default kernel when torch rejects the call (e.g. float32);
 `masked_attention="default"` restores the old path.
@@ -362,19 +367,25 @@ and −25 %.
 
 Two caveats, both measured:
 
-* cuDNN builds an attention plan per (R, S) shape on first use: ~20 ms
-  typically and 100–230 ms observed in a sweep over S = 5000…6000 at the
-  same H, D. `bench/timing.py` used to warm each mode once per run, so the
-  new example shapes paid that first-use cost inside the timed call (a first
-  run showed CacheBlend 230 ms on examples 1–2); it now warms each mode once
-  per example shape and the table above is the steady-state number.
-* cuDNN rounds differently from the efficient kernel at bf16 (max |Δ| on the
-  attention output 0.001; deterministic run to run). On the first 3 Musique
-  examples 10 of 12 greedy outputs are identical to the stored run; the two
-  differences are CacheBlend examples 1–2 (example 1 shares its opening
-  sentence and continues further; example 2 takes another completion). A run
-  with the cuDNN path is therefore not bit-identical to the stored results,
-  and the stored n = 150 results were produced with the default kernel.
+* cuDNN builds an attention plan per (R, S) shape on first use: in a sweep
+  over S = 5000…6000 at the same H, D (same file) the first call of each
+  shape took 20.9–118.1 ms (median 21.8; the 118 ms one is the first-ever
+  cuDNN call in the process) and the second call ~1 ms (median 0.97).
+  `bench/timing.py` used to warm each mode once per run, so the new example
+  shapes paid that first-use cost inside the timed call (a run before the
+  fix, not stored, showed CacheBlend at 230 ms on examples 1–2); it now warms
+  each mode once per example shape and the table above is the steady-state
+  number.
+* cuDNN rounds differently from the efficient kernel at bf16: max |Δ| on the
+  attention output 0.00098 (relative 0.00044), and two cuDNN calls give
+  identical bits (same file). On the first 3 Musique examples 10 of 12 greedy
+  outputs are identical to the stored run
+  (`bench/results/musique_0.5b_n3_p02_cudnn.json` vs the first 3 of
+  `bench/results/musique_0.5b_n150_p02.json`); the two differences are
+  CacheBlend examples 1–2 (example 1 shares its opening sentence and
+  continues further; example 2 takes another completion). A run with the
+  cuDNN path is therefore not bit-identical to the stored results, and the
+  stored n = 150 results were produced with the default kernel.
 
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
