@@ -90,6 +90,10 @@ greedy, 16 new tokens. Context lengths 5,354–7,426 tokens (median 5,954).
 | CacheBlend (HKVD) | 0.153 | 0.013 |
 | ProphetKV | 0.147 | 0.007 |
 
+Reproduce either table (per-mode means, paired differences, standard errors, t and a
+95% percentile bootstrap CI) with
+`python bench/analyze.py bench/results/musique_3b_n150_p02.json`.
+
 How to read the 3B row (paired over the same 150 examples):
 
 * Point estimate of ProphetKV is the highest F1 and EM. Against naive reuse

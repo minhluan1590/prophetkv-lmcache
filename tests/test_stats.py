@@ -1,0 +1,171 @@
+"""Tests for bench/stats.py and bench/analyze.py (pure CPU, stdlib)."""
+
+from __future__ import annotations
+
+import io
+import json
+import math
+import pathlib
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from bench import analyze, stats  # noqa: E402
+
+
+class TestPairedStats(unittest.TestCase):
+    def test_paired_diffs(self):
+        self.assertEqual(stats.paired_diffs([3, 5, 4], [1, 1, 2]), [2.0, 4.0, 2.0])
+
+    def test_paired_diffs_length_mismatch_raises(self):
+        with self.assertRaises(ValueError):
+            stats.paired_diffs([1.0, 2.0], [1.0])
+
+    def test_paired_diffs_empty_raises(self):
+        with self.assertRaises(ValueError):
+            stats.paired_diffs([], [])
+
+    def test_summarize_known_values(self):
+        s = stats.summarize([1.0, 2.0, 3.0])
+        self.assertEqual(s["n"], 3)
+        self.assertAlmostEqual(s["mean"], 2.0)
+        # sample variance = ((1)^2 + 0 + 1)/2 = 1; SE = sqrt(1/3)
+        self.assertAlmostEqual(s["se"], math.sqrt(1 / 3))
+        self.assertAlmostEqual(s["t"], 2.0 / math.sqrt(1 / 3))
+        self.assertAlmostEqual(s["p"], math.erfc(abs(s["t"]) / math.sqrt(2)))
+
+    def test_summarize_n_one(self):
+        s = stats.summarize([0.5])
+        self.assertEqual(s["n"], 1)
+        self.assertEqual(s["mean"], 0.5)
+        self.assertIsNone(s["se"])
+        self.assertIsNone(s["t"])
+        self.assertIsNone(s["p"])
+
+    def test_summarize_constant_differences(self):
+        s = stats.summarize([0.1, 0.1, 0.1])
+        self.assertEqual(s["se"], 0.0)
+        self.assertIsNone(s["t"])
+        self.assertIsNone(s["p"])
+
+    def test_summarize_empty_raises(self):
+        with self.assertRaises(ValueError):
+            stats.summarize([])
+
+    def test_normal_two_sided_p(self):
+        self.assertAlmostEqual(stats.normal_two_sided_p(0.0), 1.0)
+        self.assertAlmostEqual(stats.normal_two_sided_p(1.959963984540054), 0.05, places=6)
+        self.assertAlmostEqual(stats.normal_two_sided_p(-2.0), stats.normal_two_sided_p(2.0))
+
+    def test_bootstrap_is_deterministic_for_a_seed(self):
+        d = [0.1, -0.2, 0.4, 0.0, 0.3, 0.2, -0.1, 0.05]
+        a = stats.bootstrap_ci(d, n_boot=300, seed=7)
+        b = stats.bootstrap_ci(d, n_boot=300, seed=7)
+        c = stats.bootstrap_ci(d, n_boot=300, seed=8)
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, c)
+
+    def test_bootstrap_interval_ordered_and_brackets_mean(self):
+        d = [0.1, 0.2, 0.0, 0.3, 0.15, -0.05, 0.25, 0.12]
+        lo, hi = stats.bootstrap_ci(d, n_boot=2000, seed=0)
+        self.assertLess(lo, hi)
+        self.assertLessEqual(lo, stats.mean(d))
+        self.assertGreaterEqual(hi, stats.mean(d))
+
+    def test_bootstrap_constant_sample_is_a_point(self):
+        lo, hi = stats.bootstrap_ci([0.25] * 10, n_boot=50)
+        self.assertAlmostEqual(lo, 0.25)
+        self.assertAlmostEqual(hi, 0.25)
+
+    def test_bootstrap_invalid_args(self):
+        with self.assertRaises(ValueError):
+            stats.bootstrap_ci([])
+        with self.assertRaises(ValueError):
+            stats.bootstrap_ci([1.0], n_boot=0)
+        with self.assertRaises(ValueError):
+            stats.bootstrap_ci([1.0], alpha=1.0)
+
+    def test_compare_contains_summary_and_ci(self):
+        r = stats.compare([1.0, 2.0, 3.0, 4.0], [0.5, 2.0, 2.5, 3.0], n_boot=200, seed=1)
+        self.assertEqual(r["n"], 4)
+        self.assertAlmostEqual(r["mean"], 0.5)
+        self.assertIn("ci_low", r)
+        self.assertIn("ci_high", r)
+        self.assertLessEqual(r["ci_low"], r["mean"])
+        self.assertGreaterEqual(r["ci_high"], r["mean"])
+
+
+def _example(i: int, f1s: dict, ems: dict) -> dict:
+    modes = {}
+    for m, v in f1s.items():
+        modes[m] = {"f1": v, "em": ems.get(m, v), "text": "", "sec_mode": 0.0,
+                    "sec_gen": 0.0, "selected": (10 if m in ("cacheblend", "prophetkv") else None)}
+    return {"C": 100, "Q": 10, "index": i, "modes": modes}
+
+
+class TestAnalyze(unittest.TestCase):
+    def setUp(self):
+        # 3 examples, two modes only
+        self.examples = [
+            _example(0, {"full": 0.2, "prophetkv": 0.4}, {"full": 0.0, "prophetkv": 1.0}),
+            _example(1, {"full": 0.4, "prophetkv": 0.5}, {"full": 1.0, "prophetkv": 1.0}),
+            _example(2, {"full": 0.1, "prophetkv": 0.3}, {"full": 0.0, "prophetkv": 0.0}),
+        ]
+
+    def test_summarize_modes(self):
+        rows = analyze.summarize_modes(self.examples)
+        self.assertEqual([r["mode"] for r in rows], ["full", "prophetkv"])
+        pk = next(r for r in rows if r["mode"] == "prophetkv")
+        self.assertEqual(pk["n"], 3)
+        self.assertAlmostEqual(pk["f1"], (0.4 + 0.5 + 0.3) / 3)
+        self.assertAlmostEqual(pk["em"], 2 / 3)
+        self.assertEqual(pk["selected"], 10)
+        full = next(r for r in rows if r["mode"] == "full")
+        self.assertIsNone(full["selected"])
+
+    def test_paired_table_only_complete_pairs(self):
+        rows = analyze.paired_table(self.examples, "f1", n_boot=50)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["a"], rows[0]["b"]), ("prophetkv", "full"))
+        self.assertAlmostEqual(rows[0]["mean"], (0.2 + 0.1 + 0.2) / 3)
+
+    def test_em_metric_used(self):
+        rows = analyze.paired_table(self.examples, "em", n_boot=50)
+        # differences: 1.0, 0.0, 0.0 -> mean 1/3
+        self.assertAlmostEqual(rows[0]["mean"], 1 / 3)
+
+    def test_main_prints_tables_and_writes_json(self):
+        payload = {
+            "model": "toy/model", "dataset": "toy.json", "n": 3, "p": 0.2,
+            "check_layer": 1, "max_new_tokens": 4, "examples": self.examples,
+        }
+        with tempfile.TemporaryDirectory() as td:
+            src = pathlib.Path(td) / "res.json"
+            out = pathlib.Path(td) / "tables.json"
+            src.write_text(json.dumps(payload))
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = analyze.main([str(src), "--n-boot", "50", "--json", str(out)])
+            self.assertEqual(rc, 0)
+            text = buf.getvalue()
+            self.assertIn("| full |", text)
+            self.assertIn("prophetkv − full", text)
+            tables = json.loads(out.read_text())
+            self.assertEqual(tables["meta"]["n"], 3)
+            self.assertEqual(len(tables["paired"]), 1)
+
+    def test_main_rejects_empty_examples(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = pathlib.Path(td) / "res.json"
+            src.write_text(json.dumps({"examples": []}))
+            with self.assertRaises(SystemExit):
+                analyze.main([str(src)])
+
+
+if __name__ == "__main__":
+    unittest.main()
