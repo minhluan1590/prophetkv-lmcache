@@ -145,6 +145,21 @@ Interpretation: at 0.5 B the model answers Musique poorly (full-prefill F1
 noise (ProphetKV − naive +0.026, t 1.43; ProphetKV − CacheBlend −0.006,
 t −0.44). Treat this row as a mechanics smoke test.
 
+**Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
+examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
+first 30 examples of `bench/results/musique_n150_p02.json`):
+
+| alpha domain | F1 | EM | outputs identical to context |
+|---|---:|---:|---:|
+| context keys only (Algorithm 1, default) | 0.159 | 0.033 | 18 / 30 |
+| full causal softmax, context columns kept as is | 0.138 | 0.033 | — |
+
+The switch is wired end to end: 12 of 30 outputs differ, and the selected
+count is the same by construction (mean 1187). The 0.5 B F1 difference of
+−0.021 on 30 examples is noise-level; the default stays the paper's
+context-only softmax (DECISIONS #1). This run is a wiring check, not evidence
+for one domain over the other.
+
 The paper's result — 96–101 % of full-prefill accuracy at 20 % recompute — is
 for 8 B–14 B models on RULER and LongBench; this repo does not reproduce it.
 

@@ -44,6 +44,10 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--modes", default=",".join(MODES))
     ap.add_argument("--out", default="")
     ap.add_argument("--dtype", default="bfloat16", choices=["bfloat16", "float32"])
+    ap.add_argument(
+        "--softmax-domain", default="context", choices=["context", "full"],
+        help="ProphetKV alpha softmax domain (Algorithm 1: context keys only)",
+    )
     return ap.parse_args()
 
 
@@ -113,7 +117,7 @@ def main() -> None:
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype).to(device)
     model.eval()
-    engine = BlendEngine(model)
+    engine = BlendEngine(model, softmax_domain=args.softmax_domain)
 
     eos_ids = set()
     for src in (tok.eos_token_id, getattr(model.generation_config, "eos_token_id", None)):
@@ -158,6 +162,7 @@ def main() -> None:
         "p": args.p,
         "check_layer": args.check_layer,
         "max_new_tokens": args.max_new_tokens,
+        "softmax_domain": args.softmax_domain,
         "modes": modes,
         "summary": summary,
         "examples": records,

@@ -1,0 +1,44 @@
+"""CLI options of bench/run_eval.py (parsing only; no model is loaded)."""
+
+import io
+import sys
+import unittest
+from contextlib import redirect_stderr
+from unittest.mock import patch
+
+from bench.run_eval import MODES, parse_args
+
+
+class TestRunEvalCli(unittest.TestCase):
+    def _parse(self, *argv):
+        with patch.object(sys, "argv", ["run_eval.py", "--dataset", "d.json", *argv]):
+            return parse_args()
+
+    def test_defaults(self):
+        a = self._parse()
+        self.assertEqual(a.softmax_domain, "context")
+        self.assertEqual(a.modes, ",".join(MODES))
+        self.assertEqual(a.p, 0.2)
+        self.assertEqual(a.check_layer, 1)
+        self.assertEqual(a.start, 0)
+
+    def test_softmax_domain_override(self):
+        a = self._parse("--softmax-domain", "full")
+        self.assertEqual(a.softmax_domain, "full")
+
+    def test_softmax_domain_rejects_unknown(self):
+        with redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self._parse("--softmax-domain", "bogus")
+
+    def test_modes_subset_passthrough(self):
+        a = self._parse("--modes", "prophetkv")
+        self.assertEqual(a.modes, "prophetkv")
+
+    def test_start_and_n_passthrough(self):
+        a = self._parse("--start", "50", "--n", "30")
+        self.assertEqual((a.start, a.n), (50, 30))
+
+
+if __name__ == "__main__":
+    unittest.main()

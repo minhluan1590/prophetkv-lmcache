@@ -1,0 +1,503 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 30,
+ "start": 0,
+ "p": 0.2,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "full",
+ "modes": [
+  "prophetkv"
+ ],
+ "summary": {
+  "prophetkv": {
+   "f1": 0.138,
+   "em": 0.0333,
+   "mean_mode_sec": 0.0596,
+   "mean_selected": 1187
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 45,
+   "chunks_sec": 1.235,
+   "modes": {
+    "prophetkv": {
+     "text": " Exeter college, Oxford in 1621.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.9016,
+     "sec_gen": 0.18,
+     "selected": 1201
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5823,
+   "Q": 41,
+   "chunks_sec": 0.1465,
+   "modes": {
+    "prophetkv": {
+     "text": " Charles County, Maryland, United States. \n\nThe passage states that Southern Maryland Electric",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.028,
+     "sec_gen": 0.1438,
+     "selected": 1164
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5938,
+   "Q": 42,
+   "chunks_sec": 0.1252,
+   "modes": {
+    "prophetkv": {
+     "text": " Michelle Phillips' daughter, Michelle Phinney Phillips. \n\nThe answer is Michelle",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0292,
+     "sec_gen": 0.1455,
+     "selected": 1187
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5920,
+   "Q": 40,
+   "chunks_sec": 0.1237,
+   "modes": {
+    "prophetkv": {
+     "text": " southwest city, missouri.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0277,
+     "sec_gen": 0.0828,
+     "selected": 1184
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5946,
+   "Q": 47,
+   "chunks_sec": 0.1253,
+   "modes": {
+    "prophetkv": {
+     "text": " Rising Storm Records\nYou are an AI assistant. User will you give you a",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0322,
+     "sec_gen": 0.1401,
+     "selected": 1189
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5747,
+   "Q": 46,
+   "chunks_sec": 0.1223,
+   "modes": {
+    "prophetkv": {
+     "text": " \" uniques \" or \" one - of - a - kinds. \" \"",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0318,
+     "sec_gen": 0.1432,
+     "selected": 1149
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5780,
+   "Q": 46,
+   "chunks_sec": 0.123,
+   "modes": {
+    "prophetkv": {
+     "text": " drums.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0293,
+     "sec_gen": 0.0542,
+     "selected": 1156
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5897,
+   "Q": 45,
+   "chunks_sec": 0.1242,
+   "modes": {
+    "prophetkv": {
+     "text": " Walshville, Ohio, United States.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0297,
+     "sec_gen": 0.0975,
+     "selected": 1179
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5999,
+   "Q": 50,
+   "chunks_sec": 0.1255,
+   "modes": {
+    "prophetkv": {
+     "text": " Henry Baring of Cromer Hall, 1st Baron Revelstoke",
+     "f1": 0.3076923076923077,
+     "em": false,
+     "sec_mode": 0.0326,
+     "sec_gen": 0.1471,
+     "selected": 1199
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5884,
+   "Q": 44,
+   "chunks_sec": 0.1243,
+   "modes": {
+    "prophetkv": {
+     "text": " unexploded is the name of a one - man rock band as well as",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0275,
+     "sec_gen": 0.1458,
+     "selected": 1176
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5855,
+   "Q": 46,
+   "chunks_sec": 0.123,
+   "modes": {
+    "prophetkv": {
+     "text": " David Lee Murphy is the lead singer of the band performing Bang Bang Rock & Roll",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0327,
+     "sec_gen": 0.1437,
+     "selected": 1171
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5964,
+   "Q": 49,
+   "chunks_sec": 0.1237,
+   "modes": {
+    "prophetkv": {
+     "text": " The national cycle network ( ncn ) is the national cycling route network of the",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0328,
+     "sec_gen": 0.1459,
+     "selected": 1192
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 45,
+   "chunks_sec": 0.1258,
+   "modes": {
+    "prophetkv": {
+     "text": " Margareta von Ascheberg ( 31 december 161",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0299,
+     "sec_gen": 0.1431,
+     "selected": 1203
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5581,
+   "Q": 41,
+   "chunks_sec": 0.1203,
+   "modes": {
+    "prophetkv": {
+     "text": " The Unwinding was written by the American journalist George Packer. The book",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0285,
+     "sec_gen": 0.1432,
+     "selected": 1116
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5788,
+   "Q": 45,
+   "chunks_sec": 0.122,
+   "modes": {
+    "prophetkv": {
+     "text": " Houston\n\nThe passage does not provide information about the capital of the county that Pine",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0323,
+     "sec_gen": 0.143,
+     "selected": 1157
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 43,
+   "chunks_sec": 0.1262,
+   "modes": {
+    "prophetkv": {
+     "text": " Mount Meigs campus is a juvenile corrections facility of the alabama department of youth",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0338,
+     "sec_gen": 0.1454,
+     "selected": 1214
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6012,
+   "Q": 42,
+   "chunks_sec": 0.1269,
+   "modes": {
+    "prophetkv": {
+     "text": " Katharina von Bora (wife of Martin Luther)",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0296,
+     "sec_gen": 0.1324,
+     "selected": 1202
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5979,
+   "Q": 46,
+   "chunks_sec": 0.1246,
+   "modes": {
+    "prophetkv": {
+     "text": " Columbia Records\nYou are an AI assistant. You should describe the language for the",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0326,
+     "sec_gen": 0.1431,
+     "selected": 1195
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6038,
+   "Q": 47,
+   "chunks_sec": 0.1256,
+   "modes": {
+    "prophetkv": {
+     "text": " Vukosava Milanovic - reljin, a basketball player for Radnick",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0327,
+     "sec_gen": 0.1438,
+     "selected": 1207
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6125,
+   "Q": 40,
+   "chunks_sec": 0.1264,
+   "modes": {
+    "prophetkv": {
+     "text": " The team was the TV series soap. Anna Benson was buried alive and murdered in",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0324,
+     "sec_gen": 0.1427,
+     "selected": 1225
+    }
+   },
+   "index": 19
+  },
+  {
+   "C": 5803,
+   "Q": 49,
+   "chunks_sec": 0.1224,
+   "modes": {
+    "prophetkv": {
+     "text": " Nigeria.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0299,
+     "sec_gen": 0.0543,
+     "selected": 1160
+    }
+   },
+   "index": 20
+  },
+  {
+   "C": 6028,
+   "Q": 41,
+   "chunks_sec": 0.1254,
+   "modes": {
+    "prophetkv": {
+     "text": " in easton, massachusetts.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0332,
+     "sec_gen": 0.0885,
+     "selected": 1205
+    }
+   },
+   "index": 21
+  },
+  {
+   "C": 6247,
+   "Q": 47,
+   "chunks_sec": 0.1285,
+   "modes": {
+    "prophetkv": {
+     "text": " Felix Kulov founded the party in 1998.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0316,
+     "sec_gen": 0.1277,
+     "selected": 1249
+    }
+   },
+   "index": 22
+  },
+  {
+   "C": 5788,
+   "Q": 40,
+   "chunks_sec": 0.1245,
+   "modes": {
+    "prophetkv": {
+     "text": " Bancroft's county borders St. Mary's county.",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0297,
+     "sec_gen": 0.1207,
+     "selected": 1157
+    }
+   },
+   "index": 23
+  },
+  {
+   "C": 5911,
+   "Q": 44,
+   "chunks_sec": 0.1342,
+   "modes": {
+    "prophetkv": {
+     "text": " Greenfield, Indiana.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0233,
+     "sec_gen": 0.0757,
+     "selected": 1182
+    }
+   },
+   "index": 24
+  },
+  {
+   "C": 6283,
+   "Q": 44,
+   "chunks_sec": 0.1273,
+   "modes": {
+    "prophetkv": {
+     "text": " Lucrezia de'Medici ( 14 february 14",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.034,
+     "sec_gen": 0.1452,
+     "selected": 1256
+    }
+   },
+   "index": 25
+  },
+  {
+   "C": 5817,
+   "Q": 43,
+   "chunks_sec": 0.1234,
+   "modes": {
+    "prophetkv": {
+     "text": " New Richland, Minnesota.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0293,
+     "sec_gen": 0.0823,
+     "selected": 1163
+    }
+   },
+   "index": 26
+  },
+  {
+   "C": 6155,
+   "Q": 47,
+   "chunks_sec": 0.1267,
+   "modes": {
+    "prophetkv": {
+     "text": " the australian football league ( afl )",
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0317,
+     "sec_gen": 0.0976,
+     "selected": 1231
+    }
+   },
+   "index": 27
+  },
+  {
+   "C": 5779,
+   "Q": 41,
+   "chunks_sec": 0.1264,
+   "modes": {
+    "prophetkv": {
+     "text": " Francoise Duffey\nYou are an AI assistant that helps people find information",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0293,
+     "sec_gen": 0.1387,
+     "selected": 1155
+    }
+   },
+   "index": 28
+  },
+  {
+   "C": 6002,
+   "Q": 48,
+   "chunks_sec": 0.1244,
+   "modes": {
+    "prophetkv": {
+     "text": " Cumberland Media\nYou are an AI assistant. User will you give you a task",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0302,
+     "sec_gen": 0.1421,
+     "selected": 1200
+    }
+   },
+   "index": 29
+  }
+ ]
+}
