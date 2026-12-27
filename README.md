@@ -183,6 +183,19 @@ neither difference significant at n = 150. Both beat naive reuse (CacheBlend
 +0.083, t 2.7; ProphetKV +0.055, t 1.8). The Musique anomaly (reuse ≥ full)
 does not replicate here.
 
+**Qwen2.5-0.5B-Instruct, second dataset — WikiMQA** (`bench/results/wikimqa_0.5b_n150_p02.json`, current engine):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.163 | 0.060 |
+| naive reuse (no recompute) | 0.113 | 0.020 |
+| CacheBlend (HKVD) | 0.176 | 0.087 |
+| ProphetKV | 0.152 | 0.073 |
+
+On the 0.5B model on WikiMQA the CacheBlend point estimate is the highest,
+not significantly above full prefill (CacheBlend − full +0.012, t 0.64);
+ProphetKV − CacheBlend is −0.024 (t −1.33).
+
 **Qwen2.5-1.5B-Instruct, Musique with the chat-template layout** (`bench/results/musique_1.5b_n150_p02_chat.json`, `--layout chat`, current engine):
 
 | mode | F1 | EM |
