@@ -788,6 +788,48 @@ run gives full 0.129, naive 0.131, CacheBlend 0.185, ProphetKV (p = 0.2)
 0.191. The F1 column at n = 20 is noise (0.129–0.225); the sweep's point is
 the selected-count column (591 → 5,918) and the p = 1.0 identity.
 
+**Recompute-ratio sweep, Qwen2.5-1.5B-Instruct, Musique n=150**
+(`bench/results/musique_1.5b_n150_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
+`bench/results/sweep_1.5b_table.json` built with `bench/sweep_table.py`;
+CacheBlend and ProphetKV at p = 0.1–0.5, ProphetKV alone at p = 1.0;
+reference full prefill 0.1947 from `musique_1.5b_n150_p02_cudnn.json`):
+
+| p | mode | mean selected | F1 | EM | ΔF1 vs full (t, p) |
+|---:|---|---:|---:|---:|---:|
+| 0.1 | CacheBlend | 600 | 0.2129 | 0.0733 | +0.0182 (0.84, 0.400) |
+| 0.1 | ProphetKV | 600 | 0.2059 | 0.0533 | +0.0112 (0.56, 0.572) |
+| 0.2 | CacheBlend | 1,201 | 0.2074 | 0.0867 | +0.0126 (0.54, 0.589) |
+| 0.2 | ProphetKV | 1,201 | 0.2173 | 0.0600 | +0.0225 (1.18, 0.237) |
+| 0.3 | CacheBlend | 1,802 | 0.2174 | 0.0667 | +0.0227 (1.08, 0.281) |
+| 0.3 | ProphetKV | 1,802 | 0.2403 | 0.0800 | +0.0456 (2.36, 0.018) |
+| 0.5 | CacheBlend | 3,004 | 0.2048 | 0.0667 | +0.0100 (0.50, 0.620) |
+| 0.5 | ProphetKV | 3,004 | 0.2120 | 0.0733 | +0.0173 (1.08, 0.279) |
+| 1.0 | ProphetKV | 6,008 | 0.1947 | 0.0600 | 0.0000 (identical) |
+
+ProphetKV − CacheBlend paired at each p (mean, t, p, W/L/T): 0.1: −0.0070
+(t −0.40, p 0.69; 16/17/117); 0.2: +0.0099 (t 0.44, p 0.66; 24/17/109);
+0.3: +0.0229 (t 1.16, p 0.25; 21/14/115); 0.5: +0.0073 (t 0.32, p 0.75;
+22/16/112).
+
+Reading:
+
+* The p = 1.0 identity holds at n = 150: with every token selected
+  ProphetKV reproduces the full-prefill text on 150/150 examples (F1 0.1947
+  both).
+* The selected-token count grows linearly with p (600 → 3,004 → 6,008) but
+  F1 does not fall with fewer recomputed tokens: across p = 0.1–0.5 the
+  means move within noise (ProphetKV 0.206–0.240, CacheBlend 0.205–0.217)
+  around full 0.195.  The single nominal hit is ProphetKV at p = 0.3
+  (+0.046 vs full, t 2.36, p 0.018) — one of the eight vs-full comparisons
+  uncorrected (0.05/8 ≈ 0.006 would not keep it) and not a trend (the
+  sequence 0.206, 0.217, 0.240, 0.212 is not monotone).
+* ProphetKV − CacheBlend is not significant at any p (|t| ≤ 1.16): the
+  sweep does not resolve the two rules on Musique at this n.
+* This is the raw-layout Musique setting, where reuse is at or above full
+  prefill in F1 (the anomaly above); the sweep therefore does not test the
+  paper's "accuracy falls as the recompute ratio shrinks" claim in a setting
+  where reuse is below full.  The 0.5B n=20 sweep is in the section above.
+
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
 first 30 examples of `bench/results/musique_0.5b_n150_p02.json`):
