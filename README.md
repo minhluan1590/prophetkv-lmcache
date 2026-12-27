@@ -59,6 +59,9 @@ The tests that make the engine trustworthy:
 * re-rotating a chunk prefilled at positions `0..L-1` to positions `100..L+99`
   equals a forward of the same chunk with those `position_ids`;
 * greedy generation equals `model.generate(do_sample=False)`.
+* float64 parity (`tests/test_engine_float64.py`): on a tiny float64 model the
+  identities above hold to 1e-9, and layer-0 `alpha` equals the context-only
+  softmax computed straight from the definition.
 
 ## Evaluation
 

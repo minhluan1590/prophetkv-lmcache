@@ -138,15 +138,18 @@ class BlendEngine:
         path).
 
         Returns ``(out, probs)``: ``out`` ``[R, H*d]`` before ``o_proj``;
-        ``probs`` float32 ``[H, R, S]`` only when ``need_probs`` (dense
-        matmul path), else ``None`` (memory-efficient SDPA path).
+        ``probs`` float32 (float64 for a float64 model) ``[H, R, S]`` only when
+        ``need_probs`` (dense matmul path), else ``None`` (memory-efficient SDPA
+        path).
         """
         kr = self._repeat_kv(k_full)
         vr = self._repeat_kv(v_full)
         if need_probs:
             # scores are needed for the selection: compute them in float32
-            # (q is small here: |Q| rows)
-            score = torch.matmul(q.float(), kr.float().transpose(-1, -2)) * self.scaling
+            # (q is small here: |Q| rows); a float64 model keeps float64 so
+            # the reference-parity tests can use a 1e-9 tolerance.
+            acc = torch.float64 if q.dtype == torch.float64 else torch.float32
+            score = torch.matmul(q.to(acc), kr.to(acc).transpose(-1, -2)) * self.scaling
             score.masked_fill_(~allow.unsqueeze(0), float("-inf"))
             probs = torch.softmax(score, dim=-1)
             out = torch.matmul(probs.to(q.dtype), vr)
