@@ -196,6 +196,19 @@ On the 0.5B model on WikiMQA the CacheBlend point estimate is the highest,
 not significantly above full prefill (CacheBlend − full +0.012, t 0.64);
 ProphetKV − CacheBlend is −0.024 (t −1.33).
 
+**Qwen2.5-1.5B-Instruct, WikiMQA with the chat-template layout** (`bench/results/wikimqa_1.5b_n150_p02_chat.json`, `--layout chat`, current engine):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.276 | 0.240 |
+| naive reuse (no recompute) | 0.230 | 0.180 |
+| CacheBlend (HKVD) | 0.248 | 0.213 |
+| ProphetKV | 0.224 | 0.193 |
+
+Under the chat template on WikiMQA the chat layout lowers every mode relative
+to the raw layout; full stays on top, ProphetKV − full −0.051 (t −1.94,
+p 0.052), ProphetKV − CacheBlend −0.024 (t −0.88).
+
 **Qwen2.5-1.5B-Instruct, Musique with the chat-template layout** (`bench/results/musique_1.5b_n150_p02_chat.json`, `--layout chat`, current engine):
 
 | mode | F1 | EM |
