@@ -81,6 +81,85 @@ class BlendEngine:
     def _dtype(self):
         return next(self.model.parameters()).dtype
 
+    def _model_device(self):
+        return next(self.model.parameters()).device
+
+    def _validate_context(
+        self, ctx_k: Sequence[Tensor], ctx_v: Sequence[Tensor]
+    ) -> int:
+        """Check the per-layer cached context KV lists and return the context
+        length ``C``.
+
+        Raises ``ValueError`` naming the layer and the expected shape, dtype
+        or device, instead of letting a shape mismatch surface as an obscure
+        torch error deep inside the model.
+        """
+        if len(ctx_k) != self.num_layers or len(ctx_v) != self.num_layers:
+            raise ValueError(
+                f"expected {self.num_layers} layers of context KV, got "
+                f"{len(ctx_k)} K and {len(ctx_v)} V"
+            )
+        device = self._model_device()
+        dtype = self._dtype()
+        if ctx_k[0].ndim != 3:
+            raise ValueError(
+                f"layer 0 k has shape {tuple(ctx_k[0].shape)}, expected a 3-D "
+                f"tensor [Hkv, C, d]"
+            )
+        c = int(ctx_k[0].shape[1])
+        if c == 0:
+            raise ValueError("context KV cache is empty (C = 0)")
+        for l in range(self.num_layers):
+            for name, x in (("k", ctx_k[l]), ("v", ctx_v[l])):
+                if tuple(x.shape) != (self.num_kv_heads, c, self.head_dim):
+                    raise ValueError(
+                        f"layer {l} {name} has shape {tuple(x.shape)}, expected "
+                        f"({self.num_kv_heads}, {c}, {self.head_dim})"
+                    )
+                if x.dtype != dtype:
+                    raise ValueError(
+                        f"layer {l} {name} dtype is {x.dtype}, the model dtype is {dtype}"
+                    )
+                if x.device != device:
+                    raise ValueError(
+                        f"layer {l} {name} is on {x.device}, the model is on {device}"
+                    )
+        return c
+
+    def _validate_query(
+        self,
+        query_ids: Tensor,
+        query_positions: Optional[Tensor],
+        device: torch.device,
+    ) -> None:
+        """Check the query ids / optional positions against the context KV."""
+        if query_ids.ndim != 1 or query_ids.numel() == 0:
+            raise ValueError(
+                f"query_ids must be a non-empty 1-D tensor, got shape "
+                f"{tuple(query_ids.shape)}"
+            )
+        if query_ids.is_floating_point() or query_ids.dtype == torch.bool:
+            raise ValueError(f"query_ids must be an integer tensor, got {query_ids.dtype}")
+        if query_ids.device != device:
+            raise ValueError(
+                f"query_ids is on {query_ids.device}, the context KV is on {device}"
+            )
+        if query_positions is not None:
+            if query_positions.ndim != 1 or query_positions.numel() != query_ids.numel():
+                raise ValueError(
+                    f"query_positions must be a 1-D tensor of length "
+                    f"{query_ids.numel()}, got shape {tuple(query_positions.shape)}"
+                )
+            if query_positions.is_floating_point() or query_positions.dtype == torch.bool:
+                raise ValueError(
+                    f"query_positions must be an integer tensor, got {query_positions.dtype}"
+                )
+            if query_positions.device != device:
+                raise ValueError(
+                    f"query_positions is on {query_positions.device}, the context KV "
+                    f"is on {device}"
+                )
+
     def embed(self, ids: Tensor) -> Tensor:
         return self.model.model.embed_tokens(ids)
 
@@ -176,6 +255,16 @@ class BlendEngine:
         Returns per-layer ``(K, V)`` where ``K`` is stored **without** RoPE
         (inverse-rotated back) and ``V`` as computed; shapes ``[Hkv, L, d]``.
         """
+        if ids.ndim != 1 or ids.numel() == 0:
+            raise ValueError(
+                f"ids must be a non-empty 1-D tensor, got shape {tuple(ids.shape)}"
+            )
+        if ids.is_floating_point() or ids.dtype == torch.bool:
+            raise ValueError(f"ids must be an integer tensor, got {ids.dtype}")
+        if ids.device != self._model_device():
+            raise ValueError(
+                f"ids is on {ids.device}, the model is on {self._model_device()}"
+            )
         out = self.model(input_ids=ids.unsqueeze(0), use_cache=True)
         legacy = out.past_key_values.to_legacy_cache()
         cos, sin = self.rope_tables(torch.arange(ids.numel(), device=ids.device))
@@ -192,6 +281,8 @@ class BlendEngine:
         """Concatenate chunk states in prompt order and apply RoPE at the
         runtime context positions ``0..C-1``.  Returns ``(k_layers, v_layers)``
         with shape ``[Hkv, C, d]`` each (post-RoPE, ready to use)."""
+        if not chunk_states:
+            raise ValueError("chunk_states must contain at least one chunk")
         device = chunk_states[0][0][0].device
         c = sum(int(cs[1][0].shape[1]) for cs in chunk_states)
         cos, sin = self.rope_tables(torch.arange(c, device=device))
@@ -219,9 +310,10 @@ class BlendEngine:
         ``k_q`` / ``v_q`` per layer ``[Hkv, Q, d]`` (the query KV under the
         cached context).
         """
-        c = ctx_k[0].shape[1]
+        c = self._validate_context(ctx_k, ctx_v)
+        device = ctx_k[0].device
+        self._validate_query(query_ids, query_positions, device)
         q_len = query_ids.numel()
-        device = query_ids.device
         if query_positions is None:
             query_positions = torch.arange(c, c + q_len, device=device)
         h = self.embed(query_ids)
@@ -282,14 +374,23 @@ class BlendEngine:
         for ``l >= start_layer`` is the ``[Hkv, C+Q, d]`` state and for
         ``l < start_layer`` the unchanged cache ``ctx_k[l]``.
         """
-        c = ctx_k[0].shape[1]
+        c = self._validate_context(ctx_k, ctx_v)
+        device = ctx_k[0].device
+        if ctx_ids.ndim != 1 or int(ctx_ids.numel()) != c:
+            raise ValueError(
+                f"ctx_ids must be a 1-D tensor of length {c} (the context KV "
+                f"length), got shape {tuple(ctx_ids.shape)}"
+            )
+        if ctx_ids.device != device:
+            raise ValueError(
+                f"ctx_ids is on {ctx_ids.device}, the context KV is on {device}"
+            )
+        self._validate_query(query_ids, query_positions, device)
         q_len = query_ids.numel()
-        device = ctx_ids.device
         T = T.to(device=device, dtype=torch.long)
         n_t = int(T.numel())
         if query_positions is None:
             query_positions = torch.arange(c, c + q_len, device=device)
-        query_positions = query_positions.to(device)
         if h_rows is None:
             rows_ids = torch.cat([ctx_ids[T], query_ids])
             h = self.embed(rows_ids)
@@ -394,6 +495,8 @@ class BlendEngine:
     ) -> dict:
         """ProphetKV: Stage I query pass -> alpha -> Eq. 7 fusion -> top-p ->
         Stage II pruned recomputation of the one global set T_p."""
+        if not (0.0 <= p <= 1.0):
+            raise ValueError(f"p must be in [0, 1], got {p}")
         qp = self.query_pass(ctx_k, ctx_v, query_ids, query_positions)
         fused = fuse_layer_scores(qp["alpha"])  # [C]
         T = select_top_p(fused, p)
@@ -433,10 +536,22 @@ class BlendEngine:
             raise ValueError(
                 f"check_layer must be in [0, {self.num_layers - 1}], got {check_layer}"
             )
-        c = ctx_k[0].shape[1]
+        if not (0.0 <= recomp_ratio <= 1.0):
+            raise ValueError(f"recomp_ratio must be in [0, 1], got {recomp_ratio}")
+        c = self._validate_context(ctx_k, ctx_v)
+        device = ctx_k[0].device
+        self._validate_query(query_ids, None, device)
+        if ctx_ids.ndim != 1 or int(ctx_ids.numel()) != c:
+            raise ValueError(
+                f"ctx_ids must be a 1-D tensor of length {c} (the context KV "
+                f"length), got shape {tuple(ctx_ids.shape)}"
+            )
+        if ctx_ids.device != device:
+            raise ValueError(
+                f"ctx_ids is on {ctx_ids.device}, the context KV is on {device}"
+            )
         q_len = query_ids.numel()
         n = c + q_len
-        device = ctx_ids.device
         all_ids = torch.cat([ctx_ids, query_ids])
         all_pos = torch.arange(n, device=device)
         h = self.embed(all_ids)
@@ -492,6 +607,16 @@ class BlendEngine:
         """Build a HuggingFace ``DynamicCache`` from per-layer ``[Hkv, S, d]``."""
         from transformers.cache_utils import DynamicCache
 
+        if len(k_list) != len(v_list):
+            raise ValueError(
+                f"got {len(k_list)} K layers and {len(v_list)} V layers"
+            )
+        # An empty cache is allowed: greedy_generate's scripted-model test
+        # passes no KV at all, and transformers then takes the ordinary path.
+        if k_list and len(k_list) != self.num_layers:
+            raise ValueError(
+                f"expected {self.num_layers} KV layers, got {len(k_list)}"
+            )
         legacy = tuple(
             (k.unsqueeze(0), v.unsqueeze(0)) for k, v in zip(k_list, v_list)
         )

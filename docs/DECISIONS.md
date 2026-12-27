@@ -25,6 +25,7 @@ the choice made here, the reason.
 | 16 | CacheBlend attention at the check layer | not printed | selected rows attend over the fresh full K/V at the check layer; layers above use the cache with selected rows replaced | reference implementation behaviour |
 | 17 | CacheBlend causal mask for selected rows | reference uses a bottom-right triangular mask (approximation) | exact causal mask (position ≤ row position) | correctness; documented divergence |
 | 18 | reference model precision | HF Transformers, eval mode | fp32 reference tests on CPU; bf16 on GPU | same as the paper's framework choice |
+| 19 | input validation of engine parameters | not specified | `ValueError` for malformed context KV (layer count, shape, dtype, device), query ids / positions, `ctx_ids` length, `p` outside [0, 1], `recomp_ratio` outside [0, 1]; `p=0` (naive-equivalent) and `p=1` (full-equivalent) stay valid; `top_p_count` keeps its clamping | fail early with a message naming the field, not an obscure torch shape error deep in the model |
 
 ## Not decided / limitations
 
