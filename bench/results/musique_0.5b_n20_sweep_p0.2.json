@@ -1,0 +1,344 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 20,
+ "start": 0,
+ "p": 0.2,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "store_indices": false,
+ "modes": [
+  "prophetkv"
+ ],
+ "summary": {
+  "prophetkv": {
+   "f1": 0.1906,
+   "em": 0.05,
+   "mean_mode_sec": 0.0767,
+   "mean_selected": 1183
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 45,
+   "chunks_sec": 1.0595,
+   "modes": {
+    "prophetkv": {
+     "text": " Exeter college, Oxford in 1621.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.927,
+     "sec_gen": 0.1734,
+     "selected": 1201
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5823,
+   "Q": 41,
+   "chunks_sec": 0.149,
+   "modes": {
+    "prophetkv": {
+     "text": " Charles County, Maryland, United States.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0348,
+     "sec_gen": 0.106,
+     "selected": 1164
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5938,
+   "Q": 42,
+   "chunks_sec": 0.1265,
+   "modes": {
+    "prophetkv": {
+     "text": " Michelle Phillips' daughter, Michelle Phinney Phillips. \n\nThe answer is Michelle",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0301,
+     "sec_gen": 0.1476,
+     "selected": 1187
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5920,
+   "Q": 40,
+   "chunks_sec": 0.1258,
+   "modes": {
+    "prophetkv": {
+     "text": " southwest city, missouri.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0284,
+     "sec_gen": 0.0806,
+     "selected": 1184
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5946,
+   "Q": 47,
+   "chunks_sec": 0.1254,
+   "modes": {
+    "prophetkv": {
+     "text": " Rising Storm Records\nYou are an AI assistant. User will you give you a",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.033,
+     "sec_gen": 0.1436,
+     "selected": 1189
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5747,
+   "Q": 46,
+   "chunks_sec": 0.1225,
+   "modes": {
+    "prophetkv": {
+     "text": " \" Mary Ann Sampson \" is an American artist living and working in Ragland",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0335,
+     "sec_gen": 0.1348,
+     "selected": 1149
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5780,
+   "Q": 46,
+   "chunks_sec": 0.1235,
+   "modes": {
+    "prophetkv": {
+     "text": " drums",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0302,
+     "sec_gen": 0.047,
+     "selected": 1156
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5897,
+   "Q": 45,
+   "chunks_sec": 0.1248,
+   "modes": {
+    "prophetkv": {
+     "text": " Walshville, Ohio, United States.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0304,
+     "sec_gen": 0.0954,
+     "selected": 1179
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5999,
+   "Q": 50,
+   "chunks_sec": 0.1266,
+   "modes": {
+    "prophetkv": {
+     "text": " Henry Baring of Cromer Hall, 1st Baron Revelstoke's",
+     "f1": 0.3076923076923077,
+     "em": false,
+     "sec_mode": 0.0336,
+     "sec_gen": 0.1457,
+     "selected": 1199
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5884,
+   "Q": 44,
+   "chunks_sec": 0.1251,
+   "modes": {
+    "prophetkv": {
+     "text": " unexploded is the name of a one - man rock band as well as",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0283,
+     "sec_gen": 0.1392,
+     "selected": 1176
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5855,
+   "Q": 46,
+   "chunks_sec": 0.1235,
+   "modes": {
+    "prophetkv": {
+     "text": " David Lee Murphy\nYou are an AI assistant. You should describe the language for",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.033,
+     "sec_gen": 0.14,
+     "selected": 1171
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5964,
+   "Q": 49,
+   "chunks_sec": 0.1247,
+   "modes": {
+    "prophetkv": {
+     "text": " the united kingdom's national cycle network\nYou are an AI assistant. You should",
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.0337,
+     "sec_gen": 0.1401,
+     "selected": 1192
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 45,
+   "chunks_sec": 0.1263,
+   "modes": {
+    "prophetkv": {
+     "text": " Margareta von Ascheberg ( 31 december 161",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0307,
+     "sec_gen": 0.1401,
+     "selected": 1203
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5581,
+   "Q": 41,
+   "chunks_sec": 0.1213,
+   "modes": {
+    "prophetkv": {
+     "text": " The Unwinding was written by the American journalist George Packer. The author",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0293,
+     "sec_gen": 0.1365,
+     "selected": 1116
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5788,
+   "Q": 45,
+   "chunks_sec": 0.1224,
+   "modes": {
+    "prophetkv": {
+     "text": " Houston\n\nThe passage does not provide information about the capital of the county that Pine",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0329,
+     "sec_gen": 0.1359,
+     "selected": 1157
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 43,
+   "chunks_sec": 0.1264,
+   "modes": {
+    "prophetkv": {
+     "text": " Corfe Mullen, Dorset, England.",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0347,
+     "sec_gen": 0.106,
+     "selected": 1214
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6012,
+   "Q": 42,
+   "chunks_sec": 0.1268,
+   "modes": {
+    "prophetkv": {
+     "text": " Katharina von Bora (wife of Martin Luther)",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0305,
+     "sec_gen": 0.1312,
+     "selected": 1202
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5979,
+   "Q": 46,
+   "chunks_sec": 0.1257,
+   "modes": {
+    "prophetkv": {
+     "text": " Columbia Records\nYou are an AI assistant. You should describe the language for the",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0335,
+     "sec_gen": 0.144,
+     "selected": 1195
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6038,
+   "Q": 47,
+   "chunks_sec": 0.1253,
+   "modes": {
+    "prophetkv": {
+     "text": " Vukosava Milanovic - reljin, a basketball player for Radnick",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0333,
+     "sec_gen": 0.1407,
+     "selected": 1207
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6125,
+   "Q": 40,
+   "chunks_sec": 0.1261,
+   "modes": {
+    "prophetkv": {
+     "text": " The husband of Anna Benson was Michael X. and members of his Black Power Group",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0329,
+     "sec_gen": 0.1418,
+     "selected": 1225
+    }
+   },
+   "index": 19
+  }
+ ]
+}

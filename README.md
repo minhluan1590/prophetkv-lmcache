@@ -87,14 +87,19 @@ greedy, 16 new tokens. Context lengths 5,354–7,426 tokens (median 5,954).
 | CacheBlend (HKVD) | 0.300 | 0.160 |
 | ProphetKV | 0.315 | 0.173 |
 
-**Qwen2.5-0.5B-Instruct** (`bench/results/musique_n150_p02.json`):
+*Provenance note (28 Dec 2026): this 3B table was produced before the engine
+review fixes (float32 alpha scores; query-position-aware Stage II mask). The
+0.5B table below is the post-fix re-run; the 3B re-run is queued for when the
+GPU has room (`docs/FINDINGS.md` §4).*
+
+**Qwen2.5-0.5B-Instruct** (`bench/results/musique_0.5b_n150_p02.json`, post-review engine):
 
 | mode | F1 | EM |
 |---|---:|---:|
 | full prefill | 0.129 | 0.007 |
-| naive reuse (no recompute) | 0.121 | 0.007 |
-| CacheBlend (HKVD) | 0.153 | 0.013 |
-| ProphetKV | 0.147 | 0.007 |
+| naive reuse (no recompute) | 0.112 | 0.013 |
+| CacheBlend (HKVD) | 0.154 | 0.027 |
+| ProphetKV | 0.152 | 0.013 |
 
 Reproduce either table (per-mode means, paired differences, standard errors, t and a
 95% percentile bootstrap CI) with
@@ -121,8 +126,8 @@ How to read the 3B row (paired over the same 150 examples):
   answers is noisy. This is a small-scale harness result, not a reproduction
   of the paper's Table 1 (96–101 % of full-prefill accuracy at 20 % recompute
   on 8B–14B models, RULER/LongBench).
-* At 0.5B every difference is inside noise (full-prefill F1 is 0.13): treat
-  that row as a mechanics smoke test only.
+* At 0.5B the model answers poorly (full-prefill F1 0.13) and the differences
+  are small: treat that row as a mechanics smoke test only.
 
 The prompt layout follows the CacheBlend drivers (static instruction prefix,
 one chunk per retrieved passage, `query prompt + question + "\nAnswer:"`);

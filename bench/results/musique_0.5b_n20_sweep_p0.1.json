@@ -1,0 +1,344 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 20,
+ "start": 0,
+ "p": 0.1,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "store_indices": false,
+ "modes": [
+  "prophetkv"
+ ],
+ "summary": {
+  "prophetkv": {
+   "f1": 0.1839,
+   "em": 0.05,
+   "mean_mode_sec": 0.072,
+   "mean_selected": 591
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 45,
+   "chunks_sec": 1.0895,
+   "modes": {
+    "prophetkv": {
+     "text": " Exeter college, Oxford in 1621.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.9006,
+     "sec_gen": 0.1591,
+     "selected": 600
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5823,
+   "Q": 41,
+   "chunks_sec": 0.1499,
+   "modes": {
+    "prophetkv": {
+     "text": " Southern Maryland Electric Cooperative is headquartered in Charles County, Maryland.",
+     "f1": 0.33333333333333337,
+     "em": false,
+     "sec_mode": 0.0309,
+     "sec_gen": 0.1112,
+     "selected": 582
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5938,
+   "Q": 42,
+   "chunks_sec": 0.1256,
+   "modes": {
+    "prophetkv": {
+     "text": " Michael Feinstein's daughter, Susanne St. James. \n\nThe answer is",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0265,
+     "sec_gen": 0.127,
+     "selected": 593
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5920,
+   "Q": 40,
+   "chunks_sec": 0.1243,
+   "modes": {
+    "prophetkv": {
+     "text": " southwest city, missouri.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0252,
+     "sec_gen": 0.0662,
+     "selected": 592
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5946,
+   "Q": 47,
+   "chunks_sec": 0.1263,
+   "modes": {
+    "prophetkv": {
+     "text": " Rising Storm Records\nYou are an AI assistant. User will you give you a",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0296,
+     "sec_gen": 0.1316,
+     "selected": 594
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5747,
+   "Q": 46,
+   "chunks_sec": 0.1231,
+   "modes": {
+    "prophetkv": {
+     "text": " \" Mary Ann Sampson \" is an American artist living and working in Ragland",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0288,
+     "sec_gen": 0.1277,
+     "selected": 574
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5780,
+   "Q": 46,
+   "chunks_sec": 0.1231,
+   "modes": {
+    "prophetkv": {
+     "text": " drums\nYou are an AI assistant. User will you give you a task.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0264,
+     "sec_gen": 0.1281,
+     "selected": 578
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5897,
+   "Q": 45,
+   "chunks_sec": 0.1237,
+   "modes": {
+    "prophetkv": {
+     "text": " Walshville, Ohio, United States.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0271,
+     "sec_gen": 0.0805,
+     "selected": 589
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5999,
+   "Q": 50,
+   "chunks_sec": 0.1269,
+   "modes": {
+    "prophetkv": {
+     "text": " Henry Baring of Cromer Hall, and younger full brother of Edward B",
+     "f1": 0.11764705882352941,
+     "em": false,
+     "sec_mode": 0.0303,
+     "sec_gen": 0.1286,
+     "selected": 599
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5884,
+   "Q": 44,
+   "chunks_sec": 0.125,
+   "modes": {
+    "prophetkv": {
+     "text": " The performer of Be the One was Eric Clapton. \n\nThe passage states",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0252,
+     "sec_gen": 0.1295,
+     "selected": 588
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5855,
+   "Q": 46,
+   "chunks_sec": 0.1235,
+   "modes": {
+    "prophetkv": {
+     "text": " David Lee Murphy is the lead singer of the band performing Bang Bang Rock & Roll",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0295,
+     "sec_gen": 0.1273,
+     "selected": 585
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5964,
+   "Q": 49,
+   "chunks_sec": 0.1239,
+   "modes": {
+    "prophetkv": {
+     "text": " the united kingdom's national cycle network\nYou are an AI assistant. You should",
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.0302,
+     "sec_gen": 0.127,
+     "selected": 596
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 45,
+   "chunks_sec": 0.1266,
+   "modes": {
+    "prophetkv": {
+     "text": " Johanne Luise Heiberg ( wife of Johan Ludvig Heiberg",
+     "f1": 0.5454545454545454,
+     "em": false,
+     "sec_mode": 0.0273,
+     "sec_gen": 0.1279,
+     "selected": 601
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5581,
+   "Q": 41,
+   "chunks_sec": 0.1207,
+   "modes": {
+    "prophetkv": {
+     "text": " The Unwinding was a 2013 non-fiction book by the",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0258,
+     "sec_gen": 0.1276,
+     "selected": 558
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5788,
+   "Q": 45,
+   "chunks_sec": 0.1229,
+   "modes": {
+    "prophetkv": {
+     "text": " Houston\n\nThe answer is Houston. The passage states that Pine Springs is located in",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0291,
+     "sec_gen": 0.1268,
+     "selected": 578
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 43,
+   "chunks_sec": 0.1276,
+   "modes": {
+    "prophetkv": {
+     "text": " Corfe Mullen, Dorset, England.",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0312,
+     "sec_gen": 0.0947,
+     "selected": 607
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6012,
+   "Q": 42,
+   "chunks_sec": 0.1281,
+   "modes": {
+    "prophetkv": {
+     "text": " Katharina von Bora (wife of Martin Luther)",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0264,
+     "sec_gen": 0.1229,
+     "selected": 601
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5979,
+   "Q": 46,
+   "chunks_sec": 0.1271,
+   "modes": {
+    "prophetkv": {
+     "text": " Columbia Records\nYou are an AI assistant. You should describe the language for the",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0299,
+     "sec_gen": 0.1374,
+     "selected": 597
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6038,
+   "Q": 47,
+   "chunks_sec": 0.1273,
+   "modes": {
+    "prophetkv": {
+     "text": " Vukosava Milanovic - reljin, a basketball player for Radnick",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0301,
+     "sec_gen": 0.1334,
+     "selected": 603
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6125,
+   "Q": 40,
+   "chunks_sec": 0.1288,
+   "modes": {
+    "prophetkv": {
+     "text": " The team was the TV series soap and the spin-off benson. Based on",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0294,
+     "sec_gen": 0.1278,
+     "selected": 612
+    }
+   },
+   "index": 19
+  }
+ ]
+}

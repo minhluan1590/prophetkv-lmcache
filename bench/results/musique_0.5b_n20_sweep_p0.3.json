@@ -1,0 +1,344 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 20,
+ "start": 0,
+ "p": 0.3,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "store_indices": false,
+ "modes": [
+  "prophetkv"
+ ],
+ "summary": {
+  "prophetkv": {
+   "f1": 0.1803,
+   "em": 0.05,
+   "mean_mode_sec": 0.0796,
+   "mean_selected": 1775
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 45,
+   "chunks_sec": 1.1214,
+   "modes": {
+    "prophetkv": {
+     "text": " Exeter college, Oxford in 1621.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.9128,
+     "sec_gen": 0.1952,
+     "selected": 1801
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5823,
+   "Q": 41,
+   "chunks_sec": 0.1516,
+   "modes": {
+    "prophetkv": {
+     "text": " Charles County, Maryland, United States. \n\nThe passage states that Southern Maryland Electric",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0336,
+     "sec_gen": 0.158,
+     "selected": 1746
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5938,
+   "Q": 42,
+   "chunks_sec": 0.1258,
+   "modes": {
+    "prophetkv": {
+     "text": " Michelle Phillips' daughter, Michelle Phinney Phillips. \n\nThe answer is Michelle",
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0344,
+     "sec_gen": 0.1597,
+     "selected": 1781
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5920,
+   "Q": 40,
+   "chunks_sec": 0.1241,
+   "modes": {
+    "prophetkv": {
+     "text": " southwest city, missouri.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0315,
+     "sec_gen": 0.099,
+     "selected": 1776
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5946,
+   "Q": 47,
+   "chunks_sec": 0.1273,
+   "modes": {
+    "prophetkv": {
+     "text": " Rising Storm Records\nYou are an AI assistant. User will you give you a",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0373,
+     "sec_gen": 0.1633,
+     "selected": 1783
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5747,
+   "Q": 46,
+   "chunks_sec": 0.1245,
+   "modes": {
+    "prophetkv": {
+     "text": " \" uniques \" or \" one - of - a - kinds. \" \"",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0364,
+     "sec_gen": 0.1633,
+     "selected": 1724
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5780,
+   "Q": 46,
+   "chunks_sec": 0.1248,
+   "modes": {
+    "prophetkv": {
+     "text": " drums.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0341,
+     "sec_gen": 0.068,
+     "selected": 1734
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5897,
+   "Q": 45,
+   "chunks_sec": 0.1254,
+   "modes": {
+    "prophetkv": {
+     "text": " Walshville, Ohio, United States.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0349,
+     "sec_gen": 0.1123,
+     "selected": 1769
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5999,
+   "Q": 50,
+   "chunks_sec": 0.1275,
+   "modes": {
+    "prophetkv": {
+     "text": " Henry Baring of Cromer Hall, 1st Baron Revelstoke's",
+     "f1": 0.3076923076923077,
+     "em": false,
+     "sec_mode": 0.038,
+     "sec_gen": 0.1639,
+     "selected": 1799
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5884,
+   "Q": 44,
+   "chunks_sec": 0.1257,
+   "modes": {
+    "prophetkv": {
+     "text": " unexploded is the name of a one - man rock band as well as",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0314,
+     "sec_gen": 0.167,
+     "selected": 1765
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5855,
+   "Q": 46,
+   "chunks_sec": 0.1262,
+   "modes": {
+    "prophetkv": {
+     "text": " David Lee Murphy\nYou are an AI assistant. You should describe the language for",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0375,
+     "sec_gen": 0.1671,
+     "selected": 1756
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5964,
+   "Q": 49,
+   "chunks_sec": 0.1254,
+   "modes": {
+    "prophetkv": {
+     "text": " The national cycle network ( ncn ) is the national cycling route network of the",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0382,
+     "sec_gen": 0.1578,
+     "selected": 1789
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 45,
+   "chunks_sec": 0.1278,
+   "modes": {
+    "prophetkv": {
+     "text": " Margareta von Ascheberg ( 31 december 161",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0353,
+     "sec_gen": 0.1581,
+     "selected": 1804
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5581,
+   "Q": 41,
+   "chunks_sec": 0.1214,
+   "modes": {
+    "prophetkv": {
+     "text": " The Unwinding was written by George Packer, an American journalist. The",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0331,
+     "sec_gen": 0.1525,
+     "selected": 1674
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5788,
+   "Q": 45,
+   "chunks_sec": 0.1243,
+   "modes": {
+    "prophetkv": {
+     "text": " Houston\n\nThe passage states that Pine Springs is located in northern culberson county",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0365,
+     "sec_gen": 0.1565,
+     "selected": 1736
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 43,
+   "chunks_sec": 0.1268,
+   "modes": {
+    "prophetkv": {
+     "text": " Mount Meigs campus is a juvenile corrections facility of the alabama department of youth",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0391,
+     "sec_gen": 0.1574,
+     "selected": 1822
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6012,
+   "Q": 42,
+   "chunks_sec": 0.1276,
+   "modes": {
+    "prophetkv": {
+     "text": " Katharina von Bora\nYou are an AI assistant. You should",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.035,
+     "sec_gen": 0.1551,
+     "selected": 1803
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5979,
+   "Q": 46,
+   "chunks_sec": 0.1254,
+   "modes": {
+    "prophetkv": {
+     "text": " Columbia Records\nYou are an AI assistant. You should describe the language for the",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0379,
+     "sec_gen": 0.1606,
+     "selected": 1793
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6038,
+   "Q": 47,
+   "chunks_sec": 0.1257,
+   "modes": {
+    "prophetkv": {
+     "text": " Vukosava Milanovic - reljin, a basketball player for Radnick",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0377,
+     "sec_gen": 0.1586,
+     "selected": 1811
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6125,
+   "Q": 40,
+   "chunks_sec": 0.127,
+   "modes": {
+    "prophetkv": {
+     "text": " The TV series soap and the spin-off benson, as well as for vo",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0376,
+     "sec_gen": 0.1558,
+     "selected": 1837
+    }
+   },
+   "index": 19
+  }
+ ]
+}

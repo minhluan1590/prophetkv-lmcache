@@ -1,0 +1,344 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 20,
+ "start": 0,
+ "p": 0.5,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "store_indices": false,
+ "modes": [
+  "prophetkv"
+ ],
+ "summary": {
+  "prophetkv": {
+   "f1": 0.2247,
+   "em": 0.05,
+   "mean_mode_sec": 0.0867,
+   "mean_selected": 2959
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 45,
+   "chunks_sec": 1.0616,
+   "modes": {
+    "prophetkv": {
+     "text": " Exeter college, Oxford in 1621.",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.9174,
+     "sec_gen": 0.2362,
+     "selected": 3002
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5823,
+   "Q": 41,
+   "chunks_sec": 0.1424,
+   "modes": {
+    "prophetkv": {
+     "text": " Charles County, Maryland, United States. \n\nThe answer is Charles County, Maryland",
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0372,
+     "sec_gen": 0.1885,
+     "selected": 2911
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5938,
+   "Q": 42,
+   "chunks_sec": 0.1265,
+   "modes": {
+    "prophetkv": {
+     "text": " Michelle Phillips' daughter, Nicole. \n\nThe answer is Michelle Phillips' daughter,",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0425,
+     "sec_gen": 0.1928,
+     "selected": 2969
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5920,
+   "Q": 40,
+   "chunks_sec": 0.1262,
+   "modes": {
+    "prophetkv": {
+     "text": " southwest city, missouri.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0376,
+     "sec_gen": 0.1299,
+     "selected": 2960
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5946,
+   "Q": 47,
+   "chunks_sec": 0.1283,
+   "modes": {
+    "prophetkv": {
+     "text": " Rising Storm Records\nThe answer is Rising Storm Records. The passage states that \"",
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.044,
+     "sec_gen": 0.2036,
+     "selected": 2973
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5747,
+   "Q": 46,
+   "chunks_sec": 0.1239,
+   "modes": {
+    "prophetkv": {
+     "text": " \"maria magdalene\" is another notable work made by the author of",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0434,
+     "sec_gen": 0.196,
+     "selected": 2873
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5780,
+   "Q": 46,
+   "chunks_sec": 0.1251,
+   "modes": {
+    "prophetkv": {
+     "text": " drums.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0409,
+     "sec_gen": 0.1019,
+     "selected": 2890
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5897,
+   "Q": 45,
+   "chunks_sec": 0.1254,
+   "modes": {
+    "prophetkv": {
+     "text": " Walshtown Township, Lublin County, Poland. \n\nThe answer is Walshtown",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0419,
+     "sec_gen": 0.197,
+     "selected": 2948
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5999,
+   "Q": 50,
+   "chunks_sec": 0.1273,
+   "modes": {
+    "prophetkv": {
+     "text": " Henry Baring of Cromer Hall, 1st Baron Revelstoke's",
+     "f1": 0.3076923076923077,
+     "em": false,
+     "sec_mode": 0.0462,
+     "sec_gen": 0.2028,
+     "selected": 2999
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5884,
+   "Q": 44,
+   "chunks_sec": 0.1277,
+   "modes": {
+    "prophetkv": {
+     "text": " The performer of Be the One was Heather Morgan. \n\nThe passage states that Heather",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0373,
+     "sec_gen": 0.1948,
+     "selected": 2942
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5855,
+   "Q": 46,
+   "chunks_sec": 0.1253,
+   "modes": {
+    "prophetkv": {
+     "text": " David Lee Murphy\nYou are an AI assistant. You should describe the language for",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0438,
+     "sec_gen": 0.1964,
+     "selected": 2927
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5964,
+   "Q": 49,
+   "chunks_sec": 0.125,
+   "modes": {
+    "prophetkv": {
+     "text": " the united kingdom's national cycle network\nThe passage states that National Cycle Route ",
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.0458,
+     "sec_gen": 0.1996,
+     "selected": 2982
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 45,
+   "chunks_sec": 0.1279,
+   "modes": {
+    "prophetkv": {
+     "text": " Margareta von Ascheberg ( 31 december 169",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0434,
+     "sec_gen": 0.2022,
+     "selected": 3007
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5581,
+   "Q": 41,
+   "chunks_sec": 0.1224,
+   "modes": {
+    "prophetkv": {
+     "text": " The Unwinding was written by George Packer, an American journalist. The",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0396,
+     "sec_gen": 0.1889,
+     "selected": 2790
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5788,
+   "Q": 45,
+   "chunks_sec": 0.1243,
+   "modes": {
+    "prophetkv": {
+     "text": " Van Horn, Texas ( USA)",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0436,
+     "sec_gen": 0.137,
+     "selected": 2894
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 43,
+   "chunks_sec": 0.1287,
+   "modes": {
+    "prophetkv": {
+     "text": " Mount Meigs campus is a juvenile corrections facility of the alabama department of youth",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0473,
+     "sec_gen": 0.2036,
+     "selected": 3037
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6012,
+   "Q": 42,
+   "chunks_sec": 0.1277,
+   "modes": {
+    "prophetkv": {
+     "text": " Katharina von Bora (wife of Martin Luther)",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0431,
+     "sec_gen": 0.1801,
+     "selected": 3006
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5979,
+   "Q": 46,
+   "chunks_sec": 0.1265,
+   "modes": {
+    "prophetkv": {
+     "text": " Columbia Records\nYou are an AI assistant. You should describe the language for the",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0456,
+     "sec_gen": 0.197,
+     "selected": 2989
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6038,
+   "Q": 47,
+   "chunks_sec": 0.1266,
+   "modes": {
+    "prophetkv": {
+     "text": " Stefan Nemanja\nThe answer is Stefan Nemanja. The answer is",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.047,
+     "sec_gen": 0.2037,
+     "selected": 3019
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6125,
+   "Q": 40,
+   "chunks_sec": 0.1283,
+   "modes": {
+    "prophetkv": {
+     "text": " The team was the Pittsburgh Pirates. Anna Benson was married to former major league baseball",
+     "f1": 0.2666666666666667,
+     "em": false,
+     "sec_mode": 0.0456,
+     "sec_gen": 0.2077,
+     "selected": 3062
+    }
+   },
+   "index": 19
+  }
+ ]
+}

@@ -131,32 +131,61 @@ Interpretation:
   with noise at this sample size.
 
 **Qwen2.5-0.5B-Instruct, Musique 150 examples, p = 0.2, check_layer = 1**
-(`bench/results/musique_n150_p02.json`):
+(`bench/results/musique_0.5b_n150_p02.json`, post-review engine):
 
 | mode | F1 | EM |
 |---|---:|---:|
 | full prefill | 0.129 | 0.007 |
-| naive reuse | 0.121 | 0.007 |
-| CacheBlend HKVD | 0.153 | 0.013 |
-| ProphetKV | 0.147 | 0.007 |
+| naive reuse | 0.112 | 0.013 |
+| CacheBlend HKVD | 0.154 | 0.027 |
+| ProphetKV | 0.152 | 0.013 |
 
 Interpretation: at 0.5 B the model answers Musique poorly (full-prefill F1
-0.129 — multi-hop questions, verbose answers); every difference is inside
-noise (ProphetKV − naive +0.026, t 1.43; ProphetKV − CacheBlend −0.006,
-t −0.44). Treat this row as a mechanics smoke test.
+0.129 — multi-hop questions, verbose answers); the differences are small and
+mostly inside noise (ProphetKV − naive +0.040, t 2.16; CacheBlend − naive
++0.043, t 2.23; ProphetKV − CacheBlend −0.003, t −0.18; ProphetKV − full
++0.023, t 1.31). Treat this row as a mechanics smoke test.
+
+*Provenance note (28 Dec 2026)*: the first 0.5B and 3B n = 150 runs were made
+before the review fixes to the engine (alpha scores are now computed in
+float32, not the model dtype; the Stage II mask honours query positions). The
+0.5B table above is the re-run with the post-fix engine
+(`musique_0.5b_n150_p02.json`; `full` outputs identical to the old run
+150/150, the reuse paths shifted: old naive 0.121, CacheBlend 0.153,
+ProphetKV 0.147). The **3B n = 150 result has not been re-run yet** and
+comes from the pre-fix engine; a re-run is queued for when the GPU has room
+(~12 GB free needed; the co-resident TTS server holds ~8 GB).
+
+**ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
+(`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
+`--modes prophetkv`):
+
+| p | mean |T| | F1 | EM |
+|---|---:|---:|---:|
+| 0.1 | 591 | 0.184 | 0.050 |
+| 0.2 | 1,183 | 0.191 | 0.050 |
+| 0.3 | 1,775 | 0.180 | 0.050 |
+| 0.5 | 2,959 | 0.225 | 0.050 |
+| 1.0 | 5,918 | 0.129 | 0.050 |
+
+At p = 1.0 the outputs equal the full prefill on all 20 examples (F1 0.129),
+as the invariant requires. On the same 20 examples the post-fix full-pipeline
+run gives full 0.129, naive 0.131, CacheBlend 0.185, ProphetKV (p = 0.2)
+0.191. The F1 column at n = 20 is noise (0.129–0.225); the sweep's point is
+the selected-count column (591 → 5,918) and the p = 1.0 identity.
 
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
-first 30 examples of `bench/results/musique_n150_p02.json`):
+first 30 examples of `bench/results/musique_0.5b_n150_p02.json`):
 
 | alpha domain | F1 | EM | outputs identical to context |
 |---|---:|---:|---:|
-| context keys only (Algorithm 1, default) | 0.159 | 0.033 | 18 / 30 |
+| context keys only (Algorithm 1, default) | 0.144 | 0.033 | 18 / 30 |
 | full causal softmax, context columns kept as is | 0.138 | 0.033 | — |
 
 The switch is wired end to end: 12 of 30 outputs differ, and the selected
 count is the same by construction (mean 1187). The 0.5 B F1 difference of
-−0.021 on 30 examples is noise-level; the default stays the paper's
+−0.006 on 30 examples is noise-level; the default stays the paper's
 context-only softmax (DECISIONS #1). This run is a wiring check, not evidence
 for one domain over the other.
 
