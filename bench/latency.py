@@ -22,6 +22,11 @@ are wall-clock times of the dense HuggingFace reference engine at batch 1
 call can under-count GPU time).  They are relative numbers inside this engine,
 not a serving latency — ``bench/timing.py`` holds the synchronised
 ``torch.cuda.Event`` timings, and ``docs/FINDINGS.md`` §4 the discussion.
+
+The first example of a ``run_eval.py`` run is a cold start: its ``chunks_sec``
+and the early modes' ``sec_mode`` carry the one-time CUDA kernel / allocator
+warm-up (0.5B: ``chunks_sec`` 1.09 s on example 0 vs a 0.13 s median).  It is
+skipped by default (``--warmup 1``); pass ``--warmup 0`` to include it.
 """
 
 from __future__ import annotations
@@ -54,11 +59,22 @@ def _mean(xs) -> float:
     return sum(xs) / len(xs)
 
 
-def account(data: dict) -> dict:
-    """Compute the latency accounting dict from one stored result JSON."""
+def account(data: dict, warmup: int = 1) -> dict:
+    """Compute the latency accounting dict from one stored result JSON.
+
+    ``warmup`` leading examples are dropped as cold-start (default 1; pass 0
+    to include them).
+    """
     examples = data.get("examples") or []
     if not examples:
         raise ValueError("result has no examples")
+    if warmup < 0:
+        raise ValueError("warmup must be >= 0")
+    if warmup >= len(examples):
+        raise ValueError(
+            f"warmup={warmup} leaves no examples of {len(examples)}"
+        )
+    examples = examples[warmup:]
 
     modes_out = []
     for m in MODES:
@@ -117,6 +133,7 @@ def account(data: dict) -> dict:
     return {
         "model": data.get("model"),
         "n": len(examples),
+        "warmup_skipped": warmup,
         "modes": modes_out,
         "chunks": chunks_out,
         "breakeven_queries": breakeven,
@@ -131,6 +148,8 @@ def fmt(x, nd=4) -> str:
 
 def print_markdown(acc: dict) -> None:
     print(f"# Latency accounting — {acc['model']}, n={acc['n']}")
+    if acc.get("warmup_skipped"):
+        print(f"Warm-up: skipped first {acc['warmup_skipped']} example(s) (cold start).")
     print("Stored wall-clock fields (sec_mode, sec_gen, chunks_sec); no model run.")
     print("HF dense reference engine, batch 1 — relative numbers, not serving latency.")
     print()
@@ -163,10 +182,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("result", help="path to a bench/results/*.json file")
     ap.add_argument("--json", default="", help="optional path to write the accounting as JSON")
+    ap.add_argument("--warmup", type=int, default=1,
+                    help="leading examples to drop as cold-start (default 1; 0 = keep all)")
     args = ap.parse_args(argv)
 
     data = json.loads(pathlib.Path(args.result).read_text())
-    acc = account(data)
+    acc = account(data, warmup=args.warmup)
     print_markdown(acc)
     if args.json:
         pathlib.Path(args.json).write_text(json.dumps(acc, indent=1) + "\n")

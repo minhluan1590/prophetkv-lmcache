@@ -240,32 +240,36 @@ per mode, the one-time chunk prefill (`chunks_sec`, shared by the reuse
 modes), and the break-even number of queries per document set
 `R* = chunks_mean / (full − mode)` (only where the mode is faster than full):
 
-| model (n = 150) | full | naive | CacheBlend | ProphetKV | chunks, one-time | R* CacheBlend | R* ProphetKV |
+| model (n = 149) | full | naive | CacheBlend | ProphetKV | chunks, one-time | R* CacheBlend | R* ProphetKV |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Qwen2.5-0.5B | 12.2 ms | 11.5 ms | 15.0 ms | 23.2 ms | 135.0 ms | never | never |
-| Qwen2.5-1.5B | 56.4 ms | 16.2 ms | 58.8 ms | 75.0 ms | 392.2 ms | never | never |
-| Qwen2.5-3B (pre-fix) | 272.8 ms | 25.9 ms | 147.4 ms | 164.2 ms | 811.0 ms | 6.5 | 7.5 |
+| Qwen2.5-0.5B | 11.4 ms | 10.7 ms | 13.3 ms | 23.2 ms | 128.6 ms | never | never |
+| Qwen2.5-1.5B | 54.4 ms | 15.2 ms | 56.7 ms | 75.1 ms | 385.2 ms | never | never |
+| Qwen2.5-3B (pre-fix) | 268.8 ms | 24.9 ms | 145.5 ms | 164.2 ms | 805.5 ms | 6.5 | 7.7 |
 
 How to read this:
 
 * The table is the arithmetic of the stored `sec_mode` fields (mean over the
-  same 150 examples; median and p90 are in the JSON). It is wall-clock
-  `time.perf_counter` around asynchronous CUDA calls at batch 1 — it can
-  under-count GPU work and includes Python overhead; `bench/timing.py` holds
-  the synchronised CUDA-event numbers for 0.5B (full 108.9 ms, CacheBlend
-  54.6 ms, ProphetKV 63.4 ms, below).
+  149 examples left after the cold-start example is dropped; median and p90
+  are in the JSON). Example 0 of each run carries the one-time CUDA kernel /
+  allocator warm-up (`chunks_sec` 1.09 / 1.44 / 1.64 s on example 0 vs
+  0.13 / 0.38 / 0.80 s medians; `full` 119 ms vs 11 ms at 0.5B), so
+  `bench/latency.py` skips it (`--warmup 1`, default; `--warmup 0` keeps it).
+  It is wall-clock `time.perf_counter` around asynchronous CUDA calls at
+  batch 1 — it can under-count GPU work and includes Python overhead;
+  `bench/timing.py` holds the synchronised CUDA-event numbers for 0.5B
+  (full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms, below).
 * At 0.5B and 1.5B the two partial-reuse methods are **not** faster than full
-  prefill in this dense HF engine (ProphetKV 1.91x / 1.33x of full): Stage I
+  prefill in this dense HF engine (ProphetKV 2.03x / 1.38x of full): Stage I
   materialises per-layer dense float32 attention weights and Stage II runs a
-  dense attention per layer. At 3B they are 0.54x / 0.60x of full — the
+  dense attention per layer. At 3B they are 0.54x / 0.61x of full — the
   direction flips with model size, so this is an engine artefact, not a
   scaling law. (The 3B run predates the engine review fixes.)
-* The chunk prefill is one-time per document set: at 1.5B it is 7.0x the
-  full-prefill `sec_mode` of a single query (2.97x at 3B). The query-only
+* The chunk prefill is one-time per document set: at 1.5B it is 7.08x the
+  full-prefill `sec_mode` of a single query (3.00x at 3B). The query-only
   `naive` pass would pay that back after 9.8 queries per document set at
-  1.5B and 3.3 at 3B (212 at 0.5B, where full prefill is only 12 ms);
+  1.5B and 3.3 at 3B (173 at 0.5B, where full prefill is only 11 ms);
   CacheBlend and ProphetKV only reach a break-even in the 3B run (6.5 and
-  7.5 queries) and never at 0.5B/1.5B.
+  7.7 queries) and never at 0.5B/1.5B.
 * `sec_gen` (greedy decode) depends on how many tokens each mode emitted, so
   it is not comparable across modes and is only reported alongside.
 
