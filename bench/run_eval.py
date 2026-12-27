@@ -48,10 +48,14 @@ def parse_args() -> argparse.Namespace:
         "--softmax-domain", default="context", choices=["context", "full"],
         help="ProphetKV alpha softmax domain (Algorithm 1: context keys only)",
     )
+    ap.add_argument(
+        "--store-indices", action="store_true",
+        help="also store the selected token indices for cacheblend/prophetkv",
+    )
     return ap.parse_args()
 
 
-def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids, device):
+def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids, device, store_indices=False):
     prefix_ids, chunk_ids, query_ids = build_example_tokens(ex, tok)
     prefix_ids = prefix_ids.to(device)
     chunk_ids = [c.to(device) for c in chunk_ids]
@@ -101,6 +105,8 @@ def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids,
         sel = r.get("selected")
         if sel is not None:
             rec["selected"] = int(sel.numel())
+            if store_indices:
+                rec["selected_indices"] = [int(i) for i in sel.tolist()]
         out[mode] = rec
         del r
         if torch.cuda.is_available():
@@ -133,7 +139,7 @@ def main() -> None:
     for i, ex in enumerate(data):
         rec = run_example(
             engine, tok, ex, modes, args.p, args.check_layer,
-            args.max_new_tokens, eos_ids, device,
+            args.max_new_tokens, eos_ids, device, store_indices=args.store_indices,
         )
         rec["index"] = args.start + i
         records.append(rec)
@@ -163,6 +169,7 @@ def main() -> None:
         "check_layer": args.check_layer,
         "max_new_tokens": args.max_new_tokens,
         "softmax_domain": args.softmax_domain,
+        "store_indices": bool(args.store_indices),
         "modes": modes,
         "summary": summary,
         "examples": records,

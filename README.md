@@ -99,6 +99,9 @@ greedy, 16 new tokens. Context lengths 5,354–7,426 tokens (median 5,954).
 Reproduce either table (per-mode means, paired differences, standard errors, t and a
 95% percentile bootstrap CI) with
 `python bench/analyze.py bench/results/musique_3b_n150_p02.json`.
+Selection-set overlap between the two rules is reported by `bench/overlap.py`
+on a result written with `--store-indices` (0.5B, 30 examples: mean Jaccard
+0.266, containment 0.419; FINDINGS §4).
 
 How to read the 3B row (paired over the same 150 examples):
 

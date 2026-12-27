@@ -201,6 +201,15 @@ on the full prompt (about one full layer, ~4.5 ms), so in this engine it stays
 (`bench/results/timing_0.5b_n3_after.json`) → 64.9 ms mean vs 63.4 ms before:
 no speedup, reverted.
 
+**Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
+(`bench/results/musique_0.5b_n30_p02_indices.json`, run with
+`--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment
+0.419 (both sets have 1,187.5 tokens on average). The two rules agree on about
+a quarter of the union only — they are not proxies of each other. Mean
+relative position of a selected token: ProphetKV 0.682, CacheBlend 0.555, so
+on this subset ProphetKV's query-attention rule leans towards later context
+tokens while HKVD's V-deviation leans earlier.
+
 ## 5. Things that surprised us
 
 * LMCache's in-process HKVD scores `K` deviation (the code variable is

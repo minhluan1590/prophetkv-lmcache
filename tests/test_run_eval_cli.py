@@ -35,6 +35,10 @@ class TestRunEvalCli(unittest.TestCase):
         a = self._parse("--modes", "prophetkv")
         self.assertEqual(a.modes, "prophetkv")
 
+    def test_store_indices_flag(self):
+        self.assertFalse(self._parse().store_indices)
+        self.assertTrue(self._parse("--store-indices").store_indices)
+
     def test_start_and_n_passthrough(self):
         a = self._parse("--start", "50", "--n", "30")
         self.assertEqual((a.start, a.n), (50, 30))
