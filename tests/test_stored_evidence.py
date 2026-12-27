@@ -133,7 +133,7 @@ class TestStoredEvidence(unittest.TestCase):
 
     def test_first_token_links_recompute_from_sources(self):
         from bench.first_token_links import table
-        for name in ("1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat", "0.5b_wikimqa_raw"):
+        for name in ("1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat", "0.5b_wikimqa_raw", "1.5b_wikimqa_chat"):
             d = _load(f"first_token_links_{name}.json")
             probe = _load(d["probe"].split("bench/results/")[1])
             ev = _load(d["eval"].split("bench/results/")[1])
@@ -145,6 +145,16 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(d["n"], 150)
         self.assertEqual(summarize(d["examples"]), d["summary"])
         c = _load("first_token_0.5b_wikimqa_crosscheck.json")
+        self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
+                         {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
+
+    def test_first_token_probe_15b_wikimqa_chat_summary_and_crosscheck(self):
+        from bench.first_token_probe import summarize
+        d = _load("first_token_1.5b_wikimqa_n150_p02_chat.json")
+        self.assertEqual(d["layout"], "chat")
+        self.assertEqual(d["n"], 150)
+        self.assertEqual(summarize(d["examples"]), d["summary"])
+        c = _load("first_token_1.5b_wikimqa_crosscheck_chat.json")
         self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
                          {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
 
