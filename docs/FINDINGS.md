@@ -197,6 +197,50 @@ engine; the 3B ratio-check files (`musique_3b_n50_p1.0.json`,
 from the same pre-fix series. A re-run is queued for when the GPU has room
 (~12 GB free needed; the co-resident TTS server holds ~8 GB).
 
+**Qwen2.5-1.5B-Instruct, WikiMQA (second dataset), 150 examples, p = 0.2,
+check_layer = 1** (`bench/results/wikimqa_1.5b_n150_p02.json`; run 28 Dec with
+the current engine defaults — input validation, last-row `lm_head`, cuDNN
+masked attention; context lengths 5,403–7,020 Qwen2.5 tokens, median 6,062;
+query span 39–64 tokens; 1,222 context tokens selected on average):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.306 | 0.260 |
+| naive reuse | 0.206 | 0.100 |
+| CacheBlend HKVD | 0.289 | 0.233 |
+| ProphetKV | 0.261 | 0.213 |
+
+Paired differences over the same 150 examples (mean, SE, t, p, 95 % bootstrap
+CI, W/L/T, exact sign p; `bench/analyze.py`):
+
+| comparison | ΔF1 | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---:|---:|---:|---:|---|---:|---:|
+| ProphetKV − naive | +0.055 | 0.030 | 1.82 | 0.069 | [−0.004, +0.117] | 33/16/101 | 0.021 |
+| CacheBlend − naive | +0.083 | 0.031 | 2.68 | 0.007 | [+0.024, +0.145] | 32/13/105 | 0.007 |
+| ProphetKV − CacheBlend | −0.028 | 0.026 | −1.10 | 0.273 | [−0.078, +0.021] | 11/14/125 | 0.690 |
+| ProphetKV − full | −0.045 | 0.030 | −1.47 | 0.141 | [−0.103, +0.014] | 16/21/113 | 0.511 |
+| CacheBlend − full | −0.017 | 0.027 | −0.63 | 0.530 | [−0.070, +0.035] | 14/17/119 | 0.720 |
+
+Interpretation:
+
+* On WikiMQA the reuse methods sit **below** the full-prefill reference, as
+  in the paper's setting (ProphetKV − full −0.045, t −1.47; CacheBlend − full
+  −0.017, t −0.63; neither significant at n = 150). ProphetKV − CacheBlend is
+  −0.028 (SE 0.026, t −1.10, p 0.27): the two reuse rules are not
+  distinguishable at n = 150, and here ProphetKV's point estimate is the
+  lower of the two (on Musique 1.5B it was the higher by +0.005). This run
+  does not show ProphetKV > CacheBlend on either dataset.
+* Both reuse methods beat naive reuse: CacheBlend +0.083 (t 2.68, p 0.007),
+  ProphetKV +0.055 (t 1.82, p 0.069; sign p 0.021).
+* **The Musique anomaly (reuse ≥ full) does not replicate on WikiMQA**: full
+  prefill is the top score here. That supports the earlier reading that the
+  Musique excess belongs to that prompt/dataset (raw completion prompt,
+  rambling) rather than to a broken full-prefill baseline.
+* This run used the current engine defaults, including the cuDNN
+  masked-attention path (`_partial_forward`; `full` never calls it, and the
+  cuDNN kernel agrees with the default kernel to bf16 rounding:
+  `bench/results/attn_microbench_0.5b.json`).
+
 **ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
 (`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
 `--modes prophetkv`):

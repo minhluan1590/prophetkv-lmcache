@@ -26,7 +26,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`) |
-| `tests/` | CPU tests (172): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
+| `tests/` | CPU tests (177): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -71,7 +71,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 172 tests, ~10 s
+python -m unittest discover -s tests                        # 177 tests, ~10 s
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -149,6 +149,22 @@ when the GPU has room (`docs/FINDINGS.md` §4).*
 | naive reuse (no recompute) | 0.155 | 0.020 |
 | CacheBlend (HKVD) | 0.210 | 0.087 |
 | ProphetKV | 0.215 | 0.060 |
+
+**Qwen2.5-1.5B-Instruct, second dataset — WikiMQA** (`bench/results/wikimqa_1.5b_n150_p02.json`, current engine with cuDNN masked attention):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.306 | 0.260 |
+| naive reuse (no recompute) | 0.206 | 0.100 |
+| CacheBlend (HKVD) | 0.289 | 0.233 |
+| ProphetKV | 0.261 | 0.213 |
+
+On WikiMQA the reuse methods are **below** the full-prefill reference, as in
+the paper (ProphetKV − full −0.045, SE 0.030, t −1.5; CacheBlend − full
+−0.017, t −0.6), and ProphetKV − CacheBlend is −0.028 (SE 0.026, t −1.1) —
+neither difference significant at n = 150. Both beat naive reuse (CacheBlend
++0.083, t 2.7; ProphetKV +0.055, t 1.8). The Musique anomaly (reuse ≥ full)
+does not replicate here.
 
 Reproduce any table (per-mode means, paired differences, standard errors, t and a
 95% percentile bootstrap CI) with
