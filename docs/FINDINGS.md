@@ -116,8 +116,9 @@ Interpretation:
 * **The reuse methods score at/above full prefill here** (ProphetKV − full
   +0.064, t 2.4). That is the opposite of the paper, where full prefill is
   the ceiling. The `full` path itself is verified: `p = 1.0` reproduces
-  `full` exactly (first 50 examples: both F1 0.2918, EM 0.16), and the unit
-  tests compare `full` / `naive` against plain HF forwards. So the gap comes
+  `full` exactly (first 50 examples, `bench/results/musique_3b_n50_p1.0.json`:
+  both F1 0.2918, EM 0.16), and the unit tests compare `full` / `naive`
+  against plain HF forwards. So the gap comes
   from the partial-recompute path, not a broken baseline. Splitting by order
   and by context length gives the same picture (first 50: full 0.292,
   CacheBlend 0.269, ProphetKV 0.293; last 100: 0.230 / 0.316 / 0.326;
@@ -126,9 +127,10 @@ Interpretation:
   prompt leaving an instruction-tuned 3B model free to ramble after the
   answer, and single-shot F1 noise. Reported as measured, not reconciled.
 * Total-variation check on ratio: on examples 50–79, `p = 0.5` (more
-  recompute than the reuse setting) scored ProphetKV F1 0.228 vs full 0.246,
-  `p = 0.2` scored 0.303, `p = 0.1` scored 0.266 — non-monotone, consistent
-  with noise at this sample size.
+  recompute than the reuse setting; `bench/results/musique_3b_n30_start50_p0.5.json`)
+  scored ProphetKV F1 0.228 vs full 0.246, `p = 0.2` (n150 file) scored
+  0.303, `p = 0.1` (`musique_3b_n30_start50_p0.1.json`) scored 0.266 —
+  non-monotone, consistent with noise at this sample size.
 
 **Qwen2.5-0.5B-Instruct, Musique 150 examples, p = 0.2, check_layer = 1**
 (`bench/results/musique_0.5b_n150_p02.json`, post-review engine):
@@ -153,8 +155,11 @@ float32, not the model dtype; the Stage II mask honours query positions). The
 (`musique_0.5b_n150_p02.json`; `full` outputs identical to the old run
 150/150, the reuse paths shifted: old naive 0.121, CacheBlend 0.153,
 ProphetKV 0.147). The **3B n = 150 result has not been re-run yet** and
-comes from the pre-fix engine; a re-run is queued for when the GPU has room
-(~12 GB free needed; the co-resident TTS server holds ~8 GB).
+comes from the pre-fix engine; the 3B ratio-check files
+(`musique_3b_n50_p1.0.json`, `musique_3b_n30_start50_p0.5.json`,
+`musique_3b_n30_start50_p0.1.json`) are from the same pre-fix series. A
+re-run is queued for when the GPU has room (~12 GB free needed; the
+co-resident TTS server holds ~8 GB).
 
 **ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
 (`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,

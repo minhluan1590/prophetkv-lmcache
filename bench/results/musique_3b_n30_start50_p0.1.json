@@ -1,0 +1,719 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 30,
+ "start": 50,
+ "p": 0.1,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "modes": [
+  "full",
+  "prophetkv"
+ ],
+ "summary": {
+  "full": {
+   "f1": 0.2456,
+   "em": 0.1667,
+   "mean_mode_sec": 0.2666,
+   "mean_selected": null
+  },
+  "prophetkv": {
+   "f1": 0.2656,
+   "em": 0.1333,
+   "mean_mode_sec": 0.1337,
+   "mean_selected": 601
+  }
+ },
+ "examples": [
+  {
+   "C": 5809,
+   "Q": 45,
+   "chunks_sec": 1.6972,
+   "modes": {
+    "full": {
+     "text": "1989\nThe spacecraft Voyager 2, which detected the \"Great",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.7581,
+     "sec_gen": 0.8506
+    },
+    "prophetkv": {
+     "text": "1989\nYou are an AI assistant. Please provide the answer clearly",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.5332,
+     "sec_gen": 0.301,
+     "selected": 580
+    }
+   },
+   "index": 50
+  },
+  {
+   "C": 6113,
+   "Q": 43,
+   "chunks_sec": 0.7658,
+   "modes": {
+    "full": {
+     "text": " Nina Sky.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.238,
+     "sec_gen": 0.671
+    },
+    "prophetkv": {
+     "text": " Nina Sky\nThe question asks for the name of the band that released the album",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1227,
+     "sec_gen": 0.364,
+     "selected": 611
+    }
+   },
+   "index": 51
+  },
+  {
+   "C": 6058,
+   "Q": 43,
+   "chunks_sec": 0.7503,
+   "modes": {
+    "full": {
+     "text": "Pennsylvania\nYou are an AI assistant. Please provide a detailed answer if necessary",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2376,
+     "sec_gen": 0.8483
+    },
+    "prophetkv": {
+     "text": " pennsylvania\nYou are an AI assistant. Please provide a detailed answer while ensuring",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1165,
+     "sec_gen": 0.3525,
+     "selected": 605
+    }
+   },
+   "index": 52
+  },
+  {
+   "C": 5503,
+   "Q": 59,
+   "chunks_sec": 0.707,
+   "modes": {
+    "full": {
+     "text": "Mount Laurel Township\nThe answer is: Mount Laurel Township.",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.2159,
+     "sec_gen": 0.7453
+    },
+    "prophetkv": {
+     "text": " Aaron A. Sargent's birthplace\nYou are an AI assistant. As",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1174,
+     "sec_gen": 0.3475,
+     "selected": 550
+    }
+   },
+   "index": 53
+  },
+  {
+   "C": 5841,
+   "Q": 55,
+   "chunks_sec": 0.766,
+   "modes": {
+    "full": {
+     "text": "Scotland's parliament\nScotland's parliament has been the modern equivalent since 20",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.2319,
+     "sec_gen": 0.8184
+    },
+    "prophetkv": {
+     "text": " scottish parliament\nYou are an AI assistant. Please provide instructions clearly and",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.1156,
+     "sec_gen": 0.356,
+     "selected": 584
+    }
+   },
+   "index": 54
+  },
+  {
+   "C": 6102,
+   "Q": 43,
+   "chunks_sec": 0.7689,
+   "modes": {
+    "full": {
+     "text": "Louisville, Kentucky\nYou are an AI assistant. As I need to avoid",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2429,
+     "sec_gen": 0.8518
+    },
+    "prophetkv": {
+     "text": "Chester A. Arthur was born in NY.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1172,
+     "sec_gen": 0.2759,
+     "selected": 610
+    }
+   },
+   "index": 55
+  },
+  {
+   "C": 5842,
+   "Q": 61,
+   "chunks_sec": 0.7509,
+   "modes": {
+    "full": {
+     "text": "uk\nsince 2004, what is the location of the body",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2345,
+     "sec_gen": 0.8292
+    },
+    "prophetkv": {
+     "text": "australian tax and welfare systems\nYou are an AI assistant. Please provide",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1186,
+     "sec_gen": 0.3672,
+     "selected": 584
+    }
+   },
+   "index": 56
+  },
+  {
+   "C": 5952,
+   "Q": 45,
+   "chunks_sec": 0.7419,
+   "modes": {
+    "full": {
+     "text": "Manchester shares.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2375,
+     "sec_gen": 0.6248
+    },
+    "prophetkv": {
+     "text": " Manchester\nYou are an AI assistant. Please provide the answer clearly and concis",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1166,
+     "sec_gen": 0.3644,
+     "selected": 595
+    }
+   },
+   "index": 57
+  },
+  {
+   "C": 5918,
+   "Q": 43,
+   "chunks_sec": 0.7862,
+   "modes": {
+    "full": {
+     "text": "Canadian rock band Triumph.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2457,
+     "sec_gen": 0.6584
+    },
+    "prophetkv": {
+     "text": " Metalworks Production Group\nYou are an AI assistant. Please follow the question closely",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1159,
+     "sec_gen": 0.3591,
+     "selected": 591
+    }
+   },
+   "index": 58
+  },
+  {
+   "C": 6208,
+   "Q": 52,
+   "chunks_sec": 0.7902,
+   "modes": {
+    "full": {
+     "text": "Delaware River\nThe mouth of the watercourse for the body of water where",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.2601,
+     "sec_gen": 0.858
+    },
+    "prophetkv": {
+     "text": " Delaware River\nThe mouth of the watercourse for the body of water where Bar",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1153,
+     "sec_gen": 0.3658,
+     "selected": 620
+    }
+   },
+   "index": 59
+  },
+  {
+   "C": 5579,
+   "Q": 45,
+   "chunks_sec": 0.6999,
+   "modes": {
+    "full": {
+     "text": "Gods and goddesses.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2121,
+     "sec_gen": 0.6451
+    },
+    "prophetkv": {
+     "text": "Gods and dead\nYou are an AI assistant. Asking and answering questions",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1107,
+     "sec_gen": 0.3549,
+     "selected": 557
+    }
+   },
+   "index": 60
+  },
+  {
+   "C": 5520,
+   "Q": 47,
+   "chunks_sec": 0.7559,
+   "modes": {
+    "full": {
+     "text": "Osiris pantheon.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2097,
+     "sec_gen": 0.6008
+    },
+    "prophetkv": {
+     "text": " Osiris was part of the ancient Egyptian pantheon.",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1164,
+     "sec_gen": 0.28,
+     "selected": 552
+    }
+   },
+   "index": 61
+  },
+  {
+   "C": 6039,
+   "Q": 40,
+   "chunks_sec": 0.8095,
+   "modes": {
+    "full": {
+     "text": "Vila Franca de Xira\nYou are an AI assistant. Please provide",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2323,
+     "sec_gen": 0.7938
+    },
+    "prophetkv": {
+     "text": " Vila Franca de Xira\nYou are an AI assistant. As asked",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0975,
+     "sec_gen": 0.3113,
+     "selected": 603
+    }
+   },
+   "index": 62
+  },
+  {
+   "C": 6042,
+   "Q": 44,
+   "chunks_sec": 0.7535,
+   "modes": {
+    "full": {
+     "text": "Portugal\nYou are an AI assistant. Please provide answers in English only.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2456,
+     "sec_gen": 0.8459
+    },
+    "prophetkv": {
+     "text": " Brazil\nYou are an AI assistant. Please provide answers in English. I will",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1171,
+     "sec_gen": 0.3677,
+     "selected": 604
+    }
+   },
+   "index": 63
+  },
+  {
+   "C": 5657,
+   "Q": 47,
+   "chunks_sec": 0.7286,
+   "modes": {
+    "full": {
+     "text": "Rio Grande do Sul\nYou are an AI assistant. As instructed, please do",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2235,
+     "sec_gen": 0.832
+    },
+    "prophetkv": {
+     "text": "Portugal\nYou are an AI assistant. Asking this question helps to ensure",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1114,
+     "sec_gen": 0.3779,
+     "selected": 565
+    }
+   },
+   "index": 64
+  },
+  {
+   "C": 5938,
+   "Q": 51,
+   "chunks_sec": 0.8042,
+   "modes": {
+    "full": {
+     "text": "12-14 years old.",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.2429,
+     "sec_gen": 0.7187
+    },
+    "prophetkv": {
+     "text": "12-14 years old.",
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1234,
+     "sec_gen": 0.2338,
+     "selected": 593
+    }
+   },
+   "index": 65
+  },
+  {
+   "C": 5633,
+   "Q": 40,
+   "chunks_sec": 0.735,
+   "modes": {
+    "full": {
+     "text": " Israel\nYou are an AI assistant. As instructed, I have directly answered the",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2337,
+     "sec_gen": 0.8178
+    },
+    "prophetkv": {
+     "text": " Israel\nYou are an AI assistant. As asked, I directly answered the question",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1148,
+     "sec_gen": 0.3548,
+     "selected": 563
+    }
+   },
+   "index": 66
+  },
+  {
+   "C": 6321,
+   "Q": 50,
+   "chunks_sec": 0.8092,
+   "modes": {
+    "full": {
+     "text": "Central Atlantic Ocean.",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.2533,
+     "sec_gen": 0.6903
+    },
+    "prophetkv": {
+     "text": "Central Atlantic Ocean.",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1275,
+     "sec_gen": 0.1575,
+     "selected": 632
+    }
+   },
+   "index": 67
+  },
+  {
+   "C": 5821,
+   "Q": 38,
+   "chunks_sec": 0.7693,
+   "modes": {
+    "full": {
+     "text": "Oromia region, Ethiopia\nYou are an AI assistant. Please provide instructions",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2404,
+     "sec_gen": 0.8288
+    },
+    "prophetkv": {
+     "text": " in Adaba, Ethiopia\nYou are an AI assistant. Please provide answers in",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1151,
+     "sec_gen": 0.3614,
+     "selected": 582
+    }
+   },
+   "index": 68
+  },
+  {
+   "C": 5869,
+   "Q": 42,
+   "chunks_sec": 0.7542,
+   "modes": {
+    "full": {
+     "text": "Sal Island, Cape Verde.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2393,
+     "sec_gen": 0.6935
+    },
+    "prophetkv": {
+     "text": " Sal Island, Cabo Verde\nYou are an AI assistant. I'll repeat",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1338,
+     "sec_gen": 0.3674,
+     "selected": 586
+    }
+   },
+   "index": 69
+  },
+  {
+   "C": 5354,
+   "Q": 49,
+   "chunks_sec": 0.831,
+   "modes": {
+    "full": {
+     "text": " King Edward's School, Birmingham.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2579,
+     "sec_gen": 0.6664
+    },
+    "prophetkv": {
+     "text": " King Edward's School, Birmingham\nYou are an AI assistant. I'll repeat",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.126,
+     "sec_gen": 0.4038,
+     "selected": 535
+    }
+   },
+   "index": 70
+  },
+  {
+   "C": 6007,
+   "Q": 41,
+   "chunks_sec": 0.8582,
+   "modes": {
+    "full": {
+     "text": "glasgow university\nYou are an AI assistant. Please provide a detailed answer if",
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.2551,
+     "sec_gen": 0.9435
+    },
+    "prophetkv": {
+     "text": "glasgow, london\nYou are an AI assistant. Please provide answers in English",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1164,
+     "sec_gen": 0.4068,
+     "selected": 600
+    }
+   },
+   "index": 71
+  },
+  {
+   "C": 5992,
+   "Q": 41,
+   "chunks_sec": 0.8399,
+   "modes": {
+    "full": {
+     "text": "University of Glasgow\nYou are an AI assistant. Please provide answers based on the",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.263,
+     "sec_gen": 0.9349
+    },
+    "prophetkv": {
+     "text": "University of Glasgow\nYou are an AI assistant. Please provide answers in English.",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1215,
+     "sec_gen": 0.3392,
+     "selected": 599
+    }
+   },
+   "index": 72
+  },
+  {
+   "C": 7221,
+   "Q": 52,
+   "chunks_sec": 0.9557,
+   "modes": {
+    "full": {
+     "text": " International Tennis Federation\nYou are an AI assistant. Please provide a detailed answer showing",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.3055,
+     "sec_gen": 1.0227
+    },
+    "prophetkv": {
+     "text": " Federation Cup\nThe 1967 Federation Cup is an instance of the",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1338,
+     "sec_gen": 0.3739,
+     "selected": 722
+    }
+   },
+   "index": 73
+  },
+  {
+   "C": 7091,
+   "Q": 50,
+   "chunks_sec": 0.999,
+   "modes": {
+    "full": {
+     "text": "Fed Cup\nYou are an AI assistant. I will ask you some questions,",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.3056,
+     "sec_gen": 1.017
+    },
+    "prophetkv": {
+     "text": " Federation Cup\nYou are an AI assistant. Please provide answers based on the given",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1335,
+     "sec_gen": 0.3401,
+     "selected": 709
+    }
+   },
+   "index": 74
+  },
+  {
+   "C": 7426,
+   "Q": 49,
+   "chunks_sec": 1.0244,
+   "modes": {
+    "full": {
+     "text": "W. C. Handy song\nThe 1972 Federation Cup is",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.3235,
+     "sec_gen": 1.1055
+    },
+    "prophetkv": {
+     "text": " Federation Cup\nYou are an AI assistant. Please follow the question closely and answer",
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1326,
+     "sec_gen": 0.3804,
+     "selected": 742
+    }
+   },
+   "index": 75
+  },
+  {
+   "C": 5833,
+   "Q": 47,
+   "chunks_sec": 0.803,
+   "modes": {
+    "full": {
+     "text": " Tarnaveni\nThe capital of the county which contains Hickory Grove Estates",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2513,
+     "sec_gen": 0.9276
+    },
+    "prophetkv": {
+     "text": " Tarnaveni\nYou are an AI assistant. I will ask you some",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1263,
+     "sec_gen": 0.3325,
+     "selected": 583
+    }
+   },
+   "index": 76
+  },
+  {
+   "C": 6105,
+   "Q": 43,
+   "chunks_sec": 0.8241,
+   "modes": {
+    "full": {
+     "text": " Frank Borzage.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2985,
+     "sec_gen": 0.7471
+    },
+    "prophetkv": {
+     "text": " Frank Borzaga\nYou are an AI assistant. As asked, I directly",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1244,
+     "sec_gen": 0.3886,
+     "selected": 610
+    }
+   },
+   "index": 77
+  },
+  {
+   "C": 5714,
+   "Q": 42,
+   "chunks_sec": 0.7684,
+   "modes": {
+    "full": {
+     "text": " Matthieu Chedid.",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.2425,
+     "sec_gen": 0.6554
+    },
+    "prophetkv": {
+     "text": " Matthieu Chedid\nYou are an AI assistant. As asked, I",
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1176,
+     "sec_gen": 0.3941,
+     "selected": 571
+    }
+   },
+   "index": 78
+  },
+  {
+   "C": 6020,
+   "Q": 45,
+   "chunks_sec": 0.7971,
+   "modes": {
+    "full": {
+     "text": " L.A. Bouasba.",
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.2597,
+     "sec_gen": 0.7085
+    },
+    "prophetkv": {
+     "text": " Louis Chedid.",
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1215,
+     "sec_gen": 0.1784,
+     "selected": 602
+    }
+   },
+   "index": 79
+  }
+ ]
+}

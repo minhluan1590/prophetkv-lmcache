@@ -155,7 +155,8 @@ How to read the 3B row (paired over the same 150 examples):
   CacheBlend − full = +0.050, t 1.8). In the paper full prefill is the
   ceiling. The full path itself checks out: `p = 1.0` (every token recomputed
   through the same engine) reproduces `full` exactly (F1 0.2918 both on the
-  first 50), and the unit tests compare `full` against a plain HF forward (on a tiny model). Two candidate
+  first 50; `bench/results/musique_3b_n50_p1.0.json`), and the unit tests
+  compare `full` against a plain HF forward (on a tiny model). Two candidate
   explanations we could not separate with these data: the raw completion
   prompt leaves the instruction-tuned 3B model free to ramble after the
   answer (several outputs start a new turn), and F1 over 150 single-shot

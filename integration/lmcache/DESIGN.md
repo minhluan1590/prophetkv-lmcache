@@ -170,8 +170,10 @@ the per-token selection happens in the worker.
 
 ## 6. What is *not* done here
 
-* No patch file against a specific LMCache commit is shipped, because the
-  in-process engine itself has to grow the query pass (§3) and that cannot be
+* The patch sketch (`patches/process_qkv_prophetkv.patch`) is against the
+  v0.5.0 `process_qkv` excerpt only, not a complete change set for a specific
+  LMCache commit: the in-process engine itself has to grow the query pass
+  (§3) and the caller has to set the selector attributes, and neither can be
   exercised without a vLLM build compatible with LMCache in-process blending
   (vLLM pins lmcache 0.5.8 in main; the old in-process path pins torch 2.2.1 /
   vLLM 0.4.1-era kernels that do not target sm_120).
