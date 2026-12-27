@@ -1,0 +1,61 @@
+--- a/lmcache/v1/compute/blend/blender.py
++++ b/lmcache/v1/compute/blend/blender.py
+@@ -11,6 +11,7 @@
+ from lmcache.v1.compute.attention.metadata import LMCAttnMetadata
+ from lmcache.v1.compute.blend.metadata import LMCBlendCommonMetadata, LMCBlendMetadata
+ from lmcache.v1.compute.models.utils import infer_model_from_vllm
++from lmcache.v1.compute.blend.prophetkv_selection import ProphetKVSelector
+ from lmcache.v1.config import LMCacheEngineConfig
+ 
+ logger = init_logger(__name__)
+@@ -50,6 +51,11 @@
+             thresholds=config.blend_thresholds,
+         )
+ 
++        # ProphetKV (optional): the caller sets these for a blend request
++        self.prophetkv_selector: Optional[ProphetKVSelector] = None
++        self.prophetkv_query_rows: Optional[torch.Tensor] = None
++        self.prophetkv_query_pass = False
++
+         # This will be set during the blending process
+         self.metadata = LMCBlendMetadata(
+             imp_indices=None,
+@@ -86,20 +92,25 @@
+         attn_layer = layer.self_attn
+         q, k = attn_layer.rotary_emb(self.metadata.positions, q, k)
+ 
+-        if layer_id in self.common_metadata.check_layers:
+-            diff_k = torch.sum(
+-                (k.to(torch.float32) - old_k.to(torch.float32)) ** 2, dim=[1]
+-            )
+-            total_len = diff_k.shape[0]
+-
+-            assert self.common_metadata.recomp_ratios is not None
+-
+-            # TODO(Jiayi): remove `[0]` hardcode
+-            topk_num = int(total_len * self.common_metadata.recomp_ratios[0])
+-            topk_num = max(topk_num, 1)
++        if self.prophetkv_query_pass:
++            # Stage I: the engine runs this layer on the query rows only
++            # (q: [Q, ...], old_k: the cached context keys); accumulate
++            # alpha_l(t) and do not select anything in this pass.
++            assert self.prophetkv_selector is not None
++            self.prophetkv_selector.update(q, old_k)
++            return q, k, v, residual, attn_output, attn_metadata
+ 
+-            top_indices = torch.topk(diff_k, k=topk_num).indices
+-            top_indices, _ = torch.sort(top_indices)
++        if layer_id in self.common_metadata.check_layers:
++            # ProphetKV: one global top-p set T_p from the Stage I scores
++            # (Eq. 7 layer mean), plus the query rows.
++            assert self.prophetkv_selector is not None
++            top_indices = self.prophetkv_selector.finalize()
++            if self.prophetkv_query_rows is not None:
++                top_indices = torch.cat(
++                    [top_indices, self.prophetkv_query_rows]
++                ).sort().values
++            topk_num = len(top_indices)
++            top_indices = top_indices.to(k.device)
+ 
+             k, v = k[top_indices], v[top_indices]
+             q = q[top_indices]
