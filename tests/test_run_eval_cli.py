@@ -6,7 +6,7 @@ import unittest
 from contextlib import redirect_stderr
 from unittest.mock import patch
 
-from bench.run_eval import MODES, parse_args
+from bench.run_eval import MODES, first_token_id, parse_args
 
 
 class TestRunEvalCli(unittest.TestCase):
@@ -49,6 +49,14 @@ class TestRunEvalCli(unittest.TestCase):
         with redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):
                 self._parse("--layout", "bogus")
+
+
+class TestFirstTokenId(unittest.TestCase):
+    def test_list_of_ints(self):
+        self.assertEqual(first_token_id([327, 5]), 327)
+
+    def test_empty_is_none(self):
+        self.assertIsNone(first_token_id([]))
 
 
 if __name__ == "__main__":
