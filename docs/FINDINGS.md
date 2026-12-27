@@ -493,6 +493,63 @@ Reading:
   42/37/53 %).  The top-1 token is a plausible first gold token on 15 % of
   examples for full, 10 % naive, 15 % CacheBlend and 15 % ProphetKV.
 
+**Anomaly study — first-token logit probe on WikiMQA (second dataset),
+Qwen2.5-1.5B-Instruct, n=150, p=0.2, raw layout**
+(`bench/results/first_token_1.5b_wikimqa_n150_p02.json`; same probe, gold
+encodings and engine defaults as the 1.5B raw probe above):
+
+| mode | mean top-1 prob | mean entropy | top-1 = gold | mean gold prob | median gold rank |
+|---|---:|---:|---:|---:|---:|
+| full prefill | 0.424 | 2.400 | 0.340 | 0.2076 | 2.0 |
+| naive reuse | 0.412 | 3.082 | 0.280 | 0.1779 | 3.5 |
+| CacheBlend HKVD | 0.402 | 2.656 | 0.320 | 0.1967 | 2.0 |
+| ProphetKV | 0.425 | 2.468 | 0.300 | 0.1936 | 2.0 |
+
+Paired differences (mean, SE, t, p, 95 % CI, W/L/T, sign p; nine uncorrected
+comparisons):
+
+| comparison | metric | Δ | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---|---:|---:|---:|---:|---|---:|---:|
+| ProphetKV − full | gold prob | −0.0140 | 0.0103 | −1.36 | 0.173 | [−0.0351, +0.0042] | 76/74/0 | 0.935 |
+| CacheBlend − full | gold prob | −0.0109 | 0.0094 | −1.16 | 0.247 | [−0.0297, +0.0067] | 78/71/1 | 0.623 |
+| ProphetKV − CacheBlend | gold prob | −0.0031 | 0.0080 | −0.39 | 0.699 | [−0.0183, +0.0117] | 69/81/0 | 0.369 |
+| ProphetKV − full | top-1 prob | +0.0009 | 0.0164 | 0.05 | 0.957 | [−0.0299, +0.0325] | 76/74/0 | 0.935 |
+| CacheBlend − full | top-1 prob | −0.0223 | 0.0152 | −1.46 | 0.144 | [−0.0515, +0.0058] | 68/82/0 | 0.288 |
+| ProphetKV − CacheBlend | top-1 prob | +0.0231 | 0.0128 | 1.81 | 0.070 | [−0.0018, +0.0484] | 84/66/0 | 0.165 |
+| ProphetKV − full | entropy | +0.0680 | 0.0835 | 0.81 | 0.415 | [−0.0979, +0.2198] | 85/65/0 | 0.121 |
+| CacheBlend − full | entropy | +0.2557 | 0.0751 | 3.40 | 0.001 | [+0.1098, +0.3922] | 88/62/0 | 0.041 |
+| ProphetKV − CacheBlend | entropy | −0.1876 | 0.0674 | −2.78 | 0.005 | [−0.3263, −0.0635] | 63/87/0 | 0.060 |
+
+Top-1 agreement: ProphetKV vs full 0.473, CacheBlend vs full 0.493,
+ProphetKV vs CacheBlend 0.633.  Cross-check against the stored WikiMQA eval
+(`wikimqa_1.5b_n150_p02.json`; `bench/results/first_token_1.5b_wikimqa_crosscheck.json`,
+same engine, re-tokenised text): 149/150 matched for every mode, one
+decode-boundary mismatch each, no ties or other.
+
+Reading:
+
+* Gold first-token probability: all three paired differences are not
+  significant (ProphetKV − full −0.014, t −1.36, p 0.17; CacheBlend − full
+  −0.011, t −1.16, p 0.25; ProphetKV − CacheBlend −0.003, t −0.39, p 0.70);
+  the median gold rank is 2.0 for full, CacheBlend and ProphetKV (naive 3.5).
+  Answers on WikiMQA are short entities, so the first token is a plausible
+  gold token far more often than on Musique (top-1 = gold: 34 % full, 28 %
+  naive, 32 % CacheBlend, 30 % ProphetKV; Musique raw 1.5B: 18/13/15/15 %).
+* The 1.5B sharpness split replicates on this second dataset: ProphetKV ≈
+  full (entropy +0.068, t 0.81; top-1 prob +0.001, t 0.05), CacheBlend
+  flatter than full (entropy +0.256, t 3.40, p 0.001; top-1 prob −0.022,
+  t −1.46), ProphetKV sharper than CacheBlend (entropy −0.188, t −2.78,
+  p 0.005; top-1 prob +0.023, t 1.81, p 0.070).  Under the 0.05/9 threshold
+  only CacheBlend − full entropy and ProphetKV − CacheBlend entropy survive.
+* Summary of the sharpness ordering across the four probes so far:
+
+| probe | sharpness ordering (first-token distribution) |
+|---|---|
+| 1.5B Musique raw | ProphetKV ≈ full; CacheBlend flatter than full; ProphetKV sharper than CacheBlend |
+| 1.5B Musique chat | same ordering |
+| 1.5B WikiMQA raw | same ordering (entropy significant, top-1 prob direction) |
+| 0.5B Musique raw | no split: CacheBlend slightly sharper than full; ProphetKV ≈ CacheBlend |
+
 **ProphetKV ratio sweep, Qwen2.5-0.5B, Musique first 20 examples**
 (`bench/results/musique_0.5b_n20_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
 `--modes prophetkv`):
