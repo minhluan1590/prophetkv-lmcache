@@ -1,0 +1,37 @@
+{
+ "probe": "bench/results/first_token_1.5b_wikimqa_n150_p02_chat.json",
+ "eval": "bench/results/wikimqa_1.5b_n150_p02_chat.json",
+ "n": 150,
+ "pairs": {
+  "prophetkv vs full": {
+   "n": 150,
+   "pearson_dF1_dgold": 0.593,
+   "spearman_dF1_dgold": 0.378,
+   "mean_dF1": -0.0514,
+   "n_agree": 97,
+   "mean_dF1_top1_agree": -0.016,
+   "n_differ": 53,
+   "mean_dF1_top1_differ": -0.1161
+  },
+  "cacheblend vs full": {
+   "n": 150,
+   "pearson_dF1_dgold": 0.543,
+   "spearman_dF1_dgold": 0.245,
+   "mean_dF1": -0.0278,
+   "n_agree": 90,
+   "mean_dF1_top1_agree": 0.0052,
+   "n_differ": 60,
+   "mean_dF1_top1_differ": -0.0772
+  },
+  "prophetkv vs cacheblend": {
+   "n": 150,
+   "pearson_dF1_dgold": 0.48,
+   "spearman_dF1_dgold": 0.308,
+   "mean_dF1": -0.0237,
+   "n_agree": 98,
+   "mean_dF1_top1_agree": -0.0206,
+   "n_differ": 52,
+   "mean_dF1_top1_differ": -0.0293
+  }
+ }
+}
