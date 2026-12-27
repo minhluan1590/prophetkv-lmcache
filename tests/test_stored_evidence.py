@@ -65,6 +65,9 @@ class TestStoredEvidence(unittest.TestCase):
                          {"full": 149, "naive": 150, "cacheblend": 140, "prophetkv": 145})
         for v in d["modes"].values():
             self.assertEqual(v["total"], 150)
+        cls = {m: (v["decode_boundary"], v["tie"], v["other"]) for m, v in d["modes"].items()}
+        self.assertEqual(cls, {"full": (1, 0, 0), "naive": (0, 0, 0),
+                               "cacheblend": (3, 3, 4), "prophetkv": (2, 0, 3)})
         # same-engine crosscheck: 150/150 for every mode
         c = _load("first_token_1.5b_crosscheck_cudnn.json")
         self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
@@ -92,6 +95,9 @@ class TestStoredEvidence(unittest.TestCase):
         c = _load("first_token_0.5b_crosscheck.json")
         self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
                          {"full": 145, "naive": 147, "cacheblend": 135, "prophetkv": 141})
+        cls = {m: (v["decode_boundary"], v["tie"], v["other"]) for m, v in c["modes"].items()}
+        self.assertEqual(cls, {"full": (5, 0, 0), "naive": (3, 0, 0),
+                               "cacheblend": (7, 2, 6), "prophetkv": (4, 1, 4)})
         cc = _load("first_token_0.5b_crosscheck_cudnn.json")
         self.assertEqual({m: v["matched"] for m, v in cc["modes"].items()},
                          {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
