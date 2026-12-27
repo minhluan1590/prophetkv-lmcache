@@ -1,0 +1,45 @@
+{
+ "probe": "bench/results/first_token_1.5b_n150_p02.json",
+ "eval": "bench/results/musique_1.5b_n150_p02_cudnn.json",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "n_probe": 150,
+ "n_eval": 150,
+ "modes": {
+  "full": {
+   "matched": 150,
+   "total": 150,
+   "decode_boundary": 0,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [],
+   "rate": 1.0
+  },
+  "naive": {
+   "matched": 150,
+   "total": 150,
+   "decode_boundary": 0,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [],
+   "rate": 1.0
+  },
+  "cacheblend": {
+   "matched": 150,
+   "total": 150,
+   "decode_boundary": 0,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [],
+   "rate": 1.0
+  },
+  "prophetkv": {
+   "matched": 150,
+   "total": 150,
+   "decode_boundary": 0,
+   "tie": 0,
+   "other": 0,
+   "mismatches": [],
+   "rate": 1.0
+  }
+ }
+}
