@@ -127,21 +127,26 @@ figures, confidence intervals and caveats are in `docs/FINDINGS.md` §4):
 - *Recompute ratio → outputs.* The share of answers identical to full
   prefill rises with the recompute ratio in every n = 150 sweep — on
   Qwen2.5-1.5B / Musique ProphetKV 31 → 38 → 50 → 71 of 150 at
-  p = 0.1 / 0.2 / 0.3 / 0.5. Mean F1 follows in only two of the ten rule
-  columns (1.5B / WikiMQA chat, CacheBlend: 0.232 → 0.304, p = 0.001); in
-  six the change from p = 0.1 to 0.5 is smaller than its standard error.
+  p = 0.1 / 0.2 / 0.3 / 0.5. Mean F1 follows in only six of the sixteen
+  rule columns (both rules in the two 0.5B chat-layout sweeps, plus two
+  1.5B columns); in eight the change from p = 0.1 to 0.5 is smaller than
+  its standard error.
+- *Reuse below full at small ratios (0.5B, chat layout).* With the chat
+  template at 0.5B the paper's pattern appears: at p = 0.1 reuse is below
+  full by 0.06–0.07 F1 and the deficit survives the Holm adjustment
+  (ProphetKV −0.066 Musique, −0.069 WikiMQA; adjusted p 0.024, 0.008),
+  and F1 rises monotonically with the ratio for both rules.
 - *p = 1.0 is full prefill.* With every token selected, ProphetKV
   reproduces the full-prefill answer on 150/150 examples in every sweep.
 - *Against naive reuse.* With 20 % of the tokens recomputed, CacheBlend
-  scores above naive reuse in all eight n = 150 evaluations below and
-  ProphetKV in seven (1.5B / WikiMQA: CacheBlend +0.083, ProphetKV
-  +0.055); in the eighth (1.5B / WikiMQA, chat template) ProphetKV is
-  level with it (−0.006).
-- *ProphetKV vs CacheBlend is not resolved at n = 150.* Across the twelve
+  scores above naive reuse in all nine n = 150 evaluations below and
+  ProphetKV in eight (1.5B / WikiMQA: CacheBlend +0.083, ProphetKV
+  +0.055); the exception is 1.5B / WikiMQA with the chat template, where
+  ProphetKV is level with naive reuse (−0.006).
+- *ProphetKV vs CacheBlend is not resolved at n = 150.* Across the sixteen
   ratio pairs of the 1.5B sweeps |t| ≤ 1.88, and for those pairs the
   minimum detectable effect at 80 % power is 0.049–0.082 F1. Nothing here
-  supports a claim
-  that either rule is the more accurate one.
+  supports a claim that either rule is the more accurate one.
 - *First-token distribution (1.5B).* ProphetKV keeps full prefill's
   sharpness (top-1 probability, entropy) in the four settings probed;
   CacheBlend is flatter.
@@ -220,6 +225,20 @@ does not replicate here.
 On the 0.5B model on WikiMQA the CacheBlend point estimate is the highest,
 not significantly above full prefill (CacheBlend − full +0.012, t 0.64);
 ProphetKV − CacheBlend is −0.024 (t −1.33).
+
+**Qwen2.5-0.5B-Instruct, WikiMQA with the chat-template layout** (`bench/results/wikimqa_0.5b_n150_p02_chat.json`, `--layout chat`, current engine):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.220 | 0.153 |
+| naive reuse (no recompute) | 0.128 | 0.067 |
+| CacheBlend (HKVD) | 0.170 | 0.113 |
+| ProphetKV | 0.174 | 0.113 |
+
+Under the chat template at 0.5B full prefill is the top mode: both reuse
+modes sit 0.05 below full (CacheBlend −0.050, t −2.31; ProphetKV −0.046,
+t −2.23) and above naive reuse (CacheBlend +0.043, t 1.42; ProphetKV
++0.047, t 1.65); ProphetKV − CacheBlend +0.004 (t 0.26).
 
 **Qwen2.5-1.5B-Instruct, WikiMQA with the chat-template layout** (`bench/results/wikimqa_1.5b_n150_p02_chat.json`, `--layout chat`, current engine):
 

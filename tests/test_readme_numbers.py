@@ -122,16 +122,39 @@ class TestReadmeNumbers(unittest.TestCase):
         self.assertEqual(tab[labels[2]], means["cacheblend"])
         self.assertEqual(tab[labels[3]], means["prophetkv"])
 
+    def test_0p5b_wikimqa_chat_table_matches_result_json(self):
+        tab = readme_table("bench/results/wikimqa_0.5b_n150_p02_chat.json")
+        means = json_means("wikimqa_0.5b_n150_p02_chat.json")
+        self.assertEqual(len(tab), 4)
+        labels = list(tab)
+        self.assertEqual(tab[labels[0]], means["full"])
+        self.assertEqual(tab[labels[1]], means["naive"])
+        self.assertEqual(tab[labels[2]], means["cacheblend"])
+        self.assertEqual(tab[labels[3]], means["prophetkv"])
+
+
 class TestReadmeAtAGlance(unittest.TestCase):
     """The summary block at the top of the Evaluation section quotes stored files."""
 
     EVALS = ["musique_3b_n150_p02.json", "musique_0.5b_n150_p02_cudnn.json",
              "musique_1.5b_n150_p02_cudnn.json", "wikimqa_1.5b_n150_p02.json",
-             "wikimqa_0.5b_n150_p02.json", "wikimqa_1.5b_n150_p02_chat.json",
-             "musique_1.5b_n150_p02_chat.json", "musique_0.5b_n150_p02_chat.json"]
+             "wikimqa_0.5b_n150_p02.json", "wikimqa_0.5b_n150_p02_chat.json",
+             "wikimqa_1.5b_n150_p02_chat.json", "musique_1.5b_n150_p02_chat.json",
+             "musique_0.5b_n150_p02_chat.json"]
     SWEEPS = ["agreement_sweep_1.5b.json", "agreement_sweep_wikimqa_1.5b.json",
               "agreement_sweep_wikimqa_1.5b_chat.json", "agreement_sweep_0.5b.json",
-              "agreement_sweep_0.5b_wikimqa.json"]
+              "agreement_sweep_0.5b_wikimqa.json", "agreement_sweep_musique_1.5b_chat.json",
+              "agreement_sweep_musique_0.5b_chat.json",
+              "agreement_sweep_wikimqa_0.5b_chat.json"]
+    # the eight sweep settings as (result pattern, power file)
+    SETTINGS = [("musique_1.5b_n150_sweep_p{}.json", "power_1.5b.json"),
+                ("wikimqa_1.5b_n150_sweep_p{}.json", "power_wikimqa_1.5b.json"),
+                ("wikimqa_1.5b_n150_sweep_chat_p{}.json", "power_wikimqa_1.5b_chat.json"),
+                ("musique_0.5b_n150_sweep_p{}.json", "power_0.5b.json"),
+                ("wikimqa_0.5b_n150_sweep_p{}.json", "power_wikimqa_0.5b.json"),
+                ("musique_1.5b_n150_sweep_chat_p{}.json", "power_musique_1.5b_chat.json"),
+                ("musique_0.5b_n150_sweep_chat_p{}.json", "power_musique_0.5b_chat.json"),
+                ("wikimqa_0.5b_n150_sweep_chat_p{}.json", "power_wikimqa_0.5b_chat.json")]
 
     def setUp(self):
         text = README
@@ -146,6 +169,7 @@ class TestReadmeAtAGlance(unittest.TestCase):
         seq = [s["pairs"]["full-prophetkv"]["same"] for s in d["settings"][:4]]
         self.assertEqual(seq, [31, 38, 50, 71])
         self.assertIn("ProphetKV " + " \u2192 ".join(map(str, seq)) + " of 150", self.block)
+        self.assertEqual(len(self.SWEEPS), len(self.SETTINGS))
         # "rises with the recompute ratio in every n = 150 sweep": agreement with
         # full is non-decreasing in p for both rules wherever both were run
         for name in self.SWEEPS:
@@ -176,14 +200,15 @@ class TestReadmeAtAGlance(unittest.TestCase):
                 above += 1
             else:
                 level.append((name, b["mean"]))
-        self.assertEqual(above, 7)
+        self.assertEqual(len(self.EVALS), 9)
+        self.assertEqual(above, 8)
         self.assertEqual(len(level), 1)
-        self.assertIn("CacheBlend scores above naive reuse in all eight n = 150 evaluations "
-                      "below and ProphetKV in seven", self.block)
+        self.assertIn("CacheBlend scores above naive reuse in all nine n = 150 evaluations "
+                      "below and ProphetKV in eight", self.block)
         # the exception is quoted to three decimals with a real minus sign
         name, mean = level[0]
-        self.assertIn(name, "wikimqa_1.5b_n150_p02_chat.json")
-        self.assertIn(f"level with it (\u2212{abs(mean):.3f})", self.block)
+        self.assertEqual(name, "wikimqa_1.5b_n150_p02_chat.json")
+        self.assertIn(f"level with naive reuse (\u2212{abs(mean):.3f})", self.block)
 
     def test_wikimqa_1p5b_examples_quoted(self):
         ex = json.loads((RES / "wikimqa_1.5b_n150_p02.json").read_text())["examples"]
@@ -194,31 +219,32 @@ class TestReadmeAtAGlance(unittest.TestCase):
 
     def test_not_resolved_at_n_150(self):
         tmax = 0.0
-        for pat in ("musique_1.5b_n150_sweep_p{}.json", "wikimqa_1.5b_n150_sweep_p{}.json",
-                    "wikimqa_1.5b_n150_sweep_chat_p{}.json"):
+        n_pairs = 0
+        s15 = [x for x in self.SETTINGS if "1.5b" in x[0]]   # the four 1.5B sweeps
+        self.assertEqual(len(s15), 4)
+        for pat, _ in s15:
             for p in ("0.1", "0.2", "0.3", "0.5"):
                 ex = json.loads((RES / pat.format(p)).read_text())["examples"]
                 f = lambda m: [e["modes"][m]["f1"] for e in ex]
                 c = self.stats.summarize(self.stats.paired_diffs(f("prophetkv"), f("cacheblend")))
                 tmax = max(tmax, abs(c["t"]))
-        self.assertIn(f"ratio pairs of the 1.5B sweeps |t| \u2264 {tmax:.2f}", self.block)
-        # the MDE range is quoted for those twelve ProphetKV-CacheBlend pairs
-        mdes = [r["mde"] for f in ("power_1.5b.json", "power_wikimqa_1.5b.json",
-                                   "power_wikimqa_1.5b_chat.json")
-                for r in json.loads((RES / f).read_text())["rows"]
+                n_pairs += 1
+        self.assertEqual(n_pairs, 16)
+        self.assertIn(f"Across the sixteen ratio pairs of the 1.5B sweeps |t| \u2264 {tmax:.2f}",
+                      self.block)
+        # the MDE range is quoted for those sixteen ProphetKV-CacheBlend pairs
+        mdes = [r["mde"] for _, pf in s15
+                for r in json.loads((RES / pf).read_text())["rows"]
                 if r["pair"] == "prophetkv-cacheblend"]
-        self.assertEqual(len(mdes), 12)
+        self.assertEqual(len(mdes), 16)
         self.assertIn("for those pairs the minimum detectable effect at 80 % power is "
                       f"{min(mdes):.3f}\u2013{max(mdes):.3f} F1", self.block)
 
     def test_f1_trend_sentence(self):
-        """'Mean F1 follows in only two of the ten rule columns ... in six ...'"""
-        settings = ["musique_1.5b_n150_sweep_p{}.json", "wikimqa_1.5b_n150_sweep_p{}.json",
-                    "wikimqa_1.5b_n150_sweep_chat_p{}.json", "musique_0.5b_n150_sweep_p{}.json",
-                    "wikimqa_0.5b_n150_sweep_p{}.json"]
+        """'Mean F1 follows in only six of the sixteen rule columns ... in eight ...'"""
         monotone, small = [], 0
-        chat = None
-        for pat in settings:
+        gains = {}
+        for pat, _ in self.SETTINGS:
             runs = [json.loads((RES / pat.format(q)).read_text())["examples"]
                     for q in ("0.1", "0.2", "0.3", "0.5")]
             for m in ("cacheblend", "prophetkv"):
@@ -227,16 +253,47 @@ class TestReadmeAtAGlance(unittest.TestCase):
                 if [round(x, 4) for x in seq] == sorted(round(x, 4) for x in seq):
                     monotone.append((pat, m))
                 c = self.stats.summarize(self.stats.paired_diffs(f(runs[-1]), f(runs[0])))
+                gains[(pat, m)] = c
                 small += abs(c["mean"]) < c["se"]
-                if pat == "wikimqa_1.5b_n150_sweep_chat_p{}.json" and m == "cacheblend":
-                    chat = (seq, c)
-        self.assertEqual(len(monotone), 2)
-        self.assertEqual(small, 6)
-        self.assertIn("Mean F1 follows in only two of the ten rule columns", self.block)
-        self.assertIn(f"(1.5B / WikiMQA chat, CacheBlend: {chat[0][0]:.3f} \u2192 {chat[0][-1]:.3f}, "
-                      f"p = {chat[1]['p']:.3f}); in six the change", self.block)
-        self.assertLess(chat[1]["p"] * 10, 0.05)   # survives Bonferroni over the ten columns
+        self.assertEqual(len(monotone), 6)
+        self.assertEqual(small, 8)
+        self.assertIn("Mean F1 follows in only six of the sixteen rule columns (both rules in the "
+                      "two 0.5B chat-layout sweeps, plus two 1.5B columns); in eight the change "
+                      "from p = 0.1 to 0.5 is smaller than its standard error.", self.block)
+        # the strongest column survives Bonferroni over the sixteen columns
+        strongest = max(gains.values(), key=lambda c: abs(c["mean"]) / c["se"])
+        self.assertLess(strongest["p"] * 16, 0.05)
         self.assertNotIn("shows no trend", self.block)
+
+    def test_reuse_below_full_at_small_ratios_bullet(self):
+        """'at p = 0.1 reuse is below full by 0.06–0.07 F1 ... (ProphetKV −0.066 Musique, −0.069 WikiMQA; adjusted p 0.024, 0.008)'"""
+        import pathlib as pl
+        loss, holm = {}, {}
+        for key, name in (("Musique chat 0.5B", "sweep_musique_0.5b_chat_table.json"),
+                          ("WikiMQA chat 0.5B", "sweep_wikimqa_0.5b_chat_table.json")):
+            rows = json.loads((RES / name).read_text())["rows"]
+            for r in rows:
+                if r["p"] == 0.1 and r.get("vs_full_t") is not None:
+                    loss[(key, r["mode"])] = r["vs_full_df1"]
+            h = json.loads((RES / ("holm_" + name.replace("sweep_", "").replace("_table", ""))).read_text())
+            for r in h["settings"][0]["rows"]:
+                if r["p"] == 0.1 and r["mode"] == "prophetkv":
+                    holm[key] = r["holm_p"]
+        vals = [abs(v) for v in loss.values()]
+        self.assertEqual(len(loss), 4)
+        self.assertTrue(all(v < 0 for v in loss.values()))
+        self.assertEqual(f"{min(vals):.2f}\u2013{max(vals):.2f}", "0.06\u20130.07")
+        self.assertIn(f"ProphetKV \u2212{abs(loss[('Musique chat 0.5B', 'prophetkv')]):.3f} Musique, "
+                      f"\u2212{abs(loss[('WikiMQA chat 0.5B', 'prophetkv')]):.3f} WikiMQA; adjusted p "
+                      f"{holm['Musique chat 0.5B']:.3f}, {holm['WikiMQA chat 0.5B']:.3f}", self.block)
+        self.assertLess(holm["Musique chat 0.5B"], 0.05)
+        self.assertLess(holm["WikiMQA chat 0.5B"], 0.05)
+        # both those rules rise monotonically with the ratio
+        for pat in ("musique_0.5b_n150_sweep_chat_p{}.json", "wikimqa_0.5b_n150_sweep_chat_p{}.json"):
+            for m in ("cacheblend", "prophetkv"):
+                seq = [sum(e["modes"][m]["f1"] for e in json.loads((RES / pat.format(q)).read_text())["examples"]) / 150
+                       for q in ("0.1", "0.2", "0.3", "0.5")]
+                self.assertEqual([round(x, 4) for x in seq], sorted(round(x, 4) for x in seq), (pat, m))
 
     def test_first_token_settings_count(self):
         probes = sorted(p.name for p in RES.glob("first_token_1.5b*_n150_p02*.json"))
