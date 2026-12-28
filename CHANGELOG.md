@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-28
 
+- `9be2255` docs: test count 369
+- `991330b` docs: fold three audit reports into FINDINGS/README; 3B rerun and probe write-up
+- `ee76acd` bench: full_vs_hf.py - engine.full equals a plain HF forward on GPU
+- `292f383` bench: 3B first-token probe (n=150) and same-engine crosscheck
+- `3a40299` bench: 3B n=150 Musique re-run on the current engine
+- `5e68607` docs: refresh CHANGELOG snapshot (212 commits, through ed75652)
 - `ed75652` docs: test count 360
 - `7698c10` docs: README - at-a-glance for eight sweeps and nine evaluations (reuse-below-full bullet; sixteen 1.5B pairs; nine naive comparisons), WikiMQA 0.5B chat evaluation table; tests updated
 - `7ee8618` docs: FINDINGS - three chat-layout sweep sections (0.5B chat: reuse below full at p=0.1, ProphetKV -0.066/-0.069 surviving Holm 0.024/0.008, F1 rising monotonically; 3 of 64 comparisons significant); power, agreement and multiplicity sections cover all eight settings; registry-driven stored tests
