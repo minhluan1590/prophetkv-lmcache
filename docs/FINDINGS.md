@@ -1031,13 +1031,16 @@ Reading:
   and 75 → 81 → 87 → 97.  At p = 1.0 ProphetKV reproduces the full answer
   on 150/150 (the identity).
 * The ratio therefore does move the outputs towards full prefill, although
-  mean F1 shows no trend at n = 150 (the sweep sections above).  Exact-text
-  agreement is counted per example and carries no scoring noise, which is
-  why the trend is visible here and not in F1.
+  mean F1 shows no trend at n = 150 (the sweep sections above).  From
+  p = 0.1 to p = 0.5 the agreement-with-full counts rise by several times
+  their sampling error in all six columns (for example 8 → 34 and 31 → 71
+  on Musique raw), while the F1 means of the same runs move by less than
+  the paired standard error.
 * ProphetKV agrees with full more often than CacheBlend at every ratio in
-  both raw layouts, and in the chat layout from p = 0.2 up (at p = 0.1:
-  75 vs 71).  The two rules agree with each other more as p grows
-  (Musique 20 → 47, WikiMQA raw 21 → 70, chat 86 → 93).
+  both raw layouts, and in the chat layout from p = 0.2 up; at p = 0.1 it
+  trails (ProphetKV 71 vs CacheBlend 75).  The two rules agree with each
+  other more as p grows (Musique 20 → 47, WikiMQA raw 21 → 70, chat
+  86 → 93).
 
 **Multiplicity across the sweep comparisons**
 (`bench/multiplicity.py`; `bench/results/holm_sweeps_1.5b.json`: Holm–Bonferroni

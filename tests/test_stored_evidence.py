@@ -431,11 +431,21 @@ class TestStoredEvidence(unittest.TestCase):
                 if "full-cacheblend" in pr:
                     a, b = pr["full-prophetkv"]["same"], pr["full-cacheblend"]["same"]
                     if label == "WikiMQA chat" and s["p"] == 0.1:
-                        self.assertEqual((a, b), (71, 75))  # the one exception, quoted
-                        self.assertIn("75 vs 71", text[i:text.index("**Multiplicity across", i)])
+                        # the one exception, quoted as "ProphetKV 71 vs CacheBlend 75"
+                        self.assertEqual((a, b), (71, 75))
+                        self.assertIn("ProphetKV 71 vs CacheBlend 75",
+                                      text[i:text.index("**Multiplicity across", i)])
+
                     else:
                         self.assertGreater(a, b, (label, s["p"]))
             self.assertEqual(prev["full-prophetkv"], 150)  # p = 1.0 identity
+            # "rise by several times their sampling error" from p = 0.1 to p = 0.5:
+            # the gain in agreement with full is at least 2 binomial standard errors
+            first, last = d["settings"][0]["pairs"], d["settings"][3]["pairs"]
+            for key in ("full-cacheblend", "full-prophetkv"):
+                p1, p2 = first[key]["same"] / 150, last[key]["same"] / 150
+                se = ((p1 * (1 - p1) + p2 * (1 - p2)) / 150) ** 0.5
+                self.assertGreaterEqual((p2 - p1) / se, 2, (label, key))
 
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
