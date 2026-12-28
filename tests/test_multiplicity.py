@@ -34,6 +34,20 @@ class TestAdjustRows(unittest.TestCase):
             self.assertGreaterEqual(r["holm_p"], r["vs_full_p"])
             self.assertLessEqual(r["holm_p"], 1.0)
 
+    def test_raw_p_is_rounded_like_holm_p(self):
+        # a 6-decimal raw p must not leave holm_p below it after rounding
+        rows = [_row(0.1, "cacheblend", 0.123456)]
+        out = adjust_rows(rows)
+        self.assertEqual(out[0]["vs_full_p"], 0.1235)
+        self.assertEqual(out[0]["holm_p"], 0.1235)
+        self.assertGreaterEqual(out[0]["holm_p"], out[0]["vs_full_p"])
+
+    def test_tied_raw_p_values_get_the_same_adjusted_p(self):
+        rows = [_row(0.1, "cacheblend", 0.01), _row(0.1, "prophetkv", 0.01),
+                _row(0.2, "cacheblend", 0.01), _row(0.2, "prophetkv", 0.5)]
+        out = adjust_rows(rows)
+        self.assertEqual([r["holm_p"] for r in out], [0.04, 0.04, 0.04, 0.5])
+
     def test_print_markdown(self):
         rows = [_row(0.1, "cacheblend", 0.018), _row(0.2, "prophetkv", 0.2),
                 _row(1.0, "prophetkv", None)]

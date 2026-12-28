@@ -35,10 +35,12 @@ def adjust_rows(table_rows: list[dict]) -> list[dict]:
     adj = holm(raw)
     out = []
     for r, a in zip(table_rows, adj):
+        # raw and adjusted p are rounded alike, so a rounded holm_p can never
+        # fall below the stored raw p it was derived from
         out.append({
             "p": r["p"],
             "mode": r["mode"],
-            "vs_full_p": r.get("vs_full_p"),
+            "vs_full_p": None if r.get("vs_full_p") is None else round(r["vs_full_p"], 4),
             "holm_p": None if a is None else round(a, 4),
         })
     return out
