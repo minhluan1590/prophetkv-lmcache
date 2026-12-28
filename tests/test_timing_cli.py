@@ -70,9 +70,10 @@ class TestSyncCheck(unittest.TestCase):
         a = sync_parse(["--dataset", "d.json"])
         self.assertEqual((a.index, a.repeat, a.p, a.check_layer, a.warmups),
                          (0, 5, 0.2, 1, 2))
-        with contextlib.redirect_stderr(io.StringIO()):
-            with self.assertRaises(SystemExit):
-                sync_parse(["--dataset", "d.json", "--repeat", "0"])
+        for bad in (["--repeat", "0"], ["--warmups", "-1"]):
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    sync_parse(["--dataset", "d.json", *bad])
 
 
 if __name__ == "__main__":

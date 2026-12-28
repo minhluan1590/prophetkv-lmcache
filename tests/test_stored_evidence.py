@@ -1103,6 +1103,8 @@ class TestStoredEvidence(unittest.TestCase):
         window = " ".join(text[k:text.index("## 5.", k)].split())
         self.assertIn("No sharpness split at all: all nine paired differences are "
                       "non-significant", window)
+        self.assertIn("CacheBlend − full entropy 95 % CI [−0.159, +0.071], "
+                      "ProphetKV − full [−0.125, +0.114]", window)
         # recompute the quoted gold-prob, sharpness, rank and agreement numbers
         from bench.stats import compare
         ex = d["examples"]
@@ -1124,6 +1126,11 @@ class TestStoredEvidence(unittest.TestCase):
         r = compare(vals("prophetkv", "gold_prob"), vals("cacheblend", "gold_prob"))
         self.assertIn(f"ProphetKV \u2212 CacheBlend {sgn(r['mean'])} "
                       f"(t {td(r['t'])}, p {r['p']:.3f})", window)
+        for a, b, f, want in (("cacheblend", "full", "entropy", "[−0.159, +0.071]"),
+                              ("prophetkv", "full", "entropy", "[−0.125, +0.114]")):
+            c = compare(vals(a, f), vals(b, f))
+            self.assertEqual(f"[{c['ci_low']:+.3f}, {c['ci_high']:+.3f}]".replace("-", "−"),
+                             want)
         names = {"prophetkv": "ProphetKV", "cacheblend": "CacheBlend"}
         for a, b in pairs:
             frags = []
@@ -1201,6 +1208,11 @@ class TestStoredEvidence(unittest.TestCase):
                        f"{s['p90_ms']:.1f} | {s['mean_peak_mb']:,.0f} |")
                 self.assertEqual(text.count(row + "\n"), 1, row)
             ch = d["summary"]["chunks"]
+            cpool = [x for r in d["examples"] for x in r["chunks_samples_ms"]]
+            cst = sample_stats(cpool)
+            self.assertEqual((ch["n_samples"], ch["mean_ms"], ch["median_ms"], ch["p90_ms"]),
+                             (60, round(cst["mean"], 2), round(cst["median"], 2),
+                              round(cst["p90"], 2)), fn)
             cpeak = sum(r["chunks_peak_mb"] for r in d["examples"]) / 3
             tag = "0.5B" if short == "Qwen2.5-0.5B" else short.split("-")[1]
             if short == "Qwen2.5-0.5B":
@@ -1263,8 +1275,10 @@ class TestStoredEvidence(unittest.TestCase):
                      for m in ("full", "naive", "cacheblend", "prophetkv")]
         self.assertEqual((round(min(short_pct)), round(max(short_pct))), (43, 72))
         self.assertIn("The call-only clock is 43–72 % short of the GPU time", norm)
-        self.assertLess(max(abs(sc["summary"][m]["call_plus_sync_ms"]
-                                - sc["summary"][m]["event_ms"]) for m in sc["summary"]), 0.1)
+        mx = max(abs(sc["summary"][m]["call_plus_sync_ms"] - sc["summary"][m]["event_ms"])
+                 for m in sc["summary"])
+        self.assertEqual(f"{mx:.2f}", "0.06")
+        self.assertIn(f"matches the event time to {mx:.2f} ms", norm)
         # 0.5B repeat-20 vs single-sample cuDNN table
         old = _load("timing_0.5b_n3_cudnn.json")["summary"]
         new = _load("timing_0.5b_n3_cudnn_r20.json")["summary"]
@@ -1276,11 +1290,34 @@ class TestStoredEvidence(unittest.TestCase):
         ex3 = _load("timing_3b_n3_cudnn.json")["examples"]
         self.assertIn("full " + " / ".join(f"{e['modes']['full']['ms']:.1f}" for e in ex3) + " ms",
                       norm)
+        cb_seq = " / ".join(f"{e['modes']['cacheblend']['ms']:.1f}" for e in ex3)
+        pk_seq = " / ".join(f"{e['modes']['prophetkv']['ms']:.1f}" for e in ex3)
+        self.assertEqual((cb_seq, pk_seq), ("188.1 / 182.1 / 188.4", "207.9 / 202.5 / 208.8"))
+        self.assertIn(f"ms, CacheBlend {cb_seq}, ProphetKV {pk_seq}", norm)
+        # the latency bullet's range: ProphetKV 1.11-1.21x the CacheBlend time
+        ratios = [mu[s]["prophetkv"] / mu[s]["cacheblend"] for s in order]
+        rng = f"{min(ratios):.2f}–{max(ratios):.2f}x"
+        self.assertEqual(rng, "1.11–1.21x")
+        self.assertIn(f"ProphetKV is {rng} the CacheBlend time at every size", norm)
         # README paragraph quotes the same numbers
         self.assertIn("full prefill is 109.6 / 326.9 / 655.7 ms, CacheBlend 37.4 / 94.2 / 186.2, "
                       "ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.1 / 37.8", readme)
         self.assertIn(f"{sc['summary']['full']['call_only_ms']:.0f} ms for the 3B full prefill "
                       f"against {sc['summary']['full']['event_ms']:.0f} ms of GPU time", readme)
+        self.assertNotIn("pays back after 1.5–2.2 queries. The", readme)
+        self.assertIn("pays back after 1.5–2.2 queries for the two partial-reuse methods "
+                      "(1.2–1.5 for naive)", readme)
+        self.assertEqual(" / ".join(f"{chunks[s]:.0f}" for s in order), "141 / 369 / 725")
+        self.assertIn("(141 / 369 / 725 ms)", readme)
+        sp = [mu[s]["full"] / mu[s][m] for s in order for m in ("cacheblend", "prophetkv")]
+        self.assertEqual(f"{min(sp):.1f}–{max(sp):.1f}x", "2.4–3.5x")
+        self.assertIn("2.4–3.5x faster than full at every size", readme)
+        slow = [100 * (mu[s]["prophetkv"] / mu[s]["cacheblend"] - 1) for s in order]
+        self.assertEqual(f"{round(min(slow))}–{round(max(slow))} %", "11–21 %")
+        self.assertIn("ProphetKV is 11–21 % slower than CacheBlend", readme)
+        acc = {m["mode"]: m for m in _load("latency_account_3b_n150_cudnn.json")["modes"]}
+        self.assertEqual(f"{acc['full']['sec_mode_mean'] * 1000:.1f} ms", "232.7 ms")
+        self.assertIn("the n = 150 mean is 232.7 ms", readme)
 
 
 if __name__ == "__main__":

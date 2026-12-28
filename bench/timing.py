@@ -18,8 +18,12 @@ first use and the allocator is cold before the first call, so a single cold
 call is not a steady-state number.  ``--repeats`` (default 1) timed calls per
 mode and for the chunk prefill give a distribution: each mode stores every
 sample (``samples_ms``) with mean (``ms``), median and p90, and the summary
-pools all timed calls of a mode across the examples.  With the defaults the
-output is the single-sample format the earlier ``timing_*.json`` files use.
+pools all timed calls of a mode across the examples.  With the defaults
+(``--warmups 1 --repeats 1``) each mode has one timed call and ``ms`` equals
+that sample, so the numbers and the earlier keys match the single-sample
+``timing_*.json`` files; the added keys repeat the sample (``median_ms``,
+``p90_ms``, ``samples_ms``) and record the engine (``warmups``, ``repeats``,
+``layout``, ``softmax_domain``, ``masked_attention``, ``torch``, ``gpu``).
 
 Scope: these are relative numbers inside this HuggingFace reference engine on
 one GPU; they are not latency predictions for a vLLM/LMCache serving stack
@@ -137,8 +141,9 @@ def run(args) -> dict:
         for _ in range(args.warmups):
             chunk_prefill()
             engine.full(ctx_ids, query_ids)
-        torch.cuda.synchronize(device)
-        torch.cuda.empty_cache()
+        if args.warmups:
+            torch.cuda.synchronize(device)
+            torch.cuda.empty_cache()
 
         chunk_samples, chunks_peak = _time_repeated(chunk_prefill, device, args.repeats)
         chunk_stats = sample_stats(chunk_samples)

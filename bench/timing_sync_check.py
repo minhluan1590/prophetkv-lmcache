@@ -53,6 +53,8 @@ def parse_args(argv=None):
     args = ap.parse_args(argv)
     if args.repeat < 1:
         ap.error("--repeat must be >= 1")
+    if args.warmups < 0:
+        ap.error("--warmups must be >= 0")
     return args
 
 

@@ -354,8 +354,9 @@ The prompt layout follows the CacheBlend drivers (static instruction prefix,
 one chunk per retrieved passage, `query prompt + question + "\nAnswer:"`);
 the prefix string differs by a trailing double dot and the Mistral-specific
 `s_start/s_end` tokens are omitted. Wall-clock is recorded per example in the
-JSON but is dominated by Python-level bookkeeping in this dense HF engine and
-is **not** a latency measurement.
+JSON but it is the clock around an asynchronous call without a synchronize
+(it stops before the GPU work finishes) and is **not** a latency measurement
+(FINDINGS §4, event timing).
 
 ## Compute accounting (analytic)
 
@@ -397,11 +398,13 @@ full prefill is 109.6 / 326.9 / 655.7 ms, CacheBlend 37.4 / 94.2 / 186.2,
 ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.1 / 37.8 — so on GPU time
 both partial-reuse methods are 2.4–3.5x faster than full at every size,
 ProphetKV is 11–21 % slower than CacheBlend, and the chunk prefill
-(141 / 369 / 725 ms) pays back after 1.5–2.2 queries. The `sec_mode` clock
-of `run_eval.py` reads only 184 ms for the 3B full prefill against 654 ms of
-GPU time (no `synchronize` before the clock stops;
-`bench/timing_sync_check.py`, `bench/results/timing_3b_sync_check.json`), so
-the sec_mode-based ratios in FINDINGS §4 are not GPU-time ratios.
+(141 / 369 / 725 ms) pays back after 1.5–2.2 queries for the two
+partial-reuse methods (1.2–1.5 for naive). The `sec_mode` clock of
+`run_eval.py` on example 0 reads only 184 ms for the 3B full prefill against
+654 ms of GPU time (the n = 150 mean is 232.7 ms; no `synchronize` before
+the clock stops; `bench/timing_sync_check.py`,
+`bench/results/timing_3b_sync_check.json`), so the sec_mode-based ratios in
+FINDINGS §4 are not GPU-time ratios.
 
 ## LMCache integration
 

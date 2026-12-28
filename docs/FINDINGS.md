@@ -1512,8 +1512,10 @@ The paper's result — 96–101 % of full-prefill accuracy at 20 % recompute —
 for 8 B–14 B models on RULER and LongBench; this repo does not reproduce it.
 
 Wall-clock (`sec_mode`, `sec_gen`) is recorded per example in the result JSON
-but in this engine it is dominated by Python-level bookkeeping and dense HF
-attention, not serving kernels; it is not a latency measurement and is not
+but in this engine it is not a GPU time: `sec_mode` is `time.perf_counter`
+around the mode call with no synchronize, so it stops when Python returns
+while the GPU is still running (the three-clock check in the event-timing
+section below quantifies it); it is not a latency measurement and is not
 read as one here.
 
 **Latency accounting from those stored fields** (`bench/latency.py`, no model
@@ -1545,8 +1547,9 @@ How to read this:
   It is wall-clock `time.perf_counter` around asynchronous CUDA calls at
   batch 1 — it can under-count GPU work and includes Python overhead;
   `bench/timing.py` holds the synchronised CUDA-event numbers for 0.5B
-  (full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms, below; the
-  current-engine event timing at 0.5B, 1.5B and 3B is further below). The 0.5B
+  (full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms — the pre-lmhead,
+  pre-cuDNN baseline, below; the current-engine event timing at 0.5B, 1.5B
+  and 3B is further below). The 0.5B
   and 1.5B rows come from the un-suffixed (pre-cuDNN) runs because the
   `_cudnn` runs' `sec_mode` fields move a lot without a per-shape warm-up
   (0.5B CacheBlend mean 56.3 ms vs 13.3 ms; 1.5B CacheBlend 72.4 vs 56.7 ms
@@ -1596,9 +1599,10 @@ warmed up once per example shape before timing; context 5,823–6,005 tokens):
 Chunk prefill (11 chunks, `chunk_kv` + `assemble_context`) averaged 140 ms and
 is not part of the per-mode numbers. In this HuggingFace reference engine
 ProphetKV is **not** faster than CacheBlend (its Stage I materialises
-per-layer float32 attention weights over the whole context), and both partial
-methods allocate a little more peak memory than the full prefill because the
-layer state is copied. These are
+per-layer float32 attention weights over the whole context), and in that
+baseline run both partial methods allocate a little more peak memory than
+the full prefill because the layer state is copied (on the current engine
+the order reverses: full highest, naive lowest — next section). These are
 relative numbers inside this engine, not latency predictions for vLLM/LMCache.
 
 **Where ProphetKV's time goes (Qwen2.5-0.5B, Musique example 0, p = 0.2,
