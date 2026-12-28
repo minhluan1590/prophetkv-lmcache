@@ -184,24 +184,42 @@ class TestStoredEvidence(unittest.TestCase):
                    if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"])
         self.assertEqual(same, 150)
 
-    def test_findings_sweep_tables_show_ci_from_json(self):
-        """Each sweep row in FINDINGS ends with the 95% CI stored in the table JSON."""
+    def test_findings_sweep_tables_match_the_json_rows(self):
+        """Every sweep row in FINDINGS (all seven cells) equals the stored table JSON."""
+        from bench.sweep_table import _int_half_up
+
+        def norm(x):
+            return x.replace("\u2212", "-")
+
+        def expected(r):
+            mode = {"cacheblend": "CacheBlend", "prophetkv": "ProphetKV"}[r["mode"]]
+            if r.get("vs_full_t") is not None:
+                ps = f"{r['vs_full_p']:.3f}" if r["vs_full_p"] >= 0.001 else "<0.001"
+                vs = f"{r['vs_full_df1']:+.4f} ({r['vs_full_t']:.2f}, {ps})"
+            elif r["p"] == 1.0:
+                vs = "0.0000 (identical)"
+            else:
+                vs = f"{r['vs_full_df1']:+.4f} (-, -)"
+            ci = "[%+.4f, %+.4f]" % (r["vs_full_ci_low"], r["vs_full_ci_high"])
+            return [str(r["p"]), mode, f"{_int_half_up(r['selected']):,}",
+                    f"{r['f1']:.4f}", f"{r['em']:.4f}", vs, ci]
+
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         for name in ("sweep_1.5b_table.json", "sweep_wikimqa_1.5b_table.json",
                      "sweep_wikimqa_1.5b_chat_table.json"):
             rows = _load(name)["rows"]
-            i = text.index(name)
-            block = text[i:].splitlines()
+            block = text[text.index(name):].splitlines()
             hdr = next(k for k, l in enumerate(block) if l.startswith("| p | mode |"))
-            self.assertTrue(block[hdr].rstrip().endswith("| 95% CI |"))
-            seen = 0
-            for line, r in zip(block[hdr + 2:], rows):
-                cells = [c.strip() for c in line.strip().strip("|").split("|")]
-                self.assertEqual(cells[0], str(r["p"]))
-                want = "[%+.4f, %+.4f]" % (r["vs_full_ci_low"], r["vs_full_ci_high"])
-                self.assertEqual(cells[-1].replace("\u2212", "-"), want, f"{name} p={r['p']} {r['mode']}")
-                seen += 1
-            self.assertEqual(seen, len(rows))
+            self.assertEqual(block[hdr].split("|")[1:-1][-1].strip(), "95% CI")
+            data = []
+            for line in block[hdr + 2:]:
+                if not line.startswith("|"):
+                    break
+                data.append([c.strip() for c in line.strip().strip("|").split("|")])
+            self.assertEqual(len(data), len(rows), f"{name}: row count")
+            for cells, r in zip(data, rows):
+                self.assertEqual([norm(c) for c in cells], expected(r),
+                                 f"{name} p={r['p']} {r['mode']}")
 
     def test_sweep_wikimqa_1p5b_chat_table_recomputes_and_identity(self):
         from bench.sweep_table import build_table
