@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-28
 
+- `104f7c7` docs: review fixes, 3B WikiMQA write-up, latency accounts and 3B links
+- `479f3f3` bench: first_token_links for the 3B Musique probe/eval pair
+- `c6e21c1` bench: latency accounts derived from the _cudnn runs (0.5B, 1.5B, 3B)
+- `0abedcb` bench: 3B n=150 WikiMQA (second dataset) on the current engine
+- `405fd74` docs: refresh CHANGELOG snapshot (218 commits, through 9be2255)
 - `9be2255` docs: test count 369
 - `991330b` docs: fold three audit reports into FINDINGS/README; 3B rerun and probe write-up
 - `ee76acd` bench: full_vs_hf.py - engine.full equals a plain HF forward on GPU
