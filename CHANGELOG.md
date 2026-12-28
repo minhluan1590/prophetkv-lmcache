@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-28
 
+- `2b1a650` docs: 3B Musique sweep section; power/agreement/Holm to nine settings; README 3B bullet
+- `4f1fffa` bench: register the 3B Musique sweep setting and build its artifacts
+- `b0b0318` bench: 3B Musique recompute-ratio sweep (p = 0.1-0.5 both rules, p = 1.0 ProphetKV)
+- `ca50417` docs: round-15 review fixes — Bonferroni survivors, computed 3B WikiMQA rows, EVALS table files, latency caveats
+- `e1a8a93` docs: refresh CHANGELOG snapshot (223 commits, through 104f7c7)
 - `104f7c7` docs: review fixes, 3B WikiMQA write-up, latency accounts and 3B links
 - `479f3f3` bench: first_token_links for the 3B Musique probe/eval pair
 - `c6e21c1` bench: latency accounts derived from the _cudnn runs (0.5B, 1.5B, 3B)
