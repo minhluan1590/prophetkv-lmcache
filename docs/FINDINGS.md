@@ -602,7 +602,7 @@ Reading:
   t −1.46), ProphetKV sharper than CacheBlend (entropy −0.188, t −2.78,
   p 0.005; top-1 prob +0.023, t 1.81, p 0.070).  Under the 0.05/9 threshold
   only CacheBlend − full entropy and ProphetKV − CacheBlend entropy survive.
-* Summary of the sharpness ordering across the eight probes so far:
+* Summary of the sharpness ordering across the nine probes so far:
 
 | probe | sharpness ordering (first-token distribution) |
 |---|---|
@@ -614,6 +614,7 @@ Reading:
 | 0.5B WikiMQA raw | weak same-direction split: ProphetKV ≈ full; CacheBlend slightly flatter than full; ProphetKV slightly sharper than CacheBlend (nominal only) |
 | 1.5B WikiMQA chat | same ordering but weaker: ProphetKV ≈ full; CacheBlend flatter than full (entropy p 0.001); ProphetKV slightly sharper than CacheBlend (n.s.) |
 | 3B Musique raw | reversed: ProphetKV flatter than full (top-1 prob −0.066, p 0.002; entropy +0.222, p 0.001) and flatter than CacheBlend (entropy +0.244, p < 0.001); CacheBlend ≈ full |
+| 3B WikiMQA raw | no split: ProphetKV ≈ full, CacheBlend ≈ full, ProphetKV ≈ CacheBlend (all nine paired differences n.s.) |
 
 **Anomaly study — first-token logit probe on WikiMQA, Qwen2.5-0.5B-Instruct,
 n=150, p=0.2, raw layout** (`bench/results/first_token_0.5b_wikimqa_n150_p02.json`;
@@ -782,7 +783,7 @@ Reading:
   (F1 0.055).
 
 **First-token statistics vs per-example F1 differences** (`bench/first_token_links.py`;
-`bench/results/first_token_links_{1.5b_raw,1.5b_chat,0.5b_raw,1.5b_wikimqa_raw,0.5b_chat,0.5b_wikimqa_raw,1.5b_wikimqa_chat,3b_raw}.json`):
+`bench/results/first_token_links_{1.5b_raw,1.5b_chat,0.5b_raw,1.5b_wikimqa_raw,0.5b_chat,0.5b_wikimqa_raw,1.5b_wikimqa_chat,3b_raw,3b_wikimqa_raw}.json`):
 per example, `dF1 = F1_a − F1_b` (greedy eval, same-engine result) against
 `dgold = gold_prob_a − gold_prob_b` (first-token probe, same examples); plus
 the mean dF1 split by whether the two modes pick the same top-1 token id.
@@ -813,22 +814,26 @@ the mean dF1 split by whether the two modes pick the same top-1 token id.
 | 3B Musique raw | prophetkv vs full | 0.513 | 0.402 | +0.0305 (71) | +0.0943 (79) |
 | 3B Musique raw | cacheblend vs full | 0.416 | 0.324 | +0.0372 (66) | +0.0552 (84) |
 | 3B Musique raw | prophetkv vs cacheblend | 0.534 | 0.390 | -0.0081 (93) | +0.0575 (57) |
+| 3B WikiMQA raw | prophetkv vs full | 0.492 | 0.315 | +0.0041 (85) | -0.0562 (65) |
+| 3B WikiMQA raw | cacheblend vs full | 0.504 | 0.339 | +0.0208 (73) | -0.1625 (77) |
+| 3B WikiMQA raw | prophetkv vs cacheblend | 0.404 | 0.233 | +0.0017 (106) | +0.1707 (44) |
 
 Reading:
 
-* In all 24 cells the correlation is positive: when a mode gives the first
+* In all 27 cells the correlation is positive: when a mode gives the first
   gold token more probability than the other mode, it tends to score a higher
   F1 on that example too.  Pearson r ranges 0.09–0.59 (with n = 150,
-  |r| ≈ 0.16 is the two-sided 0.05 threshold; 24 uncorrected comparisons).
+  |r| ≈ 0.16 is the two-sided 0.05 threshold; 27 uncorrected comparisons).
   The association is strongest in the settings where reuse is below full on
-  F1 (1.5B WikiMQA 0.39–0.48; 0.5B chat 0.40–0.52; 1.5B chat 0.34–0.53) and
-  weakest on average in 1.5B Musique raw (0.14–0.36) — the setting of the
-  raw-layout F1 anomaly — so the first-token distribution there carries
-  little of the small (not significant) F1 excess of the reuse modes.  The
-  0.5B WikiMQA cells are 0.33–0.45 (positive, moderate); the 1.5B WikiMQA
-  chat cells are 0.48–0.59, the strongest of all settings; the 3B Musique
-  raw cells are 0.42–0.53.  The lowest single cell of the table is 0.087,
-  in 0.5B Musique raw (its three cells run 0.09–0.34).
+  F1 (1.5B WikiMQA 0.39–0.48; 0.5B chat 0.40–0.52; 1.5B chat 0.34–0.53; 3B
+  WikiMQA 0.40–0.50) and weakest on average in 1.5B Musique raw (0.14–0.36)
+  — the setting of the raw-layout F1 anomaly — so the first-token
+  distribution there carries little of the small (not significant) F1
+  excess of the reuse modes.  The 0.5B WikiMQA cells are 0.33–0.45
+  (positive, moderate); the 1.5B WikiMQA chat cells are 0.48–0.59, the
+  strongest of all settings; the 3B Musique raw cells are 0.42–0.53.  The
+  lowest single cell of the table is 0.087, in 0.5B Musique raw (its three
+  cells run 0.09–0.34).
 * It is a moderate association, not a mechanism: the first-token statistics
   explain at most about 35 % of the per-example F1 variance (largest r
   0.593) and the probe looks at the first position only.
@@ -1756,6 +1761,64 @@ Reading:
   full's.
 * Top-1 agreement with full is 47 % (ProphetKV) and 44 % (CacheBlend),
   similar to the 1.5B raw layout (42/37 %).
+
+**Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, WikiMQA
+n=150, p=0.2, raw layout** (`bench/results/first_token_3b_wikimqa_n150_p02.json`,
+`bench/first_token_probe.py`; paired tables from
+`bench/first_token_analyze.py`; same gold encodings and engine defaults as
+the 3B Musique raw probe above; the matching current-engine eval
+`wikimqa_3b_n150_p02.json` gives F1 full 0.365, naive 0.232, CacheBlend
+0.291, ProphetKV 0.343):
+
+| mode | mean top-1 prob | mean entropy | top-1 = gold | mean gold prob | median gold rank |
+|---|---:|---:|---:|---:|---:|
+| full prefill | 0.658 | 1.119 | 0.400 | 0.3112 | 2.0 |
+| naive reuse | 0.679 | 1.279 | 0.327 | 0.3016 | 1.0 |
+| CacheBlend HKVD | 0.671 | 1.077 | 0.320 | 0.2859 | 2.0 |
+| ProphetKV | 0.668 | 1.117 | 0.373 | 0.2970 | 2.0 |
+
+Paired differences over the 150 examples (mean, SE, t, p, 95 % CI, W/L/T,
+exact sign p; nine uncorrected comparisons):
+
+| comparison | metric | Δ | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---|---:|---:|---:|---:|---|---:|---:|
+| ProphetKV − full | gold prob | −0.0142 | 0.0166 | −0.85 | 0.395 | [−0.0467, +0.0188] | 72/70/8 | 0.933 |
+| CacheBlend − full | gold prob | −0.0253 | 0.0174 | −1.46 | 0.145 | [−0.0591, +0.0086] | 74/67/9 | 0.614 |
+| ProphetKV − CacheBlend | gold prob | +0.0112 | 0.0086 | 1.30 | 0.194 | [−0.0052, +0.0279] | 75/66/9 | 0.501 |
+| ProphetKV − full | top-1 prob | +0.0103 | 0.0186 | 0.56 | 0.578 | [−0.0264, +0.0474] | 79/71/0 | 0.568 |
+| CacheBlend − full | top-1 prob | +0.0131 | 0.0191 | 0.69 | 0.493 | [−0.0240, +0.0510] | 84/66/0 | 0.165 |
+| ProphetKV − CacheBlend | top-1 prob | −0.0028 | 0.0153 | −0.18 | 0.857 | [−0.0343, +0.0268] | 70/80/0 | 0.463 |
+| ProphetKV − full | entropy | −0.0017 | 0.0587 | −0.03 | 0.977 | [−0.1254, +0.1136] | 74/76/0 | 0.935 |
+| CacheBlend − full | entropy | −0.0420 | 0.0588 | −0.72 | 0.474 | [−0.1589, +0.0712] | 66/84/0 | 0.165 |
+| ProphetKV − CacheBlend | entropy | +0.0404 | 0.0512 | 0.79 | 0.430 | [−0.0584, +0.1474] | 85/65/0 | 0.121 |
+
+Top-1 agreement: ProphetKV vs full 0.567, CacheBlend vs full 0.487,
+ProphetKV vs CacheBlend 0.707. Cross-check against the stored current-engine
+eval (`wikimqa_3b_n150_p02.json`, which stores the greedy `first_token_id`):
+matched **150/150 for all four modes**
+(`bench/results/first_token_3b_wikimqa_crosscheck.json`) — the probe's top-1
+token id is the evaluation's greedy first step.
+
+Reading:
+
+* Gold first-token probability does not separate the modes at 3B on WikiMQA
+  either: ProphetKV − full −0.014 (t −0.85, p 0.395), CacheBlend − full
+  −0.025 (t −1.46, p 0.145), ProphetKV − CacheBlend +0.011 (t 1.30,
+  p 0.194).
+  Median gold rank: full 2.0, naive 1.0, CacheBlend 2.0, ProphetKV 2.0;
+  top-1 = gold on 40 % (full), 33 % (naive), 32 % (CacheBlend), 37 %
+  (ProphetKV).
+* No sharpness split at all: all nine paired differences are
+  non-significant.  ProphetKV ≈ full (top-1 prob +0.010, t 0.56; entropy
+  −0.002, t −0.03), CacheBlend ≈ full (top-1 prob +0.013, t 0.69; entropy
+  −0.042, t −0.72), ProphetKV ≈ CacheBlend (top-1 prob −0.003, t −0.18;
+  entropy +0.040, t 0.79).  The 3B Musique raw reversal (ProphetKV flatter
+  than full) is therefore not a property of the 3B model alone: on WikiMQA
+  at 3B all three modes sit at full's sharpness.  Naive is flatter than
+  full on entropy (1.279 vs 1.119) while its median gold rank is 1.0.
+* Top-1 agreement with full is 57 % (ProphetKV) and 49 % (CacheBlend),
+  higher than in the 3B Musique raw probe (47/44 %) and lower than in the
+  0.5B WikiMQA raw probe (73/69 %).
 
 ## 5. Things that surprised us
 

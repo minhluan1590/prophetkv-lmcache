@@ -347,6 +347,17 @@ class TestReadmeAtAGlance(unittest.TestCase):
         self.assertIn("At 3B (Musique raw) the order reverses: ProphetKV is flatter than full",
                       self.block)
         self.assertNotIn("flattest", self.block)
+        # the 3B WikiMQA probe: all nine paired differences n.s., no split
+        d = json.loads((RES / "first_token_3b_wikimqa_n150_p02.json").read_text())
+        ex = d["examples"]
+        vals = lambda m, f: [e["modes"][m][f] for e in ex]
+        for a, b in (("prophetkv", "full"), ("cacheblend", "full"), ("prophetkv", "cacheblend")):
+            for f in ("gold_prob", "top1_prob", "entropy"):
+                self.assertGreaterEqual(self.stats.compare(vals(a, f), vals(b, f))["p"], 0.05,
+                                        (a, b, f))
+        self.assertIn("On the second dataset at 3B (WikiMQA raw) there is no split: all nine "
+                      "paired differences are non-significant and ProphetKV, CacheBlend and "
+                      "full sit at the same sharpness", self.block)
 
 
 if __name__ == "__main__":

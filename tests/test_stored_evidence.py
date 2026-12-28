@@ -133,7 +133,7 @@ class TestStoredEvidence(unittest.TestCase):
 
     def test_first_token_links_recompute_from_sources(self):
         from bench.first_token_links import table
-        for name in ("1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat", "0.5b_wikimqa_raw", "1.5b_wikimqa_chat", "3b_raw"):
+        for name in ("1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat", "0.5b_wikimqa_raw", "1.5b_wikimqa_chat", "3b_raw", "3b_wikimqa_raw"):
             d = _load(f"first_token_links_{name}.json")
             probe = _load(d["probe"].split("bench/results/")[1])
             ev = _load(d["eval"].split("bench/results/")[1])
@@ -141,10 +141,10 @@ class TestStoredEvidence(unittest.TestCase):
 
     def test_first_token_links_findings_table_and_reading(self):
         names = ["1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat",
-                 "0.5b_wikimqa_raw", "1.5b_wikimqa_chat", "3b_raw"]
+                 "0.5b_wikimqa_raw", "1.5b_wikimqa_chat", "3b_raw", "3b_wikimqa_raw"]
         labels = ["1.5B Musique raw", "1.5B Musique chat", "0.5B Musique raw",
                   "1.5B WikiMQA raw", "0.5B Musique chat", "0.5B WikiMQA raw",
-                  "1.5B WikiMQA chat", "3B Musique raw"]
+                  "1.5B WikiMQA chat", "3B Musique raw", "3B WikiMQA raw"]
         pairs = ["prophetkv vs full", "cacheblend vs full", "prophetkv vs cacheblend"]
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         norm = " ".join(text.split())
@@ -158,15 +158,18 @@ class TestStoredEvidence(unittest.TestCase):
                        f"{v['spearman_dF1_dgold']:.3f} | {v['mean_dF1_top1_agree']:+.4f} "
                        f"({v['n_agree']}) | {v['mean_dF1_top1_differ']:+.4f} ({v['n_differ']}) |")
                 self.assertEqual(text.count(row + "\n"), 1, (name, pr))
-        self.assertEqual(len(rs), 24)
+        self.assertEqual(len(rs), 27)
         self.assertIn(f"Pearson r ranges {min(rs):.2f}\u2013{max(rs):.2f}", norm)
         self.assertIn(f"The lowest single cell of the table is {min(rs):.3f}", norm)
-        self.assertIn("In all 24 cells the correlation is positive", norm)
+        self.assertIn("In all 27 cells the correlation is positive", norm)
         self.assertIn("explain at most about 35 % of the per-example F1 variance", norm)
         self.assertLessEqual(max(rs) ** 2, 0.36)
         r3 = [v["pearson_dF1_dgold"] for v in _load("first_token_links_3b_raw.json")["pairs"].values()]
         self.assertEqual(f"{min(r3):.2f}\u2013{max(r3):.2f}", "0.42\u20130.53")
         self.assertIn("the 3B Musique raw cells are 0.42\u20130.53", norm)
+        r3w = [v["pearson_dF1_dgold"] for v in _load("first_token_links_3b_wikimqa_raw.json")["pairs"].values()]
+        self.assertEqual(f"{min(r3w):.2f}\u2013{max(r3w):.2f}", "0.40\u20130.50")
+        self.assertIn("3B WikiMQA 0.40\u20130.50", norm)
 
     def test_first_token_probe_05b_wikimqa_summary_and_crosscheck(self):
         from bench.first_token_probe import summarize
@@ -212,7 +215,8 @@ class TestStoredEvidence(unittest.TestCase):
                   "first_token_0.5b_wikimqa_n150_p02.json",
                   "first_token_1.5b_wikimqa_n150_p02_chat.json",
                   "first_token_0.5b_n150_p02_chat.json",
-                  "first_token_3b_n150_p02.json"]
+                  "first_token_3b_n150_p02.json",
+                  "first_token_3b_wikimqa_n150_p02.json"]
         for name in probes:
             rows = findings_rows(_load(name)["examples"])
             self.assertEqual(len(rows), 9, name)
@@ -920,7 +924,8 @@ class TestStoredEvidence(unittest.TestCase):
                   "first_token_0.5b_wikimqa_n150_p02.json",
                   "first_token_1.5b_wikimqa_n150_p02_chat.json",
                   "first_token_0.5b_n150_p02_chat.json",
-                  "first_token_3b_n150_p02.json"]
+                  "first_token_3b_n150_p02.json",
+                  "first_token_3b_wikimqa_n150_p02.json"]
         summaries = {}
         for name in probes:
             s = summarize(_load(name)["examples"])
@@ -1038,6 +1043,60 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertGreater(sm["naive"]["mean_entropy"], sm["prophetkv"]["mean_entropy"])
         self.assertIn("Naive is flatter still on entropy (1.487 vs ProphetKV 1.460", window)
         self.assertNotIn("flattest", window)
+
+    def test_3b_wikimqa_probe_pair_rows_and_reading(self):
+        """The 3B WikiMQA first-token section: summary + paired rows match the
+        stored probe, all nine paired differences are n.s. (no sharpness
+        split), crosscheck 150/150 x4, and the sharpness summary table names
+        the probe."""
+        from bench.first_token_probe import summarize
+        from bench.first_token_analyze import findings_rows
+        d = _load("first_token_3b_wikimqa_n150_p02.json")
+        self.assertEqual(d["model"], "Qwen/Qwen2.5-3B-Instruct")
+        self.assertEqual((d["n"], d["p"], d["layout"]), (150, 0.2, "raw"))
+        self.assertEqual(summarize(d["examples"]), d["summary"])
+        c = _load("first_token_3b_wikimqa_crosscheck.json")
+        self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
+                         {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
+        for v in c["modes"].values():
+            self.assertEqual((v["total"], v["decode_boundary"], v["tie"], v["other"]),
+                             (150, 0, 0, 0))
+        rows = findings_rows(d["examples"])
+        self.assertEqual(len(rows), 9)
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        for row in rows:
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        k = text.index("**Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, WikiMQA")
+        window = " ".join(text[k:text.index("## 5.", k)].split())
+        self.assertIn("No sharpness split at all: all nine paired differences are "
+                      "non-significant", window)
+        # recompute every quoted sharpness pair from the probe examples
+        from bench.stats import compare
+        ex = d["examples"]
+        def vals(m, field):
+            return [e["modes"][m][field] for e in ex]
+        self.assertTrue(all(compare(vals(a, f), vals(b, f))["p"] >= 0.05 for a, b in
+                        (("prophetkv", "full"), ("cacheblend", "full"), ("prophetkv", "cacheblend"))
+                        for f in ("gold_prob", "top1_prob", "entropy")))
+        def sgn(x):
+            return f"{x:+.3f}".replace("-", "\u2212")
+        def td(x):
+            return f"{x:.2f}".replace("-", "\u2212")
+        r = compare(vals("prophetkv", "gold_prob"), vals("full", "gold_prob"))
+        self.assertIn(f"ProphetKV \u2212 full {sgn(r['mean'])} "
+                      f"(t {td(r['t'])}, p {r['p']:.3f})", window)
+        r = compare(vals("cacheblend", "gold_prob"), vals("full", "gold_prob"))
+        self.assertIn(f"CacheBlend \u2212 full {sgn(r['mean'])} "
+                      f"(t {td(r['t'])}, p {r['p']:.3f})", window)
+        r = compare(vals("prophetkv", "gold_prob"), vals("cacheblend", "gold_prob"))
+        self.assertIn(f"ProphetKV \u2212 CacheBlend {sgn(r['mean'])} "
+                      f"(t {td(r['t'])}, p {r['p']:.3f})", window)
+        pkv_e = compare(vals("prophetkv", "entropy"), vals("full", "entropy"))
+        self.assertIn(f"entropy {pkv_e['mean']:+.3f}".replace("-", "\u2212"), window)
+        self.assertIn("| 3B WikiMQA raw | no split: ProphetKV ≈ full, CacheBlend ≈ full, "
+                      "ProphetKV ≈ CacheBlend (all nine paired differences n.s.) |", text)
+        self.assertIn("Summary of the sharpness ordering across the nine probes so far", text)
+        self.assertIn("not a property of the 3B model alone", window)
 
 
 if __name__ == "__main__":
