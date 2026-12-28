@@ -139,6 +139,45 @@ class TestSignTest(unittest.TestCase):
         self.assertAlmostEqual(r["sign_p"], 2.0 / 2 ** 2)
 
 
+class TestHolm(unittest.TestCase):
+    def test_known_adjustment(self):
+        # sorted: 0.01 (x3 = 0.03), 0.03 (x2 = 0.06), 0.04 (x1 = 0.04 -> step-down 0.06)
+        self.assertEqual(stats.holm([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06])
+
+    def test_caps_at_one(self):
+        self.assertEqual(stats.holm([0.6, 0.9]), [1.0, 1.0])
+
+    def test_single_and_empty(self):
+        self.assertEqual(stats.holm([0.04]), [0.04])
+        self.assertEqual(stats.holm([]), [])
+
+    def test_none_passes_through_and_is_not_counted(self):
+        # family is the two real p-values: 0.01 x2 = 0.02; 0.02 x1 = 0.02
+        self.assertEqual(stats.holm([0.02, None, 0.01]), [0.02, None, 0.02])
+
+    def test_monotone_and_never_below_raw(self):
+        ps = [0.031, 0.004, 0.25, 0.0041, 0.9, 0.0005, 0.048, 0.12]
+        adj = stats.holm(ps)
+        # in input order; adjusted is non-decreasing in the raw p-value
+        by_raw = [a for _, a in sorted(zip(ps, adj))]
+        self.assertEqual(by_raw, sorted(by_raw))
+        for a, p in zip(adj, ps):
+            self.assertGreaterEqual(a, p)
+            self.assertLessEqual(a, 1.0)
+
+    def test_matches_bonferroni_for_the_smallest(self):
+        ps = [0.018, 0.096, 0.216, 0.224, 0.233, 0.237, 0.281, 0.62]
+        adj = stats.holm(ps)
+        self.assertAlmostEqual(adj[0], 8 * 0.018, places=12)  # smallest gets m * p
+
+    def test_summarize_constant_sample_has_zero_se_and_no_t(self):
+        # the docstring's contract: constant sample -> se 0.0, t/p None
+        s = stats.summarize([0.0, 0.0, 0.0])
+        self.assertEqual(s["se"], 0.0)
+        self.assertIsNone(s["t"])
+        self.assertIsNone(s["p"])
+
+
 class TestAnalyze(unittest.TestCase):
     def setUp(self):
         # 3 examples, two modes only

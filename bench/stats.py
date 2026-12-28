@@ -24,6 +24,7 @@ __all__ = [
     "normal_two_sided_p",
     "outcomes",
     "sign_test",
+    "holm",
     "compare",
 ]
 
@@ -45,8 +46,9 @@ def mean(xs: Sequence[float]) -> float:
 
 def summarize(diffs: Sequence[float]) -> dict:
     """Mean, standard error, t, and normal-approximation two-sided p of a
-    paired difference sample.  ``se`` / ``t`` / ``p`` are ``None`` when n < 2
-    or the differences are constant (SE = 0)."""
+    paired difference sample.  ``se`` / ``t`` / ``p`` are ``None`` when
+    n < 2; for a constant sample (SE = 0) ``se`` is 0.0 while ``t`` and
+    ``p`` stay ``None``."""
     n = len(diffs)
     if n == 0:
         raise ValueError("empty sample")
@@ -125,6 +127,27 @@ def sign_test(wins: int, losses: int) -> float:
     k = min(wins, losses)
     tail = sum(math.comb(n, i) for i in range(k + 1)) / (2 ** n)
     return min(1.0, 2.0 * tail)
+
+
+def holm(pvals: Sequence[float | None]) -> list[float | None]:
+    """Holm-Bonferroni adjusted p-values (family-wise error control).
+
+    Same order as the input.  The m non-None p-values are sorted ascending;
+    the i-th smallest (0-based) gets min(1, max_{j<=i} (m - j) * p_(j)) --
+    the step-down monotone adjustment.  A None entry is passed through as
+    None and does not count towards m.
+    """
+    idx = [(float(p), i) for i, p in enumerate(pvals) if p is not None]
+    m = len(idx)
+    out: list[float | None] = [None if p is None else 0.0 for p in pvals]
+    order = sorted(range(m), key=lambda k: idx[k][0])
+    running = 0.0
+    for rank, k in enumerate(order):
+        p, i = idx[k]
+        adj = min(1.0, (m - rank) * p)
+        running = max(running, adj)
+        out[i] = running
+    return out
 
 
 def compare(
