@@ -9,7 +9,15 @@ present in all examples, the count and rate of identical answers.
 This says how often reuse changes the answer at all — a mean F1 difference
 can come from a few changed answers or from many.
 
-Usage (from the repo root):
+``--reference FILE`` adds the ``full`` answer of a four-mode result to files
+that do not carry it (sweep files hold CacheBlend and ProphetKV only), so the
+agreement with full prefill can be read across recompute ratios:
+
+    python bench/agreement.py bench/results/musique_1.5b_n150_sweep_p*.json \
+        --reference bench/results/musique_1.5b_n150_p02_cudnn.json \
+        --out bench/results/agreement_sweep_1.5b.json
+
+Usage without a reference (from the repo root):
 
     python bench/agreement.py bench/results/musique_1.5b_n150_p02_cudnn.json \
         bench/results/musique_1.5b_n150_p02_chat.json \
@@ -63,6 +71,45 @@ def agreement(examples: list[dict]) -> dict:
     return out
 
 
+def _reference_lookup(examples: list[dict], ref_examples: list[dict]):
+    """dict index -> reference record when every record on both sides carries
+    ``index`` (duplicate reference indices raise); None to pair by position
+    (the rule bench/sweep_table.py uses)."""
+    if all("index" in e for e in examples) and all("index" in e for e in ref_examples):
+        out = {}
+        for r in ref_examples:
+            if r["index"] in out:
+                raise ValueError(f"duplicate reference index {r['index']}")
+            out[r["index"]] = r
+        return out
+    return None
+
+
+def attach_reference(examples: list[dict], ref_examples: list[dict],
+                     mode: str = "full") -> list[dict]:
+    """Copies of ``examples`` whose ``modes`` also carry ``mode`` (default
+    ``full``) taken from the reference record of the same example.
+
+    An example that already carries the mode is left unchanged; one without
+    a reference record (or whose record lacks the mode) simply does not get
+    it, and ``agreement`` then drops the mode from the pairs if it is missing
+    in any example.
+    """
+    by_index = _reference_lookup(examples, ref_examples)
+    out = []
+    for i, e in enumerate(examples):
+        if by_index is not None:
+            ref_e = by_index.get(e["index"])
+        else:
+            ref_e = ref_examples[i] if i < len(ref_examples) else None
+        modes = dict(e.get("modes", {}))
+        if (mode not in modes and ref_e is not None
+                and mode in ref_e.get("modes", {})):
+            modes[mode] = {"text": ref_e["modes"][mode]["text"]}
+        out.append({**e, "modes": modes})
+    return out
+
+
 def print_markdown(results: list[dict]) -> None:
     print("| setting | pair | same | n | rate |")
     print("|---|---|---:|---:|---:|")
@@ -75,18 +122,27 @@ def print_markdown(results: list[dict]) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("files", nargs="+", help="result JSON files")
+    ap.add_argument("--reference", default="",
+                    help="result JSON whose 'full' answers are attached to files lacking them")
     ap.add_argument("--out", default="", help="optional JSON path for all results")
     args = ap.parse_args(argv)
+    ref_examples = None
+    if args.reference:
+        ref_examples = json.loads(pathlib.Path(args.reference).read_text())["examples"]
     results = []
     for path in args.files:
         data = json.loads(pathlib.Path(path).read_text())
-        r = agreement(data["examples"])
-        r = {"file": path, **r}
+        examples = data["examples"]
+        if ref_examples is not None:
+            examples = attach_reference(examples, ref_examples)
+        r = agreement(examples)
+        r = {"file": path, "p": data.get("p"), **r}
         results.append(r)
     print_markdown(results)
     if args.out:
         pathlib.Path(args.out).write_text(json.dumps(
-            {"files": list(args.files), "settings": results}, indent=1) + "\n")
+            {"files": list(args.files), "reference": args.reference or None,
+             "settings": results}, indent=1) + "\n")
         print("wrote", args.out)
     return 0
 

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 
-from bench.agreement import agreement, main, norm_text, print_markdown
+from bench.agreement import agreement, attach_reference, main, norm_text, print_markdown
 
 
 def _e(full, cb=None, pkv=None, naive=None):
@@ -95,8 +95,83 @@ class TestAgreement(unittest.TestCase):
             self.assertEqual(rc, 0)
             t = json.loads(out.read_text())
             self.assertEqual(t["files"], [str(f)])
+            self.assertIsNone(t["reference"])
+            self.assertIsNone(t["settings"][0]["p"])
             self.assertEqual(t["settings"][0]["pairs"]["full-prophetkv"]["same"], 0)
             self.assertEqual(t["settings"][0]["n"], 1)
+
+    def test_cli_with_reference_attaches_full_and_keeps_p(self):
+        with tempfile.TemporaryDirectory() as d:
+            ref = pathlib.Path(d) / "ref.json"
+            sweep = pathlib.Path(d) / "sweep.json"
+            out = pathlib.Path(d) / "a.json"
+            ref.write_text(json.dumps({"examples": [
+                {"index": 1, "modes": {"full": {"text": "a"}}},
+                {"index": 0, "modes": {"full": {"text": "b"}}}]}))
+            sweep.write_text(json.dumps({"p": 0.3, "examples": [
+                {"index": 0, "modes": {"cacheblend": {"text": "b"}, "prophetkv": {"text": "x"}}},
+                {"index": 1, "modes": {"cacheblend": {"text": "z"}, "prophetkv": {"text": "a"}}}]}))
+            with redirect_stdout(io.StringIO()):
+                rc = main([str(sweep), "--reference", str(ref), "--out", str(out)])
+            self.assertEqual(rc, 0)
+            t = json.loads(out.read_text())
+            self.assertEqual(t["reference"], str(ref))
+            s = t["settings"][0]
+            self.assertEqual(s["p"], 0.3)
+            self.assertEqual(sorted(s["modes"]), ["cacheblend", "full", "prophetkv"])
+            self.assertEqual(s["pairs"]["full-cacheblend"]["same"], 1)
+            self.assertEqual(s["pairs"]["full-prophetkv"]["same"], 1)
+            self.assertEqual(s["pairs"]["cacheblend-prophetkv"]["same"], 0)
+
+
+class TestAttachReference(unittest.TestCase):
+    def test_pairs_by_index_with_a_shuffled_reference(self):
+        ex = [{"index": 0, "modes": {"prophetkv": {"text": "a"}}},
+              {"index": 1, "modes": {"prophetkv": {"text": "b"}}}]
+        ref = [{"index": 1, "modes": {"full": {"text": "B"}}},
+               {"index": 0, "modes": {"full": {"text": "A"}}}]
+        out = attach_reference(ex, ref)
+        self.assertEqual([e["modes"]["full"]["text"] for e in out], ["A", "B"])
+        # inputs are not modified
+        self.assertNotIn("full", ex[0]["modes"])
+
+    def test_pairs_by_position_when_a_side_has_no_index(self):
+        ex = [{"modes": {"prophetkv": {"text": "a"}}}]
+        ref = [{"index": 0, "modes": {"full": {"text": "A"}}}]
+        out = attach_reference(ex, ref)
+        self.assertEqual(out[0]["modes"]["full"]["text"], "A")
+
+    def test_own_mode_is_kept(self):
+        ex = [{"index": 0, "modes": {"full": {"text": "mine"}, "prophetkv": {"text": "a"}}}]
+        ref = [{"index": 0, "modes": {"full": {"text": "theirs"}}}]
+        out = attach_reference(ex, ref)
+        self.assertEqual(out[0]["modes"]["full"]["text"], "mine")
+
+    def test_missing_reference_record_gives_no_mode(self):
+        ex = [{"index": 0, "modes": {"prophetkv": {"text": "a"}}},
+              {"index": 7, "modes": {"prophetkv": {"text": "b"}}}]
+        ref = [{"index": 0, "modes": {"full": {"text": "A"}}}]
+        out = attach_reference(ex, ref)
+        self.assertIn("full", out[0]["modes"])
+        self.assertNotIn("full", out[1]["modes"])
+        with self.assertRaises(ValueError):
+            agreement(out)  # full is not in every example and only one mode remains
+
+    def test_duplicate_reference_index_raises(self):
+        with self.assertRaises(ValueError):
+            attach_reference([{"index": 0, "modes": {}}],
+                             [{"index": 0, "modes": {"full": {"text": "a"}}},
+                              {"index": 0, "modes": {"full": {"text": "b"}}}])
+
+    def test_agreement_after_attach(self):
+        ex = [{"index": 0, "modes": {"cacheblend": {"text": " A "}, "prophetkv": {"text": "x"}}},
+              {"index": 1, "modes": {"cacheblend": {"text": "z"}, "prophetkv": {"text": "B"}}}]
+        ref = [{"index": 0, "modes": {"full": {"text": "A"}}},
+               {"index": 1, "modes": {"full": {"text": "B"}}}]
+        r = agreement(attach_reference(ex, ref))
+        self.assertEqual(r["pairs"]["full-cacheblend"]["same"], 1)
+        self.assertEqual(r["pairs"]["full-prophetkv"]["same"], 1)
+        self.assertEqual(r["pairs"]["cacheblend-prophetkv"]["same"], 0)
 
 
 if __name__ == "__main__":
