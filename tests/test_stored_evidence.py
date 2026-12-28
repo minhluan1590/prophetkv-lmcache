@@ -802,19 +802,32 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertAlmostEqual(compare(f("cacheblend"), f("full"))["mean"], -0.0732815, places=5)
         self.assertAlmostEqual(compare(f("prophetkv"), f("full"))["mean"], -0.0219852, places=5)
         self.assertAlmostEqual(compare(f("prophetkv"), f("naive"))["mean"], 0.1107967, places=5)
+        MINUS = "\u2212"
+        NAMES = {"prophetkv": "ProphetKV", "cacheblend": "CacheBlend",
+                 "full": "full", "naive": "naive"}
+        def sgn(x):
+            return f"{x:+.3f}".replace("-", MINUS)
+        def row(a, b):
+            r = compare(f(a), f(b))
+            p = "<0.001" if r["p"] < 0.0005 else f"{r['p']:.3f}"
+            t = f"{r['t']:.2f}".replace("-", MINUS)
+            return (f"| {NAMES[a]} {MINUS} {NAMES[b]} | {sgn(r['mean'])} | {r['se']:.3f} | "
+                    f"{t} | {p} | [{sgn(r['ci_low'])}, {sgn(r['ci_high'])}] | "
+                    f"{r['wins']}/{r['losses']}/{r['ties']} | {r['sign_p']:.3f} |")
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
-        for cell in ("| full prefill | 0.365 | 0.320 |", "| naive reuse | 0.232 | 0.173 |",
-                     "| CacheBlend HKVD | 0.291 | 0.253 |", "| ProphetKV | 0.343 | 0.287 |",
-                     "| ProphetKV \u2212 naive | +0.111 | 0.031 | 3.62 | <0.001 | [+0.052, +0.169] | 32/11/107 | 0.002 |",
-                     "| CacheBlend \u2212 naive | +0.060 | 0.031 | 1.93 | 0.053 | [+0.000, +0.121] | 26/14/110 | 0.081 |",
-                     "| ProphetKV \u2212 CacheBlend | +0.051 | 0.019 | 2.75 | 0.006 | [+0.018, +0.090] | 14/4/132 | 0.031 |",
-                     "| ProphetKV \u2212 full | \u22120.022 | 0.021 | \u22121.02 | 0.305 | [\u22120.064, +0.020] | 9/13/128 | 0.523 |",
-                     "| CacheBlend \u2212 full | \u22120.073 | 0.026 | \u22122.84 | 0.004 | [\u22120.124, \u22120.023] | 6/18/126 | 0.023 |"):
-            self.assertIn(cell, text, cell)
+        for a, b in (("prophetkv", "naive"), ("cacheblend", "naive"),
+                     ("prophetkv", "cacheblend"), ("prophetkv", "full"),
+                     ("cacheblend", "full")):
+            self.assertEqual(text.count(row(a, b) + "\n"), 1, (a, b))
+        for m, f1, em in (("full", 0.365, 0.320), ("naive", 0.232, 0.173),
+                          ("cacheblend", 0.291, 0.253), ("prophetkv", 0.343, 0.287)):
+            self.assertAlmostEqual(sum(e["modes"][m]["f1"] for e in ex) / 150, f1, places=3, msg=m)
+            self.assertAlmostEqual(sum(e["modes"][m]["em"] for e in ex) / 150, em, places=3, msg=m)
         tn = " ".join(text.split())
         self.assertIn("the first n = 150 setting where the two rules separate nominally", tn)
-        self.assertIn("Bonferroni-style threshold 0.05/5 = 0.01 keeps ProphetKV \u2212 CacheBlend "
-                      "(0.006) and CacheBlend \u2212 full (0.004)", tn)
+        self.assertIn("Bonferroni-style threshold 0.05/5 = 0.01 keeps three of them \u2014 "
+                      "ProphetKV \u2212 naive (<0.001), CacheBlend \u2212 full (0.004) and ProphetKV \u2212 "
+                      "CacheBlend (0.006)", tn)
         readme = (ROOT / "README.md").read_text()
         self.assertIn("**Qwen2.5-3B-Instruct, second dataset \u2014 WikiMQA**", readme)
         self.assertIn("ProphetKV \u2212 CacheBlend +0.051 (SE 0.019, t 2.75, p 0.006)", readme)
@@ -854,6 +867,8 @@ class TestStoredEvidence(unittest.TestCase):
                 norm, name)
         raw = summaries["first_token_1.5b_n150_p02.json"]["modes"]
         chat = summaries["first_token_1.5b_n150_p02_chat.json"]["modes"]
+        k = text.index("**Anomaly study \u2014 first-token logit probe on the chat-template layout")
+        win = " ".join(text[k:text.index("**Anomaly study", k + 10)].split())
         for m in ("full", "cacheblend", "prophetkv"):
             self.assertGreater(chat[m]["mean_top1_prob"], raw[m]["mean_top1_prob"], m)
             self.assertLess(chat[m]["mean_entropy"], raw[m]["mean_entropy"], m)
@@ -863,16 +878,19 @@ class TestStoredEvidence(unittest.TestCase):
             "Naive reuse is the exception: it is slightly flatter under the chat template "
             f"(top-1 prob {chat['naive']['mean_top1_prob']:.3f} vs {raw['naive']['mean_top1_prob']:.3f}, "
             f"entropy {chat['naive']['mean_entropy']:.3f} vs {raw['naive']['mean_entropy']:.3f}).",
-            norm)
+            win)
         self.assertIn(
-            f"full: top-1 prob {chat['full']['mean_top1_prob']:.3f} vs {raw['full']['mean_top1_prob']:.3f}",
-            norm)
+            f"full: top-1 prob {chat['full']['mean_top1_prob']:.3f} vs {raw['full']['mean_top1_prob']:.3f}, "
+            f"entropy {chat['full']['mean_entropy']:.3f} vs {raw['full']['mean_entropy']:.3f}, "
+            f"mean gold prob {chat['full']['mean_gold_prob']:.3f} vs {raw['full']['mean_gold_prob']:.3f}, "
+            f"median gold rank {chat['full']['median_gold_rank']:.1f} vs {raw['full']['median_gold_rank']:.1f}",
+            win)
         self.assertIn(
             f"CacheBlend {chat['cacheblend']['mean_top1_prob']:.3f} vs {raw['cacheblend']['mean_top1_prob']:.3f}, "
-            f"entropy {chat['cacheblend']['mean_entropy']:.3f} vs {raw['cacheblend']['mean_entropy']:.3f}", norm)
+            f"entropy {chat['cacheblend']['mean_entropy']:.3f} vs {raw['cacheblend']['mean_entropy']:.3f}", win)
         self.assertIn(
             f"ProphetKV {chat['prophetkv']['mean_top1_prob']:.3f} vs {raw['prophetkv']['mean_top1_prob']:.3f}, "
-            f"entropy {chat['prophetkv']['mean_entropy']:.3f} vs {raw['prophetkv']['mean_entropy']:.3f}", norm)
+            f"entropy {chat['prophetkv']['mean_entropy']:.3f} vs {raw['prophetkv']['mean_entropy']:.3f}", win)
 
     def test_softmax_domain_table_matches_stored_runs(self):
         full_dom = _load("musique_0.5b_n30_p02_sdfull.json")
@@ -894,6 +912,9 @@ class TestStoredEvidence(unittest.TestCase):
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         self.assertIn("| context keys only (Algorithm 1, default) | 0.144 | 0.033 | — |", text)
         self.assertIn("| full causal softmax, context columns kept as is | 0.138 | 0.033 | 18 / 30 |", text)
+        tn = " ".join(text.split())
+        self.assertIn("12 of 30 outputs differ, and the selected count is the same by construction "
+                      "(mean 1187)", tn)
 
     def test_latency_accounts_recompute_and_findings_table(self):
         from bench.latency import account

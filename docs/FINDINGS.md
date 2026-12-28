@@ -185,8 +185,9 @@ Interpretation:
   sign p 0.031) — the first n = 150 setting where the two rules separate
   nominally; on 1.5B WikiMQA the point estimate went the other way (−0.028,
   t −1.10). The five comparisons of this run are uncorrected; a
-  Bonferroni-style threshold 0.05/5 = 0.01 keeps ProphetKV − CacheBlend
-  (0.006) and CacheBlend − full (0.004).
+  Bonferroni-style threshold 0.05/5 = 0.01 keeps three of them —
+  ProphetKV − naive (<0.001), CacheBlend − full (0.004) and ProphetKV −
+  CacheBlend (0.006).
 * ProphetKV beats naive reuse (+0.111, t 3.62, p < 0.001); CacheBlend −
   naive is +0.060 (t 1.93, p 0.053) — borderline, not significant at 0.05.
 
@@ -1486,14 +1487,18 @@ How to read this:
   `_cudnn` runs' `sec_mode` fields move a lot without a per-shape warm-up
   (0.5B CacheBlend mean 56.3 ms vs 13.3 ms; 1.5B CacheBlend 72.4 vs 56.7 ms
   and ProphetKV 52.5 vs 75.1 ms; their accounts are stored as the `_cudnn`
-  files and are not read as a retiming).
+  files and are not read as a retiming). The 3B current-engine row is a
+  `_cudnn` run too (its `sec_mode` fields move less there: full 268.8 →
+  232.7 ms, CacheBlend 145.5 → 120.7 ms, ProphetKV 164.2 → 126.8 ms) and
+  carries the same un-warmed caveat.
 * At 0.5B and 1.5B the two partial-reuse methods are **not** faster than full
   prefill in this dense HF engine (ProphetKV 2.03x / 1.38x of full): Stage I
   materialises per-layer dense float32 attention weights and Stage II runs a
-  dense attention per layer. At 3B they are 0.54x / 0.61x of full (pre-fix
-  run) and 0.52x / 0.55x on the current engine — the direction differs
-  between the 1.5B and the 3B runs, but whether it is an engine artefact or
-  a scaling effect is not established by these runs.
+  dense attention per layer. At 3B the ratio flips: CacheBlend 0.54x /
+  ProphetKV 0.61x of full on the pre-fix run, and 0.52x / 0.55x on the
+  current engine — the direction differs between the 1.5B and the 3B runs,
+  but whether it is an engine artefact or a scaling effect is not
+  established by these runs.
 * The chunk prefill is one-time per document set: at 1.5B it is 7.08x the
   full-prefill `sec_mode` of a single query (3.00x at 3B pre-fix, 3.23x on
   the current engine). The query-only `naive` pass would pay that back after

@@ -146,8 +146,8 @@ class TestReadmeNumbers(unittest.TestCase):
 class TestReadmeAtAGlance(unittest.TestCase):
     """The summary block at the top of the Evaluation section quotes stored files."""
 
-    EVALS = ["musique_3b_n150_p02_cudnn.json", "musique_0.5b_n150_p02_cudnn.json",
-             "musique_1.5b_n150_p02_cudnn.json", "wikimqa_1.5b_n150_p02.json",
+    EVALS = ["musique_3b_n150_p02_cudnn.json", "musique_0.5b_n150_p02.json",
+             "musique_1.5b_n150_p02.json", "wikimqa_1.5b_n150_p02.json",
              "wikimqa_0.5b_n150_p02.json", "wikimqa_0.5b_n150_p02_chat.json",
              "wikimqa_1.5b_n150_p02_chat.json", "musique_1.5b_n150_p02_chat.json",
              "musique_0.5b_n150_p02_chat.json", "wikimqa_3b_n150_p02.json"]
@@ -227,7 +227,7 @@ class TestReadmeAtAGlance(unittest.TestCase):
         pk = self.stats.summarize(self.stats.paired_diffs(f("prophetkv"), f("naive")))["mean"]
         self.assertIn(f"CacheBlend +{cb:.3f}, ProphetKV +{pk:.3f}", self.block)
 
-    def test_not_resolved_at_n_150(self):
+    def test_prophetkv_vs_cacheblend_n_150(self):
         tmax = 0.0
         n_pairs = 0
         s15 = [x for x in self.SETTINGS if "1.5b" in x[0]]   # the four 1.5B sweeps
@@ -263,7 +263,9 @@ class TestReadmeAtAGlance(unittest.TestCase):
         self.assertIn("In nine of the ten n = 150 evaluations at p = 0.2 the ProphetKV "
                       "\u2212 CacheBlend difference is not significant; the exception is "
                       f"3B / WikiMQA (ProphetKV +{c['mean']:.3f}, SE {c['se']:.3f}, "
-                      f"t {c['t']:.2f}, p {c['p']:.3f}, one of five comparisons", self.block)
+                      f"t {c['t']:.2f}, p {c['p']:.3f}, one of five comparisons "
+                      f"\u2014 three of the five pass 0.05/5 = 0.01)", self.block)
+        self.assertNotIn("not resolved at n = 150", self.block)
 
     def test_f1_trend_sentence(self):
         """'Mean F1 follows in only six of the sixteen rule columns ... in eight ...'"""

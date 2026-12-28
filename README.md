@@ -150,8 +150,8 @@ figures, confidence intervals and caveats are in `docs/FINDINGS.md` §4):
   80 % power is 0.049–0.082 F1. In nine of the ten n = 150 evaluations at
   p = 0.2 the ProphetKV − CacheBlend difference is not significant; the
   exception is 3B / WikiMQA (ProphetKV +0.051, SE 0.019, t 2.75, p 0.006,
-  one of five comparisons — under 0.05/5 = 0.01). Nothing here establishes
-  a general accuracy ordering of the two rules.
+  one of five comparisons — three of the five pass 0.05/5 = 0.01). Nothing
+  here establishes a general accuracy ordering of the two rules.
 - *First-token distribution.* ProphetKV keeps full prefill's sharpness
   (top-1 probability, entropy) in the four 1.5B settings probed; CacheBlend
   is flatter. At 3B (Musique raw) the order reverses: ProphetKV is flatter
@@ -312,7 +312,7 @@ Selection-set overlap between the two rules is reported by `bench/overlap.py`
 on a result written with `--store-indices` (0.5B, 30 examples: mean Jaccard
 0.266, containment 0.419; FINDINGS §4).
 
-How to read the 3B row (paired over the same 150 examples):
+How to read the 3B Musique row (paired over the same 150 examples):
 
 * Point estimate of ProphetKV is the highest F1 and EM. Against naive reuse
   the gain is clear: +0.147 F1 (paired SE 0.030, t 4.8). Against CacheBlend
