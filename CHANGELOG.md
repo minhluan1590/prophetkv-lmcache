@@ -7,6 +7,40 @@ listed yet.
 
 ## 2026-12-28
 
+- `690def9` docs: test count 319
+- `8351514` docs: FINDINGS — multiplicity across the sweep comparisons (Holm); stored-evidence test
+- `ce04a32` results: Holm-adjusted vs-full p-values for the three 1.5B sweep tables
+- `b397a4c` bench: multiplicity.py — Holm adjustment of a sweep table's vs-full p-values
+- `bf979cb` bench: stats.holm (Holm-Bonferroni adjusted p-values) + summarize docstring matches the constant-sample return
+- `de0e4a7` docs: test count 307
+- `5edaa1e` docs: FINDINGS agreement — correct the 'minority' claim and name the four files; prose claims pinned
+- `b0f75f7` bench: agreement review fixes — record dropped/ignored modes; usage example points at agreement_1.5b.json
+- `f55149c` docs: test count 304
+- `6f29585` docs: FINDINGS — how often reuse changes the answer (exact-text agreement); stored-evidence test
+- `f39faec` results: exact-text agreement between modes for the four 1.5B evaluations
+- `21d8ceb` bench: agreement.py — exact-text agreement between modes (+ tests)
+- `c150363` docs: test count 296
+- `46b1029` docs: FINDINGS power — normal-approx note; prose claims pinned by a stored-evidence test
+- `2d214ab` tests: changelog docstring matches the periodic-snapshot header; root from rev-list of HEAD
+- `36e1f2d` bench: power.py review fixes — paired n, round-then-derive, negative SE raises, table path resolution; pinned tests
+- `e29cb23` docs: test count 290
+- `cfd9029` docs: FINDINGS — statistical power of the three 1.5B sweeps; stored-evidence tests
+- `70d0311` results: power tables for the three 1.5B sweeps (MDE at 80% power, required n)
+- `55fe2f9` bench: power.py — MDE at 80% power, required n, and power rows from a sweep table + its files
+- `89831ee` docs: test count 273
+- `2f93fcc` tests: FINDINGS sweep-table check compares all seven cells and the exact row count
+- `aad974f` tests: changelog check uses committer dates and --all history; header says the list is a periodic snapshot
+- `aba5356` bench: sweep_table pairs by index only when both sides carry index (dup ref index raises); non-vacuous pairing tests
+- `027b6b3` docs: test count 271
+- `5ace680` docs: FINDINGS — 1.5B WikiMQA chat-layout sweep table and reading; stored-evidence test
+- `e52e45d` results: 1.5B WikiMQA chat-layout n=150 recompute-ratio sweep (p=0.1–0.5 both modes, p=1.0 ProphetKV) + table
+- `7884987` docs: test count 270
+- `9a58f30` tests: skip CHANGELOG history checks on a shallow clone
+- `924bc44` ci: fetch full history so the CHANGELOG snapshot tests can run
+- `e3d463f` docs: test count 269
+- `1ca1b0f` docs: FINDINGS sweep tables add the stored 95% CI column; stored-evidence test
+- `c1d01eb` bench: sweep_table prints the stored 95% CI column (partial rows show -)
+- `74fe26d` docs: refresh CHANGELOG snapshot (148 commits, through d6e0f49)
 - `d6e0f49` docs: test count 265
 - `52bc1c2` tests: CHANGELOG snapshot invariants (format, dates, real commits, parent chain)
 - `005f2f4` docs: test count 253
