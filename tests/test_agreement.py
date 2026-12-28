@@ -1,0 +1,88 @@
+"""CPU tests for bench/agreement.py (exact-text agreement between modes)."""
+
+import io
+import json
+import pathlib
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+from bench.agreement import agreement, main, norm_text, print_markdown
+
+
+def _e(full, cb=None, pkv=None, naive=None):
+    modes = {"full": {"text": full}}
+    if naive is not None:
+        modes["naive"] = {"text": naive}
+    if cb is not None:
+        modes["cacheblend"] = {"text": cb}
+    if pkv is not None:
+        modes["prophetkv"] = {"text": pkv}
+    return {"modes": modes}
+
+
+class TestNorm(unittest.TestCase):
+    def test_collapses_and_strips(self):
+        self.assertEqual(norm_text("  charles  county, maryland."), "charles county, maryland.")
+        self.assertEqual(norm_text("abc"), "abc")
+        self.assertEqual(norm_text(""), "")
+
+
+class TestAgreement(unittest.TestCase):
+    def test_counts_and_rates(self):
+        ex = [
+            _e("a b", "a b", " a  b "),
+            _e("a b", "c d", "a b"),
+            _e("x", "x", "y"),
+        ]
+        r = agreement(ex)
+        self.assertEqual(r["n"], 3)
+        self.assertEqual(r["modes"], ["full", "cacheblend", "prophetkv"])
+        self.assertEqual(r["pairs"]["full-cacheblend"], {"same": 2, "n": 3, "rate": 0.6667})
+        self.assertEqual(r["pairs"]["full-prophetkv"], {"same": 2, "n": 3, "rate": 0.6667})
+        self.assertEqual(r["pairs"]["cacheblend-prophetkv"], {"same": 1, "n": 3, "rate": 0.3333})
+
+    def test_mode_missing_in_one_example_is_dropped(self):
+        ex = [_e("a", "a", "a", naive="a"), _e("a", "b", "a")]
+        r = agreement(ex)
+        self.assertEqual(r["modes"], ["full", "cacheblend", "prophetkv"])
+        self.assertFalse(any(k.startswith("naive") for k in r["pairs"]))
+
+    def test_all_equal_is_rate_one(self):
+        ex = [_e("a", None, "a"), _e("b", None, " b ")]
+        r = agreement(ex)
+        self.assertEqual(r["pairs"]["full-prophetkv"]["rate"], 1.0)
+
+    def test_errors(self):
+        with self.assertRaises(ValueError):
+            agreement([])
+        with self.assertRaises(ValueError):
+            agreement([_e("a")])  # only one mode
+
+    def test_print_markdown(self):
+        r = agreement([_e("a", "a", "b"), _e("c", "c", "c")])
+        r = {"file": "x/foo.json", **r}
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            print_markdown([r])
+        lines = buf.getvalue().splitlines()
+        self.assertEqual(lines[0], "| setting | pair | same | n | rate |")
+        self.assertIn("| foo.json | full-cacheblend | 2 | 2 | 1.0000 |", lines)
+        self.assertIn("| foo.json | cacheblend-prophetkv | 1 | 2 | 0.5000 |", lines)
+
+    def test_cli_writes_json(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "r.json"
+            out = pathlib.Path(d) / "a.json"
+            f.write_text(json.dumps({"examples": [_e("a", "a", "b")]}))
+            with redirect_stdout(io.StringIO()):
+                rc = main([str(f), "--out", str(out)])
+            self.assertEqual(rc, 0)
+            t = json.loads(out.read_text())
+            self.assertEqual(t["files"], [str(f)])
+            self.assertEqual(t["settings"][0]["pairs"]["full-prophetkv"]["same"], 0)
+            self.assertEqual(t["settings"][0]["n"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
