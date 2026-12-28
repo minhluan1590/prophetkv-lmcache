@@ -29,8 +29,8 @@ per repeat; everything else in the loop is unchanged):
   A second call without the alpha step (``no_alpha``) gives the alpha cost
   (alpha is not used in the forward, so its logits are ``torch.equal``).
 * ``dense_bf16`` -- the dense prob path with the score matmul, mask, softmax
-  and ``probs @ V`` all in the model dtype (bf16 on the GPU run): the fp32
-  score matmul is the largest piece of the dense path at 3B.
+  and ``probs @ V`` all in the model dtype (bf16 on the GPU run, against
+  float32 scores, mask and softmax in the dense path).
 * ``dense_bf16_mm`` -- bf16 score matmul, then float32 mask + softmax and
   ``probs @ V`` as in the dense path (keeps the float32 softmax and alpha).
 
@@ -141,13 +141,15 @@ def query_pass_variant(
     query_ids,
     mode: str,
     with_alpha: bool = True,
+    query_positions=None,
 ) -> dict:
     """Mirror of ``BlendEngine.query_pass`` with one attention variant.
 
     ``mode`` is one of ``VARIANTS`` (see the module docstring).  Everything
-    outside the attention + alpha step is identical to ``query_pass``.  With
-    ``with_alpha=False`` the alpha computation is skipped (``alpha`` is
-    None); alpha is not used in the forward, so the logits are the same.
+    outside the attention + alpha step is identical to ``query_pass``,
+    including the optional ``query_positions``.  With ``with_alpha=False``
+    the alpha computation is skipped (``alpha`` is None); alpha is not used
+    in the forward, so the logits are the same.
     """
     if mode not in VARIANTS:
         raise ValueError(f"unknown mode {mode!r}")
@@ -157,9 +159,10 @@ def query_pass_variant(
         )
     c = engine._validate_context(ctx_k, ctx_v)
     device = ctx_k[0].device
-    engine._validate_query(query_ids, None, device)
+    engine._validate_query(query_ids, query_positions, device)
     q_len = query_ids.numel()
-    query_positions = torch.arange(c, c + q_len, device=device)
+    if query_positions is None:
+        query_positions = torch.arange(c, c + q_len, device=device)
     h = engine.embed(query_ids)
     cos, sin = engine.rope_tables(query_positions)
     qmask = torch.ones(q_len, q_len, dtype=torch.bool, device=device).tril_()

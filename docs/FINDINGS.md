@@ -1761,9 +1761,9 @@ Reading:
 example 0, current engine)** (`bench/stage1_alt_attention.py --warmups 2
 --repeats 10`; `bench/results/stage1_alt_attention_{0.5b,1.5b,3b}_example0_cudnn.json`;
 C = 6,005, Q = 45, 24 / 28 / 36 layers).  The Stage I breakdown above puts
-52–55 % of `query_pass` in the dense float32 attention (`need_probs=True`:
-float32 `[H, Q, C+Q]` scores, mask, softmax, `probs @ V`) and another 5–9 %
-in alpha.  This probe times three alternatives for that attention + alpha
+52–55 % of the Stage I time (replica total) in the dense float32 attention
+(`need_probs=True`: float32 `[H, Q, C+Q]` scores, mask and softmax, then
+`probs @ V` in the model dtype) and another 5–9 % in alpha.  This probe times three alternatives for that attention + alpha
 step with everything else in `query_pass` unchanged (one CUDA event pair
 per call, 10 calls after 2 warm-ups) and compares each with
 `engine.query_pass` on the same example (`query_pass_variant` mirrors
@@ -1795,8 +1795,9 @@ Reading:
 
 * `sdpa_split` is slower than the engine at every size (dense mean / variant
   mean 0.560 / 0.746 / 0.779).  Without the alpha step it is 15.15 / 19.87 /
-  30.90 ms, so at 0.5B and 1.5B the masked SDPA call alone costs more than
-  the whole dense `query_pass`; the separate alpha step adds 3.50 / 7.10 /
+  30.90 ms against 10.45 / 20.12 / 34.16 ms for the whole dense
+  `query_pass`: 4.70 ms above it at 0.5B, about equal at 1.5B (0.25 ms
+  below) and 3.26 ms below at 3B; the separate alpha step adds 3.50 / 7.10 /
   12.93 ms.  Its outputs are the closest to the engine: alpha max |Δ|
   0.00029 / 0.00024 / 0.00024, logits max |Δ| 1.19 / 1.41 / 1.20, argmax
   agrees on 45 / 44 / 44 of the 45 logit rows, and the p = 0.2 selection
@@ -1815,13 +1816,15 @@ Reading:
   0.00167 / 0.00825 / 0.00077, logits max |Δ| 2.37 / 12.70 / 2.06, argmax
   agrees on 43 / 41 / 42 of 45 rows, p = 0.2 swaps 6 / 46 / 5 of 1,201
   (Jaccard 0.990 / 0.926 / 0.992; across p = 0.1–0.5 Jaccard ≥ 0.923).  At
-  0.5B (head_dim 64, scale 1/8 exact in bf16) its logits and selection equal
-  `dense_bf16`'s.
-* Scale of the prize: applied to the stage-profile ProphetKV totals (46.28
-  / 104.14 / 204.70 ms) a `dense_bf16` Stage I would be about −3.2 / −4.3 /
-  −4.1 % if nothing else changed.  Since the selection itself moves by up
-  to 53 of 1,201 tokens, adopting it would need an end-to-end eval (F1,
-  first-token agreement) first; the engine default is unchanged.
+  0.5B its stored logit diffs and selection summaries equal `dense_bf16`'s
+  (the 0.5B scale 1/8 is exact in bf16).
+* Scale of the prize: scaling the stage-profile `query_pass` mean (12.86 /
+  21.41 / 36.84 ms) by the probe's `dense_bf16` / dense sample-mean ratio
+  and leaving the rest unchanged would take the stage-profile ProphetKV
+  totals (46.28 / 104.14 / 204.70 ms) down by about −3.2 / −4.3 / −4.1 %.
+  Since the selection itself moves by up to 53 of 1,201 tokens, adopting it
+  would need an end-to-end eval (F1, first-token agreement) first; the
+  engine default is unchanged.
 
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =

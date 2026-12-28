@@ -2049,7 +2049,14 @@ class TestStoredEvidence(unittest.TestCase):
         na = [f"{data[t]['results']['sdpa_split']['no_alpha_query_pass']['mean_ms']:.2f}"
               for t in tags]
         self.assertEqual(na, ["15.15", "19.87", "30.90"])
-        self.assertIn("Without the alpha step it is 15.15 / 19.87 / 30.90 ms", text)
+        dn = [f"{data[t]['dense_query_pass']['mean_ms']:.2f}" for t in tags]
+        self.assertEqual(dn, ["10.45", "20.12", "34.16"])
+        self.assertIn(f"Without the alpha step it is {' / '.join(na)} ms against {' / '.join(dn)} ms "
+                      f"for the whole dense `query_pass`: 4.70 ms above it at 0.5B, about equal at "
+                      f"1.5B (0.25 ms below) and 3.26 ms below at 3B", text)
+        self.assertEqual(round((float(na[0]) - float(dn[0])) * 100), 470)
+        self.assertEqual(round((float(dn[1]) - float(na[1])) * 100), 25)
+        self.assertEqual(round((float(dn[2]) - float(na[2])) * 100), 326)
         ac = [f"{data[t]['results']['sdpa_split']['alpha_cost_ms_mean']:.2f}" for t in tags]
         self.assertEqual(ac, ["3.50", "7.10", "12.93"])
         self.assertIn("the separate alpha step adds 3.50 / 7.10 / 12.93 ms", text)
@@ -2065,9 +2072,9 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("swaps 3 / 2 / 1 of 1,201 tokens", text)
         jc = " / ".join(h3(nu(t, 'sdpa_split')["top_p"]["0.2"]["jaccard"]) for t in tags)
         self.assertEqual(jc, "0.995 / 0.997 / 0.998")
-        self.assertIn(f"(Jaccard {jc};", text)
         self.assertEqual(max(v["swapped"] for t in tags for v in nu(t, "sdpa_split")["top_p"].values()), 4)
-        self.assertGreaterEqual(min(v["jaccard"] for t in tags for v in nu(t, "sdpa_split")["top_p"].values()), 0.993)
+        self.assertEqual(min(v["jaccard"] for t in tags for v in nu(t, "sdpa_split")["top_p"].values()), 0.9934)
+        self.assertIn(f"(Jaccard {jc}; across p = 0.1–0.5 at most 4 swapped, Jaccard ≥ 0.993)", text)
         # dense_bf16
         sp3 = [f"{data[t]['results']['dense_bf16']['speedup_vs_dense_mean']:.3f}" for t in tags]
         self.assertEqual(sp3, ["1.129", "1.268", "1.291"])
@@ -2121,7 +2128,8 @@ class TestStoredEvidence(unittest.TestCase):
         for k in ("logits_max_abs_diff", "logits_mean_abs_diff", "logits_argmax_agree_rows", "top_p"):
             self.assertEqual(a[k], b[k], k)
         self.assertNotEqual(nu("1.5B", "dense_bf16")["top_p"], nu("1.5B", "dense_bf16_mm")["top_p"])
-        self.assertIn("At 0.5B (head_dim 64, scale 1/8 exact in bf16) its logits and selection equal `dense_bf16`'s", text)
+        self.assertIn("At 0.5B its stored logit diffs and selection summaries equal `dense_bf16`'s "
+                      "(the 0.5B scale 1/8 is exact in bf16)", text)
         # scale of the prize
         vals = []
         for t in tags:
@@ -2134,15 +2142,23 @@ class TestStoredEvidence(unittest.TestCase):
             vals.append(str(Decimal(str(round(pct, 6))).quantize(
                 Decimal("0.1"), rounding=ROUND_HALF_UP)).replace("-", "\u2212"))
         self.assertEqual(vals, ["\u22123.2", "\u22124.3", "\u22124.1"])
-        self.assertIn("would be about \u22123.2 / \u22124.3 / \u22124.1 % if nothing else changed", text)
+        qps = [f"{_load(f'stage_profile_{t.lower()}_example0_cudnn.json')['summary']['query_pass']['mean_ms']:.2f}"
+               for t in tags]
+        pkvs = [f"{_load(f'stage_profile_{t.lower()}_example0_cudnn.json')['summary']['prophetkv']['mean_ms']:.2f}"
+                for t in tags]
+        self.assertEqual((qps, pkvs), (["12.86", "21.41", "36.84"], ["46.28", "104.14", "204.70"]))
+        self.assertIn(f"scaling the stage-profile `query_pass` mean ({' / '.join(qps)} ms) by the probe's "
+                      f"`dense_bf16` / dense sample-mean ratio and leaving the rest unchanged would take "
+                      f"the stage-profile ProphetKV totals ({' / '.join(pkvs)} ms) down by about "
+                      f"{' / '.join(vals)} %", text)
         self.assertIn("the engine default is unchanged", text)
         # README sentence
         sl = [f"{statistics.fmean(data[t]['dense_samples_ms']) / statistics.fmean(data[t]['results']['sdpa_split']['samples_ms']):.2f}" for t in tags]
         bf = [f"{statistics.fmean(data[t]['dense_samples_ms']) / statistics.fmean(data[t]['results']['dense_bf16']['samples_ms']):.2f}" for t in tags]
         self.assertEqual((sl, bf), (["0.56", "0.75", "0.78"], ["1.13", "1.27", "1.29"]))
         self.assertIn(f"masked-SDPA output plus context-only float32 alpha is slower than the engine "
-                      f"({' / '.join(sl)}x), while bf16 dense scores are {' / '.join(bf)}x faster "
-                      f"and swap 6 / 53 / 8 of the 1,201 p = 0.2 selected tokens", readme)
+                      f"({' / '.join(sl)}x), while the all-bf16 dense path is {' / '.join(bf)}x faster "
+                      f"and swaps 6 / 53 / 8 of the 1,201 p = 0.2 selected tokens", readme)
         self.assertIn("`bench/stage1_alt_attention.py`", readme)
 
 if __name__ == "__main__":

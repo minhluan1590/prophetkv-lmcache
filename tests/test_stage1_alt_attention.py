@@ -115,9 +115,22 @@ class TestVariantsOnTinyModel(unittest.TestCase):
         b = self.variant("sdpa_split", with_alpha=False, engine=full)
         self.assertTrue(torch.equal(a["logits"], b["logits"]))
         # the dense variants can produce the full-domain alpha
-        self.assertTrue(torch.allclose(self.dense["logits"],
-                                       self.variant("dense_bf16", engine=full)["logits"],
-                                       atol=1e-5))
+        dense_full = full.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        for mode in ("dense_bf16", "dense_bf16_mm"):
+            with self.subTest(mode=mode):
+                v = self.variant(mode, engine=full)
+                self.assertTrue(torch.allclose(dense_full["alpha"], v["alpha"], atol=1e-6))
+                self.assertTrue(torch.allclose(dense_full["logits"], v["logits"], atol=1e-5))
+
+    def test_query_positions_are_mirrored(self):
+        pos = torch.arange(100, 105)
+        d = self.engine.query_pass(self.ctx_k, self.ctx_v, self.query_ids, pos)
+        for mode in VARIANTS:
+            with self.subTest(mode=mode):
+                v = query_pass_variant(self.engine, self.ctx_k, self.ctx_v, self.query_ids,
+                                       mode, query_positions=pos)
+                self.assertTrue(torch.allclose(d["alpha"], v["alpha"], atol=1e-6))
+                self.assertTrue(torch.allclose(d["logits"], v["logits"], atol=1e-5))
 
     def test_unknown_mode_raises(self):
         with self.assertRaises(ValueError):
