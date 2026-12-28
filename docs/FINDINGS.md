@@ -1698,17 +1698,19 @@ Reading:
   lm_head and the cuDNN masked-attention kernel, the remaining cost is
   the dense MLP GEMM and the masked attention itself — the two places
   where a smaller recomputed set (lower p) or a faster kernel would help.
-* The replica total (sum of the stage times, which include the 123 / 143
-  / 183 event records) exceeds the engine's `_partial_forward` timed
-  with one event pair by 0.49 / 0.32 / 3.10 ms (+1.5 / +0.4 / +1.9 %).
-  The 1.5B and 3B runs were noisy: a few repeats were 10–30 % slower
-  than the rest (3B replica total mean 170.06, median 163.67, p90 188.22
-  ms; engine 166.96, 169.33, 175.42), consistent with machine load at
-  the time.  A 1.5B re-run gave the same means (attention 24.59, MLP
-  44.82, total 81.16 ms; the re-run JSON was not kept).  The engine
-  `_partial_forward` mean is 1.2–2.2 ms (0.7–5.6 %) below the
-  stage-profile `stage2` mean measured earlier on the same example
-  (34.96 / 83.07 / 168.18 ms), within run-to-run variation.
+* The replica total (sum of the stage times, which include the overhead
+  of the 122 / 142 / 182 event records after the first) exceeds the
+  engine's `_partial_forward` timed with one event pair by 0.49 / 0.32 /
+  3.10 ms (+1.5 / +0.4 / +1.9 %).  The 1.5B and 3B runs were noisy: the
+  1.5B run had one slow repeat (93.21 ms vs 77.59–83.00 ms for the
+  other nine) and the 3B run three (180.24 / 186.98 / 199.40 ms vs
+  158.66–164.31 ms for the other seven; 3B replica total mean 170.06,
+  median 163.67, p90 188.22 ms; engine 166.96, 169.33, 175.42),
+  consistent with machine load at the time.  A 1.5B re-run gave the same
+  means (attention 24.59, MLP 44.82, total 81.16 ms; the re-run JSON was
+  not kept).  The engine `_partial_forward` mean is 1.2–2.2 ms (0.7–5.6
+  %) below the stage-profile `stage2` mean measured earlier on the same
+  example (34.96 / 83.07 / 168.18 ms), within run-to-run variation.
 
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
@@ -1808,7 +1810,7 @@ context; torch 2.12.1+cu130; RTX 5080 Laptop GPU):
 | Qwen2.5-0.5B | CacheBlend | 37.4 | 37.0 | 38.6 | 1,312 |
 | Qwen2.5-0.5B | ProphetKV | 45.1 | 44.6 | 47.0 | 1,209 |
 | Qwen2.5-1.5B | full prefill | 326.9 | 329.0 | 331.2 | 3,684 |
-| Qwen2.5-1.5B | naive reuse | 22.1 | 22.1 | 22.8 | 3,318 |
+| Qwen2.5-1.5B | naive reuse | 22.2 | 22.1 | 22.8 | 3,318 |
 | Qwen2.5-1.5B | CacheBlend | 94.2 | 94.1 | 97.7 | 3,577 |
 | Qwen2.5-1.5B | ProphetKV | 105.1 | 105.2 | 107.0 | 3,431 |
 | Qwen2.5-3B | full prefill | 655.7 | 660.9 | 665.5 | 6,921 |
@@ -1817,7 +1819,7 @@ context; torch 2.12.1+cu130; RTX 5080 Laptop GPU):
 | Qwen2.5-3B | ProphetKV | 206.4 | 207.4 | 209.8 | 6,583 |
 
 Chunk prefill (`chunk_kv` + `assemble_context`), one per document set and
-shared by the reuse modes: 0.5B 141.4 ms mean (median 141.6, p90 144.5),
+shared by the reuse modes: 0.5B 141.5 ms mean (median 141.6, p90 144.5),
 peak 1,277 MB; 1.5B 368.7 ms (368.4, 374.2), peak 3,429 MB; 3B 724.7 ms
 (719.5, 741.0), peak 6,595 MB.
 

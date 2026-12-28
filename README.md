@@ -395,7 +395,7 @@ On the current engine, timed to completion (`bench/timing.py --warmups 2
 --repeats 20`, 3 Musique examples, 60 pooled samples per mode;
 `bench/results/timing_{0.5b,1.5b,3b}_n3_cudnn*.json`): at 0.5B / 1.5B / 3B
 full prefill is 109.6 / 326.9 / 655.7 ms, CacheBlend 37.4 / 94.2 / 186.2,
-ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.1 / 37.8 — so on GPU time
+ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.2 / 37.8 — so on GPU time
 both partial-reuse methods are 2.4–3.5x faster than full at every size,
 ProphetKV is 11–21 % slower than CacheBlend, and the chunk prefill
 (141 / 369 / 725 ms) pays back after 1.5–2.2 queries for the two

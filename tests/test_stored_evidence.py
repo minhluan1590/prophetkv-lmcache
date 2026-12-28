@@ -1207,8 +1207,8 @@ class TestStoredEvidence(unittest.TestCase):
                                   round(st["p90"], 2)), (fn, m))
                 peak = sum(r["modes"][m]["peak_mb"] for r in d["examples"]) / 3
                 self.assertEqual(s["mean_peak_mb"], round(peak, 1))
-                row = (f"| {short} | {lab} | {s['mean_ms']:.1f} | {s['median_ms']:.1f} | "
-                       f"{s['p90_ms']:.1f} | {s['mean_peak_mb']:,.0f} |")
+                row = (f"| {short} | {lab} | {h1(s['mean_ms'])} | {h1(s['median_ms'])} | "
+                       f"{h1(s['p90_ms'])} | {s['mean_peak_mb']:,.0f} |")
                 self.assertEqual(text.count(row + "\n"), 1, row)
             ch = d["summary"]["chunks"]
             cpool = [x for r in d["examples"] for x in r["chunks_samples_ms"]]
@@ -1219,11 +1219,11 @@ class TestStoredEvidence(unittest.TestCase):
             cpeak = sum(r["chunks_peak_mb"] for r in d["examples"]) / 3
             tag = "0.5B" if short == "Qwen2.5-0.5B" else short.split("-")[1]
             if short == "Qwen2.5-0.5B":
-                self.assertIn(f"0.5B {ch['mean_ms']:.1f} ms mean (median {ch['median_ms']:.1f}, "
-                              f"p90 {ch['p90_ms']:.1f}), peak {cpeak:,.0f} MB", norm)
+                self.assertIn(f"0.5B {h1(ch['mean_ms'])} ms mean (median {h1(ch['median_ms'])}, "
+                              f"p90 {h1(ch['p90_ms'])}), peak {cpeak:,.0f} MB", norm)
             else:
-                self.assertIn(f"{tag} {ch['mean_ms']:.1f} ms ({ch['median_ms']:.1f}, "
-                              f"{ch['p90_ms']:.1f}), peak {cpeak:,.0f} MB", norm)
+                self.assertIn(f"{tag} {h1(ch['mean_ms'])} ms ({h1(ch['median_ms'])}, "
+                              f"{h1(ch['p90_ms'])}), peak {cpeak:,.0f} MB", norm)
             mu[short] = {m: d["summary"][m]["mean_ms"] for m in names}
             chunks[short] = ch["mean_ms"]
         order = ("Qwen2.5-0.5B", "Qwen2.5-1.5B", "Qwen2.5-3B")
@@ -1354,7 +1354,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(f"ProphetKV is {rng} the CacheBlend time at every size", norm)
         # README paragraph quotes the same numbers
         self.assertIn("full prefill is 109.6 / 326.9 / 655.7 ms, CacheBlend 37.4 / 94.2 / 186.2, "
-                      "ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.1 / 37.8", readme)
+                      "ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.2 / 37.8", readme)
         self.assertIn(f"{sc['summary']['full']['call_only_ms']:.0f} ms for the 3B full prefill "
                       f"against {sc['summary']['full']['event_ms']:.0f} ms of GPU time", readme)
         self.assertNotIn("pays back after 1.5–2.2 queries. The", readme)
@@ -1667,9 +1667,9 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertLess(small, 1.4)
         self.assertGreater(small, 1.3)
         self.assertIn("setup and lm_head each at most 1.4 %", norm)
-        ev = [5 * data[t]["n_layers"] + 3 for t in tags]
-        self.assertEqual(ev, [123, 143, 183])
-        self.assertIn("include the 123 / 143 / 183 event records", norm)
+        ev = [5 * data[t]["n_layers"] + 2 for t in tags]
+        self.assertEqual(ev, [122, 142, 182])
+        self.assertIn("include the overhead of the 122 / 142 / 182 event records after the first", norm)
         diff = [data[t]["replica_total"]["mean_ms"] - data[t]["engine_partial"]["mean_ms"]
                 for t in tags]
         self.assertEqual([f"{x:.2f}" for x in diff], ["0.49", "0.32", "3.10"])
@@ -1681,19 +1681,28 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(f"3B replica total mean {r['mean_ms']:.2f}, median {r['median_ms']:.2f}, "
                       f"p90 {r['p90_ms']:.2f} ms; engine {e['mean_ms']:.2f}, {e['median_ms']:.2f}, "
                       f"{e['p90_ms']:.2f}", norm)
-        for t in ("1.5B", "3B"):
-            xs = data[t]["replica_total_samples_ms"]
-            ratio = max(xs) / min(xs)
-            self.assertLess(ratio, 1.30, t)
-            self.assertGreater(ratio, 1.20, t)
-        self.assertEqual([sum(1 for x in data[t]["replica_total_samples_ms"] if x > 1.10 * min(data[t]["replica_total_samples_ms"])) for t in ("1.5B", "3B")], [1, 3])
-        self.assertIn("a few repeats were 10–30 % slower than the rest", norm)
+        xs15 = sorted(data["1.5B"]["replica_total_samples_ms"])
+        self.assertEqual(f"{xs15[-1]:.2f}", "93.21")
+        self.assertEqual((f"{xs15[0]:.2f}", f"{xs15[-2]:.2f}"), ("77.59", "83.00"))
+        xs3 = sorted(data["3B"]["replica_total_samples_ms"])
+        self.assertEqual([f"{x:.2f}" for x in xs3[-3:]], ["180.24", "186.98", "199.40"])
+        self.assertEqual((f"{xs3[0]:.2f}", f"{xs3[-4]:.2f}"), ("158.66", "164.31"))
+        self.assertIn("the 1.5B run had one slow repeat (93.21 ms vs 77.59–83.00 ms for the other "
+                      "nine) and the 3B run three (180.24 / 186.98 / 199.40 ms vs 158.66–164.31 ms "
+                      "for the other seven", norm)
+        # the seven displayed stage means sum to the replica total (within rounding)
+        for t in tags:
+            sm = [data[t]["summary"][k]["mean_ms"] for k in labels]
+            self.assertLessEqual(abs(sum(sm) - data[t]["replica_total"]["mean_ms"]), 0.011, t)
         spm = [f"{_load(f'stage_profile_{t.lower()}_example0_cudnn.json')['summary']['stage2']['mean_ms']:.2f}"
                for t in tags]
         self.assertEqual(spm, ["34.96", "83.07", "168.18"])
         self.assertIn("(34.96 / 83.07 / 168.18 ms)", norm)
         dd = [float(s) - x for s, x in zip(spm, eng)]
         self.assertEqual([f"{x:.2f}" for x in dd], ["1.95", "2.16", "1.22"])
+        pct_sp = [100 * x / float(s) for x, s in zip(dd, spm)]
+        self.assertEqual([f"{x:.1f}" for x in pct_sp], ["5.6", "2.6", "0.7"])
+        self.assertEqual(f"{min(pct_sp):.1f}–{max(pct_sp):.1f} %", "0.7–5.6 %")
         self.assertIn("1.2–2.2 ms (0.7–5.6 %)", norm)
         h = lambda x: str(Decimal(str(x)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
         att = " / ".join(h(data[t]["summary"]["attention"]["mean_ms"]) for t in tags)

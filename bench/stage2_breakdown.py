@@ -106,7 +106,6 @@ def timed_partial_forward(engine: BlendEngine, ctx_k, ctx_v, ctx_ids, T, query_i
     labels: list[str] = []
     mark()
     c = engine._validate_context(ctx_k, ctx_v)
-    device = ctx_k[0].device
     engine._check_ctx_ids(ctx_ids, c, device)
     engine._validate_query(query_ids, None, device)
     q_len = query_ids.numel()
