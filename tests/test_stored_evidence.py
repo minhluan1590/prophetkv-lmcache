@@ -354,21 +354,41 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertGreater(wc["full-cacheblend"]["same"], 75)
         self.assertGreater(wc["full-prophetkv"]["same"], 75)
 
-    def test_holm_sweeps_recompute_and_findings_matches(self):
+    def test_holm_sweeps_recompute_and_findings_table_matches(self):
         from bench.multiplicity import adjust_rows
         d = _load("holm_sweeps_1.5b.json")
-        self.assertEqual(len(d["settings"]), 3)
+        labels = {"sweep_1.5b_table.json": "Musique raw",
+                  "sweep_wikimqa_1.5b_table.json": "WikiMQA raw",
+                  "sweep_wikimqa_1.5b_chat_table.json": "WikiMQA chat"}
+        names = [pathlib.Path(s["table"]).name for s in d["settings"]]
+        self.assertEqual(names, list(labels))  # order and no duplicates
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         i = text.index("Multiplicity across the sweep comparisons")
-        prose = text[i:text.index("**Softmax domain switch", i)]
+        block = text[i:].splitlines()
+        hdr = next(k for k, l in enumerate(block) if l.startswith("| sweep table |"))
+        got = {}
+        for line in block[hdr + 2:]:
+            if not line.startswith("|"):
+                break
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            got[cells[0]] = cells[1:]
+        total = 0
         for s in d["settings"]:
+            name = pathlib.Path(s["table"]).name
             table = json.loads((ROOT / s["table"]).read_text())
-            self.assertEqual(adjust_rows(table["rows"]), s["rows"], s["table"])
+            self.assertEqual(adjust_rows(table["rows"]), s["rows"], name)
             real = [r for r in s["rows"] if r["holm_p"] is not None]
             self.assertEqual(len(real), 8)
+            total += len(real)
             smallest = min(real, key=lambda r: r["vs_full_p"])
-            self.assertIn(f"{smallest['holm_p']:.3f}", prose)
-            self.assertEqual(sum(1 for r in real if r["holm_p"] < 0.05), 0)
+            mode = {"cacheblend": "CacheBlend", "prophetkv": "ProphetKV"}[smallest["mode"]]
+            any_sig = "yes" if any(r["holm_p"] < 0.05 for r in real) else "no"
+            want = [f"{smallest['vs_full_p']:.3f} ({mode} p {smallest['p']})",
+                    f"{smallest['holm_p']:.3f}", any_sig]
+            self.assertEqual(got.get(labels[name]), want, name)
+        self.assertEqual(total, 24)
+        prose = " ".join(text[i:text.index("**Softmax domain switch", i)].split())
+        self.assertIn("none of the 24 vs-full sweep", prose)
 
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
