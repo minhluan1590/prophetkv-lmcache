@@ -831,6 +831,48 @@ Reading:
   paper's "accuracy falls as the recompute ratio shrinks" claim in a setting
   where reuse is below full.  The 0.5B n=20 sweep is in the section above.
 
+**Recompute-ratio sweep, Qwen2.5-1.5B-Instruct, WikiMQA n=150**
+(`bench/results/wikimqa_1.5b_n150_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
+`bench/results/sweep_wikimqa_1.5b_table.json` built with
+`bench/sweep_table.py`; CacheBlend and ProphetKV at p = 0.1–0.5, ProphetKV
+alone at p = 1.0; reference full prefill 0.3060 from
+`wikimqa_1.5b_n150_p02.json`):
+
+| p | mode | mean selected | F1 | EM | ΔF1 vs full (t, p) |
+|---:|---|---:|---:|---:|---:|
+| 0.1 | CacheBlend | 611 | 0.2849 | 0.2400 | −0.0210 (−0.71, 0.477) |
+| 0.1 | ProphetKV | 611 | 0.2541 | 0.2067 | −0.0519 (−1.56, 0.119) |
+| 0.2 | CacheBlend | 1,222 | 0.2893 | 0.2333 | −0.0166 (−0.63, 0.530) |
+| 0.2 | ProphetKV | 1,222 | 0.2612 | 0.2133 | −0.0448 (−1.47, 0.141) |
+| 0.3 | CacheBlend | 1,833 | 0.3042 | 0.2533 | −0.0017 (−0.06, 0.951) |
+| 0.3 | ProphetKV | 1,833 | 0.2641 | 0.2133 | −0.0419 (−1.55, 0.122) |
+| 0.5 | CacheBlend | 3,056 | 0.2999 | 0.2533 | −0.0060 (−0.28, 0.778) |
+| 0.5 | ProphetKV | 3,056 | 0.3133 | 0.2667 | +0.0074 (0.38, 0.701) |
+| 1.0 | ProphetKV | 6,113 | 0.3060 | 0.2600 | 0.0000 (identical) |
+
+ProphetKV − CacheBlend paired at each p (mean, t, p, W/L/T): 0.1: −0.0308
+(t −1.06, p 0.29; 12/16/122); 0.2: −0.0281 (t −1.10, p 0.27; 11/14/125);
+0.3: −0.0402 (t −1.72, p 0.085; 7/14/129); 0.5: +0.0134 (t 0.67, p 0.50;
+14/7/129).
+
+Reading:
+
+* The p = 1.0 identity holds at n = 150 (ProphetKV reproduces the full
+  prefill text on 150/150 examples, F1 0.3060).
+* On WikiMQA — the setting where reuse is below full in F1 — CacheBlend
+  stays inside noise of full at every ratio (−0.021 to −0.002, t −0.71 to
+  −0.06), while ProphetKV is 0.04–0.05 below full at p = 0.1–0.3 (t −1.56
+  to −1.47, not significant) and at full level at p = 0.5 (+0.007, t 0.38).
+  Neither method shows a monotone accuracy-vs-ratio trend at n = 150 (F1
+  means: CacheBlend 0.285–0.304, ProphetKV 0.254–0.313 across p = 0.1–0.5).
+* ProphetKV − CacheBlend is negative at p = 0.1–0.3 (largest at p = 0.3:
+  −0.040, t −1.72, p 0.085) and near zero at p = 0.5 (+0.013, t 0.67); no
+  comparison in this sweep reaches p < 0.05 (smallest p 0.085).
+* Together with the Musique sweep above: at n = 150 with this model the
+  paired standard error (~0.02–0.03 F1) is about as large as the effect of
+  the recompute ratio between 0.1 and 0.5, so neither sweep resolves the
+  paper's accuracy-vs-recompute curve.
+
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
 first 30 examples of `bench/results/musique_0.5b_n150_p02.json`):
