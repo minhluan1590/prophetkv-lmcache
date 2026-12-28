@@ -437,7 +437,9 @@ class TestStoredEvidence(unittest.TestCase):
                 pr = s["pairs"]
                 # "agreement with full rises with the recompute ratio" (full-* pairs)
                 for key, v in pr.items():
-                    if key.startswith("full-") and key in prev:
+                    # monotone for agreement with full everywhere; for the
+                    # two rules' mutual agreement only at 1.5B
+                    if key in prev and (key.startswith("full-") or label != "Musique raw 0.5B"):
                         self.assertGreaterEqual(v["same"], prev[key], (label, key, s["p"]))
                     prev[key] = v["same"]
                 want = [str(pr["full-cacheblend"]["same"]) if "full-cacheblend" in pr else dash,
@@ -468,6 +470,14 @@ class TestStoredEvidence(unittest.TestCase):
                 self.assertEqual(seq, [42, 43, 30, 36])
                 self.assertIn("(42 \u2192 43 \u2192 30 \u2192 36)",
                               text[i:text.index("**Multiplicity across", i)])
+            else:
+                # "at 1.5B the two rules agree with each other more as p grows"
+                seq = [x["pairs"]["cacheblend-prophetkv"]["same"] for x in d["settings"][:4]]
+                self.assertEqual(seq, sorted(seq), label)
+                short = {"Musique raw": "Musique", "WikiMQA raw": "WikiMQA raw",
+                         "WikiMQA chat": "chat"}[label]
+                window = " ".join(text[i:text.index("**Multiplicity across", i)].split())
+                self.assertIn(f"{short} {seq[0]} \u2192 {seq[-1]}", window, label)
 
     def test_sweep_0p5b_table_recomputes_identity_and_reading(self):
         from bench.stats import compare
@@ -478,6 +488,8 @@ class TestStoredEvidence(unittest.TestCase):
         t = _load("sweep_0.5b_table.json")
         self.assertEqual(build_table(files, ref), t["rows"])
         a = ref["examples"]
+        ref_full = round(sum(e["modes"]["full"]["f1"] for e in a) / len(a), 4)
+        self.assertEqual(ref_full, 0.129)
         self.assertEqual(sum(1 for x, y in zip(a, files[-1]["examples"])
                              if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"]), 150)
         # the p = 0.2 sweep file reproduces the reference run for both reuse modes
@@ -494,6 +506,18 @@ class TestStoredEvidence(unittest.TestCase):
                         [e["modes"]["cacheblend"]["f1"] for e in f["examples"]])
             self.assertEqual(f"{c['wins']}/{c['losses']}/{c['ties']}", wlt)
             self.assertIn(wlt, prose)
+        # "ProphetKV - CacheBlend is not significant at any p (|t| <= 1.03) and its
+        # sign is not consistent"
+        pairs = [compare([e["modes"]["prophetkv"]["f1"] for e in f["examples"]],
+                         [e["modes"]["cacheblend"]["f1"] for e in f["examples"]])
+                 for f in files[:4]]
+        self.assertTrue(all(c["p"] >= 0.05 for c in pairs))
+        self.assertIn(f"|t| \u2264 {max(abs(c['t']) for c in pairs):.2f}", prose)
+        self.assertEqual(len({c["mean"] > 0 for c in pairs}), 2)
+        # "against 71 and 34 at 1.5B"
+        b15 = {x["p"]: x["pairs"] for x in _load("agreement_sweep_1.5b.json")["settings"]}
+        self.assertIn(f"against {b15[0.5]['full-prophetkv']['same']} and "
+                      f"{b15[0.5]['full-cacheblend']['same']} at 1.5B", prose)
         # the two nominal vs-full hits, both at p = 0.3, and their Holm-adjusted values
         real = [r for r in t["rows"] if r.get("vs_full_t") is not None]
         nominal = [r for r in real if r["vs_full_p"] < 0.05]
@@ -511,6 +535,17 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(f"paired SE {min(r['se'] for r in vs):.3f}\u2013{max(r['se'] for r in vs):.3f}", prose)
         self.assertIn(f"{min(r['mde'] for r in vs):.3f}\u2013{max(r['mde'] for r in vs):.3f}", prose)
         self.assertIn("12 rows |mean| is below its own MDE", prose)
+        self.assertEqual(len([r for r in pw if r["mde"] is not None]), 12)
+        # "every point estimate lies above full 0.129, from +0.0148 to +0.0456"
+        self.assertTrue(all(r["vs_full_df1"] > 0 for r in real))
+        self.assertIn(f"full {ref_full:.3f}, from {min(r['vs_full_df1'] for r in real):+.4f} "
+                      f"to {max(r['vs_full_df1'] for r in real):+.4f}", prose)
+        # "F1 peaks at p = 0.3 for both rules"
+        for mode in ("cacheblend", "prophetkv"):
+            peak = max((r for r in t["rows"] if r["mode"] == mode and r["p"] < 1.0),
+                       key=lambda r: r["f1"])
+            self.assertEqual(peak["p"], 0.3, mode)
+        self.assertIn("(0.1658, 0.1745)", prose)
         # agreement counts at p = 0.5 quoted in the prose
         ag = {x["p"]: x["pairs"] for x in _load("agreement_sweep_0.5b.json")["settings"]}
         self.assertIn(f"{ag[0.5]['full-prophetkv']['same']}/150 (ProphetKV) and "
