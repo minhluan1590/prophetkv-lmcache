@@ -1,0 +1,136 @@
+{
+ "files": [
+  "bench/results/musique_1.5b_n150_sweep_chat_p0.1.json",
+  "bench/results/musique_1.5b_n150_sweep_chat_p0.2.json",
+  "bench/results/musique_1.5b_n150_sweep_chat_p0.3.json",
+  "bench/results/musique_1.5b_n150_sweep_chat_p0.5.json",
+  "bench/results/musique_1.5b_n150_sweep_chat_p1.0.json"
+ ],
+ "reference": "bench/results/musique_1.5b_n150_p02_chat.json",
+ "settings": [
+  {
+   "file": "bench/results/musique_1.5b_n150_sweep_chat_p0.1.json",
+   "p": 0.1,
+   "n": 150,
+   "modes": [
+    "full",
+    "cacheblend",
+    "prophetkv"
+   ],
+   "pairs": {
+    "full-cacheblend": {
+     "same": 44,
+     "n": 150,
+     "rate": 0.2933
+    },
+    "full-prophetkv": {
+     "same": 49,
+     "n": 150,
+     "rate": 0.3267
+    },
+    "cacheblend-prophetkv": {
+     "same": 77,
+     "n": 150,
+     "rate": 0.5133
+    }
+   }
+  },
+  {
+   "file": "bench/results/musique_1.5b_n150_sweep_chat_p0.2.json",
+   "p": 0.2,
+   "n": 150,
+   "modes": [
+    "full",
+    "cacheblend",
+    "prophetkv"
+   ],
+   "pairs": {
+    "full-cacheblend": {
+     "same": 53,
+     "n": 150,
+     "rate": 0.3533
+    },
+    "full-prophetkv": {
+     "same": 60,
+     "n": 150,
+     "rate": 0.4
+    },
+    "cacheblend-prophetkv": {
+     "same": 73,
+     "n": 150,
+     "rate": 0.4867
+    }
+   }
+  },
+  {
+   "file": "bench/results/musique_1.5b_n150_sweep_chat_p0.3.json",
+   "p": 0.3,
+   "n": 150,
+   "modes": [
+    "full",
+    "cacheblend",
+    "prophetkv"
+   ],
+   "pairs": {
+    "full-cacheblend": {
+     "same": 58,
+     "n": 150,
+     "rate": 0.3867
+    },
+    "full-prophetkv": {
+     "same": 67,
+     "n": 150,
+     "rate": 0.4467
+    },
+    "cacheblend-prophetkv": {
+     "same": 78,
+     "n": 150,
+     "rate": 0.52
+    }
+   }
+  },
+  {
+   "file": "bench/results/musique_1.5b_n150_sweep_chat_p0.5.json",
+   "p": 0.5,
+   "n": 150,
+   "modes": [
+    "full",
+    "cacheblend",
+    "prophetkv"
+   ],
+   "pairs": {
+    "full-cacheblend": {
+     "same": 68,
+     "n": 150,
+     "rate": 0.4533
+    },
+    "full-prophetkv": {
+     "same": 89,
+     "n": 150,
+     "rate": 0.5933
+    },
+    "cacheblend-prophetkv": {
+     "same": 75,
+     "n": 150,
+     "rate": 0.5
+    }
+   }
+  },
+  {
+   "file": "bench/results/musique_1.5b_n150_sweep_chat_p1.0.json",
+   "p": 1.0,
+   "n": 150,
+   "modes": [
+    "full",
+    "prophetkv"
+   ],
+   "pairs": {
+    "full-prophetkv": {
+     "same": 150,
+     "n": 150,
+     "rate": 1.0
+    }
+   }
+  }
+ ]
+}

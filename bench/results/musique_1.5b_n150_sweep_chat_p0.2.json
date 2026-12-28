@@ -1,0 +1,3932 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 150,
+ "start": 0,
+ "p": 0.2,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "layout": "chat",
+ "store_indices": false,
+ "modes": [
+  "cacheblend",
+  "prophetkv"
+ ],
+ "summary": {
+  "cacheblend": {
+   "f1": 0.2142,
+   "em": 0.0867,
+   "mean_mode_sec": 0.1055,
+   "mean_selected": 1201
+  },
+  "prophetkv": {
+   "f1": 0.2459,
+   "em": 0.1,
+   "mean_mode_sec": 0.0595,
+   "mean_selected": 1201
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 21,
+   "chunks_sec": 1.4722,
+   "modes": {
+    "cacheblend": {
+     "text": "exeter college, oxford",
+     "first_token_id": 327,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.5902,
+     "sec_gen": 0.7004,
+     "selected": 1201
+    },
+    "prophetkv": {
+     "text": "exeter college, oxford",
+     "first_token_id": 327,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.1114,
+     "sec_gen": 0.1416,
+     "selected": 1201
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5821,
+   "Q": 17,
+   "chunks_sec": 0.3946,
+   "modes": {
+    "cacheblend": {
+     "text": "charles county",
+     "first_token_id": 1762,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0859,
+     "sec_gen": 0.0949,
+     "selected": 1164
+    },
+    "prophetkv": {
+     "text": "charles county",
+     "first_token_id": 1762,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0494,
+     "sec_gen": 0.0977,
+     "selected": 1164
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5937,
+   "Q": 18,
+   "chunks_sec": 0.4152,
+   "modes": {
+    "cacheblend": {
+     "text": "Michael Feinstein",
+     "first_token_id": 25516,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0925,
+     "sec_gen": 0.0937,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": "nicole",
+     "first_token_id": 11590,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0597,
+     "sec_gen": 0.0963,
+     "selected": 1187
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5918,
+   "Q": 16,
+   "chunks_sec": 0.385,
+   "modes": {
+    "cacheblend": {
+     "text": "southwest city, missouri",
+     "first_token_id": 66484,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0919,
+     "sec_gen": 0.1304,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": "taylor county",
+     "first_token_id": 83,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0598,
+     "sec_gen": 0.0967,
+     "selected": 1183
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5944,
+   "Q": 23,
+   "chunks_sec": 0.3952,
+   "modes": {
+    "cacheblend": {
+     "text": "pias",
+     "first_token_id": 79,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1009,
+     "sec_gen": 0.0961,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "pias",
+     "first_token_id": 79,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0587,
+     "sec_gen": 0.0967,
+     "selected": 1188
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5746,
+   "Q": 22,
+   "chunks_sec": 0.4094,
+   "modes": {
+    "cacheblend": {
+     "text": "Miss Mary Ann Sampson",
+     "first_token_id": 35312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.095,
+     "sec_gen": 0.1212,
+     "selected": 1149
+    },
+    "prophetkv": {
+     "text": "Emilia galotti",
+     "first_token_id": 2269,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0522,
+     "sec_gen": 0.1142,
+     "selected": 1149
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5778,
+   "Q": 22,
+   "chunks_sec": 0.388,
+   "modes": {
+    "cacheblend": {
+     "text": "drums",
+     "first_token_id": 3612,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0899,
+     "sec_gen": 0.0862,
+     "selected": 1155
+    },
+    "prophetkv": {
+     "text": "drums",
+     "first_token_id": 3612,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0493,
+     "sec_gen": 0.0862,
+     "selected": 1155
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5896,
+   "Q": 21,
+   "chunks_sec": 0.4082,
+   "modes": {
+    "cacheblend": {
+     "text": "mountrail county",
+     "first_token_id": 76,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0962,
+     "sec_gen": 0.1218,
+     "selected": 1179
+    },
+    "prophetkv": {
+     "text": "mountrail county",
+     "first_token_id": 76,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0556,
+     "sec_gen": 0.1078,
+     "selected": 1179
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5997,
+   "Q": 26,
+   "chunks_sec": 0.439,
+   "modes": {
+    "cacheblend": {
+     "text": "henry baring",
+     "first_token_id": 12032,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0973,
+     "sec_gen": 0.1202,
+     "selected": 1199
+    },
+    "prophetkv": {
+     "text": "henry baring",
+     "first_token_id": 12032,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0586,
+     "sec_gen": 0.1219,
+     "selected": 1199
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5883,
+   "Q": 20,
+   "chunks_sec": 0.3985,
+   "modes": {
+    "cacheblend": {
+     "text": "broken social scene",
+     "first_token_id": 48909,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0987,
+     "sec_gen": 0.1149,
+     "selected": 1176
+    },
+    "prophetkv": {
+     "text": "broken social scene",
+     "first_token_id": 48909,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.054,
+     "sec_gen": 0.0978,
+     "selected": 1176
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5854,
+   "Q": 22,
+   "chunks_sec": 0.4046,
+   "modes": {
+    "cacheblend": {
+     "text": "paul chomnycky",
+     "first_token_id": 79,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0946,
+     "sec_gen": 0.1418,
+     "selected": 1170
+    },
+    "prophetkv": {
+     "text": "69 boyz",
+     "first_token_id": 21,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0556,
+     "sec_gen": 0.1166,
+     "selected": 1170
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5963,
+   "Q": 25,
+   "chunks_sec": 0.4012,
+   "modes": {
+    "cacheblend": {
+     "text": "national cycle network",
+     "first_token_id": 41140,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0979,
+     "sec_gen": 0.1061,
+     "selected": 1192
+    },
+    "prophetkv": {
+     "text": "national cycling route network of the united kingdom",
+     "first_token_id": 41140,
+     "f1": 0.7272727272727273,
+     "em": false,
+     "sec_mode": 0.0543,
+     "sec_gen": 0.148,
+     "selected": 1192
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 21,
+   "chunks_sec": 0.4091,
+   "modes": {
+    "cacheblend": {
+     "text": "johan ludvig heiberg",
+     "first_token_id": 73,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0982,
+     "sec_gen": 0.1507,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": "johan ludvig heiberg",
+     "first_token_id": 73,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.1379,
+     "selected": 1203
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5579,
+   "Q": 17,
+   "chunks_sec": 0.3953,
+   "modes": {
+    "cacheblend": {
+     "text": "peace corps",
+     "first_token_id": 54125,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0901,
+     "sec_gen": 0.0862,
+     "selected": 1115
+    },
+    "prophetkv": {
+     "text": "peace corps",
+     "first_token_id": 54125,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0505,
+     "sec_gen": 0.0879,
+     "selected": 1115
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5787,
+   "Q": 21,
+   "chunks_sec": 0.3831,
+   "modes": {
+    "cacheblend": {
+     "text": "texas",
+     "first_token_id": 83,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0981,
+     "sec_gen": 0.0874,
+     "selected": 1157
+    },
+    "prophetkv": {
+     "text": "Islamabad",
+     "first_token_id": 93793,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0517,
+     "sec_gen": 0.0853,
+     "selected": 1157
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 19,
+   "chunks_sec": 0.4387,
+   "modes": {
+    "cacheblend": {
+     "text": "taputapuatea",
+     "first_token_id": 30047,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1048,
+     "sec_gen": 0.1336,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": "taputapuatea",
+     "first_token_id": 30047,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0612,
+     "sec_gen": 0.1253,
+     "selected": 1214
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6010,
+   "Q": 18,
+   "chunks_sec": 0.409,
+   "modes": {
+    "cacheblend": {
+     "text": "coretta scott king",
+     "first_token_id": 2153,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0937,
+     "sec_gen": 0.1293,
+     "selected": 1202
+    },
+    "prophetkv": {
+     "text": "katharina von bora",
+     "first_token_id": 74,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0521,
+     "sec_gen": 0.1397,
+     "selected": 1202
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5977,
+   "Q": 22,
+   "chunks_sec": 0.3952,
+   "modes": {
+    "cacheblend": {
+     "text": "columbia records",
+     "first_token_id": 66,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0973,
+     "sec_gen": 0.0932,
+     "selected": 1195
+    },
+    "prophetkv": {
+     "text": "mca records",
+     "first_token_id": 76,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0544,
+     "sec_gen": 0.0981,
+     "selected": 1195
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6037,
+   "Q": 23,
+   "chunks_sec": 0.4279,
+   "modes": {
+    "cacheblend": {
+     "text": "mita reljin",
+     "first_token_id": 1763,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0965,
+     "sec_gen": 0.1142,
+     "selected": 1207
+    },
+    "prophetkv": {
+     "text": "mihailo",
+     "first_token_id": 76,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0556,
+     "sec_gen": 0.1184,
+     "selected": 1207
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6124,
+   "Q": 16,
+   "chunks_sec": 0.4614,
+   "modes": {
+    "cacheblend": {
+     "text": "pittsburgh pirates",
+     "first_token_id": 79,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1028,
+     "sec_gen": 0.1228,
+     "selected": 1224
+    },
+    "prophetkv": {
+     "text": "pittsburgh pirates",
+     "first_token_id": 79,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.058,
+     "sec_gen": 0.1103,
+     "selected": 1224
+    }
+   },
+   "index": 19
+  },
+  {
+   "C": 5801,
+   "Q": 25,
+   "chunks_sec": 0.3954,
+   "modes": {
+    "cacheblend": {
+     "text": "el salvador",
+     "first_token_id": 301,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0946,
+     "sec_gen": 0.1136,
+     "selected": 1160
+    },
+    "prophetkv": {
+     "text": "el salvador",
+     "first_token_id": 301,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0545,
+     "sec_gen": 0.0979,
+     "selected": 1160
+    }
+   },
+   "index": 20
+  },
+  {
+   "C": 6029,
+   "Q": 17,
+   "chunks_sec": 0.4306,
+   "modes": {
+    "cacheblend": {
+     "text": "nevele",
+     "first_token_id": 811,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.117,
+     "sec_gen": 0.1005,
+     "selected": 1205
+    },
+    "prophetkv": {
+     "text": "pennsylvania",
+     "first_token_id": 79,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0507,
+     "sec_gen": 0.103,
+     "selected": 1205
+    }
+   },
+   "index": 21
+  },
+  {
+   "C": 6245,
+   "Q": 23,
+   "chunks_sec": 0.4253,
+   "modes": {
+    "cacheblend": {
+     "text": "janusz korwin - mikke",
+     "first_token_id": 22838,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1036,
+     "sec_gen": 0.1449,
+     "selected": 1249
+    },
+    "prophetkv": {
+     "text": "janusz korwin - mikke",
+     "first_token_id": 22838,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0523,
+     "sec_gen": 0.1451,
+     "selected": 1249
+    }
+   },
+   "index": 22
+  },
+  {
+   "C": 5786,
+   "Q": 16,
+   "chunks_sec": 0.4255,
+   "modes": {
+    "cacheblend": {
+     "text": "caroline",
+     "first_token_id": 6918,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0958,
+     "sec_gen": 0.0981,
+     "selected": 1157
+    },
+    "prophetkv": {
+     "text": "kent",
+     "first_token_id": 74,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0552,
+     "sec_gen": 0.0826,
+     "selected": 1157
+    }
+   },
+   "index": 23
+  },
+  {
+   "C": 5910,
+   "Q": 20,
+   "chunks_sec": 0.4201,
+   "modes": {
+    "cacheblend": {
+     "text": "l'escala",
+     "first_token_id": 75,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1054,
+     "sec_gen": 0.1244,
+     "selected": 1182
+    },
+    "prophetkv": {
+     "text": "clearfield county",
+     "first_token_id": 7422,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0593,
+     "sec_gen": 0.0981,
+     "selected": 1182
+    }
+   },
+   "index": 24
+  },
+  {
+   "C": 6281,
+   "Q": 20,
+   "chunks_sec": 0.4167,
+   "modes": {
+    "cacheblend": {
+     "text": "Lorenzo de' Medici",
+     "first_token_id": 43,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1076,
+     "sec_gen": 0.1621,
+     "selected": 1256
+    },
+    "prophetkv": {
+     "text": "lorenzo de' Medici",
+     "first_token_id": 75,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0586,
+     "sec_gen": 0.1487,
+     "selected": 1256
+    }
+   },
+   "index": 25
+  },
+  {
+   "C": 5816,
+   "Q": 19,
+   "chunks_sec": 0.4398,
+   "modes": {
+    "cacheblend": {
+     "text": "new richland, minnesota",
+     "first_token_id": 931,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1014,
+     "sec_gen": 0.1507,
+     "selected": 1163
+    },
+    "prophetkv": {
+     "text": "new richland, minnesota",
+     "first_token_id": 931,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0598,
+     "sec_gen": 0.1411,
+     "selected": 1163
+    }
+   },
+   "index": 26
+  },
+  {
+   "C": 6153,
+   "Q": 23,
+   "chunks_sec": 0.4105,
+   "modes": {
+    "cacheblend": {
+     "text": "maltese premier league",
+     "first_token_id": 14649,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1041,
+     "sec_gen": 0.1169,
+     "selected": 1230
+    },
+    "prophetkv": {
+     "text": "morocco premier league",
+     "first_token_id": 56802,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0516,
+     "sec_gen": 0.1073,
+     "selected": 1230
+    }
+   },
+   "index": 27
+  },
+  {
+   "C": 5778,
+   "Q": 17,
+   "chunks_sec": 0.4129,
+   "modes": {
+    "cacheblend": {
+     "text": "peter van houten",
+     "first_token_id": 79,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1017,
+     "sec_gen": 0.1344,
+     "selected": 1155
+    },
+    "prophetkv": {
+     "text": "frankie laflil",
+     "first_token_id": 1626,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.053,
+     "sec_gen": 0.1416,
+     "selected": 1155
+    }
+   },
+   "index": 28
+  },
+  {
+   "C": 6001,
+   "Q": 24,
+   "chunks_sec": 0.4236,
+   "modes": {
+    "cacheblend": {
+     "text": "states",
+     "first_token_id": 32069,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1087,
+     "sec_gen": 0.0914,
+     "selected": 1200
+    },
+    "prophetkv": {
+     "text": "states",
+     "first_token_id": 32069,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0638,
+     "sec_gen": 0.0768,
+     "selected": 1200
+    }
+   },
+   "index": 29
+  },
+  {
+   "C": 5943,
+   "Q": 22,
+   "chunks_sec": 0.4142,
+   "modes": {
+    "cacheblend": {
+     "text": "fairfield, connecticut",
+     "first_token_id": 40900,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0954,
+     "sec_gen": 0.129,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "fairfield, connecticut",
+     "first_token_id": 40900,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0595,
+     "sec_gen": 0.1208,
+     "selected": 1188
+    }
+   },
+   "index": 30
+  },
+  {
+   "C": 5917,
+   "Q": 18,
+   "chunks_sec": 0.4315,
+   "modes": {
+    "cacheblend": {
+     "text": "unexploded",
+     "first_token_id": 359,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.101,
+     "sec_gen": 0.1125,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": "def squad",
+     "first_token_id": 750,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0595,
+     "sec_gen": 0.0858,
+     "selected": 1183
+    }
+   },
+   "index": 31
+  },
+  {
+   "C": 5858,
+   "Q": 19,
+   "chunks_sec": 0.4157,
+   "modes": {
+    "cacheblend": {
+     "text": "bohol island",
+     "first_token_id": 749,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1054,
+     "sec_gen": 0.1153,
+     "selected": 1171
+    },
+    "prophetkv": {
+     "text": "bohol island",
+     "first_token_id": 749,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0579,
+     "sec_gen": 0.1029,
+     "selected": 1171
+    }
+   },
+   "index": 32
+  },
+  {
+   "C": 5489,
+   "Q": 17,
+   "chunks_sec": 0.3874,
+   "modes": {
+    "cacheblend": {
+     "text": "fort mitchell",
+     "first_token_id": 3969,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0966,
+     "sec_gen": 0.1112,
+     "selected": 1097
+    },
+    "prophetkv": {
+     "text": "kenton county",
+     "first_token_id": 74,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0467,
+     "sec_gen": 0.097,
+     "selected": 1097
+    }
+   },
+   "index": 33
+  },
+  {
+   "C": 5903,
+   "Q": 22,
+   "chunks_sec": 0.4414,
+   "modes": {
+    "cacheblend": {
+     "text": "jeremy oxley",
+     "first_token_id": 26360,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1061,
+     "sec_gen": 0.128,
+     "selected": 1180
+    },
+    "prophetkv": {
+     "text": "kingscliff, new south wales",
+     "first_token_id": 74,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0638,
+     "sec_gen": 0.1932,
+     "selected": 1180
+    }
+   },
+   "index": 34
+  },
+  {
+   "C": 5959,
+   "Q": 16,
+   "chunks_sec": 0.4351,
+   "modes": {
+    "cacheblend": {
+     "text": "westboro",
+     "first_token_id": 11039,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0968,
+     "sec_gen": 0.0866,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": "westboro",
+     "first_token_id": 11039,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0624,
+     "sec_gen": 0.1158,
+     "selected": 1191
+    }
+   },
+   "index": 35
+  },
+  {
+   "C": 6076,
+   "Q": 18,
+   "chunks_sec": 0.4205,
+   "modes": {
+    "cacheblend": {
+     "text": "dane county",
+     "first_token_id": 67,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0943,
+     "sec_gen": 0.1028,
+     "selected": 1215
+    },
+    "prophetkv": {
+     "text": "dane county",
+     "first_token_id": 67,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0559,
+     "sec_gen": 0.0941,
+     "selected": 1215
+    }
+   },
+   "index": 36
+  },
+  {
+   "C": 6142,
+   "Q": 19,
+   "chunks_sec": 0.4721,
+   "modes": {
+    "cacheblend": {
+     "text": "john green",
+     "first_token_id": 47817,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1056,
+     "sec_gen": 0.0948,
+     "selected": 1228
+    },
+    "prophetkv": {
+     "text": "john green",
+     "first_token_id": 47817,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0629,
+     "sec_gen": 0.0906,
+     "selected": 1228
+    }
+   },
+   "index": 37
+  },
+  {
+   "C": 5945,
+   "Q": 19,
+   "chunks_sec": 0.4326,
+   "modes": {
+    "cacheblend": {
+     "text": "noble prize in literature",
+     "first_token_id": 77,
+     "f1": 0.75,
+     "em": false,
+     "sec_mode": 0.099,
+     "sec_gen": 0.1309,
+     "selected": 1189
+    },
+    "prophetkv": {
+     "text": "noble prize in literature",
+     "first_token_id": 77,
+     "f1": 0.75,
+     "em": false,
+     "sec_mode": 0.0531,
+     "sec_gen": 0.1311,
+     "selected": 1189
+    }
+   },
+   "index": 38
+  },
+  {
+   "C": 5888,
+   "Q": 22,
+   "chunks_sec": 0.4381,
+   "modes": {
+    "cacheblend": {
+     "text": "the great depression",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0999,
+     "sec_gen": 0.1104,
+     "selected": 1177
+    },
+    "prophetkv": {
+     "text": "the great depression",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0507,
+     "sec_gen": 0.1026,
+     "selected": 1177
+    }
+   },
+   "index": 39
+  },
+  {
+   "C": 5941,
+   "Q": 24,
+   "chunks_sec": 0.4815,
+   "modes": {
+    "cacheblend": {
+     "text": "death of john curtin",
+     "first_token_id": 61907,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.1082,
+     "sec_gen": 0.141,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "death of john curtin",
+     "first_token_id": 61907,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0677,
+     "sec_gen": 0.1407,
+     "selected": 1188
+    }
+   },
+   "index": 40
+  },
+  {
+   "C": 6761,
+   "Q": 31,
+   "chunks_sec": 0.529,
+   "modes": {
+    "cacheblend": {
+     "text": "burma",
+     "first_token_id": 65,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0929,
+     "sec_gen": 0.1224,
+     "selected": 1352
+    },
+    "prophetkv": {
+     "text": "burma",
+     "first_token_id": 65,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.072,
+     "sec_gen": 0.115,
+     "selected": 1352
+    }
+   },
+   "index": 41
+  },
+  {
+   "C": 5661,
+   "Q": 27,
+   "chunks_sec": 0.4098,
+   "modes": {
+    "cacheblend": {
+     "text": "lingnan martial arts grandmaster wong fei - hung",
+     "first_token_id": 2718,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0931,
+     "sec_gen": 0.1954,
+     "selected": 1132
+    },
+    "prophetkv": {
+     "text": "lingnan martial arts grandmaster wong fei - hung",
+     "first_token_id": 2718,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0487,
+     "sec_gen": 0.1891,
+     "selected": 1132
+    }
+   },
+   "index": 42
+  },
+  {
+   "C": 5759,
+   "Q": 20,
+   "chunks_sec": 0.3998,
+   "modes": {
+    "cacheblend": {
+     "text": "gagosian gallery",
+     "first_token_id": 70,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1008,
+     "sec_gen": 0.1188,
+     "selected": 1151
+    },
+    "prophetkv": {
+     "text": "gagosian gallery",
+     "first_token_id": 70,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.057,
+     "sec_gen": 0.1187,
+     "selected": 1151
+    }
+   },
+   "index": 43
+  },
+  {
+   "C": 5670,
+   "Q": 20,
+   "chunks_sec": 0.4345,
+   "modes": {
+    "cacheblend": {
+     "text": "1950s",
+     "first_token_id": 16,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0909,
+     "sec_gen": 0.1192,
+     "selected": 1134
+    },
+    "prophetkv": {
+     "text": "1957",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0532,
+     "sec_gen": 0.1091,
+     "selected": 1134
+    }
+   },
+   "index": 44
+  },
+  {
+   "C": 5915,
+   "Q": 19,
+   "chunks_sec": 0.4314,
+   "modes": {
+    "cacheblend": {
+     "text": "1945",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0939,
+     "sec_gen": 0.1127,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": "1902",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0527,
+     "sec_gen": 0.1149,
+     "selected": 1183
+    }
+   },
+   "index": 45
+  },
+  {
+   "C": 5987,
+   "Q": 23,
+   "chunks_sec": 0.4322,
+   "modes": {
+    "cacheblend": {
+     "text": "1950",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.098,
+     "sec_gen": 0.12,
+     "selected": 1197
+    },
+    "prophetkv": {
+     "text": "1950s",
+     "first_token_id": 16,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0555,
+     "sec_gen": 0.1292,
+     "selected": 1197
+    }
+   },
+   "index": 46
+  },
+  {
+   "C": 5969,
+   "Q": 19,
+   "chunks_sec": 0.4677,
+   "modes": {
+    "cacheblend": {
+     "text": "kashi county",
+     "first_token_id": 74,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1025,
+     "sec_gen": 0.1099,
+     "selected": 1193
+    },
+    "prophetkv": {
+     "text": "kashiwanoha",
+     "first_token_id": 74,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0608,
+     "sec_gen": 0.1179,
+     "selected": 1193
+    }
+   },
+   "index": 47
+  },
+  {
+   "C": 5833,
+   "Q": 17,
+   "chunks_sec": 0.4039,
+   "modes": {
+    "cacheblend": {
+     "text": "katy perry",
+     "first_token_id": 33755,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0995,
+     "sec_gen": 0.1166,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": "nina sky",
+     "first_token_id": 77,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0527,
+     "sec_gen": 0.1042,
+     "selected": 1166
+    }
+   },
+   "index": 48
+  },
+  {
+   "C": 6066,
+   "Q": 19,
+   "chunks_sec": 0.4341,
+   "modes": {
+    "cacheblend": {
+     "text": "nina sky",
+     "first_token_id": 77,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1109,
+     "sec_gen": 0.0984,
+     "selected": 1213
+    },
+    "prophetkv": {
+     "text": "nina sky",
+     "first_token_id": 77,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0579,
+     "sec_gen": 0.0988,
+     "selected": 1213
+    }
+   },
+   "index": 49
+  },
+  {
+   "C": 5807,
+   "Q": 21,
+   "chunks_sec": 0.4083,
+   "modes": {
+    "cacheblend": {
+     "text": "2012",
+     "first_token_id": 17,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0972,
+     "sec_gen": 0.1089,
+     "selected": 1161
+    },
+    "prophetkv": {
+     "text": "1989",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0495,
+     "sec_gen": 0.1105,
+     "selected": 1161
+    }
+   },
+   "index": 50
+  },
+  {
+   "C": 6112,
+   "Q": 19,
+   "chunks_sec": 0.4611,
+   "modes": {
+    "cacheblend": {
+     "text": "nicole and natalie",
+     "first_token_id": 11590,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1062,
+     "sec_gen": 0.1341,
+     "selected": 1222
+    },
+    "prophetkv": {
+     "text": "nina sky",
+     "first_token_id": 77,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0539,
+     "sec_gen": 0.0991,
+     "selected": 1222
+    }
+   },
+   "index": 51
+  },
+  {
+   "C": 6056,
+   "Q": 19,
+   "chunks_sec": 0.4222,
+   "modes": {
+    "cacheblend": {
+     "text": "argentina",
+     "first_token_id": 858,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0979,
+     "sec_gen": 0.0886,
+     "selected": 1211
+    },
+    "prophetkv": {
+     "text": "pennsylvania",
+     "first_token_id": 79,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0571,
+     "sec_gen": 0.1279,
+     "selected": 1211
+    }
+   },
+   "index": 52
+  },
+  {
+   "C": 5501,
+   "Q": 35,
+   "chunks_sec": 0.4769,
+   "modes": {
+    "cacheblend": {
+     "text": "alice paul",
+     "first_token_id": 63195,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1009,
+     "sec_gen": 0.0952,
+     "selected": 1100
+    },
+    "prophetkv": {
+     "text": "alice paul",
+     "first_token_id": 63195,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.079,
+     "sec_gen": 0.0858,
+     "selected": 1100
+    }
+   },
+   "index": 53
+  },
+  {
+   "C": 5840,
+   "Q": 31,
+   "chunks_sec": 0.3953,
+   "modes": {
+    "cacheblend": {
+     "text": "scottish parliament",
+     "first_token_id": 2388,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0921,
+     "sec_gen": 0.1146,
+     "selected": 1168
+    },
+    "prophetkv": {
+     "text": "scottish parliament",
+     "first_token_id": 2388,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0569,
+     "sec_gen": 0.1146,
+     "selected": 1168
+    }
+   },
+   "index": 54
+  },
+  {
+   "C": 6100,
+   "Q": 19,
+   "chunks_sec": 0.4172,
+   "modes": {
+    "cacheblend": {
+     "text": "Louisville, kentucky",
+     "first_token_id": 66115,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1,
+     "sec_gen": 0.1449,
+     "selected": 1220
+    },
+    "prophetkv": {
+     "text": "louisville, kentucky",
+     "first_token_id": 75,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0592,
+     "sec_gen": 0.1499,
+     "selected": 1220
+    }
+   },
+   "index": 55
+  },
+  {
+   "C": 5840,
+   "Q": 37,
+   "chunks_sec": 0.4243,
+   "modes": {
+    "cacheblend": {
+     "text": "uk antarctic territory",
+     "first_token_id": 3101,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1013,
+     "sec_gen": 0.1361,
+     "selected": 1168
+    },
+    "prophetkv": {
+     "text": "norfolk island",
+     "first_token_id": 44707,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0631,
+     "sec_gen": 0.1161,
+     "selected": 1168
+    }
+   },
+   "index": 56
+  },
+  {
+   "C": 5951,
+   "Q": 21,
+   "chunks_sec": 0.455,
+   "modes": {
+    "cacheblend": {
+     "text": "Moston",
+     "first_token_id": 13319,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1034,
+     "sec_gen": 0.094,
+     "selected": 1190
+    },
+    "prophetkv": {
+     "text": "moston",
+     "first_token_id": 3562,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0517,
+     "sec_gen": 0.0919,
+     "selected": 1190
+    }
+   },
+   "index": 57
+  },
+  {
+   "C": 5916,
+   "Q": 19,
+   "chunks_sec": 0.4608,
+   "modes": {
+    "cacheblend": {
+     "text": "equity music group",
+     "first_token_id": 25310,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1037,
+     "sec_gen": 0.1227,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": "interscope records",
+     "first_token_id": 2245,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0591,
+     "sec_gen": 0.1109,
+     "selected": 1183
+    }
+   },
+   "index": 58
+  },
+  {
+   "C": 6206,
+   "Q": 28,
+   "chunks_sec": 0.4553,
+   "modes": {
+    "cacheblend": {
+     "text": "delaware river",
+     "first_token_id": 9588,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1097,
+     "sec_gen": 0.0987,
+     "selected": 1241
+    },
+    "prophetkv": {
+     "text": "miramichi river",
+     "first_token_id": 19936,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0549,
+     "sec_gen": 0.1114,
+     "selected": 1241
+    }
+   },
+   "index": 59
+  },
+  {
+   "C": 5578,
+   "Q": 21,
+   "chunks_sec": 0.4085,
+   "modes": {
+    "cacheblend": {
+     "text": "the underworld",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.102,
+     "sec_gen": 0.0949,
+     "selected": 1115
+    },
+    "prophetkv": {
+     "text": "the underworld",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0593,
+     "sec_gen": 0.0986,
+     "selected": 1115
+    }
+   },
+   "index": 60
+  },
+  {
+   "C": 5518,
+   "Q": 23,
+   "chunks_sec": 0.4257,
+   "modes": {
+    "cacheblend": {
+     "text": "the dodekatheon",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0941,
+     "sec_gen": 0.1418,
+     "selected": 1103
+    },
+    "prophetkv": {
+     "text": "dodekatheon",
+     "first_token_id": 67,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0538,
+     "sec_gen": 0.1271,
+     "selected": 1103
+    }
+   },
+   "index": 61
+  },
+  {
+   "C": 6037,
+   "Q": 16,
+   "chunks_sec": 0.4326,
+   "modes": {
+    "cacheblend": {
+     "text": "vila franca de xira",
+     "first_token_id": 85,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1045,
+     "sec_gen": 0.1481,
+     "selected": 1207
+    },
+    "prophetkv": {
+     "text": "vila franca de xira",
+     "first_token_id": 85,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0596,
+     "sec_gen": 0.1486,
+     "selected": 1207
+    }
+   },
+   "index": 62
+  },
+  {
+   "C": 6040,
+   "Q": 20,
+   "chunks_sec": 0.4499,
+   "modes": {
+    "cacheblend": {
+     "text": "south carolina",
+     "first_token_id": 66484,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1031,
+     "sec_gen": 0.1072,
+     "selected": 1208
+    },
+    "prophetkv": {
+     "text": "connecticut",
+     "first_token_id": 6459,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0594,
+     "sec_gen": 0.0978,
+     "selected": 1208
+    }
+   },
+   "index": 63
+  },
+  {
+   "C": 5656,
+   "Q": 23,
+   "chunks_sec": 0.4497,
+   "modes": {
+    "cacheblend": {
+     "text": "jalisco",
+     "first_token_id": 73,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1022,
+     "sec_gen": 0.1077,
+     "selected": 1131
+    },
+    "prophetkv": {
+     "text": "jalisco",
+     "first_token_id": 73,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0554,
+     "sec_gen": 0.1023,
+     "selected": 1131
+    }
+   },
+   "index": 64
+  },
+  {
+   "C": 5936,
+   "Q": 27,
+   "chunks_sec": 0.4293,
+   "modes": {
+    "cacheblend": {
+     "text": "12 - 14",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1042,
+     "sec_gen": 0.1565,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": "12 - 14",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0579,
+     "sec_gen": 0.1507,
+     "selected": 1187
+    }
+   },
+   "index": 65
+  },
+  {
+   "C": 5631,
+   "Q": 16,
+   "chunks_sec": 0.3876,
+   "modes": {
+    "cacheblend": {
+     "text": "jesus",
+     "first_token_id": 20645,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0961,
+     "sec_gen": 0.0886,
+     "selected": 1126
+    },
+    "prophetkv": {
+     "text": "jesus",
+     "first_token_id": 20645,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0607,
+     "sec_gen": 0.0895,
+     "selected": 1126
+    }
+   },
+   "index": 66
+  },
+  {
+   "C": 6319,
+   "Q": 26,
+   "chunks_sec": 0.4491,
+   "modes": {
+    "cacheblend": {
+     "text": "cabo verde",
+     "first_token_id": 66,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1178,
+     "sec_gen": 0.1368,
+     "selected": 1263
+    },
+    "prophetkv": {
+     "text": "cabo verde",
+     "first_token_id": 66,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0802,
+     "sec_gen": 0.1679,
+     "selected": 1263
+    }
+   },
+   "index": 67
+  },
+  {
+   "C": 5819,
+   "Q": 14,
+   "chunks_sec": 0.5489,
+   "modes": {
+    "cacheblend": {
+     "text": "afdera",
+     "first_token_id": 2577,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1292,
+     "sec_gen": 0.1369,
+     "selected": 1163
+    },
+    "prophetkv": {
+     "text": "sudan",
+     "first_token_id": 82,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0833,
+     "sec_gen": 0.1532,
+     "selected": 1163
+    }
+   },
+   "index": 68
+  },
+  {
+   "C": 5867,
+   "Q": 18,
+   "chunks_sec": 0.5844,
+   "modes": {
+    "cacheblend": {
+     "text": "two km west - southwest from espargos on sal island",
+     "first_token_id": 19789,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1268,
+     "sec_gen": 0.2829,
+     "selected": 1173
+    },
+    "prophetkv": {
+     "text": "two km west - southwest from espargos on sal island",
+     "first_token_id": 19789,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0826,
+     "sec_gen": 0.2787,
+     "selected": 1173
+    }
+   },
+   "index": 69
+  },
+  {
+   "C": 5352,
+   "Q": 25,
+   "chunks_sec": 0.5277,
+   "modes": {
+    "cacheblend": {
+     "text": "trinity college, cambridge",
+     "first_token_id": 376,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1161,
+     "sec_gen": 0.1761,
+     "selected": 1070
+    },
+    "prophetkv": {
+     "text": "trinity college, cambridge",
+     "first_token_id": 376,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0904,
+     "sec_gen": 0.1971,
+     "selected": 1070
+    }
+   },
+   "index": 70
+  },
+  {
+   "C": 6005,
+   "Q": 17,
+   "chunks_sec": 0.6042,
+   "modes": {
+    "cacheblend": {
+     "text": "the university of glasgow",
+     "first_token_id": 1782,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1265,
+     "sec_gen": 0.1708,
+     "selected": 1201
+    },
+    "prophetkv": {
+     "text": "the university of glasgow",
+     "first_token_id": 1782,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.062,
+     "sec_gen": 0.1323,
+     "selected": 1201
+    }
+   },
+   "index": 71
+  },
+  {
+   "C": 5990,
+   "Q": 17,
+   "chunks_sec": 0.4442,
+   "modes": {
+    "cacheblend": {
+     "text": "the city college of new york",
+     "first_token_id": 1782,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.1034,
+     "sec_gen": 0.1471,
+     "selected": 1198
+    },
+    "prophetkv": {
+     "text": "the university of glasgow",
+     "first_token_id": 1782,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0597,
+     "sec_gen": 0.1488,
+     "selected": 1198
+    }
+   },
+   "index": 72
+  },
+  {
+   "C": 7219,
+   "Q": 28,
+   "chunks_sec": 0.5306,
+   "modes": {
+    "cacheblend": {
+     "text": "federation",
+     "first_token_id": 69,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1273,
+     "sec_gen": 0.1404,
+     "selected": 1443
+    },
+    "prophetkv": {
+     "text": "federation cup",
+     "first_token_id": 69,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0787,
+     "sec_gen": 0.1467,
+     "selected": 1443
+    }
+   },
+   "index": 73
+  },
+  {
+   "C": 7089,
+   "Q": 26,
+   "chunks_sec": 0.5101,
+   "modes": {
+    "cacheblend": {
+     "text": "federation cup",
+     "first_token_id": 69,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1121,
+     "sec_gen": 0.15,
+     "selected": 1417
+    },
+    "prophetkv": {
+     "text": "federation cup",
+     "first_token_id": 69,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0693,
+     "sec_gen": 0.1521,
+     "selected": 1417
+    }
+   },
+   "index": 74
+  },
+  {
+   "C": 7425,
+   "Q": 25,
+   "chunks_sec": 0.55,
+   "modes": {
+    "cacheblend": {
+     "text": "federation cup",
+     "first_token_id": 69,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1119,
+     "sec_gen": 0.1419,
+     "selected": 1485
+    },
+    "prophetkv": {
+     "text": "federation cup",
+     "first_token_id": 69,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0717,
+     "sec_gen": 0.1362,
+     "selected": 1485
+    }
+   },
+   "index": 75
+  },
+  {
+   "C": 5833,
+   "Q": 23,
+   "chunks_sec": 0.418,
+   "modes": {
+    "cacheblend": {
+     "text": "dicsoszentmarton",
+     "first_token_id": 67,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0925,
+     "sec_gen": 0.1254,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": "dicsoszentmarton",
+     "first_token_id": 67,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0518,
+     "sec_gen": 0.1291,
+     "selected": 1166
+    }
+   },
+   "index": 76
+  },
+  {
+   "C": 6103,
+   "Q": 19,
+   "chunks_sec": 0.4435,
+   "modes": {
+    "cacheblend": {
+     "text": "matthieu chedid",
+     "first_token_id": 8470,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1064,
+     "sec_gen": 0.1419,
+     "selected": 1220
+    },
+    "prophetkv": {
+     "text": "matthieu chedid",
+     "first_token_id": 8470,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0563,
+     "sec_gen": 0.1457,
+     "selected": 1220
+    }
+   },
+   "index": 77
+  },
+  {
+   "C": 5714,
+   "Q": 18,
+   "chunks_sec": 0.4123,
+   "modes": {
+    "cacheblend": {
+     "text": "matthieu chedid",
+     "first_token_id": 8470,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1017,
+     "sec_gen": 0.1379,
+     "selected": 1142
+    },
+    "prophetkv": {
+     "text": "matthieu chedid",
+     "first_token_id": 8470,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0506,
+     "sec_gen": 0.1368,
+     "selected": 1142
+    }
+   },
+   "index": 78
+  },
+  {
+   "C": 6018,
+   "Q": 21,
+   "chunks_sec": 0.4794,
+   "modes": {
+    "cacheblend": {
+     "text": "louis philippe ii",
+     "first_token_id": 75,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1207,
+     "sec_gen": 0.1413,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": "louis philippe i",
+     "first_token_id": 75,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0578,
+     "sec_gen": 0.1401,
+     "selected": 1203
+    }
+   },
+   "index": 79
+  },
+  {
+   "C": 5902,
+   "Q": 19,
+   "chunks_sec": 0.4273,
+   "modes": {
+    "cacheblend": {
+     "text": "ryan o'neal",
+     "first_token_id": 56758,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1092,
+     "sec_gen": 0.1462,
+     "selected": 1180
+    },
+    "prophetkv": {
+     "text": "ryan o'neal",
+     "first_token_id": 56758,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0611,
+     "sec_gen": 0.1429,
+     "selected": 1180
+    }
+   },
+   "index": 80
+  },
+  {
+   "C": 6472,
+   "Q": 27,
+   "chunks_sec": 0.4981,
+   "modes": {
+    "cacheblend": {
+     "text": "Mister Noodle",
+     "first_token_id": 44,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1211,
+     "sec_gen": 0.1414,
+     "selected": 1294
+    },
+    "prophetkv": {
+     "text": "mister noodle",
+     "first_token_id": 76,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0655,
+     "sec_gen": 0.1407,
+     "selected": 1294
+    }
+   },
+   "index": 81
+  },
+  {
+   "C": 6057,
+   "Q": 33,
+   "chunks_sec": 0.4321,
+   "modes": {
+    "cacheblend": {
+     "text": "natalie wood",
+     "first_token_id": 73339,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1035,
+     "sec_gen": 0.1049,
+     "selected": 1211
+    },
+    "prophetkv": {
+     "text": "natalie wood",
+     "first_token_id": 73339,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0609,
+     "sec_gen": 0.1064,
+     "selected": 1211
+    }
+   },
+   "index": 82
+  },
+  {
+   "C": 6082,
+   "Q": 21,
+   "chunks_sec": 0.4736,
+   "modes": {
+    "cacheblend": {
+     "text": "natalie wood",
+     "first_token_id": 73339,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1026,
+     "sec_gen": 0.1143,
+     "selected": 1216
+    },
+    "prophetkv": {
+     "text": "lana wood",
+     "first_token_id": 75,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0688,
+     "sec_gen": 0.1094,
+     "selected": 1216
+    }
+   },
+   "index": 83
+  },
+  {
+   "C": 5910,
+   "Q": 36,
+   "chunks_sec": 0.4177,
+   "modes": {
+    "cacheblend": {
+     "text": "hewlett packard",
+     "first_token_id": 71,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.097,
+     "sec_gen": 0.1168,
+     "selected": 1182
+    },
+    "prophetkv": {
+     "text": "hewlett packard",
+     "first_token_id": 71,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0538,
+     "sec_gen": 0.1156,
+     "selected": 1182
+    }
+   },
+   "index": 84
+  },
+  {
+   "C": 6030,
+   "Q": 23,
+   "chunks_sec": 0.4376,
+   "modes": {
+    "cacheblend": {
+     "text": "at & t comcast",
+     "first_token_id": 266,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1133,
+     "sec_gen": 0.1355,
+     "selected": 1206
+    },
+    "prophetkv": {
+     "text": "software 2000",
+     "first_token_id": 36651,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.062,
+     "sec_gen": 0.1272,
+     "selected": 1206
+    }
+   },
+   "index": 85
+  },
+  {
+   "C": 5938,
+   "Q": 29,
+   "chunks_sec": 0.4369,
+   "modes": {
+    "cacheblend": {
+     "text": "hewlett packard",
+     "first_token_id": 71,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.104,
+     "sec_gen": 0.1336,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": "hp",
+     "first_token_id": 21197,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0602,
+     "sec_gen": 0.0968,
+     "selected": 1187
+    }
+   },
+   "index": 86
+  },
+  {
+   "C": 5913,
+   "Q": 21,
+   "chunks_sec": 0.4328,
+   "modes": {
+    "cacheblend": {
+     "text": "lake",
+     "first_token_id": 62110,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.099,
+     "sec_gen": 0.0864,
+     "selected": 1182
+    },
+    "prophetkv": {
+     "text": "lake",
+     "first_token_id": 62110,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0628,
+     "sec_gen": 0.0827,
+     "selected": 1182
+    }
+   },
+   "index": 87
+  },
+  {
+   "C": 6973,
+   "Q": 25,
+   "chunks_sec": 0.5026,
+   "modes": {
+    "cacheblend": {
+     "text": "West Ham United",
+     "first_token_id": 23306,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1094,
+     "sec_gen": 0.1365,
+     "selected": 1394
+    },
+    "prophetkv": {
+     "text": "West Ham United",
+     "first_token_id": 23306,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0669,
+     "sec_gen": 0.1323,
+     "selected": 1394
+    }
+   },
+   "index": 88
+  },
+  {
+   "C": 6699,
+   "Q": 24,
+   "chunks_sec": 0.4519,
+   "modes": {
+    "cacheblend": {
+     "text": "West Ham United",
+     "first_token_id": 23306,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1101,
+     "sec_gen": 0.142,
+     "selected": 1339
+    },
+    "prophetkv": {
+     "text": "Ajax",
+     "first_token_id": 40077,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0756,
+     "sec_gen": 0.1197,
+     "selected": 1339
+    }
+   },
+   "index": 89
+  },
+  {
+   "C": 7014,
+   "Q": 25,
+   "chunks_sec": 0.5363,
+   "modes": {
+    "cacheblend": {
+     "text": "Gerald Gazzard",
+     "first_token_id": 38,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1107,
+     "sec_gen": 0.1666,
+     "selected": 1402
+    },
+    "prophetkv": {
+     "text": "Malcolm Graham",
+     "first_token_id": 29600,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0726,
+     "sec_gen": 0.1448,
+     "selected": 1402
+    }
+   },
+   "index": 90
+  },
+  {
+   "C": 5729,
+   "Q": 21,
+   "chunks_sec": 0.4446,
+   "modes": {
+    "cacheblend": {
+     "text": "ernst mach",
+     "first_token_id": 932,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0876,
+     "sec_gen": 0.0979,
+     "selected": 1145
+    },
+    "prophetkv": {
+     "text": "ernst mach",
+     "first_token_id": 932,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0485,
+     "sec_gen": 0.0972,
+     "selected": 1145
+    }
+   },
+   "index": 91
+  },
+  {
+   "C": 5766,
+   "Q": 21,
+   "chunks_sec": 0.4151,
+   "modes": {
+    "cacheblend": {
+     "text": "ernst mach",
+     "first_token_id": 932,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1062,
+     "sec_gen": 0.1167,
+     "selected": 1153
+    },
+    "prophetkv": {
+     "text": "ernst mach",
+     "first_token_id": 932,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0607,
+     "sec_gen": 0.117,
+     "selected": 1153
+    }
+   },
+   "index": 92
+  },
+  {
+   "C": 5860,
+   "Q": 19,
+   "chunks_sec": 0.4375,
+   "modes": {
+    "cacheblend": {
+     "text": "charles university",
+     "first_token_id": 1762,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0984,
+     "sec_gen": 0.1169,
+     "selected": 1172
+    },
+    "prophetkv": {
+     "text": "charles university",
+     "first_token_id": 1762,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0639,
+     "sec_gen": 0.1124,
+     "selected": 1172
+    }
+   },
+   "index": 93
+  },
+  {
+   "C": 5677,
+   "Q": 21,
+   "chunks_sec": 0.4343,
+   "modes": {
+    "cacheblend": {
+     "text": "katie miller",
+     "first_token_id": 74,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0957,
+     "sec_gen": 0.1172,
+     "selected": 1135
+    },
+    "prophetkv": {
+     "text": "katie jenner",
+     "first_token_id": 74,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0534,
+     "sec_gen": 0.1337,
+     "selected": 1135
+    }
+   },
+   "index": 94
+  },
+  {
+   "C": 6070,
+   "Q": 24,
+   "chunks_sec": 0.4138,
+   "modes": {
+    "cacheblend": {
+     "text": "sao jose do rio preto",
+     "first_token_id": 82,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0988,
+     "sec_gen": 0.1443,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": "jose do rego maciel",
+     "first_token_id": 73,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0533,
+     "sec_gen": 0.1421,
+     "selected": 1214
+    }
+   },
+   "index": 95
+  },
+  {
+   "C": 6392,
+   "Q": 19,
+   "chunks_sec": 0.4936,
+   "modes": {
+    "cacheblend": {
+     "text": "1914",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1174,
+     "sec_gen": 0.1337,
+     "selected": 1278
+    },
+    "prophetkv": {
+     "text": "1912",
+     "first_token_id": 16,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0637,
+     "sec_gen": 0.1341,
+     "selected": 1278
+    }
+   },
+   "index": 96
+  },
+  {
+   "C": 5839,
+   "Q": 22,
+   "chunks_sec": 0.4304,
+   "modes": {
+    "cacheblend": {
+     "text": "1973",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0993,
+     "sec_gen": 0.1107,
+     "selected": 1167
+    },
+    "prophetkv": {
+     "text": "1922",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0554,
+     "sec_gen": 0.111,
+     "selected": 1167
+    }
+   },
+   "index": 97
+  },
+  {
+   "C": 5888,
+   "Q": 22,
+   "chunks_sec": 0.4172,
+   "modes": {
+    "cacheblend": {
+     "text": "1972",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0718,
+     "sec_gen": 0.1252,
+     "selected": 1177
+    },
+    "prophetkv": {
+     "text": "1973",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0523,
+     "sec_gen": 0.1245,
+     "selected": 1177
+    }
+   },
+   "index": 98
+  },
+  {
+   "C": 5839,
+   "Q": 16,
+   "chunks_sec": 0.4434,
+   "modes": {
+    "cacheblend": {
+     "text": "west falls county",
+     "first_token_id": 11039,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0958,
+     "sec_gen": 0.1071,
+     "selected": 1167
+    },
+    "prophetkv": {
+     "text": "lincoln county",
+     "first_token_id": 3732,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0584,
+     "sec_gen": 0.0948,
+     "selected": 1167
+    }
+   },
+   "index": 99
+  },
+  {
+   "C": 5951,
+   "Q": 18,
+   "chunks_sec": 0.4508,
+   "modes": {
+    "cacheblend": {
+     "text": "Sima Yan",
+     "first_token_id": 50,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1033,
+     "sec_gen": 0.1168,
+     "selected": 1190
+    },
+    "prophetkv": {
+     "text": "Sima Zhao",
+     "first_token_id": 50,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0588,
+     "sec_gen": 0.12,
+     "selected": 1190
+    }
+   },
+   "index": 100
+  },
+  {
+   "C": 5902,
+   "Q": 15,
+   "chunks_sec": 0.4077,
+   "modes": {
+    "cacheblend": {
+     "text": "lynn haven, florida",
+     "first_token_id": 398,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1083,
+     "sec_gen": 0.1389,
+     "selected": 1180
+    },
+    "prophetkv": {
+     "text": "lynn haven, florida",
+     "first_token_id": 398,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0591,
+     "sec_gen": 0.1271,
+     "selected": 1180
+    }
+   },
+   "index": 101
+  },
+  {
+   "C": 5832,
+   "Q": 23,
+   "chunks_sec": 0.423,
+   "modes": {
+    "cacheblend": {
+     "text": "winston chang",
+     "first_token_id": 7526,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1011,
+     "sec_gen": 0.113,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": "winston chang",
+     "first_token_id": 86,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0613,
+     "sec_gen": 0.112,
+     "selected": 1166
+    }
+   },
+   "index": 102
+  },
+  {
+   "C": 6138,
+   "Q": 15,
+   "chunks_sec": 0.4694,
+   "modes": {
+    "cacheblend": {
+     "text": "Mamdoh bin Abdulrahman bin Saud",
+     "first_token_id": 44,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1155,
+     "sec_gen": 0.1855,
+     "selected": 1227
+    },
+    "prophetkv": {
+     "text": "mamdoh bin abdulrahman bin saud",
+     "first_token_id": 76,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0636,
+     "sec_gen": 0.2265,
+     "selected": 1227
+    }
+   },
+   "index": 103
+  },
+  {
+   "C": 5849,
+   "Q": 22,
+   "chunks_sec": 0.3838,
+   "modes": {
+    "cacheblend": {
+     "text": "Winston Chang",
+     "first_token_id": 54,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1025,
+     "sec_gen": 0.1084,
+     "selected": 1169
+    },
+    "prophetkv": {
+     "text": "winston chang",
+     "first_token_id": 86,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.059,
+     "sec_gen": 0.1099,
+     "selected": 1169
+    }
+   },
+   "index": 104
+  },
+  {
+   "C": 5999,
+   "Q": 30,
+   "chunks_sec": 0.4285,
+   "modes": {
+    "cacheblend": {
+     "text": "love kiya aur lag gayi",
+     "first_token_id": 30053,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1014,
+     "sec_gen": 0.1574,
+     "selected": 1199
+    },
+    "prophetkv": {
+     "text": "pyar kiya aur lag gayi",
+     "first_token_id": 3288,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0624,
+     "sec_gen": 0.1647,
+     "selected": 1199
+    }
+   },
+   "index": 105
+  },
+  {
+   "C": 6201,
+   "Q": 17,
+   "chunks_sec": 0.4642,
+   "modes": {
+    "cacheblend": {
+     "text": "panduga chesko",
+     "first_token_id": 79,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1108,
+     "sec_gen": 0.1524,
+     "selected": 1240
+    },
+    "prophetkv": {
+     "text": "dil kya kare",
+     "first_token_id": 67,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.065,
+     "sec_gen": 0.1424,
+     "selected": 1240
+    }
+   },
+   "index": 106
+  },
+  {
+   "C": 5890,
+   "Q": 30,
+   "chunks_sec": 0.4431,
+   "modes": {
+    "cacheblend": {
+     "text": "pyar ka devta",
+     "first_token_id": 3288,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0992,
+     "sec_gen": 0.1306,
+     "selected": 1178
+    },
+    "prophetkv": {
+     "text": "mujhse fraaandship karoge",
+     "first_token_id": 76,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0545,
+     "sec_gen": 0.1853,
+     "selected": 1178
+    }
+   },
+   "index": 107
+  },
+  {
+   "C": 5931,
+   "Q": 21,
+   "chunks_sec": 0.4033,
+   "modes": {
+    "cacheblend": {
+     "text": "wyatt",
+     "first_token_id": 22545,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0914,
+     "sec_gen": 0.0908,
+     "selected": 1186
+    },
+    "prophetkv": {
+     "text": "sire records",
+     "first_token_id": 82,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0534,
+     "sec_gen": 0.1008,
+     "selected": 1186
+    }
+   },
+   "index": 108
+  },
+  {
+   "C": 5984,
+   "Q": 24,
+   "chunks_sec": 0.4137,
+   "modes": {
+    "cacheblend": {
+     "text": "jeanne cooper",
+     "first_token_id": 3756,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1082,
+     "sec_gen": 0.1086,
+     "selected": 1196
+    },
+    "prophetkv": {
+     "text": "jeanne cooper",
+     "first_token_id": 3756,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0558,
+     "sec_gen": 0.1062,
+     "selected": 1196
+    }
+   },
+   "index": 109
+  },
+  {
+   "C": 6070,
+   "Q": 17,
+   "chunks_sec": 0.465,
+   "modes": {
+    "cacheblend": {
+     "text": "lillian disney",
+     "first_token_id": 75,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1069,
+     "sec_gen": 0.121,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": "lillian disney",
+     "first_token_id": 75,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0661,
+     "sec_gen": 0.1213,
+     "selected": 1214
+    }
+   },
+   "index": 110
+  },
+  {
+   "C": 5780,
+   "Q": 35,
+   "chunks_sec": 0.4769,
+   "modes": {
+    "cacheblend": {
+     "text": "Leslie Groves",
+     "first_token_id": 23711,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1092,
+     "sec_gen": 0.1287,
+     "selected": 1156
+    },
+    "prophetkv": {
+     "text": "robert serber",
+     "first_token_id": 299,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0603,
+     "sec_gen": 0.1224,
+     "selected": 1156
+    }
+   },
+   "index": 111
+  },
+  {
+   "C": 5807,
+   "Q": 27,
+   "chunks_sec": 0.4333,
+   "modes": {
+    "cacheblend": {
+     "text": "pirate party of belgium",
+     "first_token_id": 5565,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1054,
+     "sec_gen": 0.1397,
+     "selected": 1161
+    },
+    "prophetkv": {
+     "text": "bharatiya janata party",
+     "first_token_id": 65,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0511,
+     "sec_gen": 0.1467,
+     "selected": 1161
+    }
+   },
+   "index": 112
+  },
+  {
+   "C": 6236,
+   "Q": 27,
+   "chunks_sec": 0.4271,
+   "modes": {
+    "cacheblend": {
+     "text": "socialist party of america",
+     "first_token_id": 22386,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1034,
+     "sec_gen": 0.1355,
+     "selected": 1247
+    },
+    "prophetkv": {
+     "text": "socialist party of america",
+     "first_token_id": 22386,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0606,
+     "sec_gen": 0.14,
+     "selected": 1247
+    }
+   },
+   "index": 113
+  },
+  {
+   "C": 6299,
+   "Q": 35,
+   "chunks_sec": 0.4173,
+   "modes": {
+    "cacheblend": {
+     "text": "socialist party",
+     "first_token_id": 22386,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1025,
+     "sec_gen": 0.1234,
+     "selected": 1259
+    },
+    "prophetkv": {
+     "text": "socialist party",
+     "first_token_id": 22386,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0699,
+     "sec_gen": 0.1288,
+     "selected": 1259
+    }
+   },
+   "index": 114
+  },
+  {
+   "C": 5987,
+   "Q": 26,
+   "chunks_sec": 0.4617,
+   "modes": {
+    "cacheblend": {
+     "text": "kettle river",
+     "first_token_id": 74,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1009,
+     "sec_gen": 0.1141,
+     "selected": 1197
+    },
+    "prophetkv": {
+     "text": "kettle river",
+     "first_token_id": 74,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0664,
+     "sec_gen": 0.1092,
+     "selected": 1197
+    }
+   },
+   "index": 115
+  },
+  {
+   "C": 7234,
+   "Q": 25,
+   "chunks_sec": 0.5239,
+   "modes": {
+    "cacheblend": {
+     "text": "creuse",
+     "first_token_id": 837,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1044,
+     "sec_gen": 0.1287,
+     "selected": 1446
+    },
+    "prophetkv": {
+     "text": "creuse",
+     "first_token_id": 837,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0736,
+     "sec_gen": 0.136,
+     "selected": 1446
+    }
+   },
+   "index": 116
+  },
+  {
+   "C": 6016,
+   "Q": 24,
+   "chunks_sec": 0.4686,
+   "modes": {
+    "cacheblend": {
+     "text": "nelson river",
+     "first_token_id": 77,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.104,
+     "sec_gen": 0.1009,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": "nelson",
+     "first_token_id": 77,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0516,
+     "sec_gen": 0.0864,
+     "selected": 1203
+    }
+   },
+   "index": 117
+  },
+  {
+   "C": 5837,
+   "Q": 19,
+   "chunks_sec": 0.4123,
+   "modes": {
+    "cacheblend": {
+     "text": "frederick douglass",
+     "first_token_id": 24716,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0942,
+     "sec_gen": 0.1227,
+     "selected": 1167
+    },
+    "prophetkv": {
+     "text": "frederick douglass",
+     "first_token_id": 24716,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0511,
+     "sec_gen": 0.1219,
+     "selected": 1167
+    }
+   },
+   "index": 118
+  },
+  {
+   "C": 6417,
+   "Q": 20,
+   "chunks_sec": 0.4671,
+   "modes": {
+    "cacheblend": {
+     "text": "frederick douglass",
+     "first_token_id": 24716,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.112,
+     "sec_gen": 0.1467,
+     "selected": 1283
+    },
+    "prophetkv": {
+     "text": "frederick douglass",
+     "first_token_id": 24716,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0646,
+     "sec_gen": 0.1362,
+     "selected": 1283
+    }
+   },
+   "index": 119
+  },
+  {
+   "C": 5833,
+   "Q": 26,
+   "chunks_sec": 0.4162,
+   "modes": {
+    "cacheblend": {
+     "text": "frederick douglass",
+     "first_token_id": 24716,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.097,
+     "sec_gen": 0.1347,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": "frederick douglass",
+     "first_token_id": 24716,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0562,
+     "sec_gen": 0.1173,
+     "selected": 1166
+    }
+   },
+   "index": 120
+  },
+  {
+   "C": 6356,
+   "Q": 21,
+   "chunks_sec": 0.4384,
+   "modes": {
+    "cacheblend": {
+     "text": "john mccormick",
+     "first_token_id": 47817,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1067,
+     "sec_gen": 0.1411,
+     "selected": 1271
+    },
+    "prophetkv": {
+     "text": "david strathairn",
+     "first_token_id": 67,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0665,
+     "sec_gen": 0.1569,
+     "selected": 1271
+    }
+   },
+   "index": 121
+  },
+  {
+   "C": 5955,
+   "Q": 24,
+   "chunks_sec": 0.4298,
+   "modes": {
+    "cacheblend": {
+     "text": "moline, illinois",
+     "first_token_id": 76,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0965,
+     "sec_gen": 0.1562,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": "tolyatti",
+     "first_token_id": 83,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0758,
+     "sec_gen": 0.1251,
+     "selected": 1191
+    }
+   },
+   "index": 122
+  },
+  {
+   "C": 5742,
+   "Q": 22,
+   "chunks_sec": 0.4408,
+   "modes": {
+    "cacheblend": {
+     "text": "san nicola",
+     "first_token_id": 33082,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1045,
+     "sec_gen": 0.1004,
+     "selected": 1148
+    },
+    "prophetkv": {
+     "text": "razgrad",
+     "first_token_id": 8703,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.053,
+     "sec_gen": 0.0988,
+     "selected": 1148
+    }
+   },
+   "index": 123
+  },
+  {
+   "C": 5940,
+   "Q": 21,
+   "chunks_sec": 0.4013,
+   "modes": {
+    "cacheblend": {
+     "text": "Stavropol",
+     "first_token_id": 623,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1033,
+     "sec_gen": 0.1122,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "stavropol",
+     "first_token_id": 267,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0583,
+     "sec_gen": 0.1093,
+     "selected": 1188
+    }
+   },
+   "index": 124
+  },
+  {
+   "C": 5751,
+   "Q": 27,
+   "chunks_sec": 0.4219,
+   "modes": {
+    "cacheblend": {
+     "text": "740",
+     "first_token_id": 22,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.098,
+     "sec_gen": 0.107,
+     "selected": 1150
+    },
+    "prophetkv": {
+     "text": "711",
+     "first_token_id": 22,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0536,
+     "sec_gen": 0.0934,
+     "selected": 1150
+    }
+   },
+   "index": 125
+  },
+  {
+   "C": 6019,
+   "Q": 25,
+   "chunks_sec": 0.4176,
+   "modes": {
+    "cacheblend": {
+     "text": "university of british columbia",
+     "first_token_id": 359,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0895,
+     "sec_gen": 0.1312,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": "university of british columbia",
+     "first_token_id": 359,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0533,
+     "sec_gen": 0.1399,
+     "selected": 1203
+    }
+   },
+   "index": 126
+  },
+  {
+   "C": 5851,
+   "Q": 19,
+   "chunks_sec": 0.4293,
+   "modes": {
+    "cacheblend": {
+     "text": "university of british columbia",
+     "first_token_id": 359,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1036,
+     "sec_gen": 0.1374,
+     "selected": 1170
+    },
+    "prophetkv": {
+     "text": "university of british columbia",
+     "first_token_id": 359,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0474,
+     "sec_gen": 0.1226,
+     "selected": 1170
+    }
+   },
+   "index": 127
+  },
+  {
+   "C": 5822,
+   "Q": 21,
+   "chunks_sec": 0.4234,
+   "modes": {
+    "cacheblend": {
+     "text": "university of wisconsin - madison",
+     "first_token_id": 359,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1001,
+     "sec_gen": 0.1652,
+     "selected": 1164
+    },
+    "prophetkv": {
+     "text": "university of british columbia",
+     "first_token_id": 359,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0579,
+     "sec_gen": 0.148,
+     "selected": 1164
+    }
+   },
+   "index": 128
+  },
+  {
+   "C": 5739,
+   "Q": 31,
+   "chunks_sec": 0.4271,
+   "modes": {
+    "cacheblend": {
+     "text": "edward burleson",
+     "first_token_id": 291,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0904,
+     "sec_gen": 0.1109,
+     "selected": 1147
+    },
+    "prophetkv": {
+     "text": "sam houston",
+     "first_token_id": 45996,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0486,
+     "sec_gen": 0.0933,
+     "selected": 1147
+    }
+   },
+   "index": 129
+  },
+  {
+   "C": 6065,
+   "Q": 20,
+   "chunks_sec": 0.4206,
+   "modes": {
+    "cacheblend": {
+     "text": "atal bihari vajpayee",
+     "first_token_id": 266,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0976,
+     "sec_gen": 0.1574,
+     "selected": 1213
+    },
+    "prophetkv": {
+     "text": "rajendra prasad",
+     "first_token_id": 55386,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0562,
+     "sec_gen": 0.1142,
+     "selected": 1213
+    }
+   },
+   "index": 130
+  },
+  {
+   "C": 6179,
+   "Q": 22,
+   "chunks_sec": 0.4439,
+   "modes": {
+    "cacheblend": {
+     "text": "vishwanath prabhakar chavda",
+     "first_token_id": 85,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1137,
+     "sec_gen": 0.2024,
+     "selected": 1235
+    },
+    "prophetkv": {
+     "text": "rajendra prasad",
+     "first_token_id": 55386,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0564,
+     "sec_gen": 0.1146,
+     "selected": 1235
+    }
+   },
+   "index": 131
+  },
+  {
+   "C": 6000,
+   "Q": 26,
+   "chunks_sec": 0.4334,
+   "modes": {
+    "cacheblend": {
+     "text": "atal bihari vajpayee",
+     "first_token_id": 266,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0999,
+     "sec_gen": 0.1673,
+     "selected": 1200
+    },
+    "prophetkv": {
+     "text": "lal bahadur shastri",
+     "first_token_id": 75,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0551,
+     "sec_gen": 0.1666,
+     "selected": 1200
+    }
+   },
+   "index": 132
+  },
+  {
+   "C": 5958,
+   "Q": 18,
+   "chunks_sec": 0.4396,
+   "modes": {
+    "cacheblend": {
+     "text": "giant panda",
+     "first_token_id": 70,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0938,
+     "sec_gen": 0.1033,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": "giant panda",
+     "first_token_id": 70,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0527,
+     "sec_gen": 0.0954,
+     "selected": 1191
+    }
+   },
+   "index": 133
+  },
+  {
+   "C": 6458,
+   "Q": 28,
+   "chunks_sec": 0.4807,
+   "modes": {
+    "cacheblend": {
+     "text": "maharshi dhondo keshav karve",
+     "first_token_id": 74119,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1125,
+     "sec_gen": 0.1981,
+     "selected": 1291
+    },
+    "prophetkv": {
+     "text": "dhondo keshav karve",
+     "first_token_id": 30621,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.062,
+     "sec_gen": 0.1693,
+     "selected": 1291
+    }
+   },
+   "index": 134
+  },
+  {
+   "C": 6106,
+   "Q": 21,
+   "chunks_sec": 0.4322,
+   "modes": {
+    "cacheblend": {
+     "text": "academy award",
+     "first_token_id": 580,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1049,
+     "sec_gen": 0.1211,
+     "selected": 1221
+    },
+    "prophetkv": {
+     "text": "academy award",
+     "first_token_id": 580,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0573,
+     "sec_gen": 0.1221,
+     "selected": 1221
+    }
+   },
+   "index": 135
+  },
+  {
+   "C": 5993,
+   "Q": 24,
+   "chunks_sec": 0.4266,
+   "modes": {
+    "cacheblend": {
+     "text": "three academy awards",
+     "first_token_id": 27856,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0994,
+     "sec_gen": 0.1075,
+     "selected": 1198
+    },
+    "prophetkv": {
+     "text": "three critics choice nominations",
+     "first_token_id": 27856,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0602,
+     "sec_gen": 0.119,
+     "selected": 1198
+    }
+   },
+   "index": 136
+  },
+  {
+   "C": 6073,
+   "Q": 25,
+   "chunks_sec": 0.4253,
+   "modes": {
+    "cacheblend": {
+     "text": "best supporting actor nomination",
+     "first_token_id": 15862,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0972,
+     "sec_gen": 0.1166,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": "best supporting actor nomination",
+     "first_token_id": 15862,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0546,
+     "sec_gen": 0.1182,
+     "selected": 1214
+    }
+   },
+   "index": 137
+  },
+  {
+   "C": 5768,
+   "Q": 18,
+   "chunks_sec": 0.4376,
+   "modes": {
+    "cacheblend": {
+     "text": "ieee ernst weber managerial leadership award",
+     "first_token_id": 82154,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0956,
+     "sec_gen": 0.1686,
+     "selected": 1153
+    },
+    "prophetkv": {
+     "text": "ieee ernst weber managerial leadership award",
+     "first_token_id": 82154,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.1608,
+     "selected": 1153
+    }
+   },
+   "index": 138
+  },
+  {
+   "C": 5956,
+   "Q": 27,
+   "chunks_sec": 0.4019,
+   "modes": {
+    "cacheblend": {
+     "text": "wildest africa",
+     "first_token_id": 64636,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0966,
+     "sec_gen": 0.1003,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": "mickey mouse",
+     "first_token_id": 21220,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0574,
+     "sec_gen": 0.0964,
+     "selected": 1191
+    }
+   },
+   "index": 139
+  },
+  {
+   "C": 6013,
+   "Q": 26,
+   "chunks_sec": 0.4193,
+   "modes": {
+    "cacheblend": {
+     "text": "floyd gottfredson",
+     "first_token_id": 69,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.101,
+     "sec_gen": 0.1424,
+     "selected": 1202
+    },
+    "prophetkv": {
+     "text": "floyd gottfredson",
+     "first_token_id": 69,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0588,
+     "sec_gen": 0.1434,
+     "selected": 1202
+    }
+   },
+   "index": 140
+  },
+  {
+   "C": 6158,
+   "Q": 26,
+   "chunks_sec": 0.4335,
+   "modes": {
+    "cacheblend": {
+     "text": "alex borstein",
+     "first_token_id": 55875,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1053,
+     "sec_gen": 0.1078,
+     "selected": 1231
+    },
+    "prophetkv": {
+     "text": "alex borstein",
+     "first_token_id": 55875,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.053,
+     "sec_gen": 0.103,
+     "selected": 1231
+    }
+   },
+   "index": 141
+  },
+  {
+   "C": 6134,
+   "Q": 25,
+   "chunks_sec": 0.4567,
+   "modes": {
+    "cacheblend": {
+     "text": "lillian bounds disney",
+     "first_token_id": 75,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1074,
+     "sec_gen": 0.1303,
+     "selected": 1226
+    },
+    "prophetkv": {
+     "text": "linda joyce greenhouse",
+     "first_token_id": 75,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0578,
+     "sec_gen": 0.1303,
+     "selected": 1226
+    }
+   },
+   "index": 142
+  },
+  {
+   "C": 6177,
+   "Q": 30,
+   "chunks_sec": 0.4391,
+   "modes": {
+    "cacheblend": {
+     "text": "mickey mouse",
+     "first_token_id": 21220,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.1064,
+     "sec_gen": 0.1108,
+     "selected": 1235
+    },
+    "prophetkv": {
+     "text": "mickey mouse mystery magazine",
+     "first_token_id": 21220,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0589,
+     "sec_gen": 0.1273,
+     "selected": 1235
+    }
+   },
+   "index": 143
+  },
+  {
+   "C": 6168,
+   "Q": 22,
+   "chunks_sec": 0.4646,
+   "modes": {
+    "cacheblend": {
+     "text": "antigonus",
+     "first_token_id": 517,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1037,
+     "sec_gen": 0.1099,
+     "selected": 1233
+    },
+    "prophetkv": {
+     "text": "antigonus",
+     "first_token_id": 517,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0611,
+     "sec_gen": 0.1098,
+     "selected": 1233
+    }
+   },
+   "index": 144
+  },
+  {
+   "C": 6175,
+   "Q": 30,
+   "chunks_sec": 0.4432,
+   "modes": {
+    "cacheblend": {
+     "text": "963. 7 km2",
+     "first_token_id": 24,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0975,
+     "sec_gen": 0.1763,
+     "selected": 1235
+    },
+    "prophetkv": {
+     "text": "372. 1",
+     "first_token_id": 18,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.066,
+     "sec_gen": 0.1465,
+     "selected": 1235
+    }
+   },
+   "index": 145
+  },
+  {
+   "C": 5991,
+   "Q": 28,
+   "chunks_sec": 0.4655,
+   "modes": {
+    "cacheblend": {
+     "text": "he has worked at a toy factory, and at quahog's brewery.",
+     "first_token_id": 383,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1045,
+     "sec_gen": 0.2316,
+     "selected": 1198
+    },
+    "prophetkv": {
+     "text": "he was born in east prussia.",
+     "first_token_id": 383,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0706,
+     "sec_gen": 0.1686,
+     "selected": 1198
+    }
+   },
+   "index": 146
+  },
+  {
+   "C": 5942,
+   "Q": 27,
+   "chunks_sec": 0.46,
+   "modes": {
+    "cacheblend": {
+     "text": "were subsequently expelled by the soviet union.",
+     "first_token_id": 51798,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.103,
+     "sec_gen": 0.1935,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": "were subsequently expelled by the soviet union.",
+     "first_token_id": 51798,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.055,
+     "sec_gen": 0.184,
+     "selected": 1188
+    }
+   },
+   "index": 147
+  },
+  {
+   "C": 5743,
+   "Q": 18,
+   "chunks_sec": 0.3985,
+   "modes": {
+    "cacheblend": {
+     "text": "andrea mantegna",
+     "first_token_id": 437,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0972,
+     "sec_gen": 0.1328,
+     "selected": 1148
+    },
+    "prophetkv": {
+     "text": "john houseman",
+     "first_token_id": 47817,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0581,
+     "sec_gen": 0.1163,
+     "selected": 1148
+    }
+   },
+   "index": 148
+  },
+  {
+   "C": 6251,
+   "Q": 34,
+   "chunks_sec": 0.4865,
+   "modes": {
+    "cacheblend": {
+     "text": "210. 8 km",
+     "first_token_id": 17,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1125,
+     "sec_gen": 0.1807,
+     "selected": 1250
+    },
+    "prophetkv": {
+     "text": "210. 8 km",
+     "first_token_id": 17,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0782,
+     "sec_gen": 0.1798,
+     "selected": 1250
+    }
+   },
+   "index": 149
+  }
+ ]
+}

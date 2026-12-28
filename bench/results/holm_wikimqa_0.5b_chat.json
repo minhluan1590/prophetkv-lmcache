@@ -1,0 +1,66 @@
+{
+ "tables": [
+  "bench/results/sweep_wikimqa_0.5b_chat_table.json"
+ ],
+ "settings": [
+  {
+   "table": "bench/results/sweep_wikimqa_0.5b_chat_table.json",
+   "rows": [
+    {
+     "p": 0.1,
+     "mode": "cacheblend",
+     "vs_full_p": 0.012,
+     "holm_p": 0.084
+    },
+    {
+     "p": 0.1,
+     "mode": "prophetkv",
+     "vs_full_p": 0.001,
+     "holm_p": 0.008
+    },
+    {
+     "p": 0.2,
+     "mode": "cacheblend",
+     "vs_full_p": 0.021,
+     "holm_p": 0.114
+    },
+    {
+     "p": 0.2,
+     "mode": "prophetkv",
+     "vs_full_p": 0.026,
+     "holm_p": 0.114
+    },
+    {
+     "p": 0.3,
+     "mode": "cacheblend",
+     "vs_full_p": 0.059,
+     "holm_p": 0.118
+    },
+    {
+     "p": 0.3,
+     "mode": "prophetkv",
+     "vs_full_p": 0.019,
+     "holm_p": 0.114
+    },
+    {
+     "p": 0.5,
+     "mode": "cacheblend",
+     "vs_full_p": 0.077,
+     "holm_p": 0.118
+    },
+    {
+     "p": 0.5,
+     "mode": "prophetkv",
+     "vs_full_p": 0.032,
+     "holm_p": 0.114
+    },
+    {
+     "p": 1.0,
+     "mode": "prophetkv",
+     "vs_full_p": null,
+     "holm_p": null
+    }
+   ]
+  }
+ ]
+}

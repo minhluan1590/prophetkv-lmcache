@@ -1,0 +1,124 @@
+{
+ "table": "bench/results/sweep_musique_1.5b_chat_table.json",
+ "alpha": 0.05,
+ "power": 0.8,
+ "rows": [
+  {
+   "pair": "cacheblend-full",
+   "p": 0.1,
+   "n": 150,
+   "mean": -0.0346,
+   "se": 0.025,
+   "mde": 0.07,
+   "n_req_obs": 615
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 0.1,
+   "n": 150,
+   "mean": -0.0147,
+   "se": 0.0234,
+   "mde": 0.0656,
+   "n_req_obs": 2984
+  },
+  {
+   "pair": "prophetkv-cacheblend",
+   "p": 0.1,
+   "n": 150,
+   "mean": 0.0199,
+   "se": 0.0211,
+   "mde": 0.0591,
+   "n_req_obs": 1324
+  },
+  {
+   "pair": "cacheblend-full",
+   "p": 0.2,
+   "n": 150,
+   "mean": -0.0258,
+   "se": 0.0244,
+   "mde": 0.0684,
+   "n_req_obs": 1054
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 0.2,
+   "n": 150,
+   "mean": 0.0058,
+   "se": 0.0217,
+   "mde": 0.0608,
+   "n_req_obs": 16481
+  },
+  {
+   "pair": "prophetkv-cacheblend",
+   "p": 0.2,
+   "n": 150,
+   "mean": 0.0317,
+   "se": 0.0189,
+   "mde": 0.0529,
+   "n_req_obs": 419
+  },
+  {
+   "pair": "cacheblend-full",
+   "p": 0.3,
+   "n": 150,
+   "mean": -0.0269,
+   "se": 0.0269,
+   "mde": 0.0754,
+   "n_req_obs": 1178
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 0.3,
+   "n": 150,
+   "mean": -0.0082,
+   "se": 0.0205,
+   "mde": 0.0574,
+   "n_req_obs": 7359
+  },
+  {
+   "pair": "prophetkv-cacheblend",
+   "p": 0.3,
+   "n": 150,
+   "mean": 0.0187,
+   "se": 0.0182,
+   "mde": 0.051,
+   "n_req_obs": 1116
+  },
+  {
+   "pair": "cacheblend-full",
+   "p": 0.5,
+   "n": 150,
+   "mean": -0.0189,
+   "se": 0.0253,
+   "mde": 0.0709,
+   "n_req_obs": 2110
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 0.5,
+   "n": 150,
+   "mean": -0.0219,
+   "se": 0.015,
+   "mde": 0.042,
+   "n_req_obs": 553
+  },
+  {
+   "pair": "prophetkv-cacheblend",
+   "p": 0.5,
+   "n": 150,
+   "mean": -0.003,
+   "se": 0.0222,
+   "mde": 0.0622,
+   "n_req_obs": 64471
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 1.0,
+   "n": 150,
+   "mean": 0.0,
+   "se": 0.0,
+   "mde": null,
+   "n_req_obs": null
+  }
+ ]
+}

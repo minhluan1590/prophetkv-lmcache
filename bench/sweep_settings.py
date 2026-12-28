@@ -68,6 +68,18 @@ SETTINGS: tuple[Setting, ...] = (
             "wikimqa_0.5b_n150_sweep_p{}.json", "wikimqa_0.5b_n150_p02.json",
             "sweep_wikimqa_0.5b_table.json", "power_wikimqa_0.5b.json",
             "holm_wikimqa_0.5b.json", "agreement_sweep_0.5b_wikimqa.json"),
+    Setting("musique_1.5b_chat", "Musique chat", "1.5b", "musique", "chat",
+            "musique_1.5b_n150_sweep_chat_p{}.json", "musique_1.5b_n150_p02_chat.json",
+            "sweep_musique_1.5b_chat_table.json", "power_musique_1.5b_chat.json",
+            "holm_musique_1.5b_chat.json", "agreement_sweep_musique_1.5b_chat.json"),
+    Setting("musique_0.5b_chat", "Musique chat 0.5B", "0.5b", "musique", "chat",
+            "musique_0.5b_n150_sweep_chat_p{}.json", "musique_0.5b_n150_p02_chat.json",
+            "sweep_musique_0.5b_chat_table.json", "power_musique_0.5b_chat.json",
+            "holm_musique_0.5b_chat.json", "agreement_sweep_musique_0.5b_chat.json"),
+    Setting("wikimqa_0.5b_chat", "WikiMQA chat 0.5B", "0.5b", "wikimqa", "chat",
+            "wikimqa_0.5b_n150_sweep_chat_p{}.json", "wikimqa_0.5b_n150_p02_chat.json",
+            "sweep_wikimqa_0.5b_chat_table.json", "power_wikimqa_0.5b_chat.json",
+            "holm_wikimqa_0.5b_chat.json", "agreement_sweep_wikimqa_0.5b_chat.json"),
 )
 
 BY_KEY = {s.key: s for s in SETTINGS}

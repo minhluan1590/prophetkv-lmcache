@@ -1,0 +1,3932 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/wikimqa_s.json",
+ "n": 150,
+ "start": 0,
+ "p": 0.1,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "layout": "chat",
+ "store_indices": false,
+ "modes": [
+  "cacheblend",
+  "prophetkv"
+ ],
+ "summary": {
+  "cacheblend": {
+   "f1": 0.1627,
+   "em": 0.1133,
+   "mean_mode_sec": 0.0732,
+   "mean_selected": 611
+  },
+  "prophetkv": {
+   "f1": 0.1511,
+   "em": 0.0867,
+   "mean_mode_sec": 0.024,
+   "mean_selected": 611
+  }
+ },
+ "examples": [
+  {
+   "C": 6746,
+   "Q": 20,
+   "chunks_sec": 1.5459,
+   "modes": {
+    "cacheblend": {
+     "text": "The wife of Francis I R\u00e1k\u00f3czi, Ilona Zrinyi",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.6117,
+     "sec_gen": 0.7567,
+     "selected": 674
+    },
+    "prophetkv": {
+     "text": "The wife of Francis I R\u00e1k\u00f3czi, Ilona Zrinyi",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0831,
+     "sec_gen": 0.1473,
+     "selected": 674
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 6003,
+   "Q": 22,
+   "chunks_sec": 0.1777,
+   "modes": {
+    "cacheblend": {
+     "text": "Sobe is the grandchild of Saint Anne.",
+     "first_token_id": 50,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.072,
+     "sec_gen": 0.1026,
+     "selected": 600
+    },
+    "prophetkv": {
+     "text": "Sobe is the grandchild of Anne Herschel.",
+     "first_token_id": 50,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.022,
+     "sec_gen": 0.1219,
+     "selected": 600
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 6536,
+   "Q": 19,
+   "chunks_sec": 0.1637,
+   "modes": {
+    "cacheblend": {
+     "text": "The director of the Sam Spiegel film and television school works at the school.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0739,
+     "sec_gen": 0.147,
+     "selected": 653
+    },
+    "prophetkv": {
+     "text": "The director of the Sam Spiegel film and television school where she oversees the Sam",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0226,
+     "sec_gen": 0.1527,
+     "selected": 653
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5938,
+   "Q": 29,
+   "chunks_sec": 0.1456,
+   "modes": {
+    "cacheblend": {
+     "text": "Yes, both Beauty and the Bad Man and Wild Child (Film) are directed",
+     "first_token_id": 9454,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0676,
+     "sec_gen": 0.1436,
+     "selected": 593
+    },
+    "prophetkv": {
+     "text": "Yes, both Beauty and the Bad Man and Wild Child (Film) are directed",
+     "first_token_id": 9454,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0219,
+     "sec_gen": 0.1489,
+     "selected": 593
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 6709,
+   "Q": 30,
+   "chunks_sec": 0.161,
+   "modes": {
+    "cacheblend": {
+     "text": "1560",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0686,
+     "sec_gen": 0.0553,
+     "selected": 670
+    },
+    "prophetkv": {
+     "text": "1460",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.023,
+     "sec_gen": 0.0627,
+     "selected": 670
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 6339,
+   "Q": 21,
+   "chunks_sec": 0.1544,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage states that Edward Watson, Viscount Sondes's paternal grandfather,",
+     "first_token_id": 785,
+     "f1": 0.3636363636363636,
+     "em": false,
+     "sec_mode": 0.0764,
+     "sec_gen": 0.151,
+     "selected": 633
+    },
+    "prophetkv": {
+     "text": "Edward Watson, Viscount Sondes's paternal grandfather was Thomas Watson,",
+     "first_token_id": 2715,
+     "f1": 0.3636363636363636,
+     "em": false,
+     "sec_mode": 0.0241,
+     "sec_gen": 0.1551,
+     "selected": 633
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 6478,
+   "Q": 30,
+   "chunks_sec": 0.1554,
+   "modes": {
+    "cacheblend": {
+     "text": "1220",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0757,
+     "sec_gen": 0.0529,
+     "selected": 647
+    },
+    "prophetkv": {
+     "text": "1220",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.0628,
+     "selected": 647
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5660,
+   "Q": 17,
+   "chunks_sec": 0.1761,
+   "modes": {
+    "cacheblend": {
+     "text": "Helmichis's father-in-law is Paul the Deacon.",
+     "first_token_id": 39,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0783,
+     "sec_gen": 0.1603,
+     "selected": 566
+    },
+    "prophetkv": {
+     "text": "Helmichis's father-in-law is Agnellus.",
+     "first_token_id": 39,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0282,
+     "sec_gen": 0.1591,
+     "selected": 566
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 6062,
+   "Q": 15,
+   "chunks_sec": 0.1551,
+   "modes": {
+    "cacheblend": {
+     "text": "Helen Carroll's father studied law.",
+     "first_token_id": 39,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.072,
+     "sec_gen": 0.0875,
+     "selected": 606
+    },
+    "prophetkv": {
+     "text": "He studied law",
+     "first_token_id": 1519,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0311,
+     "sec_gen": 0.0498,
+     "selected": 606
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 6030,
+   "Q": 19,
+   "chunks_sec": 0.1476,
+   "modes": {
+    "cacheblend": {
+     "text": "The director of the film Wine of Morning works at the University of Toledo.",
+     "first_token_id": 785,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.073,
+     "sec_gen": 0.1471,
+     "selected": 603
+    },
+    "prophetkv": {
+     "text": "The director of the film Wine of Morning works at the University of Toledo.",
+     "first_token_id": 785,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.1503,
+     "selected": 603
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 6189,
+   "Q": 28,
+   "chunks_sec": 0.1519,
+   "modes": {
+    "cacheblend": {
+     "text": "The Secret Invasion",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0653,
+     "sec_gen": 0.046,
+     "selected": 618
+    },
+    "prophetkv": {
+     "text": "The Secret Invasion",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0227,
+     "sec_gen": 0.0506,
+     "selected": 618
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 6163,
+   "Q": 22,
+   "chunks_sec": 0.1503,
+   "modes": {
+    "cacheblend": {
+     "text": "The paternal grandmother of Marie Of Brabant, Queen of France, was Margaret",
+     "first_token_id": 785,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0797,
+     "sec_gen": 0.1617,
+     "selected": 616
+    },
+    "prophetkv": {
+     "text": "Marie Of Brabant's paternal grandmother was Anne Bourchier.",
+     "first_token_id": 12061,
+     "f1": 0.36363636363636365,
+     "em": false,
+     "sec_mode": 0.0263,
+     "sec_gen": 0.1531,
+     "selected": 616
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 5842,
+   "Q": 22,
+   "chunks_sec": 0.1488,
+   "modes": {
+    "cacheblend": {
+     "text": "Renaud Ii, Count Of Soissons's uncle was Guy II",
+     "first_token_id": 49,
+     "f1": 0.5714285714285714,
+     "em": false,
+     "sec_mode": 0.0635,
+     "sec_gen": 0.142,
+     "selected": 584
+    },
+    "prophetkv": {
+     "text": "Renaud Ii, Count Of Soissons's uncle was Guy II",
+     "first_token_id": 49,
+     "f1": 0.5714285714285714,
+     "em": false,
+     "sec_mode": 0.0222,
+     "sec_gen": 0.1428,
+     "selected": 584
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 6352,
+   "Q": 19,
+   "chunks_sec": 0.1527,
+   "modes": {
+    "cacheblend": {
+     "text": "1700",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0619,
+     "sec_gen": 0.0546,
+     "selected": 635
+    },
+    "prophetkv": {
+     "text": "1804",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0284,
+     "sec_gen": 0.0596,
+     "selected": 635
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5923,
+   "Q": 19,
+   "chunks_sec": 0.1426,
+   "modes": {
+    "cacheblend": {
+     "text": "The director of film Renegade Force is from Australia.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0673,
+     "sec_gen": 0.1111,
+     "selected": 592
+    },
+    "prophetkv": {
+     "text": "The director of film Renegade Force is from the United States.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0213,
+     "sec_gen": 0.1237,
+     "selected": 592
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6370,
+   "Q": 19,
+   "chunks_sec": 0.1843,
+   "modes": {
+    "cacheblend": {
+     "text": "The spouse of the director of film Emergency Wedding is Peter Judson Kirk Jr.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0676,
+     "sec_gen": 0.1531,
+     "selected": 637
+    },
+    "prophetkv": {
+     "text": "The spouse of the director of film Emergency Wedding is Larry Parks.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0227,
+     "sec_gen": 0.1414,
+     "selected": 637
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6039,
+   "Q": 26,
+   "chunks_sec": 0.1626,
+   "modes": {
+    "cacheblend": {
+     "text": "The Death Of Black King",
+     "first_token_id": 785,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0637,
+     "sec_gen": 0.0638,
+     "selected": 603
+    },
+    "prophetkv": {
+     "text": "The Death Of Black King came out earlier than Indradhanura Chhai.",
+     "first_token_id": 785,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0232,
+     "sec_gen": 0.1486,
+     "selected": 603
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5971,
+   "Q": 34,
+   "chunks_sec": 0.157,
+   "modes": {
+    "cacheblend": {
+     "text": "Yes, both films have the director from the same country. The Reincarnation",
+     "first_token_id": 9454,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.073,
+     "sec_gen": 0.1429,
+     "selected": 597
+    },
+    "prophetkv": {
+     "text": "Yes, both films have the director from the same country. The Reincarnation",
+     "first_token_id": 9454,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.1581,
+     "selected": 597
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 5444,
+   "Q": 30,
+   "chunks_sec": 0.1654,
+   "modes": {
+    "cacheblend": {
+     "text": "Yes, both villages, Rhosgoch and Qaleh-Ye Sah",
+     "first_token_id": 9454,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0642,
+     "sec_gen": 0.1511,
+     "selected": 544
+    },
+    "prophetkv": {
+     "text": "Yes, both villages, Rhosgoch and Qaleh-Ye Sah",
+     "first_token_id": 9454,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.1475,
+     "selected": 544
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 5908,
+   "Q": 21,
+   "chunks_sec": 0.1831,
+   "modes": {
+    "cacheblend": {
+     "text": "The director of film Kanneshwara Rama was born in Kannada.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0741,
+     "sec_gen": 0.1774,
+     "selected": 590
+    },
+    "prophetkv": {
+     "text": "The director of film Kanneshwara Rama was born in 19",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0239,
+     "sec_gen": 0.1665,
+     "selected": 590
+    }
+   },
+   "index": 19
+  },
+  {
+   "C": 5867,
+   "Q": 21,
+   "chunks_sec": 0.1448,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage does not provide the specific location of Randi Monsen's father's",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0756,
+     "sec_gen": 0.1526,
+     "selected": 586
+    },
+    "prophetkv": {
+     "text": "The passage does not provide the specific location of Randi Monsen's father's",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0244,
+     "sec_gen": 0.1519,
+     "selected": 586
+    }
+   },
+   "index": 20
+  },
+  {
+   "C": 6035,
+   "Q": 21,
+   "chunks_sec": 0.1464,
+   "modes": {
+    "cacheblend": {
+     "text": "The performer of \"I'll Say It\" graduated from Carleton University in Ottawa",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0731,
+     "sec_gen": 0.1569,
+     "selected": 603
+    },
+    "prophetkv": {
+     "text": "University of Cambridge",
+     "first_token_id": 30172,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0263,
+     "sec_gen": 0.0476,
+     "selected": 603
+    }
+   },
+   "index": 21
+  },
+  {
+   "C": 6122,
+   "Q": 26,
+   "chunks_sec": 0.1484,
+   "modes": {
+    "cacheblend": {
+     "text": "The Soviet Story",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0759,
+     "sec_gen": 0.0457,
+     "selected": 612
+    },
+    "prophetkv": {
+     "text": "The Soviet Story",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.0467,
+     "selected": 612
+    }
+   },
+   "index": 22
+  },
+  {
+   "C": 6422,
+   "Q": 24,
+   "chunks_sec": 0.1554,
+   "modes": {
+    "cacheblend": {
+     "text": "Cipriano Castro",
+     "first_token_id": 34,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0762,
+     "sec_gen": 0.0611,
+     "selected": 642
+    },
+    "prophetkv": {
+     "text": "Cipriano Castro",
+     "first_token_id": 34,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.0646,
+     "selected": 642
+    }
+   },
+   "index": 23
+  },
+  {
+   "C": 6199,
+   "Q": 27,
+   "chunks_sec": 0.1556,
+   "modes": {
+    "cacheblend": {
+     "text": "The Year Of The Rabbit",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0686,
+     "sec_gen": 0.0613,
+     "selected": 619
+    },
+    "prophetkv": {
+     "text": "The Year Of The Rabbit",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.0633,
+     "selected": 619
+    }
+   },
+   "index": 24
+  },
+  {
+   "C": 6059,
+   "Q": 28,
+   "chunks_sec": 0.1454,
+   "modes": {
+    "cacheblend": {
+     "text": "Guy Arvely Dolsin is younger than Altu\u011f \u00c7elikb",
+     "first_token_id": 78215,
+     "f1": 0.2,
+     "em": false,
+     "sec_mode": 0.0699,
+     "sec_gen": 0.1604,
+     "selected": 605
+    },
+    "prophetkv": {
+     "text": "Guy Arvely Dolsin",
+     "first_token_id": 78215,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0235,
+     "sec_gen": 0.0747,
+     "selected": 605
+    }
+   },
+   "index": 25
+  },
+  {
+   "C": 6054,
+   "Q": 23,
+   "chunks_sec": 0.1477,
+   "modes": {
+    "cacheblend": {
+     "text": "Joel The Lump Of Coal",
+     "first_token_id": 22493,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0709,
+     "sec_gen": 0.073,
+     "selected": 605
+    },
+    "prophetkv": {
+     "text": "Joel The Lump Of Coal",
+     "first_token_id": 22493,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.0756,
+     "selected": 605
+    }
+   },
+   "index": 26
+  },
+  {
+   "C": 5640,
+   "Q": 21,
+   "chunks_sec": 0.1494,
+   "modes": {
+    "cacheblend": {
+     "text": "No, both Open Mobile and Primestar are located in the United States.",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0698,
+     "sec_gen": 0.1542,
+     "selected": 564
+    },
+    "prophetkv": {
+     "text": "Yes, both Open Mobile and Primestar are located in the United States.",
+     "first_token_id": 9454,
+     "f1": 0.16666666666666669,
+     "em": false,
+     "sec_mode": 0.0254,
+     "sec_gen": 0.1692,
+     "selected": 564
+    }
+   },
+   "index": 27
+  },
+  {
+   "C": 6325,
+   "Q": 19,
+   "chunks_sec": 0.186,
+   "modes": {
+    "cacheblend": {
+     "text": "The paternal grandfather of Baldwin I R\u00e1t\u00f3t is Frederick II Eugene,",
+     "first_token_id": 785,
+     "f1": 0.16666666666666669,
+     "em": false,
+     "sec_mode": 0.064,
+     "sec_gen": 0.1492,
+     "selected": 632
+    },
+    "prophetkv": {
+     "text": "Baldwin I R\u00e1t\u00f3t's paternal grandfather was Frederick II Eugene",
+     "first_token_id": 33,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0212,
+     "sec_gen": 0.1381,
+     "selected": 632
+    }
+   },
+   "index": 28
+  },
+  {
+   "C": 5761,
+   "Q": 21,
+   "chunks_sec": 0.1391,
+   "modes": {
+    "cacheblend": {
+     "text": "Ratna Malla's father was Mukesh Kumar Saxena.",
+     "first_token_id": 49,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0621,
+     "sec_gen": 0.1249,
+     "selected": 576
+    },
+    "prophetkv": {
+     "text": "Ratna Malla's father's name was Mukesh Kumar Saxena.",
+     "first_token_id": 49,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0209,
+     "sec_gen": 0.1365,
+     "selected": 576
+    }
+   },
+   "index": 29
+  },
+  {
+   "C": 7019,
+   "Q": 27,
+   "chunks_sec": 0.1655,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage does not provide information about Archibald Acheson, 4",
+     "first_token_id": 785,
+     "f1": 0.26666666666666666,
+     "em": false,
+     "sec_mode": 0.0725,
+     "sec_gen": 0.1562,
+     "selected": 701
+    },
+    "prophetkv": {
+     "text": "Robert Douglas",
+     "first_token_id": 34532,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0259,
+     "sec_gen": 0.0407,
+     "selected": 701
+    }
+   },
+   "index": 30
+  },
+  {
+   "C": 5981,
+   "Q": 16,
+   "chunks_sec": 0.1505,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage does not provide information about Mark Getty's paternal grandfather.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.1365,
+     "selected": 598
+    },
+    "prophetkv": {
+     "text": "The passage does not provide the paternal grandfather of Mark Getty.",
+     "first_token_id": 785,
+     "f1": 0.16666666666666666,
+     "em": false,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.1289,
+     "selected": 598
+    }
+   },
+   "index": 31
+  },
+  {
+   "C": 5984,
+   "Q": 21,
+   "chunks_sec": 0.1431,
+   "modes": {
+    "cacheblend": {
+     "text": "Michael died of heart disease on Christmas Day in 2016, at",
+     "first_token_id": 25516,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0743,
+     "sec_gen": 0.1478,
+     "selected": 598
+    },
+    "prophetkv": {
+     "text": "The performer of the song \"Fantasy\" (George Michael Song) died on",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0241,
+     "sec_gen": 0.1552,
+     "selected": 598
+    }
+   },
+   "index": 32
+  },
+  {
+   "C": 6209,
+   "Q": 36,
+   "chunks_sec": 0.1512,
+   "modes": {
+    "cacheblend": {
+     "text": "Yes, both directors share the same nationality. They are both French.",
+     "first_token_id": 9454,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0728,
+     "sec_gen": 0.1477,
+     "selected": 620
+    },
+    "prophetkv": {
+     "text": "Yes, both directors share the same nationality. They are both American.",
+     "first_token_id": 9454,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0256,
+     "sec_gen": 0.1608,
+     "selected": 620
+    }
+   },
+   "index": 33
+  },
+  {
+   "C": 6413,
+   "Q": 24,
+   "chunks_sec": 0.1884,
+   "modes": {
+    "cacheblend": {
+     "text": "The Abduction Club.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0712,
+     "sec_gen": 0.0733,
+     "selected": 641
+    },
+    "prophetkv": {
+     "text": "The Abduction Club.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0228,
+     "sec_gen": 0.0699,
+     "selected": 641
+    }
+   },
+   "index": 34
+  },
+  {
+   "C": 6117,
+   "Q": 21,
+   "chunks_sec": 0.146,
+   "modes": {
+    "cacheblend": {
+     "text": "The Magic Aster came out earlier. It was released in 1998",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0679,
+     "sec_gen": 0.1481,
+     "selected": 611
+    },
+    "prophetkv": {
+     "text": "The Magic Aster came out earlier than Above Rubies.",
+     "first_token_id": 785,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0228,
+     "sec_gen": 0.1152,
+     "selected": 611
+    }
+   },
+   "index": 35
+  },
+  {
+   "C": 6145,
+   "Q": 29,
+   "chunks_sec": 0.1527,
+   "modes": {
+    "cacheblend": {
+     "text": "The Longshot",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0707,
+     "sec_gen": 0.0472,
+     "selected": 614
+    },
+    "prophetkv": {
+     "text": "The Longshot",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0239,
+     "sec_gen": 0.0514,
+     "selected": 614
+    }
+   },
+   "index": 36
+  },
+  {
+   "C": 5868,
+   "Q": 22,
+   "chunks_sec": 0.1714,
+   "modes": {
+    "cacheblend": {
+     "text": "The place of birth of the director of the film \"Clowning Around\"",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0717,
+     "sec_gen": 0.1574,
+     "selected": 586
+    },
+    "prophetkv": {
+     "text": "The place of birth of the director of the film \"Clowning Around\"",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.1581,
+     "selected": 586
+    }
+   },
+   "index": 37
+  },
+  {
+   "C": 6195,
+   "Q": 29,
+   "chunks_sec": 0.1537,
+   "modes": {
+    "cacheblend": {
+     "text": "Lyudmyla Olyanovska was born later than Paul De",
+     "first_token_id": 47312,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0709,
+     "sec_gen": 0.1553,
+     "selected": 619
+    },
+    "prophetkv": {
+     "text": "Lyudmyla Olyanovska was born later.",
+     "first_token_id": 47312,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.1469,
+     "selected": 619
+    }
+   },
+   "index": 38
+  },
+  {
+   "C": 5971,
+   "Q": 21,
+   "chunks_sec": 0.1505,
+   "modes": {
+    "cacheblend": {
+     "text": "Kamures Kad\u0131n's husband's place of death was Istanbul.",
+     "first_token_id": 42,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0737,
+     "sec_gen": 0.1461,
+     "selected": 597
+    },
+    "prophetkv": {
+     "text": "The place of death of Kamures Kad\u0131n's husband was the palace of the",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.1569,
+     "selected": 597
+    }
+   },
+   "index": 39
+  },
+  {
+   "C": 5834,
+   "Q": 25,
+   "chunks_sec": 0.1475,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage does not provide the exact birthplace of Bernard's father.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0706,
+     "sec_gen": 0.1404,
+     "selected": 583
+    },
+    "prophetkv": {
+     "text": "The passage does not provide the exact birthplace of Bernard's father.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.1393,
+     "selected": 583
+    }
+   },
+   "index": 40
+  },
+  {
+   "C": 6058,
+   "Q": 28,
+   "chunks_sec": 0.1474,
+   "modes": {
+    "cacheblend": {
+     "text": "Henry Goes Arizona",
+     "first_token_id": 63363,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.07,
+     "sec_gen": 0.0444,
+     "selected": 605
+    },
+    "prophetkv": {
+     "text": "Tex And The Lord Of The Deep",
+     "first_token_id": 22710,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.0822,
+     "selected": 605
+    }
+   },
+   "index": 41
+  },
+  {
+   "C": 6060,
+   "Q": 22,
+   "chunks_sec": 0.183,
+   "modes": {
+    "cacheblend": {
+     "text": "The performer of the song \"I Believe In Your Sweet Love\" is from the",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0673,
+     "sec_gen": 0.158,
+     "selected": 606
+    },
+    "prophetkv": {
+     "text": "The performer of \"I Believe In Your Sweet Love\" is from Mongolia.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.023,
+     "sec_gen": 0.1654,
+     "selected": 606
+    }
+   },
+   "index": 42
+  },
+  {
+   "C": 6110,
+   "Q": 26,
+   "chunks_sec": 0.1452,
+   "modes": {
+    "cacheblend": {
+     "text": "Lagu Kenangan",
+     "first_token_id": 43,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0602,
+     "sec_gen": 0.0497,
+     "selected": 611
+    },
+    "prophetkv": {
+     "text": "Lagu Kenangan",
+     "first_token_id": 43,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.022,
+     "sec_gen": 0.0508,
+     "selected": 611
+    }
+   },
+   "index": 43
+  },
+  {
+   "C": 6019,
+   "Q": 32,
+   "chunks_sec": 0.1478,
+   "modes": {
+    "cacheblend": {
+     "text": "The place of birth of the director of the film \"A Chrysanthem",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0632,
+     "sec_gen": 0.1369,
+     "selected": 601
+    },
+    "prophetkv": {
+     "text": "The place of birth of the director of \"A Chrysanthemum Bur",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.021,
+     "sec_gen": 0.1409,
+     "selected": 601
+    }
+   },
+   "index": 44
+  },
+  {
+   "C": 6952,
+   "Q": 24,
+   "chunks_sec": 0.1681,
+   "modes": {
+    "cacheblend": {
+     "text": "The mother-in-law of Louise Of Mecklenburg-G\u00fcstrow was Frederick",
+     "first_token_id": 785,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0722,
+     "sec_gen": 0.1547,
+     "selected": 695
+    },
+    "prophetkv": {
+     "text": "Magdalene Sibylle of Holstein-Gottorp",
+     "first_token_id": 32915,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0232,
+     "sec_gen": 0.1367,
+     "selected": 695
+    }
+   },
+   "index": 45
+  },
+  {
+   "C": 6332,
+   "Q": 24,
+   "chunks_sec": 0.1545,
+   "modes": {
+    "cacheblend": {
+     "text": "Vienna",
+     "first_token_id": 35544,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0705,
+     "sec_gen": 0.0358,
+     "selected": 633
+    },
+    "prophetkv": {
+     "text": "Vienna",
+     "first_token_id": 35544,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0247,
+     "sec_gen": 0.0393,
+     "selected": 633
+    }
+   },
+   "index": 46
+  },
+  {
+   "C": 5864,
+   "Q": 18,
+   "chunks_sec": 0.1737,
+   "modes": {
+    "cacheblend": {
+     "text": "Lucius Fundanius Lamia Aelianus",
+     "first_token_id": 40645,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0733,
+     "sec_gen": 0.115,
+     "selected": 586
+    },
+    "prophetkv": {
+     "text": "Lucius Fundanius Lamia Aelianus",
+     "first_token_id": 40645,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0255,
+     "sec_gen": 0.1039,
+     "selected": 586
+    }
+   },
+   "index": 47
+  },
+  {
+   "C": 5985,
+   "Q": 25,
+   "chunks_sec": 0.1694,
+   "modes": {
+    "cacheblend": {
+     "text": "Riding The California Trail was released more recently. It was released in 1",
+     "first_token_id": 49,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0617,
+     "sec_gen": 0.1459,
+     "selected": 598
+    },
+    "prophetkv": {
+     "text": "Riding The California Trail was released more recently.",
+     "first_token_id": 49,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0212,
+     "sec_gen": 0.1074,
+     "selected": 598
+    }
+   },
+   "index": 48
+  },
+  {
+   "C": 6046,
+   "Q": 25,
+   "chunks_sec": 0.178,
+   "modes": {
+    "cacheblend": {
+     "text": "The mother of the director of film Dalida (2017 Film)",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0665,
+     "sec_gen": 0.1388,
+     "selected": 604
+    },
+    "prophetkv": {
+     "text": "The mother of the director of film Dalida (2017 Film)",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0213,
+     "sec_gen": 0.1533,
+     "selected": 604
+    }
+   },
+   "index": 49
+  },
+  {
+   "C": 6384,
+   "Q": 20,
+   "chunks_sec": 0.1564,
+   "modes": {
+    "cacheblend": {
+     "text": "The spouse of the director of film Streets Of Blood is Meg Elgin.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0666,
+     "sec_gen": 0.1395,
+     "selected": 638
+    },
+    "prophetkv": {
+     "text": "The spouse of the director of film Streets Of Blood is Meg Bingham.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0213,
+     "sec_gen": 0.1427,
+     "selected": 638
+    }
+   },
+   "index": 50
+  },
+  {
+   "C": 6900,
+   "Q": 24,
+   "chunks_sec": 0.1637,
+   "modes": {
+    "cacheblend": {
+     "text": "1702",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0699,
+     "sec_gen": 0.06,
+     "selected": 690
+    },
+    "prophetkv": {
+     "text": "1702",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0233,
+     "sec_gen": 0.0636,
+     "selected": 690
+    }
+   },
+   "index": 51
+  },
+  {
+   "C": 6233,
+   "Q": 29,
+   "chunks_sec": 0.1468,
+   "modes": {
+    "cacheblend": {
+     "text": "The place of death of Sancha of Castile, Queen Of Navar",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0763,
+     "sec_gen": 0.1521,
+     "selected": 623
+    },
+    "prophetkv": {
+     "text": "The place of death of Sancha of Castile, Queen Of Navar",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0241,
+     "sec_gen": 0.1592,
+     "selected": 623
+    }
+   },
+   "index": 52
+  },
+  {
+   "C": 5870,
+   "Q": 27,
+   "chunks_sec": 0.167,
+   "modes": {
+    "cacheblend": {
+     "text": "Dance With A Stranger",
+     "first_token_id": 35,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0699,
+     "sec_gen": 0.0626,
+     "selected": 587
+    },
+    "prophetkv": {
+     "text": "Miley Naa Miley Hum was released more recently than Dance With A Stranger",
+     "first_token_id": 44,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.023,
+     "sec_gen": 0.1596,
+     "selected": 587
+    }
+   },
+   "index": 53
+  },
+  {
+   "C": 6280,
+   "Q": 26,
+   "chunks_sec": 0.1881,
+   "modes": {
+    "cacheblend": {
+     "text": "Space Probe Taurus",
+     "first_token_id": 9914,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0689,
+     "sec_gen": 0.0641,
+     "selected": 628
+    },
+    "prophetkv": {
+     "text": "Space Probe Taurus",
+     "first_token_id": 9914,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.0609,
+     "selected": 628
+    }
+   },
+   "index": 54
+  },
+  {
+   "C": 5885,
+   "Q": 25,
+   "chunks_sec": 0.1447,
+   "modes": {
+    "cacheblend": {
+     "text": "Seven In The Sun",
+     "first_token_id": 59528,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0705,
+     "sec_gen": 0.0509,
+     "selected": 588
+    },
+    "prophetkv": {
+     "text": "Seven In The Sun",
+     "first_token_id": 59528,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.0525,
+     "selected": 588
+    }
+   },
+   "index": 55
+  },
+  {
+   "C": 5964,
+   "Q": 24,
+   "chunks_sec": 0.1478,
+   "modes": {
+    "cacheblend": {
+     "text": "Dr. Socrates",
+     "first_token_id": 8847,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0736,
+     "sec_gen": 0.0525,
+     "selected": 596
+    },
+    "prophetkv": {
+     "text": "Dr. Socrates",
+     "first_token_id": 8847,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.0559,
+     "selected": 596
+    }
+   },
+   "index": 56
+  },
+  {
+   "C": 5979,
+   "Q": 24,
+   "chunks_sec": 0.2263,
+   "modes": {
+    "cacheblend": {
+     "text": "Woman In The Moon",
+     "first_token_id": 95049,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0712,
+     "sec_gen": 0.0591,
+     "selected": 597
+    },
+    "prophetkv": {
+     "text": "Woman In The Moon",
+     "first_token_id": 95049,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.0566,
+     "selected": 597
+    }
+   },
+   "index": 57
+  },
+  {
+   "C": 5878,
+   "Q": 20,
+   "chunks_sec": 0.1733,
+   "modes": {
+    "cacheblend": {
+     "text": "Peter Rosegger",
+     "first_token_id": 36559,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0713,
+     "sec_gen": 0.0483,
+     "selected": 587
+    },
+    "prophetkv": {
+     "text": "Peter Rosegger",
+     "first_token_id": 36559,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.0554,
+     "selected": 587
+    }
+   },
+   "index": 58
+  },
+  {
+   "C": 5675,
+   "Q": 19,
+   "chunks_sec": 0.1741,
+   "modes": {
+    "cacheblend": {
+     "text": "Pyotr Karatygin's brother-in-law was Aleksandr Malinov.",
+     "first_token_id": 13828,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0624,
+     "sec_gen": 0.1424,
+     "selected": 567
+    },
+    "prophetkv": {
+     "text": "Pyotr Karatygin's brother-in-law is his maternal second cousin.",
+     "first_token_id": 13828,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0228,
+     "sec_gen": 0.1423,
+     "selected": 567
+    }
+   },
+   "index": 59
+  },
+  {
+   "C": 6028,
+   "Q": 24,
+   "chunks_sec": 0.1464,
+   "modes": {
+    "cacheblend": {
+     "text": "The spouse of the performer of \"This Time\" (Waylon Jennings Song)",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0692,
+     "sec_gen": 0.1517,
+     "selected": 602
+    },
+    "prophetkv": {
+     "text": "The spouse of the performer of \"This Time\" (Waylon Jennings Song)",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0228,
+     "sec_gen": 0.155,
+     "selected": 602
+    }
+   },
+   "index": 60
+  },
+  {
+   "C": 5864,
+   "Q": 24,
+   "chunks_sec": 0.1486,
+   "modes": {
+    "cacheblend": {
+     "text": "No, Twin Cairns Island and Nova Zembla Island are not located in",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0737,
+     "sec_gen": 0.1526,
+     "selected": 586
+    },
+    "prophetkv": {
+     "text": "No, they are not located in the same country. Twin Cairns Island is",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.1543,
+     "selected": 586
+    }
+   },
+   "index": 61
+  },
+  {
+   "C": 5949,
+   "Q": 21,
+   "chunks_sec": 0.177,
+   "modes": {
+    "cacheblend": {
+     "text": "Erich Haenisch died first, as he was born in 19",
+     "first_token_id": 36,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.1604,
+     "selected": 594
+    },
+    "prophetkv": {
+     "text": "Erich Haenisch died first, as he was born in 19",
+     "first_token_id": 36,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.034,
+     "sec_gen": 0.1554,
+     "selected": 594
+    }
+   },
+   "index": 62
+  },
+  {
+   "C": 5917,
+   "Q": 17,
+   "chunks_sec": 0.1478,
+   "modes": {
+    "cacheblend": {
+     "text": "The performer of the song \"You Can\" is Israeli singer-songwriter Ariel Z",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.065,
+     "sec_gen": 0.1402,
+     "selected": 591
+    },
+    "prophetkv": {
+     "text": "The performer of the song \"You Can\" is Israeli singer-songwriter Ariel Z",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0217,
+     "sec_gen": 0.1444,
+     "selected": 591
+    }
+   },
+   "index": 63
+  },
+  {
+   "C": 6171,
+   "Q": 20,
+   "chunks_sec": 0.1473,
+   "modes": {
+    "cacheblend": {
+     "text": "Yes, Nick Varner and Carl Duser share the same nationality.",
+     "first_token_id": 9454,
+     "f1": 0.19999999999999998,
+     "em": false,
+     "sec_mode": 0.0619,
+     "sec_gen": 0.1344,
+     "selected": 617
+    },
+    "prophetkv": {
+     "text": "Yes, Nick Varner and Carl Duser share the same nationality.",
+     "first_token_id": 9454,
+     "f1": 0.19999999999999998,
+     "em": false,
+     "sec_mode": 0.0209,
+     "sec_gen": 0.1347,
+     "selected": 617
+    }
+   },
+   "index": 64
+  },
+  {
+   "C": 5982,
+   "Q": 26,
+   "chunks_sec": 0.1441,
+   "modes": {
+    "cacheblend": {
+     "text": "Ladies Love Danger",
+     "first_token_id": 43,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0638,
+     "sec_gen": 0.0483,
+     "selected": 598
+    },
+    "prophetkv": {
+     "text": "Ladies Love Danger has the director who died earlier, Melody Of The World",
+     "first_token_id": 43,
+     "f1": 0.42857142857142855,
+     "em": false,
+     "sec_mode": 0.0216,
+     "sec_gen": 0.1416,
+     "selected": 598
+    }
+   },
+   "index": 65
+  },
+  {
+   "C": 6085,
+   "Q": 23,
+   "chunks_sec": 0.1509,
+   "modes": {
+    "cacheblend": {
+     "text": "the chapel of the Crocolette in El Escal\u00f3n",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0672,
+     "sec_gen": 0.1265,
+     "selected": 608
+    },
+    "prophetkv": {
+     "text": "the chapel of the Cravo de Lago",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.0946,
+     "selected": 608
+    }
+   },
+   "index": 66
+  },
+  {
+   "C": 6195,
+   "Q": 21,
+   "chunks_sec": 0.1467,
+   "modes": {
+    "cacheblend": {
+     "text": "The mother of the director of film Atomised (Film) is Peter Levin",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0624,
+     "sec_gen": 0.1395,
+     "selected": 619
+    },
+    "prophetkv": {
+     "text": "The mother of the director of film Atomised (Film) is Peter Levin",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0214,
+     "sec_gen": 0.1423,
+     "selected": 619
+    }
+   },
+   "index": 67
+  },
+  {
+   "C": 6243,
+   "Q": 28,
+   "chunks_sec": 0.1477,
+   "modes": {
+    "cacheblend": {
+     "text": "The Great Man's Lady",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0618,
+     "sec_gen": 0.0669,
+     "selected": 624
+    },
+    "prophetkv": {
+     "text": "The Great Man's Lady",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0226,
+     "sec_gen": 0.0654,
+     "selected": 624
+    }
+   },
+   "index": 68
+  },
+  {
+   "C": 6144,
+   "Q": 23,
+   "chunks_sec": 0.1531,
+   "modes": {
+    "cacheblend": {
+     "text": "Swampstakes (Film) is directed by Dana Blankstein, who was born",
+     "first_token_id": 13218,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.063,
+     "sec_gen": 0.1426,
+     "selected": 614
+    },
+    "prophetkv": {
+     "text": "The place of birth of the director of the Sweepstakes (Film) is Tel",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.021,
+     "sec_gen": 0.148,
+     "selected": 614
+    }
+   },
+   "index": 69
+  },
+  {
+   "C": 5697,
+   "Q": 23,
+   "chunks_sec": 0.1453,
+   "modes": {
+    "cacheblend": {
+     "text": "Karachi",
+     "first_token_id": 76389,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0619,
+     "sec_gen": 0.0322,
+     "selected": 569
+    },
+    "prophetkv": {
+     "text": "Karachi",
+     "first_token_id": 76389,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0213,
+     "sec_gen": 0.034,
+     "selected": 569
+    }
+   },
+   "index": 70
+  },
+  {
+   "C": 6084,
+   "Q": 21,
+   "chunks_sec": 0.1828,
+   "modes": {
+    "cacheblend": {
+     "text": "The performer of song \u00c9g\u00e9rie (Song) was born in Sweden.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0616,
+     "sec_gen": 0.1478,
+     "selected": 608
+    },
+    "prophetkv": {
+     "text": "The performer of song \u00c9g\u00e9rie (Song) was born in Sweden.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.151,
+     "selected": 608
+    }
+   },
+   "index": 71
+  },
+  {
+   "C": 6714,
+   "Q": 26,
+   "chunks_sec": 0.1597,
+   "modes": {
+    "cacheblend": {
+     "text": "Frederick Louis, Duke of Mecklenburg-Schwerin",
+     "first_token_id": 36731,
+     "f1": 0.22222222222222224,
+     "em": false,
+     "sec_mode": 0.0619,
+     "sec_gen": 0.1409,
+     "selected": 671
+    },
+    "prophetkv": {
+     "text": "Frederick III",
+     "first_token_id": 36731,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0215,
+     "sec_gen": 0.0543,
+     "selected": 671
+    }
+   },
+   "index": 72
+  },
+  {
+   "C": 5402,
+   "Q": 27,
+   "chunks_sec": 0.1379,
+   "modes": {
+    "cacheblend": {
+     "text": "Yes, both Gut (Cri\u0219ul Alb) and Gepi\u0219 are",
+     "first_token_id": 9454,
+     "f1": 0.2222222222222222,
+     "em": false,
+     "sec_mode": 0.0616,
+     "sec_gen": 0.1352,
+     "selected": 540
+    },
+    "prophetkv": {
+     "text": "Yes, both Gut (Cri\u0219ul Alb) and Gepi\u0219 are",
+     "first_token_id": 9454,
+     "f1": 0.2222222222222222,
+     "em": false,
+     "sec_mode": 0.0219,
+     "sec_gen": 0.1484,
+     "selected": 540
+    }
+   },
+   "index": 73
+  },
+  {
+   "C": 6351,
+   "Q": 21,
+   "chunks_sec": 0.1858,
+   "modes": {
+    "cacheblend": {
+     "text": "The place of death of Anne Devereux's husband was in Burgundy.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0634,
+     "sec_gen": 0.1479,
+     "selected": 635
+    },
+    "prophetkv": {
+     "text": "The place of death of Anne Devereux's husband was Aachen.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0223,
+     "sec_gen": 0.157,
+     "selected": 635
+    }
+   },
+   "index": 74
+  },
+  {
+   "C": 6893,
+   "Q": 23,
+   "chunks_sec": 0.1946,
+   "modes": {
+    "cacheblend": {
+     "text": "Sir William Gore, 3rd Baronet's paternal grandfather was Sir Arthur Gore",
+     "first_token_id": 50190,
+     "f1": 0.25000000000000006,
+     "em": false,
+     "sec_mode": 0.0737,
+     "sec_gen": 0.1678,
+     "selected": 689
+    },
+    "prophetkv": {
+     "text": "The passage does not provide the information about Sir William Gore, 3rd Baron",
+     "first_token_id": 785,
+     "f1": 0.25000000000000006,
+     "em": false,
+     "sec_mode": 0.0235,
+     "sec_gen": 0.164,
+     "selected": 689
+    }
+   },
+   "index": 75
+  },
+  {
+   "C": 5732,
+   "Q": 20,
+   "chunks_sec": 0.1427,
+   "modes": {
+    "cacheblend": {
+     "text": "Iraq",
+     "first_token_id": 96718,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.072,
+     "sec_gen": 0.0258,
+     "selected": 573
+    },
+    "prophetkv": {
+     "text": "Japan",
+     "first_token_id": 48752,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.0263,
+     "selected": 573
+    }
+   },
+   "index": 76
+  },
+  {
+   "C": 6712,
+   "Q": 18,
+   "chunks_sec": 0.1743,
+   "modes": {
+    "cacheblend": {
+     "text": "The wife of Lou Breslow was born in Barking, Essex, England",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0691,
+     "sec_gen": 0.1535,
+     "selected": 671
+    },
+    "prophetkv": {
+     "text": "The wife of Lou Breslow was born in Barking, Essex.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.1588,
+     "selected": 671
+    }
+   },
+   "index": 77
+  },
+  {
+   "C": 6124,
+   "Q": 22,
+   "chunks_sec": 0.1539,
+   "modes": {
+    "cacheblend": {
+     "text": "The spouse of the director of film Ann Carver's Profession is Joseph Cotten",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0701,
+     "sec_gen": 0.1516,
+     "selected": 612
+    },
+    "prophetkv": {
+     "text": "The spouse of the director of film Ann Carver'S Profession is the actor John",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.026,
+     "sec_gen": 0.1619,
+     "selected": 612
+    }
+   },
+   "index": 78
+  },
+  {
+   "C": 6223,
+   "Q": 25,
+   "chunks_sec": 0.1826,
+   "modes": {
+    "cacheblend": {
+     "text": "The Drover's Sweetheart came out earlier than Pigsty (Film).",
+     "first_token_id": 785,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0714,
+     "sec_gen": 0.1618,
+     "selected": 622
+    },
+    "prophetkv": {
+     "text": "The Drover's Sweetheart came out earlier than Pigsty (Film).",
+     "first_token_id": 785,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.1566,
+     "selected": 622
+    }
+   },
+   "index": 79
+  },
+  {
+   "C": 5907,
+   "Q": 25,
+   "chunks_sec": 0.1491,
+   "modes": {
+    "cacheblend": {
+     "text": "Delhi",
+     "first_token_id": 16532,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0758,
+     "sec_gen": 0.0335,
+     "selected": 590
+    },
+    "prophetkv": {
+     "text": "The place of birth of the director of film Bhagirathi (Film)",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0257,
+     "sec_gen": 0.1533,
+     "selected": 590
+    }
+   },
+   "index": 80
+  },
+  {
+   "C": 6172,
+   "Q": 27,
+   "chunks_sec": 0.1482,
+   "modes": {
+    "cacheblend": {
+     "text": "Closely Watched Trains",
+     "first_token_id": 34,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0748,
+     "sec_gen": 0.0846,
+     "selected": 617
+    },
+    "prophetkv": {
+     "text": "Closely Watched Trains",
+     "first_token_id": 34,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.0916,
+     "selected": 617
+    }
+   },
+   "index": 81
+  },
+  {
+   "C": 6334,
+   "Q": 24,
+   "chunks_sec": 0.1561,
+   "modes": {
+    "cacheblend": {
+     "text": "Il Gaucho",
+     "first_token_id": 12050,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0687,
+     "sec_gen": 0.0564,
+     "selected": 633
+    },
+    "prophetkv": {
+     "text": "Il Gaucho",
+     "first_token_id": 12050,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0233,
+     "sec_gen": 0.0591,
+     "selected": 633
+    }
+   },
+   "index": 82
+  },
+  {
+   "C": 6184,
+   "Q": 27,
+   "chunks_sec": 0.1521,
+   "modes": {
+    "cacheblend": {
+     "text": "Donauworth",
+     "first_token_id": 8002,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0719,
+     "sec_gen": 0.0468,
+     "selected": 618
+    },
+    "prophetkv": {
+     "text": "The place of death of Maria (wife of Boris I of Bulgaria) was Don",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0222,
+     "sec_gen": 0.1553,
+     "selected": 618
+    }
+   },
+   "index": 83
+  },
+  {
+   "C": 5820,
+   "Q": 28,
+   "chunks_sec": 0.1458,
+   "modes": {
+    "cacheblend": {
+     "text": "The Pyramid came out first, released in 1976.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0716,
+     "sec_gen": 0.1444,
+     "selected": 582
+    },
+    "prophetkv": {
+     "text": "The Pyramid came out first, released in 1976.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0241,
+     "sec_gen": 0.1575,
+     "selected": 582
+    }
+   },
+   "index": 84
+  },
+  {
+   "C": 5766,
+   "Q": 27,
+   "chunks_sec": 0.1495,
+   "modes": {
+    "cacheblend": {
+     "text": "Yes, both directors, Jacques Tourneur and Robert Xavier, are French.",
+     "first_token_id": 9454,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.07,
+     "sec_gen": 0.1564,
+     "selected": 576
+    },
+    "prophetkv": {
+     "text": "Yes, both directors of La Morte Vivante and Stranger On Horseback are",
+     "first_token_id": 9454,
+     "f1": 0.15384615384615385,
+     "em": false,
+     "sec_mode": 0.023,
+     "sec_gen": 0.1542,
+     "selected": 576
+    }
+   },
+   "index": 85
+  },
+  {
+   "C": 5732,
+   "Q": 24,
+   "chunks_sec": 0.142,
+   "modes": {
+    "cacheblend": {
+     "text": "According to the passage, Constantia Eriksdotter's father was killed",
+     "first_token_id": 11190,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0692,
+     "sec_gen": 0.1481,
+     "selected": 573
+    },
+    "prophetkv": {
+     "text": "The cause of death for Constantia Eriksdotter's father, who",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.1584,
+     "selected": 573
+    }
+   },
+   "index": 86
+  },
+  {
+   "C": 6056,
+   "Q": 24,
+   "chunks_sec": 0.146,
+   "modes": {
+    "cacheblend": {
+     "text": "The director of film Postmortem (1998 Film) is John",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.069,
+     "sec_gen": 0.147,
+     "selected": 605
+    },
+    "prophetkv": {
+     "text": "The director of Postmortem (1998 Film) is Ian Bar",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0231,
+     "sec_gen": 0.1587,
+     "selected": 605
+    }
+   },
+   "index": 87
+  },
+  {
+   "C": 5627,
+   "Q": 20,
+   "chunks_sec": 0.1684,
+   "modes": {
+    "cacheblend": {
+     "text": "Hawai\u02bbi",
+     "first_token_id": 39,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0732,
+     "sec_gen": 0.06,
+     "selected": 562
+    },
+    "prophetkv": {
+     "text": "New Zealand",
+     "first_token_id": 3564,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.0436,
+     "selected": 562
+    }
+   },
+   "index": 88
+  },
+  {
+   "C": 6023,
+   "Q": 26,
+   "chunks_sec": 0.1433,
+   "modes": {
+    "cacheblend": {
+     "text": "X-Paroni came out earlier than Mi Novia Est\u00e1 De Madre.",
+     "first_token_id": 55,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0699,
+     "sec_gen": 0.1449,
+     "selected": 602
+    },
+    "prophetkv": {
+     "text": "X-Paroni came out earlier than Mi Novia Est\u00e1 De Madre.",
+     "first_token_id": 55,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0225,
+     "sec_gen": 0.1559,
+     "selected": 602
+    }
+   },
+   "index": 89
+  },
+  {
+   "C": 5636,
+   "Q": 26,
+   "chunks_sec": 0.1412,
+   "modes": {
+    "cacheblend": {
+     "text": "Vasantha Raagam's film, \"Penance,\" was released earlier",
+     "first_token_id": 53,
+     "f1": 0.22222222222222224,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.1523,
+     "selected": 563
+    },
+    "prophetkv": {
+     "text": "Vasantha Raagam's film, \"Vasantha Raagam",
+     "first_token_id": 53,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0235,
+     "sec_gen": 0.146,
+     "selected": 563
+    }
+   },
+   "index": 90
+  },
+  {
+   "C": 5537,
+   "Q": 20,
+   "chunks_sec": 0.1329,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage does not provide information about the father-in-law of Hong Ra-He",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0676,
+     "sec_gen": 0.1497,
+     "selected": 553
+    },
+    "prophetkv": {
+     "text": "The father-in-law of Hong Ra-Hee is Lee Kun-Hee.",
+     "first_token_id": 785,
+     "f1": 0.22222222222222224,
+     "em": false,
+     "sec_mode": 0.0232,
+     "sec_gen": 0.1561,
+     "selected": 553
+    }
+   },
+   "index": 91
+  },
+  {
+   "C": 6210,
+   "Q": 17,
+   "chunks_sec": 0.1798,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage does not provide the information about Isabella Of Bourbon's paternal grandfather.",
+     "first_token_id": 785,
+     "f1": 0.12500000000000003,
+     "em": false,
+     "sec_mode": 0.0695,
+     "sec_gen": 0.1611,
+     "selected": 621
+    },
+    "prophetkv": {
+     "text": "The passage states that Isabella of Bourbon's father was the duchess of",
+     "first_token_id": 785,
+     "f1": 0.13333333333333333,
+     "em": false,
+     "sec_mode": 0.0225,
+     "sec_gen": 0.1488,
+     "selected": 621
+    }
+   },
+   "index": 92
+  },
+  {
+   "C": 6039,
+   "Q": 21,
+   "chunks_sec": 0.1424,
+   "modes": {
+    "cacheblend": {
+     "text": "1893",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0705,
+     "sec_gen": 0.0533,
+     "selected": 603
+    },
+    "prophetkv": {
+     "text": "1811",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0247,
+     "sec_gen": 0.0532,
+     "selected": 603
+    }
+   },
+   "index": 93
+  },
+  {
+   "C": 6142,
+   "Q": 24,
+   "chunks_sec": 0.1458,
+   "modes": {
+    "cacheblend": {
+     "text": "The place of birth of the director of film Gunsmoke (Film) is",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0694,
+     "sec_gen": 0.1499,
+     "selected": 614
+    },
+    "prophetkv": {
+     "text": "The place of birth of the director of film \"Gunsmoke\" (Film",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.1526,
+     "selected": 614
+    }
+   },
+   "index": 94
+  },
+  {
+   "C": 5910,
+   "Q": 28,
+   "chunks_sec": 0.1438,
+   "modes": {
+    "cacheblend": {
+     "text": "Jacques Dutronc",
+     "first_token_id": 82829,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0666,
+     "sec_gen": 0.0607,
+     "selected": 591
+    },
+    "prophetkv": {
+     "text": "Jacques Dutronc",
+     "first_token_id": 82829,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0228,
+     "sec_gen": 0.0611,
+     "selected": 591
+    }
+   },
+   "index": 95
+  },
+  {
+   "C": 6154,
+   "Q": 22,
+   "chunks_sec": 0.1507,
+   "modes": {
+    "cacheblend": {
+     "text": "Jean-Claude Lauzon lived longer. He was born in 19",
+     "first_token_id": 67909,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0757,
+     "sec_gen": 0.1452,
+     "selected": 615
+    },
+    "prophetkv": {
+     "text": "Jean-Claude Lauzon lived longer.",
+     "first_token_id": 67909,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.0959,
+     "selected": 615
+    }
+   },
+   "index": 96
+  },
+  {
+   "C": 6137,
+   "Q": 22,
+   "chunks_sec": 0.1568,
+   "modes": {
+    "cacheblend": {
+     "text": "Plymouth",
+     "first_token_id": 47,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0683,
+     "sec_gen": 0.0459,
+     "selected": 613
+    },
+    "prophetkv": {
+     "text": "The place of death of Thomas E. Noell's father, John William No",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0231,
+     "sec_gen": 0.1549,
+     "selected": 613
+    }
+   },
+   "index": 97
+  },
+  {
+   "C": 6254,
+   "Q": 23,
+   "chunks_sec": 0.1508,
+   "modes": {
+    "cacheblend": {
+     "text": "London Melody",
+     "first_token_id": 39572,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0701,
+     "sec_gen": 0.0475,
+     "selected": 625
+    },
+    "prophetkv": {
+     "text": "Our Agent Tiger",
+     "first_token_id": 7981,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.0525,
+     "selected": 625
+    }
+   },
+   "index": 98
+  },
+  {
+   "C": 6129,
+   "Q": 21,
+   "chunks_sec": 0.1537,
+   "modes": {
+    "cacheblend": {
+     "text": "Fernando Fern\u00e1ndez de Oviedo",
+     "first_token_id": 37,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0674,
+     "sec_gen": 0.0965,
+     "selected": 612
+    },
+    "prophetkv": {
+     "text": "Diego Fern\u00e1ndez De Oviedo's paternal grandfather was Fernando Fern\u00e1ndez",
+     "first_token_id": 18175,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.1496,
+     "selected": 612
+    }
+   },
+   "index": 99
+  },
+  {
+   "C": 6210,
+   "Q": 22,
+   "chunks_sec": 0.1804,
+   "modes": {
+    "cacheblend": {
+     "text": "The child of the director of film \"The Trouble with Cali\" is his",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0744,
+     "sec_gen": 0.1554,
+     "selected": 621
+    },
+    "prophetkv": {
+     "text": "The child of the director of film \"The Trouble with Cali\" is his",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.1634,
+     "selected": 621
+    }
+   },
+   "index": 100
+  },
+  {
+   "C": 6597,
+   "Q": 23,
+   "chunks_sec": 0.156,
+   "modes": {
+    "cacheblend": {
+     "text": "No, they are not from the same nationality.",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0705,
+     "sec_gen": 0.1057,
+     "selected": 659
+    },
+    "prophetkv": {
+     "text": "No, they are not from the same nationality.",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0224,
+     "sec_gen": 0.1074,
+     "selected": 659
+    }
+   },
+   "index": 101
+  },
+  {
+   "C": 6886,
+   "Q": 27,
+   "chunks_sec": 0.1635,
+   "modes": {
+    "cacheblend": {
+     "text": "Denmark",
+     "first_token_id": 23619,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0691,
+     "sec_gen": 0.0398,
+     "selected": 688
+    },
+    "prophetkv": {
+     "text": "Denmark",
+     "first_token_id": 23619,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0227,
+     "sec_gen": 0.0452,
+     "selected": 688
+    }
+   },
+   "index": 102
+  },
+  {
+   "C": 5962,
+   "Q": 24,
+   "chunks_sec": 0.1491,
+   "modes": {
+    "cacheblend": {
+     "text": "The cause of death of Heonjong Of Goryeo's father, Gun",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0707,
+     "sec_gen": 0.1491,
+     "selected": 596
+    },
+    "prophetkv": {
+     "text": "Heonjong of Goryeo's father was Gunthar.",
+     "first_token_id": 1519,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0235,
+     "sec_gen": 0.1356,
+     "selected": 596
+    }
+   },
+   "index": 103
+  },
+  {
+   "C": 5982,
+   "Q": 17,
+   "chunks_sec": 0.1447,
+   "modes": {
+    "cacheblend": {
+     "text": "Mary Of Woodstock's mother died in 1901.",
+     "first_token_id": 41484,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.068,
+     "sec_gen": 0.1407,
+     "selected": 598
+    },
+    "prophetkv": {
+     "text": "Mary Of Woodstock's mother died in 1332.",
+     "first_token_id": 41484,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.023,
+     "sec_gen": 0.1441,
+     "selected": 598
+    }
+   },
+   "index": 104
+  },
+  {
+   "C": 5952,
+   "Q": 25,
+   "chunks_sec": 0.1468,
+   "modes": {
+    "cacheblend": {
+     "text": "the 2002 film tiramisu won the kansas state award",
+     "first_token_id": 1782,
+     "f1": 0.2857142857142857,
+     "em": false,
+     "sec_mode": 0.0657,
+     "sec_gen": 0.1455,
+     "selected": 595
+    },
+    "prophetkv": {
+     "text": "the 1998 filmfare award for best film",
+     "first_token_id": 1782,
+     "f1": 0.6153846153846153,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.1371,
+     "selected": 595
+    }
+   },
+   "index": 105
+  },
+  {
+   "C": 5999,
+   "Q": 26,
+   "chunks_sec": 0.1776,
+   "modes": {
+    "cacheblend": {
+     "text": "The date of Nallavan Vazhvan's death is August 3",
+     "first_token_id": 785,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0705,
+     "sec_gen": 0.1564,
+     "selected": 599
+    },
+    "prophetkv": {
+     "text": "The date of death of Nallavan Vazhvan is August 3",
+     "first_token_id": 785,
+     "f1": 0.16666666666666666,
+     "em": false,
+     "sec_mode": 0.0225,
+     "sec_gen": 0.1573,
+     "selected": 599
+    }
+   },
+   "index": 106
+  },
+  {
+   "C": 6261,
+   "Q": 22,
+   "chunks_sec": 0.1438,
+   "modes": {
+    "cacheblend": {
+     "text": "Frederick Cleveland Morgan died first, as he was born in 17",
+     "first_token_id": 36731,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0654,
+     "sec_gen": 0.1434,
+     "selected": 626
+    },
+    "prophetkv": {
+     "text": "Frederick Cleveland Morgan died first, as he was born in 18",
+     "first_token_id": 36731,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0217,
+     "sec_gen": 0.147,
+     "selected": 626
+    }
+   },
+   "index": 107
+  },
+  {
+   "C": 6501,
+   "Q": 25,
+   "chunks_sec": 0.153,
+   "modes": {
+    "cacheblend": {
+     "text": "The director of the 2014 film \"Balls Out\" (",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0634,
+     "sec_gen": 0.146,
+     "selected": 650
+    },
+    "prophetkv": {
+     "text": "The director of the 2014 film \"Balls Out\" (",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.1445,
+     "selected": 650
+    }
+   },
+   "index": 108
+  },
+  {
+   "C": 6098,
+   "Q": 26,
+   "chunks_sec": 0.1463,
+   "modes": {
+    "cacheblend": {
+     "text": "Cuchillos De Fuego",
+     "first_token_id": 34,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0625,
+     "sec_gen": 0.068,
+     "selected": 609
+    },
+    "prophetkv": {
+     "text": "A Woman Has Killed",
+     "first_token_id": 32,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0224,
+     "sec_gen": 0.0627,
+     "selected": 609
+    }
+   },
+   "index": 109
+  },
+  {
+   "C": 6020,
+   "Q": 24,
+   "chunks_sec": 0.1727,
+   "modes": {
+    "cacheblend": {
+     "text": "The Ballad Of Josie was released earlier than Moment Of Danger.",
+     "first_token_id": 785,
+     "f1": 0.4615384615384615,
+     "em": false,
+     "sec_mode": 0.0635,
+     "sec_gen": 0.1436,
+     "selected": 602
+    },
+    "prophetkv": {
+     "text": "The Ballad Of Josie was released earlier than Moment Of Danger.",
+     "first_token_id": 785,
+     "f1": 0.4615384615384615,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.1488,
+     "selected": 602
+    }
+   },
+   "index": 110
+  },
+  {
+   "C": 5943,
+   "Q": 20,
+   "chunks_sec": 0.1407,
+   "modes": {
+    "cacheblend": {
+     "text": "Rock Street Journal",
+     "first_token_id": 35052,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0691,
+     "sec_gen": 0.0447,
+     "selected": 594
+    },
+    "prophetkv": {
+     "text": "Rock Street Journal",
+     "first_token_id": 35052,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.0467,
+     "selected": 594
+    }
+   },
+   "index": 111
+  },
+  {
+   "C": 6438,
+   "Q": 26,
+   "chunks_sec": 0.1568,
+   "modes": {
+    "cacheblend": {
+     "text": "The Piper's Price",
+     "first_token_id": 785,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0729,
+     "sec_gen": 0.0509,
+     "selected": 643
+    },
+    "prophetkv": {
+     "text": "The Piper's Price",
+     "first_token_id": 785,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0235,
+     "sec_gen": 0.0523,
+     "selected": 643
+    }
+   },
+   "index": 112
+  },
+  {
+   "C": 6024,
+   "Q": 29,
+   "chunks_sec": 0.1505,
+   "modes": {
+    "cacheblend": {
+     "text": "No, they are not from the same nationality. H. H. Hunnew",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0738,
+     "sec_gen": 0.153,
+     "selected": 602
+    },
+    "prophetkv": {
+     "text": "No",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.0297,
+     "selected": 602
+    }
+   },
+   "index": 113
+  },
+  {
+   "C": 6081,
+   "Q": 22,
+   "chunks_sec": 0.1477,
+   "modes": {
+    "cacheblend": {
+     "text": "1747",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.066,
+     "sec_gen": 0.0577,
+     "selected": 608
+    },
+    "prophetkv": {
+     "text": "1747",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0221,
+     "sec_gen": 0.0561,
+     "selected": 608
+    }
+   },
+   "index": 114
+  },
+  {
+   "C": 6023,
+   "Q": 27,
+   "chunks_sec": 0.1485,
+   "modes": {
+    "cacheblend": {
+     "text": "No Trees In The Street",
+     "first_token_id": 2753,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0651,
+     "sec_gen": 0.0629,
+     "selected": 602
+    },
+    "prophetkv": {
+     "text": "No Trees In The Street",
+     "first_token_id": 2753,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0232,
+     "sec_gen": 0.0677,
+     "selected": 602
+    }
+   },
+   "index": 115
+  },
+  {
+   "C": 6128,
+   "Q": 26,
+   "chunks_sec": 0.1487,
+   "modes": {
+    "cacheblend": {
+     "text": "Switzerland",
+     "first_token_id": 13218,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0689,
+     "sec_gen": 0.0354,
+     "selected": 612
+    },
+    "prophetkv": {
+     "text": "Switzerland",
+     "first_token_id": 13218,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0233,
+     "sec_gen": 0.0354,
+     "selected": 612
+    }
+   },
+   "index": 116
+  },
+  {
+   "C": 5924,
+   "Q": 23,
+   "chunks_sec": 0.1474,
+   "modes": {
+    "cacheblend": {
+     "text": "Alkohol",
+     "first_token_id": 2101,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0702,
+     "sec_gen": 0.0536,
+     "selected": 592
+    },
+    "prophetkv": {
+     "text": "Alkohol",
+     "first_token_id": 2101,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.0566,
+     "selected": 592
+    }
+   },
+   "index": 117
+  },
+  {
+   "C": 6616,
+   "Q": 25,
+   "chunks_sec": 0.1617,
+   "modes": {
+    "cacheblend": {
+     "text": "Do Musafir",
+     "first_token_id": 5404,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0683,
+     "sec_gen": 0.0587,
+     "selected": 661
+    },
+    "prophetkv": {
+     "text": "Do Musafir",
+     "first_token_id": 5404,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.066,
+     "selected": 661
+    }
+   },
+   "index": 118
+  },
+  {
+   "C": 6114,
+   "Q": 31,
+   "chunks_sec": 0.1782,
+   "modes": {
+    "cacheblend": {
+     "text": "No, they are not from the same country. Revolt In The Big House",
+     "first_token_id": 2753,
+     "f1": 0.16666666666666669,
+     "em": false,
+     "sec_mode": 0.0689,
+     "sec_gen": 0.1571,
+     "selected": 611
+    },
+    "prophetkv": {
+     "text": "Yes, they are from the same country.",
+     "first_token_id": 9454,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.1047,
+     "selected": 611
+    }
+   },
+   "index": 119
+  },
+  {
+   "C": 6315,
+   "Q": 25,
+   "chunks_sec": 0.1654,
+   "modes": {
+    "cacheblend": {
+     "text": "The composer of film Consenting Adults (1992 Film) was born",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0751,
+     "sec_gen": 0.1644,
+     "selected": 631
+    },
+    "prophetkv": {
+     "text": "The composer of film Consenting Adults (1992 Film) was born",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0394,
+     "sec_gen": 0.1801,
+     "selected": 631
+    }
+   },
+   "index": 120
+  },
+  {
+   "C": 6129,
+   "Q": 26,
+   "chunks_sec": 0.1496,
+   "modes": {
+    "cacheblend": {
+     "text": "Tiger In The Smoke",
+     "first_token_id": 51,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0748,
+     "sec_gen": 0.0621,
+     "selected": 612
+    },
+    "prophetkv": {
+     "text": "Tiger In The Smoke",
+     "first_token_id": 51,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.0766,
+     "selected": 612
+    }
+   },
+   "index": 121
+  },
+  {
+   "C": 6009,
+   "Q": 22,
+   "chunks_sec": 0.1512,
+   "modes": {
+    "cacheblend": {
+     "text": "The place of death of the director of film Jail Yatra was in Italy.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0858,
+     "sec_gen": 0.1715,
+     "selected": 600
+    },
+    "prophetkv": {
+     "text": "The place of death for the director of film Jail Yatra was the Montre",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0235,
+     "sec_gen": 0.1611,
+     "selected": 600
+    }
+   },
+   "index": 122
+  },
+  {
+   "C": 5941,
+   "Q": 24,
+   "chunks_sec": 0.1735,
+   "modes": {
+    "cacheblend": {
+     "text": "The Prom came out first, released in 1967.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0742,
+     "sec_gen": 0.1541,
+     "selected": 594
+    },
+    "prophetkv": {
+     "text": "The Prom came out first, released in 1967.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0235,
+     "sec_gen": 0.1446,
+     "selected": 594
+    }
+   },
+   "index": 123
+  },
+  {
+   "C": 5933,
+   "Q": 28,
+   "chunks_sec": 0.1465,
+   "modes": {
+    "cacheblend": {
+     "text": "Waiting For The Clouds",
+     "first_token_id": 42104,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0652,
+     "sec_gen": 0.0627,
+     "selected": 593
+    },
+    "prophetkv": {
+     "text": "Waiting For The Clouds",
+     "first_token_id": 42104,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0221,
+     "sec_gen": 0.0712,
+     "selected": 593
+    }
+   },
+   "index": 124
+  },
+  {
+   "C": 6118,
+   "Q": 28,
+   "chunks_sec": 0.1561,
+   "modes": {
+    "cacheblend": {
+     "text": "Bomma Borusa",
+     "first_token_id": 33,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0618,
+     "sec_gen": 0.0612,
+     "selected": 611
+    },
+    "prophetkv": {
+     "text": "Bomma Borusa",
+     "first_token_id": 33,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0227,
+     "sec_gen": 0.0655,
+     "selected": 611
+    }
+   },
+   "index": 125
+  },
+  {
+   "C": 5923,
+   "Q": 33,
+   "chunks_sec": 0.1457,
+   "modes": {
+    "cacheblend": {
+     "text": "Smokey And The Bandit",
+     "first_token_id": 10673,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.0827,
+     "selected": 592
+    },
+    "prophetkv": {
+     "text": "Smokey And The Bandit",
+     "first_token_id": 10673,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0241,
+     "sec_gen": 0.0829,
+     "selected": 592
+    }
+   },
+   "index": 126
+  },
+  {
+   "C": 6302,
+   "Q": 25,
+   "chunks_sec": 0.1519,
+   "modes": {
+    "cacheblend": {
+     "text": "New York University",
+     "first_token_id": 3564,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0722,
+     "sec_gen": 0.0453,
+     "selected": 630
+    },
+    "prophetkv": {
+     "text": "New York University",
+     "first_token_id": 3564,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0252,
+     "sec_gen": 0.0508,
+     "selected": 630
+    }
+   },
+   "index": 127
+  },
+  {
+   "C": 6419,
+   "Q": 20,
+   "chunks_sec": 0.1585,
+   "modes": {
+    "cacheblend": {
+     "text": "Dudley Russell",
+     "first_token_id": 35,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0733,
+     "sec_gen": 0.0639,
+     "selected": 641
+    },
+    "prophetkv": {
+     "text": "Dudley Russell",
+     "first_token_id": 35,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.0658,
+     "selected": 641
+    }
+   },
+   "index": 128
+  },
+  {
+   "C": 6398,
+   "Q": 27,
+   "chunks_sec": 0.1562,
+   "modes": {
+    "cacheblend": {
+     "text": "Mirjam Polkunen was born first, as she was mentioned as the",
+     "first_token_id": 58461,
+     "f1": 0.33333333333333337,
+     "em": false,
+     "sec_mode": 0.0756,
+     "sec_gen": 0.1575,
+     "selected": 639
+    },
+    "prophetkv": {
+     "text": "Vytautas Strai\u017eys",
+     "first_token_id": 92597,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0261,
+     "sec_gen": 0.083,
+     "selected": 639
+    }
+   },
+   "index": 129
+  },
+  {
+   "C": 6393,
+   "Q": 23,
+   "chunks_sec": 0.1647,
+   "modes": {
+    "cacheblend": {
+     "text": "She died in childbirth.",
+     "first_token_id": 7941,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0665,
+     "sec_gen": 0.0659,
+     "selected": 639
+    },
+    "prophetkv": {
+     "text": "She died in childbirth.",
+     "first_token_id": 7941,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.024,
+     "sec_gen": 0.0721,
+     "selected": 639
+    }
+   },
+   "index": 130
+  },
+  {
+   "C": 6077,
+   "Q": 24,
+   "chunks_sec": 0.1799,
+   "modes": {
+    "cacheblend": {
+     "text": "The director of film \"The Dinner\" (2013) was Peter",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0724,
+     "sec_gen": 0.1558,
+     "selected": 607
+    },
+    "prophetkv": {
+     "text": "The director of film \"The Dinner\" (2013) was Peter",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0232,
+     "sec_gen": 0.1654,
+     "selected": 607
+    }
+   },
+   "index": 131
+  },
+  {
+   "C": 5911,
+   "Q": 25,
+   "chunks_sec": 0.144,
+   "modes": {
+    "cacheblend": {
+     "text": "Women'S Suffrage Journal",
+     "first_token_id": 35090,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0691,
+     "sec_gen": 0.0585,
+     "selected": 591
+    },
+    "prophetkv": {
+     "text": "Women'S Suffrage Journal",
+     "first_token_id": 35090,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0239,
+     "sec_gen": 0.0629,
+     "selected": 591
+    }
+   },
+   "index": 132
+  },
+  {
+   "C": 6457,
+   "Q": 20,
+   "chunks_sec": 0.1594,
+   "modes": {
+    "cacheblend": {
+     "text": "The place of birth of Carrie Watson Fleming's husband is Scotland.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0802,
+     "sec_gen": 0.1334,
+     "selected": 645
+    },
+    "prophetkv": {
+     "text": "Carrie Watson Fleming's husband was Simon Williams.",
+     "first_token_id": 8852,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0221,
+     "sec_gen": 0.1093,
+     "selected": 645
+    }
+   },
+   "index": 133
+  },
+  {
+   "C": 6171,
+   "Q": 26,
+   "chunks_sec": 0.1476,
+   "modes": {
+    "cacheblend": {
+     "text": "The Market Of Souls",
+     "first_token_id": 785,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.063,
+     "sec_gen": 0.0592,
+     "selected": 617
+    },
+    "prophetkv": {
+     "text": "The Market Of Souls.",
+     "first_token_id": 785,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0213,
+     "sec_gen": 0.0659,
+     "selected": 617
+    }
+   },
+   "index": 134
+  },
+  {
+   "C": 6569,
+   "Q": 38,
+   "chunks_sec": 0.1592,
+   "modes": {
+    "cacheblend": {
+     "text": "Yes, both films have the director from the same country. The Glass Castle (",
+     "first_token_id": 9454,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0727,
+     "sec_gen": 0.1659,
+     "selected": 656
+    },
+    "prophetkv": {
+     "text": "Yes, both films have the director from the same country. The Glass Castle (",
+     "first_token_id": 9454,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0278,
+     "sec_gen": 0.1615,
+     "selected": 656
+    }
+   },
+   "index": 135
+  },
+  {
+   "C": 5964,
+   "Q": 19,
+   "chunks_sec": 0.1475,
+   "modes": {
+    "cacheblend": {
+     "text": "The father of Muhammad Al-Nasir was Hashim ibn 'Abd",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0669,
+     "sec_gen": 0.1467,
+     "selected": 596
+    },
+    "prophetkv": {
+     "text": "The father of Muhammad Al-Nasir was Abubakar ibn Abu",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0225,
+     "sec_gen": 0.1522,
+     "selected": 596
+    }
+   },
+   "index": 136
+  },
+  {
+   "C": 5499,
+   "Q": 20,
+   "chunks_sec": 0.1383,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage does not provide the exact location of Enheduanna's father's place",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.069,
+     "sec_gen": 0.1532,
+     "selected": 549
+    },
+    "prophetkv": {
+     "text": "The place of death of Enheduanna's father was in Ur.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0256,
+     "sec_gen": 0.1552,
+     "selected": 549
+    }
+   },
+   "index": 137
+  },
+  {
+   "C": 5825,
+   "Q": 25,
+   "chunks_sec": 0.1818,
+   "modes": {
+    "cacheblend": {
+     "text": "Tarzan The Magnificent",
+     "first_token_id": 62733,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.07,
+     "sec_gen": 0.0708,
+     "selected": 582
+    },
+    "prophetkv": {
+     "text": "Tarzan The Magnificent",
+     "first_token_id": 62733,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.0703,
+     "selected": 582
+    }
+   },
+   "index": 138
+  },
+  {
+   "C": 6034,
+   "Q": 25,
+   "chunks_sec": 0.1483,
+   "modes": {
+    "cacheblend": {
+     "text": "Wolf Warrior",
+     "first_token_id": 95434,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0736,
+     "sec_gen": 0.0384,
+     "selected": 603
+    },
+    "prophetkv": {
+     "text": "Wolf Warrior",
+     "first_token_id": 95434,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0247,
+     "sec_gen": 0.0403,
+     "selected": 603
+    }
+   },
+   "index": 139
+  },
+  {
+   "C": 5966,
+   "Q": 18,
+   "chunks_sec": 0.1614,
+   "modes": {
+    "cacheblend": {
+     "text": "The paternal grandfather of Trinh Doanh is Fujiwara No Fuy",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0686,
+     "sec_gen": 0.1432,
+     "selected": 596
+    },
+    "prophetkv": {
+     "text": "Tr\u1ecbnh Doanh's paternal grandfather was Trinh Cuong.",
+     "first_token_id": 1282,
+     "f1": 0.22222222222222224,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.1261,
+     "selected": 596
+    }
+   },
+   "index": 140
+  },
+  {
+   "C": 6181,
+   "Q": 20,
+   "chunks_sec": 0.1497,
+   "modes": {
+    "cacheblend": {
+     "text": "The director of film Hellcats of the Navy was born in Russia.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0667,
+     "sec_gen": 0.1425,
+     "selected": 618
+    },
+    "prophetkv": {
+     "text": "The director of film Hellcats of the Navy was Ronald Reagan.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0235,
+     "sec_gen": 0.1299,
+     "selected": 618
+    }
+   },
+   "index": 141
+  },
+  {
+   "C": 5921,
+   "Q": 28,
+   "chunks_sec": 0.1438,
+   "modes": {
+    "cacheblend": {
+     "text": "The performer of the song \"Feelin' Myself\" (Nipsey",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0665,
+     "sec_gen": 0.1473,
+     "selected": 592
+    },
+    "prophetkv": {
+     "text": "The performer of the song \"Feelin' Myself\" (Nipsey",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0227,
+     "sec_gen": 0.1586,
+     "selected": 592
+    }
+   },
+   "index": 142
+  },
+  {
+   "C": 6044,
+   "Q": 25,
+   "chunks_sec": 0.1838,
+   "modes": {
+    "cacheblend": {
+     "text": "Winter Sleepers",
+     "first_token_id": 66188,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0765,
+     "sec_gen": 0.0568,
+     "selected": 604
+    },
+    "prophetkv": {
+     "text": "Winter Sleepers",
+     "first_token_id": 66188,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.0526,
+     "selected": 604
+    }
+   },
+   "index": 143
+  },
+  {
+   "C": 6209,
+   "Q": 19,
+   "chunks_sec": 0.1489,
+   "modes": {
+    "cacheblend": {
+     "text": "The paternal grandfather of Bruno Ii Von Berg is Bernhard Ii von Berg",
+     "first_token_id": 785,
+     "f1": 0.375,
+     "em": false,
+     "sec_mode": 0.073,
+     "sec_gen": 0.1549,
+     "selected": 620
+    },
+    "prophetkv": {
+     "text": "The paternal grandfather of Bruno Ii Von Berg is Friedrich III, Duke of S",
+     "first_token_id": 785,
+     "f1": 0.3529411764705882,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.1474,
+     "selected": 620
+    }
+   },
+   "index": 144
+  },
+  {
+   "C": 5803,
+   "Q": 34,
+   "chunks_sec": 0.141,
+   "modes": {
+    "cacheblend": {
+     "text": "No, The Other Half (2016 Film) is from Denmark,",
+     "first_token_id": 2753,
+     "f1": 0.2222222222222222,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.1516,
+     "selected": 580
+    },
+    "prophetkv": {
+     "text": "No, The Other Half (2016 Film) and Spy Kids ",
+     "first_token_id": 2753,
+     "f1": 0.2222222222222222,
+     "em": false,
+     "sec_mode": 0.0235,
+     "sec_gen": 0.1518,
+     "selected": 580
+    }
+   },
+   "index": 145
+  },
+  {
+   "C": 6308,
+   "Q": 26,
+   "chunks_sec": 0.1493,
+   "modes": {
+    "cacheblend": {
+     "text": "Tel Aviv",
+     "first_token_id": 37242,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0662,
+     "sec_gen": 0.0382,
+     "selected": 630
+    },
+    "prophetkv": {
+     "text": "Tel Aviv",
+     "first_token_id": 37242,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0219,
+     "sec_gen": 0.0389,
+     "selected": 630
+    }
+   },
+   "index": 146
+  },
+  {
+   "C": 5976,
+   "Q": 40,
+   "chunks_sec": 0.1451,
+   "modes": {
+    "cacheblend": {
+     "text": "The Bag Man came out first, released in 1970.",
+     "first_token_id": 785,
+     "f1": 0.09090909090909091,
+     "em": false,
+     "sec_mode": 0.0654,
+     "sec_gen": 0.1423,
+     "selected": 597
+    },
+    "prophetkv": {
+     "text": "The Bag Man came out first, released in 1970.",
+     "first_token_id": 785,
+     "f1": 0.09090909090909091,
+     "em": false,
+     "sec_mode": 0.0232,
+     "sec_gen": 0.145,
+     "selected": 597
+    }
+   },
+   "index": 147
+  },
+  {
+   "C": 6440,
+   "Q": 26,
+   "chunks_sec": 0.1827,
+   "modes": {
+    "cacheblend": {
+     "text": "No, they are not from the same country. Carry On Cleo is a",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0638,
+     "sec_gen": 0.152,
+     "selected": 644
+    },
+    "prophetkv": {
+     "text": "No, they are not from the same country.",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0224,
+     "sec_gen": 0.1135,
+     "selected": 644
+    }
+   },
+   "index": 148
+  },
+  {
+   "C": 6025,
+   "Q": 20,
+   "chunks_sec": 0.1502,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage does not provide the information about Dibyasambandh's paternal",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0724,
+     "sec_gen": 0.1584,
+     "selected": 602
+    },
+    "prophetkv": {
+     "text": "The passage does not provide the information about Dibyasambandh's paternal",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0224,
+     "sec_gen": 0.1498,
+     "selected": 602
+    }
+   },
+   "index": 149
+  }
+ ]
+}

@@ -1,0 +1,3932 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 150,
+ "start": 0,
+ "p": 0.3,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "layout": "chat",
+ "store_indices": false,
+ "modes": [
+  "cacheblend",
+  "prophetkv"
+ ],
+ "summary": {
+  "cacheblend": {
+   "f1": 0.1063,
+   "em": 0.0333,
+   "mean_mode_sec": 0.0719,
+   "mean_selected": 1802
+  },
+  "prophetkv": {
+   "f1": 0.1285,
+   "em": 0.04,
+   "mean_mode_sec": 0.0261,
+   "mean_selected": 1802
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 21,
+   "chunks_sec": 1.3853,
+   "modes": {
+    "cacheblend": {
+     "text": "Queen Henrietta's men",
+     "first_token_id": 52006,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.511,
+     "sec_gen": 0.6158,
+     "selected": 1801
+    },
+    "prophetkv": {
+     "text": "exeter college, oxford",
+     "first_token_id": 327,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0738,
+     "sec_gen": 0.0881,
+     "selected": 1801
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5821,
+   "Q": 17,
+   "chunks_sec": 0.1394,
+   "modes": {
+    "cacheblend": {
+     "text": "Southern Maryland Electric Cooperative is headquartered in Hughesville, Maryland.",
+     "first_token_id": 85738,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0597,
+     "sec_gen": 0.1367,
+     "selected": 1746
+    },
+    "prophetkv": {
+     "text": "Charles",
+     "first_token_id": 4768,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.0548,
+     "selected": 1746
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5937,
+   "Q": 18,
+   "chunks_sec": 0.1458,
+   "modes": {
+    "cacheblend": {
+     "text": "The child of the Victim of Romance performer is Michael Feinstein.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0704,
+     "sec_gen": 0.1505,
+     "selected": 1781
+    },
+    "prophetkv": {
+     "text": "The child of the Victim of Romance performer is Michelle Phillips.",
+     "first_token_id": 785,
+     "f1": 0.1818181818181818,
+     "em": false,
+     "sec_mode": 0.0255,
+     "sec_gen": 0.1551,
+     "selected": 1781
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5918,
+   "Q": 16,
+   "chunks_sec": 0.1764,
+   "modes": {
+    "cacheblend": {
+     "text": "Tennessee",
+     "first_token_id": 51,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0885,
+     "sec_gen": 0.0522,
+     "selected": 1775
+    },
+    "prophetkv": {
+     "text": "Missouri",
+     "first_token_id": 35312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0388,
+     "sec_gen": 0.0618,
+     "selected": 1775
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5944,
+   "Q": 23,
+   "chunks_sec": 0.1469,
+   "modes": {
+    "cacheblend": {
+     "text": "The person who is part of The Bruce Lee Band started with Rising Storm Records in",
+     "first_token_id": 785,
+     "f1": 0.11764705882352941,
+     "em": false,
+     "sec_mode": 0.0595,
+     "sec_gen": 0.1535,
+     "selected": 1783
+    },
+    "prophetkv": {
+     "text": "The person who is part of The Bruce Lee Band started with Rising Storm Records.",
+     "first_token_id": 785,
+     "f1": 0.125,
+     "em": false,
+     "sec_mode": 0.0244,
+     "sec_gen": 0.158,
+     "selected": 1783
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5746,
+   "Q": 22,
+   "chunks_sec": 0.1397,
+   "modes": {
+    "cacheblend": {
+     "text": "The other notable work by the author of Miss Sara Sampson is \"Asima",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0617,
+     "sec_gen": 0.1518,
+     "selected": 1723
+    },
+    "prophetkv": {
+     "text": "Miss Sara Sampson's most notable work is \"The Uniques or One-",
+     "first_token_id": 35312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0216,
+     "sec_gen": 0.1571,
+     "selected": 1723
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5778,
+   "Q": 22,
+   "chunks_sec": 0.1397,
+   "modes": {
+    "cacheblend": {
+     "text": "The instrument played by the person from The Blackout All-Stars is the drums",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0619,
+     "sec_gen": 0.1484,
+     "selected": 1733
+    },
+    "prophetkv": {
+     "text": "The person from The Blackout All-Stars who plays the drums is Robin Williams",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0205,
+     "sec_gen": 0.1558,
+     "selected": 1733
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5896,
+   "Q": 21,
+   "chunks_sec": 0.1393,
+   "modes": {
+    "cacheblend": {
+     "text": "The county seat of Van Hook Township is Walsh.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0592,
+     "sec_gen": 0.1139,
+     "selected": 1768
+    },
+    "prophetkv": {
+     "text": "The county seat of Van Hook Township is Walsh.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.119,
+     "selected": 1768
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5997,
+   "Q": 26,
+   "chunks_sec": 0.1425,
+   "modes": {
+    "cacheblend": {
+     "text": "Henry Baring of Cromer Hall",
+     "first_token_id": 63363,
+     "f1": 0.20000000000000004,
+     "em": false,
+     "sec_mode": 0.0638,
+     "sec_gen": 0.1033,
+     "selected": 1799
+    },
+    "prophetkv": {
+     "text": "Henry Baring of Cromer Hall",
+     "first_token_id": 63363,
+     "f1": 0.20000000000000004,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.1066,
+     "selected": 1799
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5883,
+   "Q": 20,
+   "chunks_sec": 0.1407,
+   "modes": {
+    "cacheblend": {
+     "text": "The performer of Be the One was a member of the indie rock group Broken Social",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0597,
+     "sec_gen": 0.1554,
+     "selected": 1764
+    },
+    "prophetkv": {
+     "text": "The performer of Be the One was Heather Morgan, an American actress and comedian.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0222,
+     "sec_gen": 0.1623,
+     "selected": 1764
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5854,
+   "Q": 22,
+   "chunks_sec": 0.1385,
+   "modes": {
+    "cacheblend": {
+     "text": "The lead singer of the band performing Bang Bang Rock & Roll is David Lee Murphy",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0636,
+     "sec_gen": 0.1489,
+     "selected": 1756
+    },
+    "prophetkv": {
+     "text": "David Lee is the lead singer of the band performing Bang Bang Rock & Roll.",
+     "first_token_id": 22286,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0204,
+     "sec_gen": 0.1564,
+     "selected": 1756
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5963,
+   "Q": 25,
+   "chunks_sec": 0.1397,
+   "modes": {
+    "cacheblend": {
+     "text": "the United Kingdom's national cycle network",
+     "first_token_id": 1782,
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.0626,
+     "sec_gen": 0.094,
+     "selected": 1788
+    },
+    "prophetkv": {
+     "text": "The network which National Cycle Route 57 is part of an example of is",
+     "first_token_id": 785,
+     "f1": 0.375,
+     "em": false,
+     "sec_mode": 0.0219,
+     "sec_gen": 0.1642,
+     "selected": 1788
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 21,
+   "chunks_sec": 0.1514,
+   "modes": {
+    "cacheblend": {
+     "text": "The spouse of the child of Peter Andreas Heiberg is Dr. Michael Milan",
+     "first_token_id": 785,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0634,
+     "sec_gen": 0.1616,
+     "selected": 1804
+    },
+    "prophetkv": {
+     "text": "The spouse of the child of Peter Andreas Heiberg is Margareta von",
+     "first_token_id": 785,
+     "f1": 0.15384615384615383,
+     "em": false,
+     "sec_mode": 0.0221,
+     "sec_gen": 0.1649,
+     "selected": 1804
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5579,
+   "Q": 17,
+   "chunks_sec": 0.1433,
+   "modes": {
+    "cacheblend": {
+     "text": "The Unwinding author volunteered for the Pen American Center.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0673,
+     "sec_gen": 0.1312,
+     "selected": 1673
+    },
+    "prophetkv": {
+     "text": "The Unwinding author volunteered for the Pen American Center.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0215,
+     "sec_gen": 0.1305,
+     "selected": 1673
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5787,
+   "Q": 21,
+   "chunks_sec": 0.1379,
+   "modes": {
+    "cacheblend": {
+     "text": "Pine Springs is located in northern culberson county, Texas, United States",
+     "first_token_id": 47,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0627,
+     "sec_gen": 0.1532,
+     "selected": 1736
+    },
+    "prophetkv": {
+     "text": "Pine Springs is located in the north culberson county, Texas, United",
+     "first_token_id": 47,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.021,
+     "sec_gen": 0.1551,
+     "selected": 1736
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 19,
+   "chunks_sec": 0.1439,
+   "modes": {
+    "cacheblend": {
+     "text": "The headquarters of Julia's House is the town of Kiri.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0595,
+     "sec_gen": 0.1438,
+     "selected": 1822
+    },
+    "prophetkv": {
+     "text": "Mount Meigs campus",
+     "first_token_id": 16284,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0268,
+     "sec_gen": 0.0814,
+     "selected": 1822
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6010,
+   "Q": 18,
+   "chunks_sec": 0.1784,
+   "modes": {
+    "cacheblend": {
+     "text": "Katharina von Bora",
+     "first_token_id": 42,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.06,
+     "sec_gen": 0.0957,
+     "selected": 1803
+    },
+    "prophetkv": {
+     "text": "The spouse of Young Man Luther's author, Martin Luther, is Katharina",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0223,
+     "sec_gen": 0.1647,
+     "selected": 1803
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5977,
+   "Q": 22,
+   "chunks_sec": 0.1404,
+   "modes": {
+    "cacheblend": {
+     "text": "The record label that the performer of \"The Place and the Time\" belongs to",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0684,
+     "sec_gen": 0.1672,
+     "selected": 1793
+    },
+    "prophetkv": {
+     "text": "Columbia Records",
+     "first_token_id": 34,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0225,
+     "sec_gen": 0.072,
+     "selected": 1793
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6037,
+   "Q": 23,
+   "chunks_sec": 0.1429,
+   "modes": {
+    "cacheblend": {
+     "text": "Vukosava Milanovic",
+     "first_token_id": 53,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0649,
+     "sec_gen": 0.0895,
+     "selected": 1811
+    },
+    "prophetkv": {
+     "text": "Vukosava Milanovic",
+     "first_token_id": 53,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0246,
+     "sec_gen": 0.0896,
+     "selected": 1811
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6124,
+   "Q": 16,
+   "chunks_sec": 0.1439,
+   "modes": {
+    "cacheblend": {
+     "text": "The article states that Anna Benson's husband was Kris Benson.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0663,
+     "sec_gen": 0.1451,
+     "selected": 1837
+    },
+    "prophetkv": {
+     "text": "The article states that Anna Benson's husband was Nathan Detroit.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.1577,
+     "selected": 1837
+    }
+   },
+   "index": 19
+  },
+  {
+   "C": 5801,
+   "Q": 25,
+   "chunks_sec": 0.1516,
+   "modes": {
+    "cacheblend": {
+     "text": "the federal capital territory",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0656,
+     "sec_gen": 0.0856,
+     "selected": 1740
+    },
+    "prophetkv": {
+     "text": "Belize",
+     "first_token_id": 33,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0286,
+     "sec_gen": 0.0684,
+     "selected": 1740
+    }
+   },
+   "index": 20
+  },
+  {
+   "C": 6029,
+   "Q": 17,
+   "chunks_sec": 0.1914,
+   "modes": {
+    "cacheblend": {
+     "text": "Vancouver, Canada",
+     "first_token_id": 53,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.071,
+     "sec_gen": 0.0885,
+     "selected": 1808
+    },
+    "prophetkv": {
+     "text": "New zealand",
+     "first_token_id": 3564,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0285,
+     "sec_gen": 0.0846,
+     "selected": 1808
+    }
+   },
+   "index": 21
+  },
+  {
+   "C": 6245,
+   "Q": 23,
+   "chunks_sec": 0.1942,
+   "modes": {
+    "cacheblend": {
+     "text": "The political party founded by Janusz Korwin-Mikke is the Communist Party",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0751,
+     "sec_gen": 0.1856,
+     "selected": 1873
+    },
+    "prophetkv": {
+     "text": "The political party founded by Dimuthu Bandara Abayakoon is the",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0278,
+     "sec_gen": 0.18,
+     "selected": 1873
+    }
+   },
+   "index": 22
+  },
+  {
+   "C": 5786,
+   "Q": 16,
+   "chunks_sec": 0.1553,
+   "modes": {
+    "cacheblend": {
+     "text": "Bancroft's county borders St. Mary's county.",
+     "first_token_id": 33,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.1542,
+     "selected": 1735
+    },
+    "prophetkv": {
+     "text": "bancroft's county borders caroline county.",
+     "first_token_id": 65,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.1385,
+     "selected": 1735
+    }
+   },
+   "index": 23
+  },
+  {
+   "C": 5910,
+   "Q": 20,
+   "chunks_sec": 0.1477,
+   "modes": {
+    "cacheblend": {
+     "text": "The passage states that Mark Dismore's birthplace is located in L'",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0655,
+     "sec_gen": 0.169,
+     "selected": 1773
+    },
+    "prophetkv": {
+     "text": "The passage states that Mark Dismore's birthplace was in Greenfield,",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0222,
+     "sec_gen": 0.1682,
+     "selected": 1773
+    }
+   },
+   "index": 24
+  },
+  {
+   "C": 6281,
+   "Q": 20,
+   "chunks_sec": 0.1546,
+   "modes": {
+    "cacheblend": {
+     "text": "Lucrezia de'Medici",
+     "first_token_id": 49202,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0687,
+     "sec_gen": 0.1006,
+     "selected": 1884
+    },
+    "prophetkv": {
+     "text": "Lucrezia de'Medici",
+     "first_token_id": 49202,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.1068,
+     "selected": 1884
+    }
+   },
+   "index": 25
+  },
+  {
+   "C": 5816,
+   "Q": 19,
+   "chunks_sec": 0.1392,
+   "modes": {
+    "cacheblend": {
+     "text": "New Richland, Minnesota",
+     "first_token_id": 3564,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0675,
+     "sec_gen": 0.0832,
+     "selected": 1744
+    },
+    "prophetkv": {
+     "text": "minsk",
+     "first_token_id": 1065,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0281,
+     "sec_gen": 0.071,
+     "selected": 1744
+    }
+   },
+   "index": 26
+  },
+  {
+   "C": 6153,
+   "Q": 23,
+   "chunks_sec": 0.1896,
+   "modes": {
+    "cacheblend": {
+     "text": "the team that occupies the Rabat Ajax Football Ground belongs to the Maltese",
+     "first_token_id": 1782,
+     "f1": 0.15384615384615383,
+     "em": false,
+     "sec_mode": 0.0769,
+     "sec_gen": 0.1854,
+     "selected": 1845
+    },
+    "prophetkv": {
+     "text": "the team that occupies the Rabat Ajax Football Ground belongs to the Maltese",
+     "first_token_id": 1782,
+     "f1": 0.15384615384615383,
+     "em": false,
+     "sec_mode": 0.0292,
+     "sec_gen": 0.1914,
+     "selected": 1845
+    }
+   },
+   "index": 27
+  },
+  {
+   "C": 5778,
+   "Q": 17,
+   "chunks_sec": 0.1448,
+   "modes": {
+    "cacheblend": {
+     "text": "Angel Brinks",
+     "first_token_id": 68304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0739,
+     "sec_gen": 0.064,
+     "selected": 1733
+    },
+    "prophetkv": {
+     "text": "Angel Brinks",
+     "first_token_id": 68304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.0695,
+     "selected": 1733
+    }
+   },
+   "index": 28
+  },
+  {
+   "C": 6001,
+   "Q": 24,
+   "chunks_sec": 0.148,
+   "modes": {
+    "cacheblend": {
+     "text": "The place where KPRM is licensed to broadcast to is the City of Gall",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0721,
+     "sec_gen": 0.1855,
+     "selected": 1800
+    },
+    "prophetkv": {
+     "text": "The place where KPRM is licensed to broadcast to is Cumulus Media.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.024,
+     "sec_gen": 0.1781,
+     "selected": 1800
+    }
+   },
+   "index": 29
+  },
+  {
+   "C": 5943,
+   "Q": 22,
+   "chunks_sec": 0.156,
+   "modes": {
+    "cacheblend": {
+     "text": "The headquarters of the publisher of In the Shadow of Greatness are located at ",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0697,
+     "sec_gen": 0.1716,
+     "selected": 1782
+    },
+    "prophetkv": {
+     "text": "The headquarters for the publisher of \"In the Shadow of Greatness\" are located",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.1917,
+     "selected": 1782
+    }
+   },
+   "index": 30
+  },
+  {
+   "C": 5917,
+   "Q": 18,
+   "chunks_sec": 0.156,
+   "modes": {
+    "cacheblend": {
+     "text": "The band that performed Full Cooperation is the American hip hop group Def Squad.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0807,
+     "sec_gen": 0.1745,
+     "selected": 1775
+    },
+    "prophetkv": {
+     "text": "The band that performed Full Cooperation is the American hip hop group Def Squad.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0268,
+     "sec_gen": 0.183,
+     "selected": 1775
+    }
+   },
+   "index": 31
+  },
+  {
+   "C": 5858,
+   "Q": 19,
+   "chunks_sec": 0.1707,
+   "modes": {
+    "cacheblend": {
+     "text": "Bansaan Island is located on the island of Raiatea, in",
+     "first_token_id": 33,
+     "f1": 0.1818181818181818,
+     "em": false,
+     "sec_mode": 0.0663,
+     "sec_gen": 0.1675,
+     "selected": 1757
+    },
+    "prophetkv": {
+     "text": "Bansaan Island is located on the island of Raiatea, in",
+     "first_token_id": 33,
+     "f1": 0.1818181818181818,
+     "em": false,
+     "sec_mode": 0.023,
+     "sec_gen": 0.1693,
+     "selected": 1757
+    }
+   },
+   "index": 32
+  },
+  {
+   "C": 5489,
+   "Q": 17,
+   "chunks_sec": 0.1394,
+   "modes": {
+    "cacheblend": {
+     "text": "New Haven",
+     "first_token_id": 3564,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0681,
+     "sec_gen": 0.0515,
+     "selected": 1646
+    },
+    "prophetkv": {
+     "text": "New Haven",
+     "first_token_id": 3564,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0225,
+     "sec_gen": 0.0701,
+     "selected": 1646
+    }
+   },
+   "index": 33
+  },
+  {
+   "C": 5903,
+   "Q": 22,
+   "chunks_sec": 0.1462,
+   "modes": {
+    "cacheblend": {
+     "text": "The Sunnyboys' original line-up was formed in Kingscliff, New South",
+     "first_token_id": 785,
+     "f1": 0.19999999999999998,
+     "em": false,
+     "sec_mode": 0.0627,
+     "sec_gen": 0.1627,
+     "selected": 1770
+    },
+    "prophetkv": {
+     "text": "The Sunnyboys' original line-up was formed in 1979 and",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.1659,
+     "selected": 1770
+    }
+   },
+   "index": 34
+  },
+  {
+   "C": 5959,
+   "Q": 16,
+   "chunks_sec": 0.14,
+   "modes": {
+    "cacheblend": {
+     "text": "Wisconsin",
+     "first_token_id": 78748,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0581,
+     "sec_gen": 0.0598,
+     "selected": 1787
+    },
+    "prophetkv": {
+     "text": "Wisconsin",
+     "first_token_id": 78748,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0272,
+     "sec_gen": 0.0617,
+     "selected": 1787
+    }
+   },
+   "index": 35
+  },
+  {
+   "C": 6076,
+   "Q": 18,
+   "chunks_sec": 0.1491,
+   "modes": {
+    "cacheblend": {
+     "text": "Dundalk",
+     "first_token_id": 35,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0598,
+     "sec_gen": 0.0606,
+     "selected": 1822
+    },
+    "prophetkv": {
+     "text": "Dundalk",
+     "first_token_id": 35,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0219,
+     "sec_gen": 0.0645,
+     "selected": 1822
+    }
+   },
+   "index": 36
+  },
+  {
+   "C": 6142,
+   "Q": 19,
+   "chunks_sec": 0.1504,
+   "modes": {
+    "cacheblend": {
+     "text": "The spouse of the screenwriter of The Actress is Scott Reeves.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0641,
+     "sec_gen": 0.1521,
+     "selected": 1842
+    },
+    "prophetkv": {
+     "text": "The spouse of the screenwriter of \"The Actress\" is Sam Trammell",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.023,
+     "sec_gen": 0.1702,
+     "selected": 1842
+    }
+   },
+   "index": 37
+  },
+  {
+   "C": 5945,
+   "Q": 19,
+   "chunks_sec": 0.1758,
+   "modes": {
+    "cacheblend": {
+     "text": "The person who authored \"Missing Person\" won the Nobel Prize in Literature in ",
+     "first_token_id": 785,
+     "f1": 0.5333333333333333,
+     "em": false,
+     "sec_mode": 0.0673,
+     "sec_gen": 0.1772,
+     "selected": 1783
+    },
+    "prophetkv": {
+     "text": "The person who authored \"Missing Person\" received the 2006 Nobel",
+     "first_token_id": 785,
+     "f1": 0.16666666666666666,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.1819,
+     "selected": 1783
+    }
+   },
+   "index": 38
+  },
+  {
+   "C": 5888,
+   "Q": 22,
+   "chunks_sec": 0.1763,
+   "modes": {
+    "cacheblend": {
+     "text": "The founder of Australia's liberal party, Robert Menzies, envisaged that",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0664,
+     "sec_gen": 0.179,
+     "selected": 1766
+    },
+    "prophetkv": {
+     "text": "The founder of Australia's liberal party, Robert Menzies, envisaged that",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0231,
+     "sec_gen": 0.1644,
+     "selected": 1766
+    }
+   },
+   "index": 39
+  },
+  {
+   "C": 5941,
+   "Q": 24,
+   "chunks_sec": 0.1424,
+   "modes": {
+    "cacheblend": {
+     "text": "The Liberal Party of Australia's longest-serving leader Robert Menzies envisaged that",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0699,
+     "sec_gen": 0.1659,
+     "selected": 1782
+    },
+    "prophetkv": {
+     "text": "The event that caused the Liberal Party of Australia's longest-serving leader Robert Menz",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0239,
+     "sec_gen": 0.1828,
+     "selected": 1782
+    }
+   },
+   "index": 40
+  },
+  {
+   "C": 6761,
+   "Q": 31,
+   "chunks_sec": 0.1639,
+   "modes": {
+    "cacheblend": {
+     "text": "The average per capita GVA for Myanmar in 2013 was $",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.068,
+     "sec_gen": 0.1637,
+     "selected": 2028
+    },
+    "prophetkv": {
+     "text": "The average per capita GVA in 2013 of the country that",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0227,
+     "sec_gen": 0.1679,
+     "selected": 2028
+    }
+   },
+   "index": 41
+  },
+  {
+   "C": 5661,
+   "Q": 27,
+   "chunks_sec": 0.1478,
+   "modes": {
+    "cacheblend": {
+     "text": "Lingnan martial arts grandmaster Wong Fei-Hung",
+     "first_token_id": 43,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.063,
+     "sec_gen": 0.1364,
+     "selected": 1698
+    },
+    "prophetkv": {
+     "text": "The spouse of the creator of \"The Nanny Reunion: A Nosh",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0226,
+     "sec_gen": 0.1561,
+     "selected": 1698
+    }
+   },
+   "index": 42
+  },
+  {
+   "C": 5759,
+   "Q": 20,
+   "chunks_sec": 0.1456,
+   "modes": {
+    "cacheblend": {
+     "text": "The Final Testament of the Holy Bible was published by John Murray with the shortened title",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0636,
+     "sec_gen": 0.1638,
+     "selected": 1727
+    },
+    "prophetkv": {
+     "text": "Brian Walton",
+     "first_token_id": 50088,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0226,
+     "sec_gen": 0.0678,
+     "selected": 1727
+    }
+   },
+   "index": 43
+  },
+  {
+   "C": 5670,
+   "Q": 20,
+   "chunks_sec": 0.1498,
+   "modes": {
+    "cacheblend": {
+     "text": "1911",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0585,
+     "sec_gen": 0.0705,
+     "selected": 1701
+    },
+    "prophetkv": {
+     "text": "19th century",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0208,
+     "sec_gen": 0.0692,
+     "selected": 1701
+    }
+   },
+   "index": 44
+  },
+  {
+   "C": 5915,
+   "Q": 19,
+   "chunks_sec": 0.1452,
+   "modes": {
+    "cacheblend": {
+     "text": "the manufacturer of Agni-V was founded by the de'longhi family in",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0599,
+     "sec_gen": 0.1507,
+     "selected": 1774
+    },
+    "prophetkv": {
+     "text": "1978",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.02,
+     "sec_gen": 0.0714,
+     "selected": 1774
+    }
+   },
+   "index": 45
+  },
+  {
+   "C": 5987,
+   "Q": 23,
+   "chunks_sec": 0.147,
+   "modes": {
+    "cacheblend": {
+     "text": "1977",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0703,
+     "sec_gen": 0.0699,
+     "selected": 1796
+    },
+    "prophetkv": {
+     "text": "1977",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.0741,
+     "selected": 1796
+    }
+   },
+   "index": 46
+  },
+  {
+   "C": 5969,
+   "Q": 19,
+   "chunks_sec": 0.1485,
+   "modes": {
+    "cacheblend": {
+     "text": "Krantong is a town and \"comune\" in the province of Sal",
+     "first_token_id": 42,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0589,
+     "sec_gen": 0.1541,
+     "selected": 1790
+    },
+    "prophetkv": {
+     "text": "Kiri",
+     "first_token_id": 42,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0208,
+     "sec_gen": 0.0562,
+     "selected": 1790
+    }
+   },
+   "index": 47
+  },
+  {
+   "C": 5833,
+   "Q": 17,
+   "chunks_sec": 0.1458,
+   "modes": {
+    "cacheblend": {
+     "text": "Frankie Sullivan",
+     "first_token_id": 37326,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0612,
+     "sec_gen": 0.0692,
+     "selected": 1749
+    },
+    "prophetkv": {
+     "text": "Frankie Sullivan",
+     "first_token_id": 37326,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0216,
+     "sec_gen": 0.0711,
+     "selected": 1749
+    }
+   },
+   "index": 48
+  },
+  {
+   "C": 6066,
+   "Q": 19,
+   "chunks_sec": 0.1476,
+   "modes": {
+    "cacheblend": {
+     "text": "The band's name is named after a war hero.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0671,
+     "sec_gen": 0.1303,
+     "selected": 1819
+    },
+    "prophetkv": {
+     "text": "The Move Ya Body song's band is named after a legendary musician. The song",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.1834,
+     "selected": 1819
+    }
+   },
+   "index": 49
+  },
+  {
+   "C": 5807,
+   "Q": 21,
+   "chunks_sec": 0.1406,
+   "modes": {
+    "cacheblend": {
+     "text": "1989",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0622,
+     "sec_gen": 0.0721,
+     "selected": 1742
+    },
+    "prophetkv": {
+     "text": "2007",
+     "first_token_id": 17,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.0771,
+     "selected": 1742
+    }
+   },
+   "index": 50
+  },
+  {
+   "C": 6112,
+   "Q": 19,
+   "chunks_sec": 0.1678,
+   "modes": {
+    "cacheblend": {
+     "text": "The Nicole and Natalie album's band is named after the German chemist Ernst Otto",
+     "first_token_id": 785,
+     "f1": 0.14285714285714285,
+     "em": false,
+     "sec_mode": 0.0636,
+     "sec_gen": 0.1666,
+     "selected": 1833
+    },
+    "prophetkv": {
+     "text": "The Nicole and Natalie album's band is named after George Lucas.",
+     "first_token_id": 785,
+     "f1": 0.16666666666666669,
+     "em": false,
+     "sec_mode": 0.0291,
+     "sec_gen": 0.1574,
+     "selected": 1833
+    }
+   },
+   "index": 51
+  },
+  {
+   "C": 6056,
+   "Q": 19,
+   "chunks_sec": 0.1714,
+   "modes": {
+    "cacheblend": {
+     "text": "The founder of the National Women's Party, Alice Paul, was born in Argentina",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0648,
+     "sec_gen": 0.1721,
+     "selected": 1816
+    },
+    "prophetkv": {
+     "text": "The founder of the National Women's Party, Alice Paul, was born in Argentina",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.1684,
+     "selected": 1816
+    }
+   },
+   "index": 52
+  },
+  {
+   "C": 5501,
+   "Q": 35,
+   "chunks_sec": 0.1401,
+   "modes": {
+    "cacheblend": {
+     "text": "Paulsdale, in Mount Laurel Township, New Jersey.",
+     "first_token_id": 25300,
+     "f1": 0.6,
+     "em": false,
+     "sec_mode": 0.0656,
+     "sec_gen": 0.1258,
+     "selected": 1650
+    },
+    "prophetkv": {
+     "text": "Alice Paul's birthplace and childhood home was Mount Laurel Township, New Jersey.",
+     "first_token_id": 61686,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0228,
+     "sec_gen": 0.1655,
+     "selected": 1650
+    }
+   },
+   "index": 53
+  },
+  {
+   "C": 5840,
+   "Q": 31,
+   "chunks_sec": 0.1612,
+   "modes": {
+    "cacheblend": {
+     "text": "since 1994",
+     "first_token_id": 11284,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.067,
+     "sec_gen": 0.0958,
+     "selected": 1752
+    },
+    "prophetkv": {
+     "text": "the Directory of Public Worship was approved by a parliament whose modern equivalent has been based",
+     "first_token_id": 1782,
+     "f1": 0.11764705882352941,
+     "em": false,
+     "sec_mode": 0.0289,
+     "sec_gen": 0.1859,
+     "selected": 1752
+    }
+   },
+   "index": 54
+  },
+  {
+   "C": 6100,
+   "Q": 19,
+   "chunks_sec": 0.1841,
+   "modes": {
+    "cacheblend": {
+     "text": "The person featured on the Chester Arthur coin was born in Chester, Kentucky.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0726,
+     "sec_gen": 0.1883,
+     "selected": 1830
+    },
+    "prophetkv": {
+     "text": "The person featured on the Chester Arthur coin was born in Chester, New Hampshire.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0265,
+     "sec_gen": 0.193,
+     "selected": 1830
+    }
+   },
+   "index": 55
+  },
+  {
+   "C": 5840,
+   "Q": 37,
+   "chunks_sec": 0.1674,
+   "modes": {
+    "cacheblend": {
+     "text": "the body is located in the northern territory",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0689,
+     "sec_gen": 0.1098,
+     "selected": 1752
+    },
+    "prophetkv": {
+     "text": "minsk region or minsk voblasc or minsk oblast",
+     "first_token_id": 1065,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.1688,
+     "selected": 1752
+    }
+   },
+   "index": 56
+  },
+  {
+   "C": 5951,
+   "Q": 21,
+   "chunks_sec": 0.1441,
+   "modes": {
+    "cacheblend": {
+     "text": "Broadhurst Park is located in Moston, Manchester, England, which shares a",
+     "first_token_id": 68324,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0753,
+     "sec_gen": 0.1714,
+     "selected": 1785
+    },
+    "prophetkv": {
+     "text": "Brisbane",
+     "first_token_id": 33,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.026,
+     "sec_gen": 0.064,
+     "selected": 1785
+    }
+   },
+   "index": 57
+  },
+  {
+   "C": 5916,
+   "Q": 19,
+   "chunks_sec": 0.1431,
+   "modes": {
+    "cacheblend": {
+     "text": "The record label of the Metalworks Studio founder is Metalworks Studio.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0232,
+     "sec_gen": 0.165,
+     "selected": 1774
+    },
+    "prophetkv": {
+     "text": "The record label of the Metalworks Studio founder is Metalworks Studios.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0224,
+     "sec_gen": 0.1648,
+     "selected": 1774
+    }
+   },
+   "index": 58
+  },
+  {
+   "C": 6206,
+   "Q": 28,
+   "chunks_sec": 0.1756,
+   "modes": {
+    "cacheblend": {
+     "text": "The mouth of the Saint John River in Newfoundland, Canada.",
+     "first_token_id": 785,
+     "f1": 0.2,
+     "em": false,
+     "sec_mode": 0.0689,
+     "sec_gen": 0.1653,
+     "selected": 1861
+    },
+    "prophetkv": {
+     "text": "The mouth of the Wami River is where Bartram's Covered Bridge is located",
+     "first_token_id": 785,
+     "f1": 0.15384615384615385,
+     "em": false,
+     "sec_mode": 0.0256,
+     "sec_gen": 0.1868,
+     "selected": 1861
+    }
+   },
+   "index": 59
+  },
+  {
+   "C": 5578,
+   "Q": 21,
+   "chunks_sec": 0.1693,
+   "modes": {
+    "cacheblend": {
+     "text": "The ruler of the underworld in ancient Egypt was Hapi, also known as H",
+     "first_token_id": 785,
+     "f1": 0.13333333333333333,
+     "em": false,
+     "sec_mode": 0.0642,
+     "sec_gen": 0.1712,
+     "selected": 1673
+    },
+    "prophetkv": {
+     "text": "Hapi",
+     "first_token_id": 39,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.0608,
+     "selected": 1673
+    }
+   },
+   "index": 60
+  },
+  {
+   "C": 5518,
+   "Q": 23,
+   "chunks_sec": 0.1451,
+   "modes": {
+    "cacheblend": {
+     "text": "The God of the underworld in ancient Egypt is associated with the epithet khenti",
+     "first_token_id": 785,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0706,
+     "sec_gen": 0.1749,
+     "selected": 1655
+    },
+    "prophetkv": {
+     "text": "The God of the Underworld in ancient Egypt is associated with the epithet kh",
+     "first_token_id": 785,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0217,
+     "sec_gen": 0.1791,
+     "selected": 1655
+    }
+   },
+   "index": 61
+  },
+  {
+   "C": 6037,
+   "Q": 16,
+   "chunks_sec": 0.1688,
+   "modes": {
+    "cacheblend": {
+     "text": "Alhandra was born in Vila franca de Xira, Lisbon,",
+     "first_token_id": 2101,
+     "f1": 0.1818181818181818,
+     "em": false,
+     "sec_mode": 0.061,
+     "sec_gen": 0.1735,
+     "selected": 1811
+    },
+    "prophetkv": {
+     "text": "Alhandra was born in Vila Farga de Xira, Lisbon",
+     "first_token_id": 2101,
+     "f1": 0.1818181818181818,
+     "em": false,
+     "sec_mode": 0.0291,
+     "sec_gen": 0.1758,
+     "selected": 1811
+    }
+   },
+   "index": 62
+  },
+  {
+   "C": 6040,
+   "Q": 20,
+   "chunks_sec": 0.165,
+   "modes": {
+    "cacheblend": {
+     "text": "Connecticut",
+     "first_token_id": 14611,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.061,
+     "sec_gen": 0.0517,
+     "selected": 1812
+    },
+    "prophetkv": {
+     "text": "Connecticut",
+     "first_token_id": 14611,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.0597,
+     "selected": 1812
+    }
+   },
+   "index": 63
+  },
+  {
+   "C": 5656,
+   "Q": 23,
+   "chunks_sec": 0.1482,
+   "modes": {
+    "cacheblend": {
+     "text": "P\u00f3voa de Santa Iria's municipality is located in the state of",
+     "first_token_id": 47,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0612,
+     "sec_gen": 0.1582,
+     "selected": 1696
+    },
+    "prophetkv": {
+     "text": "P\u00f3voa de Santa Iria's municipality is located in the state of",
+     "first_token_id": 47,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0215,
+     "sec_gen": 0.1627,
+     "selected": 1696
+    }
+   },
+   "index": 64
+  },
+  {
+   "C": 5936,
+   "Q": 27,
+   "chunks_sec": 0.1745,
+   "modes": {
+    "cacheblend": {
+     "text": "12-14 years old",
+     "first_token_id": 16,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0658,
+     "sec_gen": 0.0994,
+     "selected": 1780
+    },
+    "prophetkv": {
+     "text": "3 years",
+     "first_token_id": 18,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0283,
+     "sec_gen": 0.0673,
+     "selected": 1780
+    }
+   },
+   "index": 65
+  },
+  {
+   "C": 5631,
+   "Q": 16,
+   "chunks_sec": 0.1659,
+   "modes": {
+    "cacheblend": {
+     "text": "Mary's betrothed was born in Ephesus, Turkey.",
+     "first_token_id": 41484,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0618,
+     "sec_gen": 0.139,
+     "selected": 1689
+    },
+    "prophetkv": {
+     "text": "Nedstrand",
+     "first_token_id": 45,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.0669,
+     "selected": 1689
+    }
+   },
+   "index": 66
+  },
+  {
+   "C": 6319,
+   "Q": 26,
+   "chunks_sec": 0.1529,
+   "modes": {
+    "cacheblend": {
+     "text": "Cabo Verde",
+     "first_token_id": 34,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0626,
+     "sec_gen": 0.0741,
+     "selected": 1895
+    },
+    "prophetkv": {
+     "text": "Cabo Verde",
+     "first_token_id": 34,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0267,
+     "sec_gen": 0.0777,
+     "selected": 1895
+    }
+   },
+   "index": 67
+  },
+  {
+   "C": 5819,
+   "Q": 14,
+   "chunks_sec": 0.1596,
+   "modes": {
+    "cacheblend": {
+     "text": "Assomada is located in the state of Bahia, Brazil.",
+     "first_token_id": 5615,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0631,
+     "sec_gen": 0.1558,
+     "selected": 1745
+    },
+    "prophetkv": {
+     "text": "Assomada is located in the state of Bahia, Brazil.",
+     "first_token_id": 5615,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0241,
+     "sec_gen": 0.1625,
+     "selected": 1745
+    }
+   },
+   "index": 68
+  },
+  {
+   "C": 5867,
+   "Q": 18,
+   "chunks_sec": 0.1706,
+   "modes": {
+    "cacheblend": {
+     "text": "Am\u00edlcar Cabral International Airport, also known as Sal International Airport,",
+     "first_token_id": 6091,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0699,
+     "sec_gen": 0.1794,
+     "selected": 1760
+    },
+    "prophetkv": {
+     "text": "Am\u00edlcar Cabral International Airport is located in Sal, a municipality in",
+     "first_token_id": 6091,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0255,
+     "sec_gen": 0.1705,
+     "selected": 1760
+    }
+   },
+   "index": 69
+  },
+  {
+   "C": 5352,
+   "Q": 25,
+   "chunks_sec": 0.1585,
+   "modes": {
+    "cacheblend": {
+     "text": "Birmingham",
+     "first_token_id": 33,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0659,
+     "sec_gen": 0.0584,
+     "selected": 1605
+    },
+    "prophetkv": {
+     "text": "Birmingham University",
+     "first_token_id": 33,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.0743,
+     "selected": 1605
+    }
+   },
+   "index": 70
+  },
+  {
+   "C": 6005,
+   "Q": 17,
+   "chunks_sec": 0.1545,
+   "modes": {
+    "cacheblend": {
+     "text": "The Lap Engine was designed by James Watt, who was educated at Etan College",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0622,
+     "sec_gen": 0.1558,
+     "selected": 1801
+    },
+    "prophetkv": {
+     "text": "the University of Glasgow",
+     "first_token_id": 1782,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0213,
+     "sec_gen": 0.071,
+     "selected": 1801
+    }
+   },
+   "index": 71
+  },
+  {
+   "C": 5990,
+   "Q": 17,
+   "chunks_sec": 0.1451,
+   "modes": {
+    "cacheblend": {
+     "text": "The Lap Engine was created by J. David Irwin, an American engineering educator",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0797,
+     "sec_gen": 0.1862,
+     "selected": 1797
+    },
+    "prophetkv": {
+     "text": "University of Glasgow",
+     "first_token_id": 30172,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0304,
+     "sec_gen": 0.0747,
+     "selected": 1797
+    }
+   },
+   "index": 72
+  },
+  {
+   "C": 7219,
+   "Q": 28,
+   "chunks_sec": 0.1718,
+   "modes": {
+    "cacheblend": {
+     "text": "the United States men's national soccer team",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.077,
+     "sec_gen": 0.1303,
+     "selected": 2165
+    },
+    "prophetkv": {
+     "text": "The 1967 Federation Cup is an instance of this tournament which is",
+     "first_token_id": 785,
+     "f1": 0.15384615384615383,
+     "em": false,
+     "sec_mode": 0.0278,
+     "sec_gen": 0.185,
+     "selected": 2165
+    }
+   },
+   "index": 73
+  },
+  {
+   "C": 7089,
+   "Q": 26,
+   "chunks_sec": 0.1713,
+   "modes": {
+    "cacheblend": {
+     "text": "The 1965 Federation Cup is named after the Federation Cup.",
+     "first_token_id": 785,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0726,
+     "sec_gen": 0.1857,
+     "selected": 2126
+    },
+    "prophetkv": {
+     "text": "The 1965 Federation Cup is named after the famous W. C",
+     "first_token_id": 785,
+     "f1": 0.16666666666666666,
+     "em": false,
+     "sec_mode": 0.0263,
+     "sec_gen": 0.1976,
+     "selected": 2126
+    }
+   },
+   "index": 74
+  },
+  {
+   "C": 7425,
+   "Q": 25,
+   "chunks_sec": 0.1876,
+   "modes": {
+    "cacheblend": {
+     "text": "The 1972 Federation Cup is part of the \"FA Cup\".",
+     "first_token_id": 785,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0755,
+     "sec_gen": 0.1972,
+     "selected": 2227
+    },
+    "prophetkv": {
+     "text": "The 1972 Federation Cup is part of the World Cup.",
+     "first_token_id": 785,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.028,
+     "sec_gen": 0.1895,
+     "selected": 2227
+    }
+   },
+   "index": 75
+  },
+  {
+   "C": 5833,
+   "Q": 23,
+   "chunks_sec": 0.144,
+   "modes": {
+    "cacheblend": {
+     "text": "The capital of the county which contains Hickory Grove Estates, Mississippi is Kis-K",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0637,
+     "sec_gen": 0.1578,
+     "selected": 1749
+    },
+    "prophetkv": {
+     "text": "The capital of the county which contains Hickory Grove Estates, Mississippi is \"D",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0223,
+     "sec_gen": 0.1604,
+     "selected": 1749
+    }
+   },
+   "index": 76
+  },
+  {
+   "C": 6103,
+   "Q": 19,
+   "chunks_sec": 0.1638,
+   "modes": {
+    "cacheblend": {
+     "text": "The father of the performer of Je dis aime is Almanzo Wilder.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0649,
+     "sec_gen": 0.1623,
+     "selected": 1830
+    },
+    "prophetkv": {
+     "text": "Luigi Borzaga",
+     "first_token_id": 49202,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0225,
+     "sec_gen": 0.0814,
+     "selected": 1830
+    }
+   },
+   "index": 77
+  },
+  {
+   "C": 5714,
+   "Q": 18,
+   "chunks_sec": 0.1422,
+   "modes": {
+    "cacheblend": {
+     "text": "Russell M. Cox",
+     "first_token_id": 77970,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0648,
+     "sec_gen": 0.0769,
+     "selected": 1714
+    },
+    "prophetkv": {
+     "text": "Louis Chedid",
+     "first_token_id": 66115,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0225,
+     "sec_gen": 0.0719,
+     "selected": 1714
+    }
+   },
+   "index": 78
+  },
+  {
+   "C": 6018,
+   "Q": 21,
+   "chunks_sec": 0.1479,
+   "modes": {
+    "cacheblend": {
+     "text": "The father of the performer of Qui de noux deux is Matthieu Ch",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0668,
+     "sec_gen": 0.1731,
+     "selected": 1805
+    },
+    "prophetkv": {
+     "text": "The father of the performer of Qui de noux deux is Hilda Crosby Stand",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.1826,
+     "selected": 1805
+    }
+   },
+   "index": 79
+  },
+  {
+   "C": 5902,
+   "Q": 19,
+   "chunks_sec": 0.1911,
+   "modes": {
+    "cacheblend": {
+     "text": "The child of the cast member of Green Ice is Peter Aykroyd.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0686,
+     "sec_gen": 0.1926,
+     "selected": 1770
+    },
+    "prophetkv": {
+     "text": "The child of the cast member of Green Ice is Jenny Slate.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0255,
+     "sec_gen": 0.1635,
+     "selected": 1770
+    }
+   },
+   "index": 80
+  },
+  {
+   "C": 6472,
+   "Q": 27,
+   "chunks_sec": 0.1801,
+   "modes": {
+    "cacheblend": {
+     "text": "Matilda Wormwood",
+     "first_token_id": 11575,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0684,
+     "sec_gen": 0.0845,
+     "selected": 1941
+    },
+    "prophetkv": {
+     "text": "The sibling of the actress who played Susan Walker in Miracle on 34th",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0278,
+     "sec_gen": 0.182,
+     "selected": 1941
+    }
+   },
+   "index": 81
+  },
+  {
+   "C": 6057,
+   "Q": 33,
+   "chunks_sec": 0.1472,
+   "modes": {
+    "cacheblend": {
+     "text": "The sibling of the actress that played the little girl in Miracle on 34",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0659,
+     "sec_gen": 0.1634,
+     "selected": 1817
+    },
+    "prophetkv": {
+     "text": "The sibling of the actress that played the little girl in Miracle on 34",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.026,
+     "sec_gen": 0.2177,
+     "selected": 1817
+    }
+   },
+   "index": 82
+  },
+  {
+   "C": 6082,
+   "Q": 21,
+   "chunks_sec": 0.1538,
+   "modes": {
+    "cacheblend": {
+     "text": "Natalie Wood",
+     "first_token_id": 45,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0663,
+     "sec_gen": 0.0848,
+     "selected": 1824
+    },
+    "prophetkv": {
+     "text": "Mara Elizabeth Wilson",
+     "first_token_id": 44,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0292,
+     "sec_gen": 0.0962,
+     "selected": 1824
+    }
+   },
+   "index": 83
+  },
+  {
+   "C": 5910,
+   "Q": 36,
+   "chunks_sec": 0.1721,
+   "modes": {
+    "cacheblend": {
+     "text": "compaq",
+     "first_token_id": 5689,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0651,
+     "sec_gen": 0.0592,
+     "selected": 1773
+    },
+    "prophetkv": {
+     "text": "compaq",
+     "first_token_id": 5689,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0256,
+     "sec_gen": 0.0618,
+     "selected": 1773
+    }
+   },
+   "index": 84
+  },
+  {
+   "C": 6030,
+   "Q": 23,
+   "chunks_sec": 0.1512,
+   "modes": {
+    "cacheblend": {
+     "text": "Hasbro Interactive",
+     "first_token_id": 10281,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0665,
+     "sec_gen": 0.0733,
+     "selected": 1809
+    },
+    "prophetkv": {
+     "text": "The company that merged in 2002 with CEMM was Inf",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0296,
+     "sec_gen": 0.1783,
+     "selected": 1809
+    }
+   },
+   "index": 85
+  },
+  {
+   "C": 5938,
+   "Q": 29,
+   "chunks_sec": 0.1425,
+   "modes": {
+    "cacheblend": {
+     "text": "Hewlett-Packard",
+     "first_token_id": 39,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0682,
+     "sec_gen": 0.0831,
+     "selected": 1781
+    },
+    "prophetkv": {
+     "text": "Hewlett-Packard",
+     "first_token_id": 39,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.0908,
+     "selected": 1781
+    }
+   },
+   "index": 86
+  },
+  {
+   "C": 5913,
+   "Q": 21,
+   "chunks_sec": 0.147,
+   "modes": {
+    "cacheblend": {
+     "text": "Contoocook Lake",
+     "first_token_id": 818,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0661,
+     "sec_gen": 0.0784,
+     "selected": 1773
+    },
+    "prophetkv": {
+     "text": "Contoocook River",
+     "first_token_id": 818,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.03,
+     "sec_gen": 0.091,
+     "selected": 1773
+    }
+   },
+   "index": 87
+  },
+  {
+   "C": 6973,
+   "Q": 25,
+   "chunks_sec": 0.2128,
+   "modes": {
+    "cacheblend": {
+     "text": "David Endt",
+     "first_token_id": 22286,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.066,
+     "sec_gen": 0.0827,
+     "selected": 2091
+    },
+    "prophetkv": {
+     "text": "David Endt",
+     "first_token_id": 22286,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0299,
+     "sec_gen": 0.0881,
+     "selected": 2091
+    }
+   },
+   "index": 88
+  },
+  {
+   "C": 6699,
+   "Q": 24,
+   "chunks_sec": 0.1641,
+   "modes": {
+    "cacheblend": {
+     "text": "David Currie has played for West Ham United and Ajax.",
+     "first_token_id": 22286,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0642,
+     "sec_gen": 0.147,
+     "selected": 2009
+    },
+    "prophetkv": {
+     "text": "David Currie has played for West Ham Ajax and the team that David James plays",
+     "first_token_id": 22286,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0257,
+     "sec_gen": 0.1788,
+     "selected": 2009
+    }
+   },
+   "index": 89
+  },
+  {
+   "C": 7014,
+   "Q": 25,
+   "chunks_sec": 0.166,
+   "modes": {
+    "cacheblend": {
+     "text": "Gerald Gazzard",
+     "first_token_id": 38,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0656,
+     "sec_gen": 0.0929,
+     "selected": 2104
+    },
+    "prophetkv": {
+     "text": "Gerald Gazzard",
+     "first_token_id": 38,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0265,
+     "sec_gen": 0.0996,
+     "selected": 2104
+    }
+   },
+   "index": 90
+  },
+  {
+   "C": 5729,
+   "Q": 21,
+   "chunks_sec": 0.1484,
+   "modes": {
+    "cacheblend": {
+     "text": "The employer of the person Mach's principle was named after is Ernst Mach.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0669,
+     "sec_gen": 0.1617,
+     "selected": 1718
+    },
+    "prophetkv": {
+     "text": "The employer of the person Mach's principle was named after is Ernst Mach.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0229,
+     "sec_gen": 0.17,
+     "selected": 1718
+    }
+   },
+   "index": 91
+  },
+  {
+   "C": 5766,
+   "Q": 21,
+   "chunks_sec": 0.1744,
+   "modes": {
+    "cacheblend": {
+     "text": "The employer of the physicist who Mach's number is named after is Jakob Ack",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0677,
+     "sec_gen": 0.1708,
+     "selected": 1729
+    },
+    "prophetkv": {
+     "text": "The employer of the physicist who Mach number is named after is Ernst Mach.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0226,
+     "sec_gen": 0.1664,
+     "selected": 1729
+    }
+   },
+   "index": 92
+  },
+  {
+   "C": 5860,
+   "Q": 19,
+   "chunks_sec": 0.1426,
+   "modes": {
+    "cacheblend": {
+     "text": "The person that Mach bands are named after was Josef Mach, who studied mathematics and",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0632,
+     "sec_gen": 0.1623,
+     "selected": 1758
+    },
+    "prophetkv": {
+     "text": "Prague",
+     "first_token_id": 3533,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0228,
+     "sec_gen": 0.0606,
+     "selected": 1758
+    }
+   },
+   "index": 93
+  },
+  {
+   "C": 5677,
+   "Q": 21,
+   "chunks_sec": 0.1422,
+   "modes": {
+    "cacheblend": {
+     "text": "The spouse of a cast member from King of the Mountain is Tami Roman.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0649,
+     "sec_gen": 0.1654,
+     "selected": 1703
+    },
+    "prophetkv": {
+     "text": "The spouse of a cast member from King of the Mountain is Margot Avery",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.1641,
+     "selected": 1703
+    }
+   },
+   "index": 94
+  },
+  {
+   "C": 6070,
+   "Q": 24,
+   "chunks_sec": 0.1493,
+   "modes": {
+    "cacheblend": {
+     "text": "S\u00e3o Jos\u00e9 dos Campos was named after Jose de Oliveira Santos, who was born",
+     "first_token_id": 50,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.069,
+     "sec_gen": 0.1821,
+     "selected": 1821
+    },
+    "prophetkv": {
+     "text": "S\u00e3o Jos\u00e9 dos Campos was named after Jose do Rego Maciel, a",
+     "first_token_id": 50,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.024,
+     "sec_gen": 0.1777,
+     "selected": 1821
+    }
+   },
+   "index": 95
+  },
+  {
+   "C": 6392,
+   "Q": 19,
+   "chunks_sec": 0.1781,
+   "modes": {
+    "cacheblend": {
+     "text": "1882",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0686,
+     "sec_gen": 0.0764,
+     "selected": 1917
+    },
+    "prophetkv": {
+     "text": "1889",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0247,
+     "sec_gen": 0.0827,
+     "selected": 1917
+    }
+   },
+   "index": 96
+  },
+  {
+   "C": 5839,
+   "Q": 22,
+   "chunks_sec": 0.1486,
+   "modes": {
+    "cacheblend": {
+     "text": "1922",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0674,
+     "sec_gen": 0.0728,
+     "selected": 1751
+    },
+    "prophetkv": {
+     "text": "1973",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0232,
+     "sec_gen": 0.0811,
+     "selected": 1751
+    }
+   },
+   "index": 97
+  },
+  {
+   "C": 5888,
+   "Q": 22,
+   "chunks_sec": 0.149,
+   "modes": {
+    "cacheblend": {
+     "text": "1922",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0224,
+     "sec_gen": 0.0845,
+     "selected": 1766
+    },
+    "prophetkv": {
+     "text": "1964",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0226,
+     "sec_gen": 0.083,
+     "selected": 1766
+    }
+   },
+   "index": 98
+  },
+  {
+   "C": 5839,
+   "Q": 16,
+   "chunks_sec": 0.1394,
+   "modes": {
+    "cacheblend": {
+     "text": "West Falls County",
+     "first_token_id": 23306,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0636,
+     "sec_gen": 0.0654,
+     "selected": 1751
+    },
+    "prophetkv": {
+     "text": "Lincoln County",
+     "first_token_id": 50597,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0261,
+     "sec_gen": 0.07,
+     "selected": 1751
+    }
+   },
+   "index": 99
+  },
+  {
+   "C": 5951,
+   "Q": 18,
+   "chunks_sec": 0.1555,
+   "modes": {
+    "cacheblend": {
+     "text": "Wang Xizhi",
+     "first_token_id": 54,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0632,
+     "sec_gen": 0.0911,
+     "selected": 1785
+    },
+    "prophetkv": {
+     "text": "Wang Xizhi",
+     "first_token_id": 54,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0292,
+     "sec_gen": 0.0887,
+     "selected": 1785
+    }
+   },
+   "index": 100
+  },
+  {
+   "C": 5902,
+   "Q": 15,
+   "chunks_sec": 0.178,
+   "modes": {
+    "cacheblend": {
+     "text": "Lynn Haven, Florida",
+     "first_token_id": 43,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0631,
+     "sec_gen": 0.1059,
+     "selected": 1770
+    },
+    "prophetkv": {
+     "text": "Lynn Haven, Florida",
+     "first_token_id": 43,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0385,
+     "sec_gen": 0.1078,
+     "selected": 1770
+    }
+   },
+   "index": 101
+  },
+  {
+   "C": 5832,
+   "Q": 23,
+   "chunks_sec": 0.1988,
+   "modes": {
+    "cacheblend": {
+     "text": "Chian Hsiao-chang's other half-brother is John Chi",
+     "first_token_id": 1143,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0596,
+     "sec_gen": 0.1673,
+     "selected": 1749
+    },
+    "prophetkv": {
+     "text": "Chian Hsiao-chang's other child was his younger sister, Ch",
+     "first_token_id": 1143,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0225,
+     "sec_gen": 0.1626,
+     "selected": 1749
+    }
+   },
+   "index": 102
+  },
+  {
+   "C": 6138,
+   "Q": 15,
+   "chunks_sec": 0.1426,
+   "modes": {
+    "cacheblend": {
+     "text": "Helen Liu",
+     "first_token_id": 39,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0614,
+     "sec_gen": 0.0656,
+     "selected": 1841
+    },
+    "prophetkv": {
+     "text": "Liu Bin's uncle is Ali bin Saad.",
+     "first_token_id": 43,
+     "f1": 0.22222222222222224,
+     "em": false,
+     "sec_mode": 0.0274,
+     "sec_gen": 0.1355,
+     "selected": 1841
+    }
+   },
+   "index": 103
+  },
+  {
+   "C": 5849,
+   "Q": 22,
+   "chunks_sec": 0.1503,
+   "modes": {
+    "cacheblend": {
+     "text": "Chiang Hsiao-wen's father is also known as Alan Chiang",
+     "first_token_id": 1143,
+     "f1": 0.1818181818181818,
+     "em": false,
+     "sec_mode": 0.0703,
+     "sec_gen": 0.1769,
+     "selected": 1754
+    },
+    "prophetkv": {
+     "text": "Chiang Hsiao-wen's father is also known as Alan Chiang",
+     "first_token_id": 1143,
+     "f1": 0.1818181818181818,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.1771,
+     "selected": 1754
+    }
+   },
+   "index": 104
+  },
+  {
+   "C": 5999,
+   "Q": 30,
+   "chunks_sec": 0.1428,
+   "modes": {
+    "cacheblend": {
+     "text": "Yeh Raaste Hain pyaar ke is the movie.",
+     "first_token_id": 56,
+     "f1": 0.8333333333333333,
+     "em": false,
+     "sec_mode": 0.0711,
+     "sec_gen": 0.1603,
+     "selected": 1799
+    },
+    "prophetkv": {
+     "text": "Dil Kya Karte",
+     "first_token_id": 35,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0263,
+     "sec_gen": 0.1036,
+     "selected": 1799
+    }
+   },
+   "index": 105
+  },
+  {
+   "C": 6201,
+   "Q": 17,
+   "chunks_sec": 0.1542,
+   "modes": {
+    "cacheblend": {
+     "text": "Panduga Chesko ( ) is a 2015 Tel",
+     "first_token_id": 47,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0772,
+     "sec_gen": 0.1694,
+     "selected": 1860
+    },
+    "prophetkv": {
+     "text": "Panduga Chesko ( ) is a 2015 Tel",
+     "first_token_id": 47,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1712,
+     "selected": 1860
+    }
+   },
+   "index": 106
+  },
+  {
+   "C": 5890,
+   "Q": 30,
+   "chunks_sec": 0.1741,
+   "modes": {
+    "cacheblend": {
+     "text": "The 2001 Hindi romantic comedy film \"U Me Aur Hum\"",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0727,
+     "sec_gen": 0.1874,
+     "selected": 1767
+    },
+    "prophetkv": {
+     "text": "The 2001 Hindi romantic comedy film \"U Me Aur Hum\"",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0247,
+     "sec_gen": 0.1808,
+     "selected": 1767
+    }
+   },
+   "index": 107
+  },
+  {
+   "C": 5931,
+   "Q": 21,
+   "chunks_sec": 0.1503,
+   "modes": {
+    "cacheblend": {
+     "text": "The record label for the band that performed Pythons is Ace Fu Records.",
+     "first_token_id": 785,
+     "f1": 0.15384615384615385,
+     "em": false,
+     "sec_mode": 0.0713,
+     "sec_gen": 0.177,
+     "selected": 1779
+    },
+    "prophetkv": {
+     "text": "The record label for the band that performed Pythons is Sire Records.",
+     "first_token_id": 785,
+     "f1": 0.16666666666666669,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.1868,
+     "selected": 1779
+    }
+   },
+   "index": 108
+  },
+  {
+   "C": 5984,
+   "Q": 24,
+   "chunks_sec": 0.143,
+   "modes": {
+    "cacheblend": {
+     "text": "The child of the actor who is a cast member of Love in Pawn is Marty",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0732,
+     "sec_gen": 0.174,
+     "selected": 1795
+    },
+    "prophetkv": {
+     "text": "The child of the actor who is a cast member of Love in Pawn is Marty",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0241,
+     "sec_gen": 0.1812,
+     "selected": 1795
+    }
+   },
+   "index": 109
+  },
+  {
+   "C": 6070,
+   "Q": 17,
+   "chunks_sec": 0.1497,
+   "modes": {
+    "cacheblend": {
+     "text": "Walt Disney",
+     "first_token_id": 54,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0665,
+     "sec_gen": 0.0701,
+     "selected": 1821
+    },
+    "prophetkv": {
+     "text": "Walt Disney",
+     "first_token_id": 54,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0262,
+     "sec_gen": 0.0738,
+     "selected": 1821
+    }
+   },
+   "index": 110
+  },
+  {
+   "C": 5780,
+   "Q": 35,
+   "chunks_sec": 0.1442,
+   "modes": {
+    "cacheblend": {
+     "text": "Robert Oppenheimer",
+     "first_token_id": 34532,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0636,
+     "sec_gen": 0.0701,
+     "selected": 1734
+    },
+    "prophetkv": {
+     "text": "Robert Oppenheimer",
+     "first_token_id": 34532,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0255,
+     "sec_gen": 0.0774,
+     "selected": 1734
+    }
+   },
+   "index": 111
+  },
+  {
+   "C": 5807,
+   "Q": 27,
+   "chunks_sec": 0.1469,
+   "modes": {
+    "cacheblend": {
+     "text": "The person based on the passage is Eugene Victor Debs, who was a member",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.069,
+     "sec_gen": 0.1661,
+     "selected": 1742
+    },
+    "prophetkv": {
+     "text": "The person based on the passage is Adversary in the House, who is",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.1737,
+     "selected": 1742
+    }
+   },
+   "index": 112
+  },
+  {
+   "C": 6236,
+   "Q": 27,
+   "chunks_sec": 0.1572,
+   "modes": {
+    "cacheblend": {
+     "text": "The socialist candidate ran for president in 1912 for the Socialist Workers",
+     "first_token_id": 785,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0686,
+     "sec_gen": 0.1861,
+     "selected": 1870
+    },
+    "prophetkv": {
+     "text": "The socialist candidate ran for president in 1912 for the Socialist Workers",
+     "first_token_id": 785,
+     "f1": 0.14285714285714288,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.188,
+     "selected": 1870
+    }
+   },
+   "index": 113
+  },
+  {
+   "C": 6299,
+   "Q": 35,
+   "chunks_sec": 0.1498,
+   "modes": {
+    "cacheblend": {
+     "text": "The candidate who garnered a million votes during the 1920 election despite",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0693,
+     "sec_gen": 0.1799,
+     "selected": 1889
+    },
+    "prophetkv": {
+     "text": "The candidate who garnered a million votes during the 1920 election despite",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.1779,
+     "selected": 1889
+    }
+   },
+   "index": 114
+  },
+  {
+   "C": 5987,
+   "Q": 26,
+   "chunks_sec": 0.1492,
+   "modes": {
+    "cacheblend": {
+     "text": "Kettle Creek",
+     "first_token_id": 42,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0675,
+     "sec_gen": 0.0743,
+     "selected": 1796
+    },
+    "prophetkv": {
+     "text": "The River that the Kettle Generating Station is located on a tributary of",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0247,
+     "sec_gen": 0.1799,
+     "selected": 1796
+    }
+   },
+   "index": 115
+  },
+  {
+   "C": 7234,
+   "Q": 25,
+   "chunks_sec": 0.1742,
+   "modes": {
+    "cacheblend": {
+     "text": "the Nelson River",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0688,
+     "sec_gen": 0.086,
+     "selected": 2170
+    },
+    "prophetkv": {
+     "text": "the connecticut river",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.034,
+     "sec_gen": 0.1157,
+     "selected": 2170
+    }
+   },
+   "index": 116
+  },
+  {
+   "C": 6016,
+   "Q": 24,
+   "chunks_sec": 0.1488,
+   "modes": {
+    "cacheblend": {
+     "text": "The river Kichi Sipi Bridge crosses the Kichi Sipi River.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0617,
+     "sec_gen": 0.1669,
+     "selected": 1804
+    },
+    "prophetkv": {
+     "text": "The river Kichi Sipi Bridge crosses the Walloomsac River.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0227,
+     "sec_gen": 0.1626,
+     "selected": 1804
+    }
+   },
+   "index": 117
+  },
+  {
+   "C": 5837,
+   "Q": 19,
+   "chunks_sec": 0.142,
+   "modes": {
+    "cacheblend": {
+     "text": "Frederick Douglass married Helen Pitts Douglas.",
+     "first_token_id": 36731,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0674,
+     "sec_gen": 0.1278,
+     "selected": 1751
+    },
+    "prophetkv": {
+     "text": "Helen Pitts Douglas",
+     "first_token_id": 39,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0224,
+     "sec_gen": 0.079,
+     "selected": 1751
+    }
+   },
+   "index": 118
+  },
+  {
+   "C": 6417,
+   "Q": 20,
+   "chunks_sec": 0.1983,
+   "modes": {
+    "cacheblend": {
+     "text": "Matilde Zimmermann",
+     "first_token_id": 11575,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0669,
+     "sec_gen": 0.0778,
+     "selected": 1925
+    },
+    "prophetkv": {
+     "text": "Matilde Zimmermann",
+     "first_token_id": 11575,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.0888,
+     "selected": 1925
+    }
+   },
+   "index": 119
+  },
+  {
+   "C": 5833,
+   "Q": 26,
+   "chunks_sec": 0.2014,
+   "modes": {
+    "cacheblend": {
+     "text": "Frederick Douglass",
+     "first_token_id": 36731,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0671,
+     "sec_gen": 0.1013,
+     "selected": 1749
+    },
+    "prophetkv": {
+     "text": "Frederick Douglass",
+     "first_token_id": 36731,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0275,
+     "sec_gen": 0.0956,
+     "selected": 1749
+    }
+   },
+   "index": 120
+  },
+  {
+   "C": 6356,
+   "Q": 21,
+   "chunks_sec": 0.1531,
+   "modes": {
+    "cacheblend": {
+     "text": "Dolores Patello Claiborne",
+     "first_token_id": 35,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0665,
+     "sec_gen": 0.1147,
+     "selected": 1906
+    },
+    "prophetkv": {
+     "text": "The spouse of the producer of Dolores Claiborne is Kathy Bates.",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0247,
+     "sec_gen": 0.1792,
+     "selected": 1906
+    }
+   },
+   "index": 121
+  },
+  {
+   "C": 5955,
+   "Q": 24,
+   "chunks_sec": 0.1442,
+   "modes": {
+    "cacheblend": {
+     "text": "General Motors",
+     "first_token_id": 15415,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0671,
+     "sec_gen": 0.0596,
+     "selected": 1786
+    },
+    "prophetkv": {
+     "text": "General Motors",
+     "first_token_id": 15415,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0291,
+     "sec_gen": 0.0621,
+     "selected": 1786
+    }
+   },
+   "index": 122
+  },
+  {
+   "C": 5742,
+   "Q": 22,
+   "chunks_sec": 0.1452,
+   "modes": {
+    "cacheblend": {
+     "text": "Lesnoye Sanatorium is named after the town of Lesnoye, which",
+     "first_token_id": 23711,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0647,
+     "sec_gen": 0.1794,
+     "selected": 1722
+    },
+    "prophetkv": {
+     "text": "Lesnoye Sanatorium is named after vestergaard, a company headquartered",
+     "first_token_id": 23711,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0226,
+     "sec_gen": 0.1733,
+     "selected": 1722
+    }
+   },
+   "index": 123
+  },
+  {
+   "C": 5940,
+   "Q": 21,
+   "chunks_sec": 0.1755,
+   "modes": {
+    "cacheblend": {
+     "text": "Stavropol, now tolyatti",
+     "first_token_id": 623,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0753,
+     "sec_gen": 0.1318,
+     "selected": 1782
+    },
+    "prophetkv": {
+     "text": "Stavropol",
+     "first_token_id": 623,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0288,
+     "sec_gen": 0.0774,
+     "selected": 1782
+    }
+   },
+   "index": 124
+  },
+  {
+   "C": 5751,
+   "Q": 27,
+   "chunks_sec": 0.1429,
+   "modes": {
+    "cacheblend": {
+     "text": "1100 BCE",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0703,
+     "sec_gen": 0.0804,
+     "selected": 1725
+    },
+    "prophetkv": {
+     "text": "1100",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0245,
+     "sec_gen": 0.0726,
+     "selected": 1725
+    }
+   },
+   "index": 125
+  },
+  {
+   "C": 6019,
+   "Q": 25,
+   "chunks_sec": 0.1481,
+   "modes": {
+    "cacheblend": {
+     "text": "University of British Columbia",
+     "first_token_id": 30172,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0738,
+     "sec_gen": 0.0729,
+     "selected": 1805
+    },
+    "prophetkv": {
+     "text": "National Taiwan University",
+     "first_token_id": 30812,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0252,
+     "sec_gen": 0.0664,
+     "selected": 1805
+    }
+   },
+   "index": 126
+  },
+  {
+   "C": 5851,
+   "Q": 19,
+   "chunks_sec": 0.1466,
+   "modes": {
+    "cacheblend": {
+     "text": "the University of British Columbia",
+     "first_token_id": 1782,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0687,
+     "sec_gen": 0.0794,
+     "selected": 1755
+    },
+    "prophetkv": {
+     "text": "the university of innsbruck, austria",
+     "first_token_id": 1782,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.033,
+     "sec_gen": 0.1216,
+     "selected": 1755
+    }
+   },
+   "index": 127
+  },
+  {
+   "C": 5822,
+   "Q": 21,
+   "chunks_sec": 0.1454,
+   "modes": {
+    "cacheblend": {
+     "text": "The author of The Secret World of Og, Pierre Berton, went to Concord",
+     "first_token_id": 785,
+     "f1": 0.13333333333333333,
+     "em": false,
+     "sec_mode": 0.0697,
+     "sec_gen": 0.1754,
+     "selected": 1746
+    },
+    "prophetkv": {
+     "text": "The author of The Secret World of Og, Gabriel Hauge, went to H",
+     "first_token_id": 785,
+     "f1": 0.13333333333333333,
+     "em": false,
+     "sec_mode": 0.0263,
+     "sec_gen": 0.1892,
+     "selected": 1746
+    }
+   },
+   "index": 128
+  },
+  {
+   "C": 5739,
+   "Q": 31,
+   "chunks_sec": 0.1647,
+   "modes": {
+    "cacheblend": {
+     "text": "Sam Houston",
+     "first_token_id": 23950,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0674,
+     "sec_gen": 0.0621,
+     "selected": 1721
+    },
+    "prophetkv": {
+     "text": "Sam Houston",
+     "first_token_id": 23950,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0275,
+     "sec_gen": 0.0628,
+     "selected": 1721
+    }
+   },
+   "index": 129
+  },
+  {
+   "C": 6065,
+   "Q": 20,
+   "chunks_sec": 0.1449,
+   "modes": {
+    "cacheblend": {
+     "text": "Ashok Kumar Mago",
+     "first_token_id": 52756,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0722,
+     "sec_gen": 0.0824,
+     "selected": 1819
+    },
+    "prophetkv": {
+     "text": "Vishwanath Kharagpur",
+     "first_token_id": 53,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.117,
+     "selected": 1819
+    }
+   },
+   "index": 130
+  },
+  {
+   "C": 6179,
+   "Q": 22,
+   "chunks_sec": 0.1493,
+   "modes": {
+    "cacheblend": {
+     "text": "Ashok Kumar Mago",
+     "first_token_id": 52756,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0701,
+     "sec_gen": 0.0892,
+     "selected": 1853
+    },
+    "prophetkv": {
+     "text": "Vishwanath. Rajagopalachari",
+     "first_token_id": 53,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1516,
+     "selected": 1853
+    }
+   },
+   "index": 131
+  },
+  {
+   "C": 6000,
+   "Q": 26,
+   "chunks_sec": 0.1735,
+   "modes": {
+    "cacheblend": {
+     "text": "Vishwanath Mohan Malaviya",
+     "first_token_id": 53,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0845,
+     "sec_gen": 0.1334,
+     "selected": 1800
+    },
+    "prophetkv": {
+     "text": "Vishwanath K. Gokhale",
+     "first_token_id": 53,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0325,
+     "sec_gen": 0.196,
+     "selected": 1800
+    }
+   },
+   "index": 132
+  },
+  {
+   "C": 5958,
+   "Q": 18,
+   "chunks_sec": 0.2433,
+   "modes": {
+    "cacheblend": {
+     "text": "Giant Panda",
+     "first_token_id": 38,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1091,
+     "sec_gen": 0.0713,
+     "selected": 1787
+    },
+    "prophetkv": {
+     "text": "Giant Panda",
+     "first_token_id": 38,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0384,
+     "sec_gen": 0.0755,
+     "selected": 1787
+    }
+   },
+   "index": 133
+  },
+  {
+   "C": 6458,
+   "Q": 28,
+   "chunks_sec": 0.2178,
+   "modes": {
+    "cacheblend": {
+     "text": "Sarvepalli Radhakrishnan",
+     "first_token_id": 50,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.116,
+     "sec_gen": 0.1741,
+     "selected": 1937
+    },
+    "prophetkv": {
+     "text": "Khan Abdul Ghaffar Khan",
+     "first_token_id": 42,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0392,
+     "sec_gen": 0.1395,
+     "selected": 1937
+    }
+   },
+   "index": 134
+  },
+  {
+   "C": 6106,
+   "Q": 21,
+   "chunks_sec": 0.2669,
+   "modes": {
+    "cacheblend": {
+     "text": "the actor of Truman Capote from Capote received the sign with the phrase \"",
+     "first_token_id": 1782,
+     "f1": 0.11111111111111112,
+     "em": false,
+     "sec_mode": 0.1158,
+     "sec_gen": 0.2564,
+     "selected": 1831
+    },
+    "prophetkv": {
+     "text": "The actor of Truman Capote from Capote received the Academy Award for Best Actor",
+     "first_token_id": 785,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0424,
+     "sec_gen": 0.2517,
+     "selected": 1831
+    }
+   },
+   "index": 135
+  },
+  {
+   "C": 5993,
+   "Q": 24,
+   "chunks_sec": 0.2426,
+   "modes": {
+    "cacheblend": {
+     "text": "the actor who played the game maker in hunger games received mixed reviews, with praise",
+     "first_token_id": 1782,
+     "f1": 0.09523809523809525,
+     "em": false,
+     "sec_mode": 0.1163,
+     "sec_gen": 0.2583,
+     "selected": 1797
+    },
+    "prophetkv": {
+     "text": "criticism included repetitiveness in gameplay, lack of variety, and rapid scrolling",
+     "first_token_id": 36996,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0544,
+     "sec_gen": 0.1992,
+     "selected": 1797
+    }
+   },
+   "index": 136
+  },
+  {
+   "C": 6073,
+   "Q": 25,
+   "chunks_sec": 0.1965,
+   "modes": {
+    "cacheblend": {
+     "text": "Ned Vizzini received recognition as a 2007 best book",
+     "first_token_id": 45,
+     "f1": 0.125,
+     "em": false,
+     "sec_mode": 0.1002,
+     "sec_gen": 0.3428,
+     "selected": 1821
+    },
+    "prophetkv": {
+     "text": "he received a best actor in a supporting role nomination.",
+     "first_token_id": 383,
+     "f1": 0.375,
+     "em": false,
+     "sec_mode": 0.0401,
+     "sec_gen": 0.2116,
+     "selected": 1821
+    }
+   },
+   "index": 137
+  },
+  {
+   "C": 5768,
+   "Q": 18,
+   "chunks_sec": 0.2188,
+   "modes": {
+    "cacheblend": {
+     "text": "the ieee ernst weber engineering leadership recognition, now called the ieee ernst",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1115,
+     "sec_gen": 0.2435,
+     "selected": 1730
+    },
+    "prophetkv": {
+     "text": "The Jack Goes Boating director received the IEEE Ernest Weber Engineering Leadership Recognition,",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0403,
+     "sec_gen": 0.2573,
+     "selected": 1730
+    }
+   },
+   "index": 138
+  },
+  {
+   "C": 5956,
+   "Q": 27,
+   "chunks_sec": 0.2306,
+   "modes": {
+    "cacheblend": {
+     "text": "The show was named \"Safari in Letterland\".",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1087,
+     "sec_gen": 0.1423,
+     "selected": 1786
+    },
+    "prophetkv": {
+     "text": "The show was named after the character featured in the video game Mickey's Safari in",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0282,
+     "sec_gen": 0.1864,
+     "selected": 1786
+    }
+   },
+   "index": 139
+  },
+  {
+   "C": 6013,
+   "Q": 26,
+   "chunks_sec": 0.1645,
+   "modes": {
+    "cacheblend": {
+     "text": "Ron Shainin",
+     "first_token_id": 53825,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0788,
+     "sec_gen": 0.0795,
+     "selected": 1803
+    },
+    "prophetkv": {
+     "text": "The eponymous character from the series \"Mickey's Safari in Letterland",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0269,
+     "sec_gen": 0.1883,
+     "selected": 1803
+    }
+   },
+   "index": 140
+  },
+  {
+   "C": 6158,
+   "Q": 26,
+   "chunks_sec": 0.1554,
+   "modes": {
+    "cacheblend": {
+     "text": "Walt Disney",
+     "first_token_id": 54,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0759,
+     "sec_gen": 0.0639,
+     "selected": 1847
+    },
+    "prophetkv": {
+     "text": "The original voice for the character in Mickey's Safari in Letterland is Walt Disney",
+     "first_token_id": 785,
+     "f1": 0.2857142857142857,
+     "em": false,
+     "sec_mode": 0.0263,
+     "sec_gen": 0.185,
+     "selected": 1847
+    }
+   },
+   "index": 141
+  },
+  {
+   "C": 6134,
+   "Q": 25,
+   "chunks_sec": 0.1921,
+   "modes": {
+    "cacheblend": {
+     "text": "The child of the creator of A Distinguished Member of the Humane Society is",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0764,
+     "sec_gen": 0.1816,
+     "selected": 1840
+    },
+    "prophetkv": {
+     "text": "The child of the creator of A Distinguished Member of the Humane Society is",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1785,
+     "selected": 1840
+    }
+   },
+   "index": 142
+  },
+  {
+   "C": 6177,
+   "Q": 30,
+   "chunks_sec": 0.1504,
+   "modes": {
+    "cacheblend": {
+     "text": "The old show that was named after a character Walt Disney created in 19",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.08,
+     "sec_gen": 0.1881,
+     "selected": 1853
+    },
+    "prophetkv": {
+     "text": "The old show that was named after a character created by Walt Disney in 1",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0276,
+     "sec_gen": 0.1939,
+     "selected": 1853
+    }
+   },
+   "index": 143
+  },
+  {
+   "C": 6168,
+   "Q": 22,
+   "chunks_sec": 0.1516,
+   "modes": {
+    "cacheblend": {
+     "text": "the 50th ( northumbrian ) infantry division",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0757,
+     "sec_gen": 0.1443,
+     "selected": 1850
+    },
+    "prophetkv": {
+     "text": "the 50th ( northumbrian ) infantry division",
+     "first_token_id": 1782,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0257,
+     "sec_gen": 0.1473,
+     "selected": 1850
+    }
+   },
+   "index": 144
+  },
+  {
+   "C": 6175,
+   "Q": 30,
+   "chunks_sec": 0.153,
+   "modes": {
+    "cacheblend": {
+     "text": "The total area in square miles is 372. 1 square miles",
+     "first_token_id": 785,
+     "f1": 0.30769230769230765,
+     "em": false,
+     "sec_mode": 0.0787,
+     "sec_gen": 0.1847,
+     "selected": 1852
+    },
+    "prophetkv": {
+     "text": "372. 1 square miles",
+     "first_token_id": 18,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0289,
+     "sec_gen": 0.1249,
+     "selected": 1852
+    }
+   },
+   "index": 145
+  },
+  {
+   "C": 5991,
+   "Q": 28,
+   "chunks_sec": 0.1838,
+   "modes": {
+    "cacheblend": {
+     "text": "In 1993, Erich Zakowski's birthplace in the",
+     "first_token_id": 641,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0704,
+     "sec_gen": 0.1828,
+     "selected": 1797
+    },
+    "prophetkv": {
+     "text": "The village of aadorp was part of the almelo municipality since 2",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0246,
+     "sec_gen": 0.1778,
+     "selected": 1797
+    }
+   },
+   "index": 146
+  },
+  {
+   "C": 5942,
+   "Q": 27,
+   "chunks_sec": 0.1701,
+   "modes": {
+    "cacheblend": {
+     "text": "The Curonians who lived in the area around the curonian lagoon were",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0718,
+     "sec_gen": 0.1748,
+     "selected": 1782
+    },
+    "prophetkv": {
+     "text": "They that remained behind were subsequently expelled by the soviet union.",
+     "first_token_id": 6865,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0244,
+     "sec_gen": 0.1664,
+     "selected": 1782
+    }
+   },
+   "index": 147
+  },
+  {
+   "C": 5743,
+   "Q": 18,
+   "chunks_sec": 0.1788,
+   "modes": {
+    "cacheblend": {
+     "text": "The producer of Julius Caesar studied under Frans Schreker, Julius Pru",
+     "first_token_id": 785,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0693,
+     "sec_gen": 0.1755,
+     "selected": 1722
+    },
+    "prophetkv": {
+     "text": "he studied under franz schreker, julius pruwer, art",
+     "first_token_id": 383,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.1744,
+     "selected": 1722
+    }
+   },
+   "index": 148
+  },
+  {
+   "C": 6251,
+   "Q": 34,
+   "chunks_sec": 0.1508,
+   "modes": {
+    "cacheblend": {
+     "text": "17. 037 square miles",
+     "first_token_id": 16,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0678,
+     "sec_gen": 0.1211,
+     "selected": 1875
+    },
+    "prophetkv": {
+     "text": "17. 037 square miles",
+     "first_token_id": 16,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.024,
+     "sec_gen": 0.1268,
+     "selected": 1875
+    }
+   },
+   "index": 149
+  }
+ ]
+}
