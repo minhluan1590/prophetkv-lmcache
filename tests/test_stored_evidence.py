@@ -133,11 +133,40 @@ class TestStoredEvidence(unittest.TestCase):
 
     def test_first_token_links_recompute_from_sources(self):
         from bench.first_token_links import table
-        for name in ("1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat", "0.5b_wikimqa_raw", "1.5b_wikimqa_chat"):
+        for name in ("1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat", "0.5b_wikimqa_raw", "1.5b_wikimqa_chat", "3b_raw"):
             d = _load(f"first_token_links_{name}.json")
             probe = _load(d["probe"].split("bench/results/")[1])
             ev = _load(d["eval"].split("bench/results/")[1])
             self.assertEqual(table(probe["examples"], ev["examples"]), d["pairs"], name)
+
+    def test_first_token_links_findings_table_and_reading(self):
+        names = ["1.5b_raw", "1.5b_chat", "0.5b_raw", "1.5b_wikimqa_raw", "0.5b_chat",
+                 "0.5b_wikimqa_raw", "1.5b_wikimqa_chat", "3b_raw"]
+        labels = ["1.5B Musique raw", "1.5B Musique chat", "0.5B Musique raw",
+                  "1.5B WikiMQA raw", "0.5B Musique chat", "0.5B WikiMQA raw",
+                  "1.5B WikiMQA chat", "3B Musique raw"]
+        pairs = ["prophetkv vs full", "cacheblend vs full", "prophetkv vs cacheblend"]
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        rs = []
+        for name, lab in zip(names, labels):
+            d = _load(f"first_token_links_{name}.json")
+            for pr in pairs:
+                v = d["pairs"][pr]
+                rs.append(v["pearson_dF1_dgold"])
+                row = (f"| {lab} | {pr} | {v['pearson_dF1_dgold']:.3f} | "
+                       f"{v['spearman_dF1_dgold']:.3f} | {v['mean_dF1_top1_agree']:+.4f} "
+                       f"({v['n_agree']}) | {v['mean_dF1_top1_differ']:+.4f} ({v['n_differ']}) |")
+                self.assertEqual(text.count(row + "\n"), 1, (name, pr))
+        self.assertEqual(len(rs), 24)
+        self.assertIn(f"Pearson r ranges {min(rs):.2f}\u2013{max(rs):.2f}", norm)
+        self.assertIn(f"The lowest single cell of the table is {min(rs):.3f}", norm)
+        self.assertIn("In all 24 cells the correlation is positive", norm)
+        self.assertIn("explain at most about 35 % of the per-example F1 variance", norm)
+        self.assertLessEqual(max(rs) ** 2, 0.36)
+        r3 = [v["pearson_dF1_dgold"] for v in _load("first_token_links_3b_raw.json")["pairs"].values()]
+        self.assertEqual(f"{min(r3):.2f}\u2013{max(r3):.2f}", "0.42\u20130.53")
+        self.assertIn("the 3B Musique raw cells are 0.42\u20130.53", norm)
 
     def test_first_token_probe_05b_wikimqa_summary_and_crosscheck(self):
         from bench.first_token_probe import summarize
@@ -735,6 +764,164 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertNotIn("3B n = 150 result has not been re-run", text)
         self.assertNotIn("stored n = 150 results were produced with the default kernel", text)
         self.assertIn("bench/results/full_vs_hf_example0.json", text)
+        # order and context-length splits quoted in the 3B interpretation
+        ex = new["examples"]
+        first50 = sum(e["modes"]["full"]["f1"] for e in ex[:50]) / 50
+        last100 = {m: sum(e["modes"][m]["f1"] for e in ex[50:]) / 100
+                   for m in ("full", "cacheblend", "prophetkv")}
+        cb50 = sum(e["modes"]["cacheblend"]["f1"] for e in ex[:50]) / 50
+        pkv50 = sum(e["modes"]["prophetkv"]["f1"] for e in ex[:50]) / 50
+        self.assertEqual((f"{first50:.3f}", f"{cb50:.3f}", f"{pkv50:.3f}"),
+                         ("0.292", "0.252", "0.305"))
+        self.assertEqual([f"{last100[m]:.3f}" for m in ("full", "cacheblend", "prophetkv")],
+                         ["0.230", "0.321", "0.320"])
+        lo = [e for e in ex if e["C"] < 6000]
+        hi = [e for e in ex if e["C"] >= 6000]
+        self.assertEqual((len(lo), len(hi)), (89, 61))
+        dlo = sum(e["modes"]["prophetkv"]["f1"] - e["modes"]["full"]["f1"] for e in lo) / len(lo)
+        dhi = sum(e["modes"]["prophetkv"]["f1"] - e["modes"]["full"]["f1"] for e in hi) / len(hi)
+        self.assertEqual((f"{dlo:+.3f}", f"{dhi:+.3f}"), ("+0.046", "+0.090"))
+        tn = " ".join(text.split())
+        self.assertIn("first 50: full 0.292, CacheBlend 0.252, ProphetKV 0.305; "
+                      "last 100: 0.230 / 0.321 / 0.320", tn)
+        self.assertIn("+0.046 on the 89 examples below 6,000 tokens and +0.090 on the 61 at or above", tn)
+
+    def test_3b_wikimqa_run_matches_findings_and_readme(self):
+        """Second dataset on 3B: table, paired rows and the one nominal
+        ProphetKV − CacheBlend separation match the stored run."""
+        from bench.stats import compare
+        d = _load("wikimqa_3b_n150_p02.json")
+        self.assertEqual(d["model"], "Qwen/Qwen2.5-3B-Instruct")
+        self.assertEqual(d["n"], 150)
+        ex = d["examples"]
+        f = lambda m: [e["modes"][m]["f1"] for e in ex]
+        r = compare(f("prophetkv"), f("cacheblend"))
+        self.assertAlmostEqual(r["mean"], 0.0512963, places=5)
+        self.assertAlmostEqual(r["p"], 0.005976, places=4)
+        self.assertEqual((r["wins"], r["losses"], r["ties"]), (14, 4, 132))
+        self.assertAlmostEqual(compare(f("cacheblend"), f("full"))["mean"], -0.0732815, places=5)
+        self.assertAlmostEqual(compare(f("prophetkv"), f("full"))["mean"], -0.0219852, places=5)
+        self.assertAlmostEqual(compare(f("prophetkv"), f("naive"))["mean"], 0.1107967, places=5)
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        for cell in ("| full prefill | 0.365 | 0.320 |", "| naive reuse | 0.232 | 0.173 |",
+                     "| CacheBlend HKVD | 0.291 | 0.253 |", "| ProphetKV | 0.343 | 0.287 |",
+                     "| ProphetKV \u2212 naive | +0.111 | 0.031 | 3.62 | <0.001 | [+0.052, +0.169] | 32/11/107 | 0.002 |",
+                     "| CacheBlend \u2212 naive | +0.060 | 0.031 | 1.93 | 0.053 | [+0.000, +0.121] | 26/14/110 | 0.081 |",
+                     "| ProphetKV \u2212 CacheBlend | +0.051 | 0.019 | 2.75 | 0.006 | [+0.018, +0.090] | 14/4/132 | 0.031 |",
+                     "| ProphetKV \u2212 full | \u22120.022 | 0.021 | \u22121.02 | 0.305 | [\u22120.064, +0.020] | 9/13/128 | 0.523 |",
+                     "| CacheBlend \u2212 full | \u22120.073 | 0.026 | \u22122.84 | 0.004 | [\u22120.124, \u22120.023] | 6/18/126 | 0.023 |"):
+            self.assertIn(cell, text, cell)
+        tn = " ".join(text.split())
+        self.assertIn("the first n = 150 setting where the two rules separate nominally", tn)
+        self.assertIn("Bonferroni-style threshold 0.05/5 = 0.01 keeps ProphetKV \u2212 CacheBlend "
+                      "(0.006) and CacheBlend \u2212 full (0.004)", tn)
+        readme = (ROOT / "README.md").read_text()
+        self.assertIn("**Qwen2.5-3B-Instruct, second dataset \u2014 WikiMQA**", readme)
+        self.assertIn("ProphetKV \u2212 CacheBlend +0.051 (SE 0.019, t 2.75, p 0.006)", readme)
+
+    def test_first_token_probe_summary_tables_and_agreement_in_findings(self):
+        """Every probe's summary-table rows and Top-1 agreement line in
+        FINDINGS are the canonical rendering of summarize(); the chat-vs-raw
+        naive-exception sentence is pinned to the two 1.5B Musique probes."""
+        from bench.first_token_probe import summarize
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        lab = {"full": "full prefill", "naive": "naive reuse",
+               "cacheblend": "CacheBlend HKVD", "prophetkv": "ProphetKV"}
+        probes = ["first_token_1.5b_n150_p02.json",
+                  "first_token_1.5b_n150_p02_chat.json",
+                  "first_token_0.5b_n150_p02.json",
+                  "first_token_1.5b_wikimqa_n150_p02.json",
+                  "first_token_0.5b_wikimqa_n150_p02.json",
+                  "first_token_1.5b_wikimqa_n150_p02_chat.json",
+                  "first_token_0.5b_n150_p02_chat.json",
+                  "first_token_3b_n150_p02.json"]
+        summaries = {}
+        for name in probes:
+            s = summarize(_load(name)["examples"])
+            summaries[name] = s
+            for m, l in lab.items():
+                r = s["modes"][m]
+                row = (f"| {l} | {r['mean_top1_prob']:.3f} | {r['mean_entropy']:.3f} | "
+                       f"{r['top1_gold_hit_rate']:.3f} | {r['mean_gold_prob']:.4f} | "
+                       f"{r['median_gold_rank']:.1f} |")
+                self.assertEqual(text.count(row + "\n"), 1, (name, row))
+            pr = s["pairs"]
+            self.assertIn(
+                f"Top-1 agreement: ProphetKV vs full {pr['prophetkv vs full']['top1_agreement']:.3f}, "
+                f"CacheBlend vs full {pr['cacheblend vs full']['top1_agreement']:.3f}, "
+                f"ProphetKV vs CacheBlend {pr['prophetkv vs cacheblend']['top1_agreement']:.3f}.",
+                norm, name)
+        raw = summaries["first_token_1.5b_n150_p02.json"]["modes"]
+        chat = summaries["first_token_1.5b_n150_p02_chat.json"]["modes"]
+        for m in ("full", "cacheblend", "prophetkv"):
+            self.assertGreater(chat[m]["mean_top1_prob"], raw[m]["mean_top1_prob"], m)
+            self.assertLess(chat[m]["mean_entropy"], raw[m]["mean_entropy"], m)
+        self.assertLess(chat["naive"]["mean_top1_prob"], raw["naive"]["mean_top1_prob"])
+        self.assertGreater(chat["naive"]["mean_entropy"], raw["naive"]["mean_entropy"])
+        self.assertIn(
+            "Naive reuse is the exception: it is slightly flatter under the chat template "
+            f"(top-1 prob {chat['naive']['mean_top1_prob']:.3f} vs {raw['naive']['mean_top1_prob']:.3f}, "
+            f"entropy {chat['naive']['mean_entropy']:.3f} vs {raw['naive']['mean_entropy']:.3f}).",
+            norm)
+        self.assertIn(
+            f"full: top-1 prob {chat['full']['mean_top1_prob']:.3f} vs {raw['full']['mean_top1_prob']:.3f}",
+            norm)
+        self.assertIn(
+            f"CacheBlend {chat['cacheblend']['mean_top1_prob']:.3f} vs {raw['cacheblend']['mean_top1_prob']:.3f}, "
+            f"entropy {chat['cacheblend']['mean_entropy']:.3f} vs {raw['cacheblend']['mean_entropy']:.3f}", norm)
+        self.assertIn(
+            f"ProphetKV {chat['prophetkv']['mean_top1_prob']:.3f} vs {raw['prophetkv']['mean_top1_prob']:.3f}, "
+            f"entropy {chat['prophetkv']['mean_entropy']:.3f} vs {raw['prophetkv']['mean_entropy']:.3f}", norm)
+
+    def test_softmax_domain_table_matches_stored_runs(self):
+        full_dom = _load("musique_0.5b_n30_p02_sdfull.json")
+        default = _load("musique_0.5b_n150_p02.json")["examples"][:30]
+        ex = full_dom["examples"]
+        self.assertEqual(full_dom["softmax_domain"], "full")
+        self.assertEqual(len(ex), 30)
+        f1_full = sum(e["modes"]["prophetkv"]["f1"] for e in ex) / 30
+        f1_def = sum(e["modes"]["prophetkv"]["f1"] for e in default) / 30
+        em_full = sum(e["modes"]["prophetkv"]["em"] for e in ex) / 30
+        em_def = sum(e["modes"]["prophetkv"]["em"] for e in default) / 30
+        same = sum(1 for x, y in zip(ex, default)
+                   if x["modes"]["prophetkv"]["text"] == y["modes"]["prophetkv"]["text"])
+        self.assertEqual((f"{f1_def:.3f}", f"{f1_full:.3f}", f"{em_def:.3f}", f"{em_full:.3f}", same),
+                         ("0.144", "0.138", "0.033", "0.033", 18))
+        self.assertEqual(30 - same, 12)
+        sel = sum(e["modes"]["prophetkv"]["selected"] for e in ex) / 30
+        self.assertEqual(round(sel), 1187)
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        self.assertIn("| context keys only (Algorithm 1, default) | 0.144 | 0.033 | — |", text)
+        self.assertIn("| full causal softmax, context columns kept as is | 0.138 | 0.033 | 18 / 30 |", text)
+
+    def test_latency_accounts_recompute_and_findings_table(self):
+        from bench.latency import account
+        pairs = [("musique_0.5b_n150_p02.json", "latency_account_0.5b_n150.json"),
+                 ("musique_1.5b_n150_p02.json", "latency_account_1.5b_n150.json"),
+                 ("musique_3b_n150_p02.json", "latency_account_3b_n150.json"),
+                 ("musique_3b_n150_p02_cudnn.json", "latency_account_3b_n150_cudnn.json"),
+                 ("musique_0.5b_n150_p02_cudnn.json", "latency_account_0.5b_n150_cudnn.json"),
+                 ("musique_1.5b_n150_p02_cudnn.json", "latency_account_1.5b_n150_cudnn.json")]
+        for src, acc in pairs:
+            self.assertEqual(account(_load(src)), _load(acc), acc)
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        rows = {
+            "Qwen2.5-0.5B (un-suffixed post-fix run)": "latency_account_0.5b_n150.json",
+            "Qwen2.5-1.5B (un-suffixed post-fix run)": "latency_account_1.5b_n150.json",
+            "Qwen2.5-3B (pre-fix run)": "latency_account_3b_n150.json",
+            "Qwen2.5-3B (current engine, `_cudnn`)": "latency_account_3b_n150_cudnn.json",
+        }
+        for label, acc in rows.items():
+            d = _load(acc)
+            mm = {m["mode"]: m for m in d["modes"]}
+            be = d["breakeven_queries"]
+            cells = [f"{mm[k]['sec_mode_mean'] * 1000:.1f} ms"
+                     for k in ("full", "naive", "cacheblend", "prophetkv")]
+            cells.append(f"{d['chunks']['mean'] * 1000:.1f} ms")
+            cells.append(f"{be['cacheblend']:.1f}" if be.get("cacheblend") else "never")
+            cells.append(f"{be['prophetkv']:.1f}" if be.get("prophetkv") else "never")
+            self.assertIn(f"| {label} | " + " | ".join(cells) + " |", text, label)
 
     def test_3b_probe_pair_rows_match_the_probe_json(self):
         """The 3B first-token section: summary + paired rows match the stored
@@ -749,10 +936,15 @@ class TestStoredEvidence(unittest.TestCase):
             self.assertEqual(text.count(row + "\n"), 1, row)
         k = text.index("**Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct")
         window = " ".join(text[k:text.index("## 5.", k)].split())
-        self.assertIn("ProphetKV is the flattest mode here, not full", window)
+        self.assertIn("ProphetKV is flatter than full", window)
         self.assertIn("+0.222 (t 3.22, p 0.001", window)
         self.assertIn("\u22120.066 (t \u22123.05, p 0.002", window)
         self.assertIn("does not extend to 3B", window)
+        # naive is flatter still on entropy (1.487 > 1.460): not "the flattest mode"
+        sm = d["summary"]["modes"]
+        self.assertGreater(sm["naive"]["mean_entropy"], sm["prophetkv"]["mean_entropy"])
+        self.assertIn("Naive is flatter still on entropy (1.487 vs ProphetKV 1.460", window)
+        self.assertNotIn("flattest", window)
 
 
 if __name__ == "__main__":

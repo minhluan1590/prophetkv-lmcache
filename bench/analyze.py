@@ -3,8 +3,8 @@
 
 Usage (from the repo root):
 
-    python bench/analyze.py bench/results/musique_3b_n150_p02.json
-    python bench/analyze.py bench/results/musique_3b_n150_p02.json --metric em
+    python bench/analyze.py bench/results/musique_3b_n150_p02_cudnn.json
+    python bench/analyze.py bench/results/musique_3b_n150_p02_cudnn.json --metric em
 
 Prints a markdown table of mean F1 / EM per mode and the paired differences
 (mean, standard error, t, normal-approx p, 95% percentile bootstrap CI) that

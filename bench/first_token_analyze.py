@@ -86,10 +86,14 @@ def _p(x) -> str:
 
 
 def findings_row(a: str, b: str, field: str, res: dict) -> list[str]:
-    """Cells of one paired row as written in docs/FINDINGS.md (4 dp, rounded
-    once from the float; a positive t has no explicit + sign, matching the
-    earlier 5-dp printout).  ``field`` is the metric key, ``res`` one row of
-    ``table()['metrics'][field]``."""
+    """Cells of one paired row as written in docs/FINDINGS.md.
+
+    Four decimals (SE and Δ/CI), rounded once from the float; Δ and the CI
+    bounds carry an explicit sign, a positive t has none (the house style of
+    the FINDINGS tables, which were first written from print_report's 5-dp
+    output).  ``print_report`` keeps its 5-dp, signed renderer for the CLI.
+    ``field`` is the metric key, ``res`` one row of ``table()['metrics'][field]``.
+    """
     return [
         f"{_LABEL[a]} {MINUS} {_LABEL[b]}", _METRIC_LABEL[field],
         _signed(res["mean"], 4), f"{res['se']:.4f}",

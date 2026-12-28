@@ -26,7 +26,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`) |
-| `tests/` | CPU tests (369): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
+| `tests/` | CPU tests (375): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -71,7 +71,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 369 tests, ~10 s
+python -m unittest discover -s tests                        # 375 tests, ~10 s
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -141,19 +141,23 @@ figures, confidence intervals and caveats are in `docs/FINDINGS.md` §4):
 - *p = 1.0 is full prefill.* With every token selected, ProphetKV
   reproduces the full-prefill answer on 150/150 examples in every sweep.
 - *Against naive reuse.* With 20 % of the tokens recomputed, CacheBlend
-  scores above naive reuse in all nine n = 150 evaluations below and
-  ProphetKV in eight (1.5B / WikiMQA: CacheBlend +0.083, ProphetKV
+  scores above naive reuse in all ten n = 150 evaluations below and
+  ProphetKV in nine (1.5B / WikiMQA: CacheBlend +0.083, ProphetKV
   +0.055); the exception is 1.5B / WikiMQA with the chat template, where
   ProphetKV is level with naive reuse (−0.006).
-- *ProphetKV vs CacheBlend is not resolved at n = 150.* Across the sixteen
-  ratio pairs of the 1.5B sweeps |t| ≤ 1.88, and for those pairs the
-  minimum detectable effect at 80 % power is 0.049–0.082 F1. Nothing here
-  supports a claim that either rule is the more accurate one.
+- *ProphetKV vs CacheBlend.* Across the sixteen ratio pairs of the 1.5B
+  sweeps |t| ≤ 1.88, and for those pairs the minimum detectable effect at
+  80 % power is 0.049–0.082 F1. In nine of the ten n = 150 evaluations at
+  p = 0.2 the ProphetKV − CacheBlend difference is not significant; the
+  exception is 3B / WikiMQA (ProphetKV +0.051, SE 0.019, t 2.75, p 0.006,
+  one of five comparisons — under 0.05/5 = 0.01). Nothing here establishes
+  a general accuracy ordering of the two rules.
 - *First-token distribution.* ProphetKV keeps full prefill's sharpness
   (top-1 probability, entropy) in the four 1.5B settings probed; CacheBlend
-  is flatter. At 3B the order reverses: ProphetKV is the flattest mode
-  (entropy +0.222 vs full, p 0.001) and CacheBlend is level with full — the
-  1.5B sharpness ordering does not extend to 3B (FINDINGS §4).
+  is flatter. At 3B (Musique raw) the order reverses: ProphetKV is flatter
+  than full (entropy +0.222 vs full, p 0.001) and than CacheBlend, while
+  CacheBlend is level with full — the 1.5B sharpness ordering does not
+  extend to 3B (FINDINGS §4).
 
 **Qwen2.5-3B-Instruct** (`bench/results/musique_3b_n150_p02_cudnn.json`, current engine):
 
@@ -169,6 +173,21 @@ engine, cuDNN masked attention, last-row `lm_head`). It reproduces the earlier
 pre-fix run's `full` outputs 150/150 and agrees with it on 105/150 naive,
 90/150 CacheBlend and 96/150 ProphetKV outputs; the earlier table was full
 0.251, naive 0.180, CacheBlend 0.300, ProphetKV 0.315 (`docs/FINDINGS.md` §4).*
+
+**Qwen2.5-3B-Instruct, second dataset — WikiMQA** (`bench/results/wikimqa_3b_n150_p02.json`, current engine):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.365 | 0.320 |
+| naive reuse (no recompute) | 0.232 | 0.173 |
+| CacheBlend (HKVD) | 0.291 | 0.253 |
+| ProphetKV | 0.343 | 0.287 |
+
+On WikiMQA at 3B full prefill is on top (0.365): ProphetKV − full −0.022
+(t −1.02, p 0.31), CacheBlend − full −0.073 (t −2.84, p 0.004), and
+ProphetKV − CacheBlend +0.051 (SE 0.019, t 2.75, p 0.006) — the first
+n = 150 setting where the two rules separate nominally; ProphetKV beats
+naive reuse (+0.111, t 3.62), CacheBlend − naive +0.060 (t 1.93, p 0.053).
 
 **Qwen2.5-0.5B-Instruct** (`bench/results/musique_0.5b_n150_p02.json`, post-review engine):
 

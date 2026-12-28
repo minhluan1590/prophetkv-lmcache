@@ -50,6 +50,16 @@ class TestReadmeNumbers(unittest.TestCase):
         self.assertEqual(tab[labels[2]], means["cacheblend"])
         self.assertEqual(tab[labels[3]], means["prophetkv"])
 
+    def test_wikimqa_3b_table_matches_result_json(self):
+        tab = readme_table("bench/results/wikimqa_3b_n150_p02.json")
+        means = json_means("wikimqa_3b_n150_p02.json")
+        self.assertEqual(len(tab), 4)
+        labels = list(tab)
+        self.assertEqual(tab[labels[0]], means["full"])
+        self.assertEqual(tab[labels[1]], means["naive"])
+        self.assertEqual(tab[labels[2]], means["cacheblend"])
+        self.assertEqual(tab[labels[3]], means["prophetkv"])
+
     def test_05b_table_matches_result_json(self):
         tab = readme_table("bench/results/musique_0.5b_n150_p02.json")
         means = json_means("musique_0.5b_n150_p02.json")
@@ -140,7 +150,7 @@ class TestReadmeAtAGlance(unittest.TestCase):
              "musique_1.5b_n150_p02_cudnn.json", "wikimqa_1.5b_n150_p02.json",
              "wikimqa_0.5b_n150_p02.json", "wikimqa_0.5b_n150_p02_chat.json",
              "wikimqa_1.5b_n150_p02_chat.json", "musique_1.5b_n150_p02_chat.json",
-             "musique_0.5b_n150_p02_chat.json"]
+             "musique_0.5b_n150_p02_chat.json", "wikimqa_3b_n150_p02.json"]
     SWEEPS = ["agreement_sweep_1.5b.json", "agreement_sweep_wikimqa_1.5b.json",
               "agreement_sweep_wikimqa_1.5b_chat.json", "agreement_sweep_0.5b.json",
               "agreement_sweep_0.5b_wikimqa.json", "agreement_sweep_musique_1.5b_chat.json",
@@ -200,11 +210,11 @@ class TestReadmeAtAGlance(unittest.TestCase):
                 above += 1
             else:
                 level.append((name, b["mean"]))
-        self.assertEqual(len(self.EVALS), 9)
-        self.assertEqual(above, 8)
+        self.assertEqual(len(self.EVALS), 10)
+        self.assertEqual(above, 9)
         self.assertEqual(len(level), 1)
-        self.assertIn("CacheBlend scores above naive reuse in all nine n = 150 evaluations "
-                      "below and ProphetKV in eight", self.block)
+        self.assertIn("CacheBlend scores above naive reuse in all ten n = 150 evaluations "
+                      "below and ProphetKV in nine", self.block)
         # the exception is quoted to three decimals with a real minus sign
         name, mean = level[0]
         self.assertEqual(name, "wikimqa_1.5b_n150_p02_chat.json")
@@ -239,6 +249,21 @@ class TestReadmeAtAGlance(unittest.TestCase):
         self.assertEqual(len(mdes), 16)
         self.assertIn("for those pairs the minimum detectable effect at 80 % power is "
                       f"{min(mdes):.3f}\u2013{max(mdes):.3f} F1", self.block)
+        # the one significant n = 150 pair is 3B / WikiMQA
+        sig = []
+        for name in self.EVALS:
+            ex = json.loads((RES / name).read_text())["examples"]
+            f = lambda m: [e["modes"][m]["f1"] for e in ex]
+            c = self.stats.summarize(self.stats.paired_diffs(f("prophetkv"), f("cacheblend")))
+            if c["p"] < 0.05:
+                sig.append((name, c))
+        self.assertEqual(len(sig), 1)
+        name, c = sig[0]
+        self.assertEqual(name, "wikimqa_3b_n150_p02.json")
+        self.assertIn("In nine of the ten n = 150 evaluations at p = 0.2 the ProphetKV "
+                      "\u2212 CacheBlend difference is not significant; the exception is "
+                      f"3B / WikiMQA (ProphetKV +{c['mean']:.3f}, SE {c['se']:.3f}, "
+                      f"t {c['t']:.2f}, p {c['p']:.3f}, one of five comparisons", self.block)
 
     def test_f1_trend_sentence(self):
         """'Mean F1 follows in only six of the sixteen rule columns ... in eight ...'"""
@@ -316,7 +341,9 @@ class TestReadmeAtAGlance(unittest.TestCase):
         self.assertGreater(s["prophetkv"]["mean_entropy"], s["full"]["mean_entropy"])
         self.assertAlmostEqual(s["prophetkv"]["mean_entropy"] - s["full"]["mean_entropy"],
                                0.2221, places=3)
-        self.assertIn("At 3B the order reverses: ProphetKV is the flattest mode", self.block)
+        self.assertIn("At 3B (Musique raw) the order reverses: ProphetKV is flatter than full",
+                      self.block)
+        self.assertNotIn("flattest", self.block)
 
 
 if __name__ == "__main__":

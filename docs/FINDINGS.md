@@ -138,7 +138,7 @@ Interpretation:
   p 0.026). In the post-fix 0.5B and 1.5B runs the same comparison is
   balanced (25/18/107, p 0.36; 24/17/109, p 0.35). Splitting by order and by
   context length gives the same picture (first 50: full 0.292, CacheBlend
-  0.253, ProphetKV 0.305; last 100: 0.230 / 0.321 / 0.320; ProphetKV − full
+  0.252, ProphetKV 0.305; last 100: 0.230 / 0.321 / 0.320; ProphetKV − full
   +0.046 on the 89 examples below 6,000 tokens and +0.090 on the 61 at or
   above). We could not pin the cause; candidates are the raw completion
   prompt leaving an instruction-tuned 3B model free to ramble after the
@@ -149,6 +149,46 @@ Interpretation:
   0.228 vs full 0.246, `p = 0.2` (pre-fix n150 file) scored 0.303, and
   `p = 0.1` (`musique_3b_n30_start50_p0.1.json`) scored 0.266 —
   non-monotone, consistent with noise at this sample size.
+
+**Qwen2.5-3B-Instruct, WikiMQA (second dataset), 150 examples, p = 0.2,
+check_layer = 1** (`bench/results/wikimqa_3b_n150_p02.json`, current engine
+with cuDNN masked attention and last-row `lm_head`; context lengths
+5,403–7,020 tokens, median 6,062; query span 39–64 tokens; 1,222 context
+tokens selected on average — the same tokenised prompts as the 1.5B WikiMQA
+run):
+
+| mode | F1 | EM |
+|---|---:|---:|
+| full prefill | 0.365 | 0.320 |
+| naive reuse | 0.232 | 0.173 |
+| CacheBlend HKVD | 0.291 | 0.253 |
+| ProphetKV | 0.343 | 0.287 |
+
+Paired differences over the same 150 examples (mean, SE, t, p, 95 % bootstrap
+CI, W/L/T, exact sign p; `bench/analyze.py`):
+
+| comparison | ΔF1 | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---:|---:|---:|---:|---|---:|---:|
+| ProphetKV − naive | +0.111 | 0.031 | 3.62 | <0.001 | [+0.052, +0.169] | 32/11/107 | 0.002 |
+| CacheBlend − naive | +0.060 | 0.031 | 1.93 | 0.053 | [+0.000, +0.121] | 26/14/110 | 0.081 |
+| ProphetKV − CacheBlend | +0.051 | 0.019 | 2.75 | 0.006 | [+0.018, +0.090] | 14/4/132 | 0.031 |
+| ProphetKV − full | −0.022 | 0.021 | −1.02 | 0.305 | [−0.064, +0.020] | 9/13/128 | 0.523 |
+| CacheBlend − full | −0.073 | 0.026 | −2.84 | 0.004 | [−0.124, −0.023] | 6/18/126 | 0.023 |
+
+Interpretation:
+
+* On WikiMQA at 3B the full-prefill reference is on top (0.365): the
+  raw-layout Musique excess of reuse over full does not appear on this
+  dataset at 3B either (ProphetKV − full −0.022, t −1.02, p 0.31; CacheBlend
+  − full −0.073, t −2.84, p 0.004 — CacheBlend is significantly below full).
+* ProphetKV − CacheBlend is +0.051 (SE 0.019, t 2.75, p 0.006; 14/4/132,
+  sign p 0.031) — the first n = 150 setting where the two rules separate
+  nominally; on 1.5B WikiMQA the point estimate went the other way (−0.028,
+  t −1.10). The five comparisons of this run are uncorrected; a
+  Bonferroni-style threshold 0.05/5 = 0.01 keeps ProphetKV − CacheBlend
+  (0.006) and CacheBlend − full (0.004).
+* ProphetKV beats naive reuse (+0.111, t 3.62, p < 0.001); CacheBlend −
+  naive is +0.060 (t 1.93, p 0.053) — borderline, not significant at 0.05.
 
 **Qwen2.5-0.5B-Instruct, Musique 150 examples, p = 0.2, check_layer = 1**
 (`bench/results/musique_0.5b_n150_p02.json`, post-review engine):
@@ -741,7 +781,7 @@ Reading:
   (F1 0.055).
 
 **First-token statistics vs per-example F1 differences** (`bench/first_token_links.py`;
-`bench/results/first_token_links_{1.5b_raw,1.5b_chat,0.5b_raw,1.5b_wikimqa_raw,0.5b_chat,0.5b_wikimqa_raw,1.5b_wikimqa_chat}.json`):
+`bench/results/first_token_links_{1.5b_raw,1.5b_chat,0.5b_raw,1.5b_wikimqa_raw,0.5b_chat,0.5b_wikimqa_raw,1.5b_wikimqa_chat,3b_raw}.json`):
 per example, `dF1 = F1_a − F1_b` (greedy eval, same-engine result) against
 `dgold = gold_prob_a − gold_prob_b` (first-token probe, same examples); plus
 the mean dF1 split by whether the two modes pick the same top-1 token id.
@@ -769,22 +809,25 @@ the mean dF1 split by whether the two modes pick the same top-1 token id.
 | 1.5B WikiMQA chat | prophetkv vs full | 0.593 | 0.378 | -0.0160 (97) | -0.1161 (53) |
 | 1.5B WikiMQA chat | cacheblend vs full | 0.543 | 0.245 | +0.0052 (90) | -0.0772 (60) |
 | 1.5B WikiMQA chat | prophetkv vs cacheblend | 0.480 | 0.308 | -0.0206 (98) | -0.0293 (52) |
+| 3B Musique raw | prophetkv vs full | 0.513 | 0.402 | +0.0305 (71) | +0.0943 (79) |
+| 3B Musique raw | cacheblend vs full | 0.416 | 0.324 | +0.0372 (66) | +0.0552 (84) |
+| 3B Musique raw | prophetkv vs cacheblend | 0.534 | 0.390 | -0.0081 (93) | +0.0575 (57) |
 
 Reading:
 
-* In all 21 cells the correlation is positive: when a mode gives the first
+* In all 24 cells the correlation is positive: when a mode gives the first
   gold token more probability than the other mode, it tends to score a higher
   F1 on that example too.  Pearson r ranges 0.09–0.59 (with n = 150,
-  |r| ≈ 0.16 is the two-sided 0.05 threshold; 21 uncorrected comparisons).
+  |r| ≈ 0.16 is the two-sided 0.05 threshold; 24 uncorrected comparisons).
   The association is strongest in the settings where reuse is below full on
   F1 (1.5B WikiMQA 0.39–0.48; 0.5B chat 0.40–0.52; 1.5B chat 0.34–0.53) and
   weakest on average in 1.5B Musique raw (0.14–0.36) — the setting of the
   raw-layout F1 anomaly — so the first-token distribution there carries
   little of the small (not significant) F1 excess of the reuse modes.  The
   0.5B WikiMQA cells are 0.33–0.45 (positive, moderate); the 1.5B WikiMQA
-  chat cells are 0.48–0.59, the strongest of all settings.  The lowest
-  single cell of the table is 0.087, in 0.5B Musique raw (its three cells
-  run 0.09–0.34).
+  chat cells are 0.48–0.59, the strongest of all settings; the 3B Musique
+  raw cells are 0.42–0.53.  The lowest single cell of the table is 0.087,
+  in 0.5B Musique raw (its three cells run 0.09–0.34).
 * It is a moderate association, not a mechanism: the first-token statistics
   explain at most about 35 % of the per-example F1 variance (largest r
   0.593) and the probe looks at the first position only.
@@ -1383,7 +1426,8 @@ p 0.018) becomes 0.144; the 0.5B Musique raw sweep's two, both at p = 0.3
 Musique chat sweeps have none (smallest raw p 0.277 and 0.146).  This agrees
 with the power reading above: at n = 150 the sweeps were not going to resolve
 small effects, and the effects that do survive are the large deficits
-(0.058–0.069 F1) of the 0.5B chat settings at the smallest ratio.
+(−0.0635 to −0.0692 F1 across the three surviving comparisons) of the 0.5B
+chat settings at the smallest ratio.
 
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
@@ -1411,16 +1455,20 @@ read as one here.
 **Latency accounting from those stored fields** (`bench/latency.py`, no model
 run; the derived JSONs are `bench/results/latency_account_0.5b_n150.json`,
 `bench/results/latency_account_1.5b_n150.json`,
-`bench/results/latency_account_3b_n150.json`). Mean prompt-side `sec_mode`
-per mode, the one-time chunk prefill (`chunks_sec`, shared by the reuse
-modes), and the break-even number of queries per document set
-`R* = chunks_mean / (full − mode)` (only where the mode is faster than full):
+`bench/results/latency_account_3b_n150.json`,
+`bench/results/latency_account_3b_n150_cudnn.json`, plus
+`latency_account_{0.5b,1.5b}_n150_cudnn.json` for the `_cudnn` runs). Mean
+prompt-side `sec_mode` per mode, the one-time chunk prefill (`chunks_sec`,
+shared by the reuse modes), and the break-even number of queries per document
+set `R* = chunks_mean / (full − mode)` (only where the mode is faster than
+full):
 
-| model (n = 149) | full | naive | CacheBlend | ProphetKV | chunks, one-time | R* CacheBlend | R* ProphetKV |
+| model (n = 149; source run) | full | naive | CacheBlend | ProphetKV | chunks, one-time | R* CacheBlend | R* ProphetKV |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Qwen2.5-0.5B | 11.4 ms | 10.7 ms | 13.3 ms | 23.2 ms | 128.6 ms | never | never |
-| Qwen2.5-1.5B | 54.4 ms | 15.2 ms | 56.7 ms | 75.1 ms | 385.2 ms | never | never |
-| Qwen2.5-3B (pre-fix) | 268.8 ms | 24.9 ms | 145.5 ms | 164.2 ms | 805.5 ms | 6.5 | 7.7 |
+| Qwen2.5-0.5B (un-suffixed post-fix run) | 11.4 ms | 10.7 ms | 13.3 ms | 23.2 ms | 128.6 ms | never | never |
+| Qwen2.5-1.5B (un-suffixed post-fix run) | 54.4 ms | 15.2 ms | 56.7 ms | 75.1 ms | 385.2 ms | never | never |
+| Qwen2.5-3B (pre-fix run) | 268.8 ms | 24.9 ms | 145.5 ms | 164.2 ms | 805.5 ms | 6.5 | 7.7 |
+| Qwen2.5-3B (current engine, `_cudnn`) | 232.7 ms | 26.3 ms | 120.7 ms | 126.8 ms | 750.6 ms | 6.7 | 7.1 |
 
 How to read this:
 
@@ -1433,20 +1481,26 @@ How to read this:
   It is wall-clock `time.perf_counter` around asynchronous CUDA calls at
   batch 1 — it can under-count GPU work and includes Python overhead;
   `bench/timing.py` holds the synchronised CUDA-event numbers for 0.5B
-  (full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms, below).
+  (full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms, below). The 0.5B
+  and 1.5B rows come from the un-suffixed (pre-cuDNN) runs because the
+  `_cudnn` runs' `sec_mode` fields move a lot without a per-shape warm-up
+  (0.5B CacheBlend mean 56.3 ms vs 13.3 ms; 1.5B CacheBlend 72.4 vs 56.7 ms
+  and ProphetKV 52.5 vs 75.1 ms; their accounts are stored as the `_cudnn`
+  files and are not read as a retiming).
 * At 0.5B and 1.5B the two partial-reuse methods are **not** faster than full
   prefill in this dense HF engine (ProphetKV 2.03x / 1.38x of full): Stage I
   materialises per-layer dense float32 attention weights and Stage II runs a
-  dense attention per layer. At 3B they are 0.54x / 0.61x of full — the
-  direction differs between the 1.5B and the 3B runs, but whether it is an
-  engine artefact or a scaling effect is not established by these three
-  runs (the 3B run also predates the engine review fixes).
+  dense attention per layer. At 3B they are 0.54x / 0.61x of full (pre-fix
+  run) and 0.52x / 0.55x on the current engine — the direction differs
+  between the 1.5B and the 3B runs, but whether it is an engine artefact or
+  a scaling effect is not established by these runs.
 * The chunk prefill is one-time per document set: at 1.5B it is 7.08x the
-  full-prefill `sec_mode` of a single query (3.00x at 3B). The query-only
-  `naive` pass would pay that back after 9.8 queries per document set at
-  1.5B and 3.3 at 3B (173 at 0.5B, where full prefill is only 11 ms);
-  CacheBlend and ProphetKV only reach a break-even in the 3B run (6.5 and
-  7.7 queries) and never at 0.5B/1.5B.
+  full-prefill `sec_mode` of a single query (3.00x at 3B pre-fix, 3.23x on
+  the current engine). The query-only `naive` pass would pay that back after
+  9.8 queries per document set at 1.5B and 3.3–3.6 at 3B (173 at 0.5B, where
+  full prefill is only 11 ms); CacheBlend and ProphetKV only reach a
+  break-even in the 3B runs (6.5 and 7.7 queries pre-fix; 6.7 and 7.1 on the
+  current engine) and never at 0.5B/1.5B.
 * `sec_gen` (greedy decode) depends on how many tokens each mode emitted, so
   it is not comparable across modes and is only reported alongside.
 
@@ -1564,9 +1618,9 @@ Two caveats, both measured:
   cuDNN path is therefore not bit-identical to runs made with the default
   kernel: the un-suffixed 0.5B and 1.5B Musique n = 150 runs
   (`musique_0.5b_n150_p02.json`, `musique_1.5b_n150_p02.json`) and the
-  pre-fix 3B run were produced with the default kernel, while the `*_cudnn`
-  re-runs and the WikiMQA and chat-layout n = 150 runs use cuDNN masked
-  attention (the engine default from 60c8c4b on).
+  pre-fix 3B run predate the cuDNN default (60c8c4b), while the `*_cudnn`
+  re-runs and the WikiMQA and chat-layout n = 150 runs were made after it
+  was in place. The stored JSONs do not record which kernel ran.
 
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
@@ -1622,18 +1676,21 @@ Reading:
   Median gold rank: full 6.0, naive 13.5, CacheBlend 11.0, ProphetKV 10.0;
   top-1 = gold on 21 % (full), 15 % (naive), 23 % (CacheBlend), 27 %
   (ProphetKV).
-* Sharpness is the reverse of the 1.5B order: ProphetKV is the flattest mode
-  here, not full — top-1 prob −0.066 (t −3.05, p 0.002; 59/91) and entropy
-  +0.222 (t 3.22, p 0.001; 93/57) against full, and flatter than CacheBlend
-  too (top-1 prob −0.051, t −2.65, p 0.008; entropy +0.244, t 3.73,
+* Sharpness is the reverse of the 1.5B order among the reuse rules:
+  ProphetKV is flatter than full — top-1 prob −0.066 (t −3.05, p 0.002;
+  59/91) and entropy +0.222 (t 3.22, p 0.001; 93/57) — and flatter than
+  CacheBlend (top-1 prob −0.051, t −2.65, p 0.008; entropy +0.244, t 3.73,
   p < 0.001). CacheBlend is level with full on sharpness (top-1 prob −0.015,
-  t −0.67; entropy −0.022, t −0.29). Under the 0.05/9 threshold the
+  t −0.67; entropy −0.022, t −0.29). Naive is flatter still on entropy
+  (1.487 vs ProphetKV 1.460; its top-1 prob 0.629 lies between ProphetKV's
+  0.593 and full's 0.659). Under the 0.05/9 threshold the
   ProphetKV − full and ProphetKV − CacheBlend entropy differences and the
   ProphetKV − full top-1 prob difference survive; the ProphetKV − CacheBlend
   top-1 prob difference (p 0.008) is nominal. The 1.5B sharpness ordering
-  (ProphetKV ≈ full, CacheBlend flatter) therefore does not extend to 3B —
-  and at 3B the reuse modes' F1 is at or above full's (§4, 3B section)
-  while their first-token distributions are at or below full's.
+  (ProphetKV ≈ full, CacheBlend flatter) therefore does not extend to 3B:
+  on Musique raw at 3B the reuse modes' F1 is at or above full's (§4, 3B
+  section) while ProphetKV's first-token distribution is flatter than
+  full's.
 * Top-1 agreement with full is 47 % (ProphetKV) and 44 % (CacheBlend),
   similar to the 1.5B raw layout (42/37 %).
 
