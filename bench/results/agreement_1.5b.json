@@ -1,0 +1,178 @@
+{
+ "files": [
+  "bench/results/musique_1.5b_n150_p02_cudnn.json",
+  "bench/results/musique_1.5b_n150_p02_chat.json",
+  "bench/results/wikimqa_1.5b_n150_p02.json",
+  "bench/results/wikimqa_1.5b_n150_p02_chat.json"
+ ],
+ "settings": [
+  {
+   "file": "bench/results/musique_1.5b_n150_p02_cudnn.json",
+   "n": 150,
+   "modes": [
+    "full",
+    "naive",
+    "cacheblend",
+    "prophetkv"
+   ],
+   "pairs": {
+    "full-naive": {
+     "same": 1,
+     "n": 150,
+     "rate": 0.0067
+    },
+    "full-cacheblend": {
+     "same": 9,
+     "n": 150,
+     "rate": 0.06
+    },
+    "full-prophetkv": {
+     "same": 38,
+     "n": 150,
+     "rate": 0.2533
+    },
+    "naive-cacheblend": {
+     "same": 1,
+     "n": 150,
+     "rate": 0.0067
+    },
+    "naive-prophetkv": {
+     "same": 1,
+     "n": 150,
+     "rate": 0.0067
+    },
+    "cacheblend-prophetkv": {
+     "same": 24,
+     "n": 150,
+     "rate": 0.16
+    }
+   }
+  },
+  {
+   "file": "bench/results/musique_1.5b_n150_p02_chat.json",
+   "n": 150,
+   "modes": [
+    "full",
+    "naive",
+    "cacheblend",
+    "prophetkv"
+   ],
+   "pairs": {
+    "full-naive": {
+     "same": 23,
+     "n": 150,
+     "rate": 0.1533
+    },
+    "full-cacheblend": {
+     "same": 53,
+     "n": 150,
+     "rate": 0.3533
+    },
+    "full-prophetkv": {
+     "same": 60,
+     "n": 150,
+     "rate": 0.4
+    },
+    "naive-cacheblend": {
+     "same": 43,
+     "n": 150,
+     "rate": 0.2867
+    },
+    "naive-prophetkv": {
+     "same": 38,
+     "n": 150,
+     "rate": 0.2533
+    },
+    "cacheblend-prophetkv": {
+     "same": 73,
+     "n": 150,
+     "rate": 0.4867
+    }
+   }
+  },
+  {
+   "file": "bench/results/wikimqa_1.5b_n150_p02.json",
+   "n": 150,
+   "modes": [
+    "full",
+    "naive",
+    "cacheblend",
+    "prophetkv"
+   ],
+   "pairs": {
+    "full-naive": {
+     "same": 2,
+     "n": 150,
+     "rate": 0.0133
+    },
+    "full-cacheblend": {
+     "same": 34,
+     "n": 150,
+     "rate": 0.2267
+    },
+    "full-prophetkv": {
+     "same": 55,
+     "n": 150,
+     "rate": 0.3667
+    },
+    "naive-cacheblend": {
+     "same": 5,
+     "n": 150,
+     "rate": 0.0333
+    },
+    "naive-prophetkv": {
+     "same": 3,
+     "n": 150,
+     "rate": 0.02
+    },
+    "cacheblend-prophetkv": {
+     "same": 46,
+     "n": 150,
+     "rate": 0.3067
+    }
+   }
+  },
+  {
+   "file": "bench/results/wikimqa_1.5b_n150_p02_chat.json",
+   "n": 150,
+   "modes": [
+    "full",
+    "naive",
+    "cacheblend",
+    "prophetkv"
+   ],
+   "pairs": {
+    "full-naive": {
+     "same": 53,
+     "n": 150,
+     "rate": 0.3533
+    },
+    "full-cacheblend": {
+     "same": 81,
+     "n": 150,
+     "rate": 0.54
+    },
+    "full-prophetkv": {
+     "same": 86,
+     "n": 150,
+     "rate": 0.5733
+    },
+    "naive-cacheblend": {
+     "same": 55,
+     "n": 150,
+     "rate": 0.3667
+    },
+    "naive-prophetkv": {
+     "same": 57,
+     "n": 150,
+     "rate": 0.38
+    },
+    "cacheblend-prophetkv": {
+     "same": 88,
+     "n": 150,
+     "rate": 0.5867
+    }
+   }
+  }
+ ]
+}
