@@ -1,11 +1,12 @@
 """CHANGELOG.md is a snapshot of the commit history: check its format and its claim.
 
-The header says "One line per commit on `main` (newest first; dates are commit
-dates)".  These tests hold the file to that: every bullet is well formed, hashes
-are unique, dates never go backwards, and — when the repo is available — each
-listed hash is a real commit with the same subject and the listed commits form
-one unbroken parent chain from the root to the newest listed commit.  A later
-commit simply is not listed yet; the chain stays contiguous.
+The header says the file is "a snapshot of the commits on `main`, one line each
+(newest first; dates are commit dates)", refreshed periodically.  These tests
+hold the file to that: every bullet is well formed, hashes are unique, dates
+never go backwards, and — when the repo is available — each listed hash is a
+real commit with the same subject and committer date, and the listed commits
+form one unbroken parent chain from the root of HEAD to the newest listed
+commit.  A later commit simply is not listed yet; the chain stays contiguous.
 """
 
 import pathlib
@@ -161,9 +162,10 @@ class TestChangelogMatchesHistory(unittest.TestCase):
                 self.history[newer][0], [older],
                 f"{newer[:7]} is not a single-parent child of {older[:7]} in the snapshot",
             )
-        root = [s for s, (parents, _, _) in self.history.items() if not parents]
-        self.assertEqual(len(root), 1)
-        self.assertEqual(shas[-1], root[0], "the oldest CHANGELOG entry must be the root commit")
+        # the root of HEAD's own history (other refs in --all may have their own roots)
+        roots = _git("rev-list", "--max-parents=0", "HEAD").split()
+        self.assertEqual(len(roots), 1, "HEAD's history should have exactly one root commit")
+        self.assertEqual(shas[-1], roots[0], "the oldest CHANGELOG entry must be the root commit")
 
     def test_snapshot_has_no_commit_that_is_not_an_ancestor_of_head(self):
         head = self.history[_git("rev-parse", "HEAD").strip()]
