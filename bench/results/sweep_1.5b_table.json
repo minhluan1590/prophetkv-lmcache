@@ -18,7 +18,10 @@
    "vs_full_df1": 0.0182,
    "vs_full_se": 0.0216,
    "vs_full_t": 0.84,
-   "vs_full_p": 0.4
+   "vs_full_p": 0.4,
+   "vs_full_ci_low": -0.0234,
+   "vs_full_ci_high": 0.0611,
+   "vs_full_unpaired": 0
   },
   {
    "p": 0.1,
@@ -30,7 +33,10 @@
    "vs_full_df1": 0.0112,
    "vs_full_se": 0.0198,
    "vs_full_t": 0.56,
-   "vs_full_p": 0.572
+   "vs_full_p": 0.572,
+   "vs_full_ci_low": -0.0286,
+   "vs_full_ci_high": 0.0495,
+   "vs_full_unpaired": 0
   },
   {
    "p": 0.2,
@@ -42,7 +48,10 @@
    "vs_full_df1": 0.0126,
    "vs_full_se": 0.0234,
    "vs_full_t": 0.54,
-   "vs_full_p": 0.589
+   "vs_full_p": 0.589,
+   "vs_full_ci_low": -0.0355,
+   "vs_full_ci_high": 0.0576,
+   "vs_full_unpaired": 0
   },
   {
    "p": 0.2,
@@ -54,7 +63,10 @@
    "vs_full_df1": 0.0225,
    "vs_full_se": 0.0191,
    "vs_full_t": 1.18,
-   "vs_full_p": 0.237
+   "vs_full_p": 0.237,
+   "vs_full_ci_low": -0.0134,
+   "vs_full_ci_high": 0.06,
+   "vs_full_unpaired": 0
   },
   {
    "p": 0.3,
@@ -66,7 +78,10 @@
    "vs_full_df1": 0.0227,
    "vs_full_se": 0.0211,
    "vs_full_t": 1.08,
-   "vs_full_p": 0.281
+   "vs_full_p": 0.281,
+   "vs_full_ci_low": -0.0177,
+   "vs_full_ci_high": 0.0667,
+   "vs_full_unpaired": 0
   },
   {
    "p": 0.3,
@@ -78,7 +93,10 @@
    "vs_full_df1": 0.0456,
    "vs_full_se": 0.0193,
    "vs_full_t": 2.36,
-   "vs_full_p": 0.018
+   "vs_full_p": 0.018,
+   "vs_full_ci_low": 0.0096,
+   "vs_full_ci_high": 0.083,
+   "vs_full_unpaired": 0
   },
   {
    "p": 0.5,
@@ -90,7 +108,10 @@
    "vs_full_df1": 0.01,
    "vs_full_se": 0.0203,
    "vs_full_t": 0.5,
-   "vs_full_p": 0.62
+   "vs_full_p": 0.62,
+   "vs_full_ci_low": -0.0289,
+   "vs_full_ci_high": 0.0513,
+   "vs_full_unpaired": 0
   },
   {
    "p": 0.5,
@@ -102,7 +123,10 @@
    "vs_full_df1": 0.0173,
    "vs_full_se": 0.016,
    "vs_full_t": 1.08,
-   "vs_full_p": 0.279
+   "vs_full_p": 0.279,
+   "vs_full_ci_low": -0.0137,
+   "vs_full_ci_high": 0.0502,
+   "vs_full_unpaired": 0
   },
   {
    "p": 1.0,
@@ -114,7 +138,10 @@
    "vs_full_df1": 0.0,
    "vs_full_se": 0.0,
    "vs_full_t": null,
-   "vs_full_p": null
+   "vs_full_p": null,
+   "vs_full_ci_low": 0.0,
+   "vs_full_ci_high": 0.0,
+   "vs_full_unpaired": 0
   }
  ]
 }
