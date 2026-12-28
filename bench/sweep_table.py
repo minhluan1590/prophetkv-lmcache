@@ -6,7 +6,8 @@ ratio) and a subset of modes (e.g. ``--modes cacheblend,prophetkv``).  This
 script prints, per file and mode: p, mean number of selected tokens, mean F1
 and EM; with ``--reference`` (a full four-mode result over the same
 examples) it adds the paired F1 difference of each mode against that
-reference's ``full`` prefill (mean, SE, t, p).
+reference's ``full`` prefill (mean, SE, t, p) and, when the rows carry them,
+the stored 95 % bootstrap CI bounds ``[low, high]`` as a last column.
 
 Usage (from the repo root):
 
@@ -111,11 +112,18 @@ def build_table(files: list[dict], ref_data: dict | None = None, n_boot: int = 2
 
 def print_markdown(rows: list[dict]) -> None:
     has_ref = any("vs_full_df1" in r for r in rows)
+    # a 95% CI column appears only when the rows carry it (old tables do not)
+    has_ci = has_ref and any(
+        r.get("vs_full_ci_low") is not None or r.get("vs_full_ci_high") is not None
+        for r in rows)
     hdr = "| p | mode | mean selected | F1 | EM |"
     sep = "|---:|---|---:|---:|---:|"
     if has_ref:
         hdr += " ΔF1 vs full (t, p) |"
-        sep = "|---:|---|---:|---:|---:|---:|"
+        sep += "---:|"
+    if has_ci:
+        hdr += " ΔF1 95% CI |"
+        sep += "---|"
     print(hdr)
     print(sep)
     for r in rows:
@@ -127,6 +135,12 @@ def print_markdown(rows: list[dict]) -> None:
                 line += f" {r['vs_full_df1']:+.4f} ({r['vs_full_t']:.2f}, {ps}) |"
             elif r.get("vs_full_df1") is not None:
                 line += f" {r['vs_full_df1']:+.4f} (-, -) |"
+            else:
+                line += " - |"
+        if has_ci:
+            lo, hi = r.get("vs_full_ci_low"), r.get("vs_full_ci_high")
+            if lo is not None and hi is not None:
+                line += f" [{lo:+.4f}, {hi:+.4f}] |"
             else:
                 line += " - |"
         print(line)

@@ -127,6 +127,45 @@ class TestTableAndCLI(unittest.TestCase):
         self.assertIn("| 0.2 | cacheblend | 10 | 0.4000 | 0.0000 |", out)
         self.assertIn("| 1.0 | prophetkv | 100 | 0.5000 | 0.0000 |", out)
 
+    def test_print_markdown_ci_column(self):
+        rows = build_table([
+            {"p": 0.2, "examples": [_ex(0.5, 0.4, 0.6)]},
+            {"p": 1.0, "examples": [_ex(0.5, f1_pkv=0.5, sel=100)]},
+        ], ref_data={"examples": [_ex(0.5)]})
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            print_markdown(rows)
+        lines = buf.getvalue().splitlines()
+        self.assertIn("| ΔF1 95% CI |", lines[0])
+        self.assertEqual(lines[1].count("---"), 7)  # seven columns
+        self.assertTrue(lines[2].endswith("| -0.1000 (-, -) | [-0.1000, -0.1000] |"))
+        self.assertTrue(lines[4].endswith("| +0.0000 (-, -) | [+0.0000, +0.0000] |"))
+
+    def test_print_markdown_ci_column_absent_without_ci_fields(self):
+        # a table stored before the CI fields existed must still print cleanly
+        rows = build_table([{"p": 0.2, "examples": [_ex(0.5, 0.4, 0.6)]}],
+                           ref_data={"examples": [_ex(0.5)]})
+        for r in rows:
+            for k in ("vs_full_ci_low", "vs_full_ci_high"):
+                r.pop(k, None)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            print_markdown(rows)
+        out = buf.getvalue()
+        self.assertNotIn("95% CI", out)
+        self.assertIn("ΔF1 vs full (t, p) |", out)
+
+    def test_print_markdown_ci_dash_for_partial_rows(self):
+        rows = build_table([{"p": 0.2, "examples": [_ex(0.5, 0.4, None)]}],
+                           ref_data={"examples": [_ex(0.5)]})
+        rows[0]["vs_full_ci_low"] = None
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            print_markdown(rows)
+        out = buf.getvalue()
+        self.assertIn("| ΔF1 95% CI |", out)
+        self.assertTrue(out.splitlines()[-1].endswith("| - |"))
+
     def test_main_writes_json(self):
         with tempfile.TemporaryDirectory() as d:
             p1 = pathlib.Path(d) / "a.json"
