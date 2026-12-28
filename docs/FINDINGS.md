@@ -995,6 +995,50 @@ Reading:
   A changed answer can be right or wrong; what the counts show is how
   broadly reuse alters the output, not whether it is correct.
 
+**Agreement with full prefill across recompute ratios (1.5B, n = 150)**
+(`bench/agreement.py --reference`; `bench/results/agreement_sweep_1.5b.json`,
+`agreement_sweep_wikimqa_1.5b.json`, `agreement_sweep_wikimqa_1.5b_chat.json`;
+the sweep files paired with their four-mode reference —
+`musique_1.5b_n150_p02_cudnn.json`, `wikimqa_1.5b_n150_p02.json`,
+`wikimqa_1.5b_n150_p02_chat.json`.  Cells are counts out of 150 whose
+answer text equals the full-prefill answer; the p = 1.0 files hold
+ProphetKV only):
+
+| setting | p | full–CacheBlend | full–ProphetKV | CacheBlend–ProphetKV |
+|---|---:|---:|---:|---:|
+| Musique raw | 0.1 | 8 | 31 | 20 |
+| Musique raw | 0.2 | 9 | 38 | 24 |
+| Musique raw | 0.3 | 18 | 50 | 35 |
+| Musique raw | 0.5 | 34 | 71 | 47 |
+| Musique raw | 1.0 | – | 150 | – |
+| WikiMQA raw | 0.1 | 15 | 45 | 21 |
+| WikiMQA raw | 0.2 | 34 | 55 | 46 |
+| WikiMQA raw | 0.3 | 51 | 72 | 65 |
+| WikiMQA raw | 0.5 | 64 | 91 | 70 |
+| WikiMQA raw | 1.0 | – | 150 | – |
+| WikiMQA chat | 0.1 | 75 | 71 | 86 |
+| WikiMQA chat | 0.2 | 81 | 86 | 88 |
+| WikiMQA chat | 0.3 | 87 | 88 | 90 |
+| WikiMQA chat | 0.5 | 97 | 112 | 93 |
+| WikiMQA chat | 1.0 | – | 150 | – |
+
+Reading:
+
+* Agreement with full rises with the recompute ratio in all three settings
+  and for both rules.  From p = 0.1 to 0.5: Musique raw ProphetKV
+  31 → 38 → 50 → 71 of 150 and CacheBlend 8 → 9 → 18 → 34; WikiMQA raw
+  45 → 55 → 72 → 91 and 15 → 34 → 51 → 64; WikiMQA chat 71 → 86 → 88 → 112
+  and 75 → 81 → 87 → 97.  At p = 1.0 ProphetKV reproduces the full answer
+  on 150/150 (the identity).
+* The ratio therefore does move the outputs towards full prefill, although
+  mean F1 shows no trend at n = 150 (the sweep sections above).  Exact-text
+  agreement is counted per example and carries no scoring noise, which is
+  why the trend is visible here and not in F1.
+* ProphetKV agrees with full more often than CacheBlend at every ratio in
+  both raw layouts, and in the chat layout from p = 0.2 up (at p = 0.1:
+  75 vs 71).  The two rules agree with each other more as p grows
+  (Musique 20 → 47, WikiMQA raw 21 → 70, chat 86 → 93).
+
 **Multiplicity across the sweep comparisons**
 (`bench/multiplicity.py`; `bench/results/holm_sweeps_1.5b.json`: Holm–Bonferroni
 adjustment, one family per sweep table = its eight vs-full p-values; the

@@ -390,6 +390,53 @@ class TestStoredEvidence(unittest.TestCase):
         prose = " ".join(text[i:text.index("**Softmax domain switch", i)].split())
         self.assertIn("none of the 24 vs-full sweep", prose)
 
+    def test_agreement_sweeps_recompute_and_rise_with_p(self):
+        from bench.agreement import agreement, attach_reference
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("Agreement with full prefill across recompute ratios")
+        block = text[i:].splitlines()
+        hdr = next(k for k, l in enumerate(block) if l.startswith("| setting | p |"))
+        got = {}
+        for line in block[hdr + 2:]:
+            if not line.startswith("|"):
+                break
+            c = [x.strip() for x in line.strip().strip("|").split("|")]
+            got[(c[0], float(c[1]))] = c[2:]
+        labels = {"agreement_sweep_1.5b.json": "Musique raw",
+                  "agreement_sweep_wikimqa_1.5b.json": "WikiMQA raw",
+                  "agreement_sweep_wikimqa_1.5b_chat.json": "WikiMQA chat"}
+        dash = "\u2013"
+        for name, label in labels.items():
+            d = _load(name)
+            ref = _load(pathlib.Path(d["reference"]).name)["examples"]
+            self.assertEqual([s["p"] for s in d["settings"]], [0.1, 0.2, 0.3, 0.5, 1.0], label)
+            prev = {}
+            for s in d["settings"]:
+                data = _load(pathlib.Path(s["file"]).name)
+                self.assertEqual(s["p"], data["p"])
+                ex = attach_reference(data["examples"], ref)
+                self.assertEqual(agreement(ex), {k: s[k] for k in ("n", "modes", "pairs")},
+                                 s["file"])
+                self.assertEqual(s["n"], 150)
+                pr = s["pairs"]
+                # "agreement with full rises with the recompute ratio"
+                for key, v in pr.items():
+                    if key in prev:
+                        self.assertGreaterEqual(v["same"], prev[key], (label, key, s["p"]))
+                    prev[key] = v["same"]
+                want = [str(pr["full-cacheblend"]["same"]) if "full-cacheblend" in pr else dash,
+                        str(pr["full-prophetkv"]["same"]),
+                        str(pr["cacheblend-prophetkv"]["same"]) if "cacheblend-prophetkv" in pr else dash]
+                self.assertEqual(got.get((label, s["p"])), want, (label, s["p"]))
+                if "full-cacheblend" in pr:
+                    a, b = pr["full-prophetkv"]["same"], pr["full-cacheblend"]["same"]
+                    if label == "WikiMQA chat" and s["p"] == 0.1:
+                        self.assertEqual((a, b), (71, 75))  # the one exception, quoted
+                        self.assertIn("75 vs 71", text[i:text.index("**Multiplicity across", i)])
+                    else:
+                        self.assertGreater(a, b, (label, s["p"]))
+            self.assertEqual(prev["full-prophetkv"], 150)  # p = 1.0 identity
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
