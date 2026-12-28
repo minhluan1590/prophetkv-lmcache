@@ -1,0 +1,106 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "index": 0,
+ "C": 6005,
+ "Q": 45,
+ "p": 0.2,
+ "check_layer": 1,
+ "warmups": 2,
+ "repeats": 10,
+ "softmax_domain": "context",
+ "masked_attention": "auto",
+ "torch": "2.12.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "n_selected": 1201,
+ "timing": "torch.cuda.Event around each call, after --warmups untimed calls of each op; one example",
+ "summary": {
+  "query_pass": {
+   "mean_ms": 12.86,
+   "median_ms": 11.85,
+   "p90_ms": 17.43
+  },
+  "select": {
+   "mean_ms": 0.18,
+   "median_ms": 0.18,
+   "p90_ms": 0.18
+  },
+  "stage2": {
+   "mean_ms": 34.96,
+   "median_ms": 33.64,
+   "p90_ms": 39.33
+  },
+  "prophetkv": {
+   "mean_ms": 46.28,
+   "median_ms": 43.93,
+   "p90_ms": 52.28
+  },
+  "cacheblend": {
+   "mean_ms": 38.76,
+   "median_ms": 37.28,
+   "p90_ms": 43.03
+  }
+ },
+ "samples_ms": {
+  "query_pass": [
+   18.13,
+   11.96,
+   11.0,
+   11.17,
+   11.36,
+   11.03,
+   11.74,
+   12.41,
+   12.48,
+   17.35
+  ],
+  "select": [
+   0.18,
+   0.17,
+   0.17,
+   0.18,
+   0.17,
+   0.18,
+   0.16,
+   0.18,
+   0.18,
+   0.19
+  ],
+  "stage2": [
+   39.31,
+   34.01,
+   33.04,
+   33.26,
+   33.01,
+   33.1,
+   34.68,
+   39.5,
+   37.57,
+   32.11
+  ],
+  "prophetkv": [
+   53.67,
+   43.66,
+   43.78,
+   43.85,
+   43.78,
+   44.01,
+   47.61,
+   52.12,
+   46.81,
+   43.5
+  ],
+  "cacheblend": [
+   43.0,
+   36.59,
+   36.7,
+   36.75,
+   36.82,
+   37.74,
+   41.37,
+   43.35,
+   38.59,
+   36.72
+  ]
+ }
+}
