@@ -873,6 +873,52 @@ Reading:
   the recompute ratio between 0.1 and 0.5, so neither sweep resolves the
   paper's accuracy-vs-recompute curve.
 
+**Recompute-ratio sweep, Qwen2.5-1.5B-Instruct, WikiMQA n=150, chat layout**
+(`bench/results/wikimqa_1.5b_n150_sweep_chat_p{0.1,0.2,0.3,0.5,1.0}.json`,
+`bench/results/sweep_wikimqa_1.5b_chat_table.json` built with
+`bench/sweep_table.py`; CacheBlend and ProphetKV at p = 0.1–0.5, ProphetKV
+alone at p = 1.0; reference full prefill 0.2758 from
+`wikimqa_1.5b_n150_p02_chat.json`):
+
+| p | mode | mean selected | F1 | EM | ΔF1 vs full (t, p) | 95% CI |
+|---:|---|---:|---:|---:|---:|---|
+| 0.1 | CacheBlend | 611 | 0.2323 | 0.2067 | −0.0435 (−1.66, 0.096) | [−0.0952, +0.0072] |
+| 0.1 | ProphetKV | 611 | 0.2421 | 0.2067 | −0.0337 (−1.24, 0.216) | [−0.0880, +0.0164] |
+| 0.2 | CacheBlend | 1,222 | 0.2481 | 0.2133 | −0.0278 (−1.22, 0.224) | [−0.0718, +0.0177] |
+| 0.2 | ProphetKV | 1,222 | 0.2244 | 0.1933 | −0.0514 (−1.94, 0.052) | [−0.1035, +0.0000] |
+| 0.3 | CacheBlend | 1,833 | 0.2648 | 0.2333 | −0.0110 (−0.48, 0.628) | [−0.0559, +0.0328] |
+| 0.3 | ProphetKV | 1,833 | 0.2690 | 0.2333 | −0.0069 (−0.28, 0.777) | [−0.0560, +0.0423] |
+| 0.5 | CacheBlend | 3,055 | 0.3038 | 0.2600 | +0.0280 (1.19, 0.233) | [−0.0187, +0.0739] |
+| 0.5 | ProphetKV | 3,055 | 0.2635 | 0.2267 | −0.0123 (−0.72, 0.469) | [−0.0466, +0.0199] |
+| 1.0 | ProphetKV | 6,111 | 0.2758 | 0.2400 | 0.0000 (identical) | [+0.0000, +0.0000] |
+
+ProphetKV − CacheBlend paired at each p (mean, t, p, W/L/T): 0.1: +0.0098
+(t 0.40, p 0.69; 13/10/127); 0.2: −0.0237 (t −0.88, p 0.38; 10/14/126);
+0.3: +0.0042 (t 0.17, p 0.87; 11/9/130); 0.5: −0.0403 (t −1.88, p 0.060;
+5/11/134).
+
+Reading:
+
+* The p = 1.0 identity holds at n = 150 (ProphetKV reproduces the full
+  prefill text on 150/150 examples, F1 0.2758).  The p = 0.2 sweep
+  file also reproduces the reference chat eval exactly for both reuse
+  modes (150/150 texts and F1 equal).
+* In the chat layout reuse sits at or below full at every ratio: the
+  eight vs-full estimates run from −0.0514 to +0.0280 and none reaches
+  p < 0.05 (smallest p 0.052: ProphetKV at p = 0.2, −0.0514, t −1.94;
+  CacheBlend at p = 0.1 −0.0435, t −1.66, p 0.096; CacheBlend at
+  p = 0.5 +0.0280, t 1.19, p 0.233).
+* ProphetKV − CacheBlend is not significant at any p (|t| ≤ 1.88;
+  smallest p 0.060 at p = 0.5, −0.040).  No monotone accuracy-vs-ratio
+  trend appears at n = 150 (F1 means: CacheBlend 0.232–0.304, ProphetKV
+  0.224–0.269 across p = 0.1–0.5).
+* Compared with the raw-layout WikiMQA sweep above (full 0.3060): the
+  chat template lowers full-prefill F1 (0.2758) but leaves the picture
+  the same — reuse inside noise of full, neither rule separated from
+  the other, and the p = 1.0 identity exact.  As with the raw sweep,
+  the paired SE (~0.02–0.03 F1) is as large as the effect of the ratio,
+  so this n does not resolve the accuracy-vs-recompute curve.
+
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
 first 30 examples of `bench/results/musique_0.5b_n150_p02.json`):

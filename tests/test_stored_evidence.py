@@ -187,7 +187,8 @@ class TestStoredEvidence(unittest.TestCase):
     def test_findings_sweep_tables_show_ci_from_json(self):
         """Each sweep row in FINDINGS ends with the 95% CI stored in the table JSON."""
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
-        for name in ("sweep_1.5b_table.json", "sweep_wikimqa_1.5b_table.json"):
+        for name in ("sweep_1.5b_table.json", "sweep_wikimqa_1.5b_table.json",
+                     "sweep_wikimqa_1.5b_chat_table.json"):
             rows = _load(name)["rows"]
             i = text.index(name)
             block = text[i:].splitlines()
@@ -201,6 +202,25 @@ class TestStoredEvidence(unittest.TestCase):
                 self.assertEqual(cells[-1].replace("\u2212", "-"), want, f"{name} p={r['p']} {r['mode']}")
                 seen += 1
             self.assertEqual(seen, len(rows))
+
+    def test_sweep_wikimqa_1p5b_chat_table_recomputes_and_identity(self):
+        from bench.sweep_table import build_table
+        names = ["0.1", "0.2", "0.3", "0.5", "1.0"]
+        files = [_load(f"wikimqa_1.5b_n150_sweep_chat_p{n}.json") for n in names]
+        ref = _load("wikimqa_1.5b_n150_p02_chat.json")
+        t = _load("sweep_wikimqa_1.5b_chat_table.json")
+        self.assertEqual(build_table(files, ref), t["rows"])
+        a = ref["examples"]
+        b = _load("wikimqa_1.5b_n150_sweep_chat_p1.0.json")["examples"]
+        same = sum(1 for x, y in zip(a, b)
+                   if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"])
+        self.assertEqual(same, 150)
+        # the p=0.2 sweep file reproduces the reference chat eval for both reuse modes
+        c = _load("wikimqa_1.5b_n150_sweep_chat_p0.2.json")["examples"]
+        for m in ("cacheblend", "prophetkv"):
+            self.assertEqual(sum(1 for x, y in zip(a, c)
+                                 if x["modes"][m]["text"] == y["modes"][m]["text"]
+                                 and x["modes"][m]["f1"] == y["modes"][m]["f1"]), 150)
 
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
