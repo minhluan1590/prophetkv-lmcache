@@ -334,6 +334,26 @@ class TestStoredEvidence(unittest.TestCase):
                     str(pr["full-prophetkv"]["same"]), str(pr["cacheblend-prophetkv"]["same"])]
             self.assertEqual(got.get(labels[name]), want, name)
 
+    def test_agreement_prose_changed_counts(self):
+        d = _load("agreement_1.5b.json")
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("How often does reuse change the answer?")
+        prose = " ".join(text[i:text.index("**Softmax domain switch", i)].split())
+        by = {pathlib.Path(s["file"]).name: s["pairs"] for s in d["settings"]}
+        m = by["musique_1.5b_n150_p02_cudnn.json"]
+        w = by["wikimqa_1.5b_n150_p02.json"]
+        self.assertIn(f"{150 - m['full-cacheblend']['same']} and {150 - m['full-prophetkv']['same']}",
+                      prose)  # 141 and 112
+        self.assertIn(f"{150 - w['full-cacheblend']['same']} and {150 - w['full-prophetkv']['same']}",
+                      prose)  # 116 and 95
+        mc = by["musique_1.5b_n150_p02_chat.json"]
+        wc = by["wikimqa_1.5b_n150_p02_chat.json"]
+        # "only WikiMQA chat has a majority of answers unchanged"
+        self.assertLess(mc["full-cacheblend"]["same"], 75)
+        self.assertLess(mc["full-prophetkv"]["same"], 75)
+        self.assertGreater(wc["full-cacheblend"]["same"], 75)
+        self.assertGreater(wc["full-prophetkv"]["same"], 75)
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]

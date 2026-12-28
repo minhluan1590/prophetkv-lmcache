@@ -959,9 +959,11 @@ Reading:
   biased upward — and is a planning number, not a verdict.
 
 **How often does reuse change the answer? (exact-text agreement, 1.5B, n = 150)**
-(`bench/agreement.py`; `bench/results/agreement_1.5b.json`: the four 1.5B
-evaluations, texts compared after whitespace normalisation — the answers
-carry leading spaces from tokenisation):
+(`bench/agreement.py`; `bench/results/agreement_1.5b.json`; texts compared
+after whitespace normalisation — the answers carry leading spaces from
+tokenisation.  The four files: `musique_1.5b_n150_p02_cudnn.json` (Musique
+raw, the cuDNN re-run), `musique_1.5b_n150_p02_chat.json`,
+`wikimqa_1.5b_n150_p02.json`, `wikimqa_1.5b_n150_p02_chat.json`):
 
 | setting | full–naive | full–CacheBlend | full–ProphetKV | CacheBlend–ProphetKV |
 |---|---:|---:|---:|---:|
@@ -970,20 +972,28 @@ carry leading spaces from tokenisation):
 | WikiMQA raw | 2 | 34 | 55 | 46 |
 | WikiMQA chat | 53 | 81 | 86 | 88 |
 
+(Counts out of 150.  The pre-cuDNN `musique_1.5b_n150_p02.json` gives 12, 34
+and 20 for the last three columns of Musique raw.)
+
 Reading:
 
-* In the raw layouts reuse rewrites most answers: CacheBlend reproduces the
-  full-prefill answer on 9/150 (Musique) and 34/150 (WikiMQA), ProphetKV on
-  38/150 and 55/150.  In the chat layouts most answers are unchanged (53
-  and 81 of 150 for CacheBlend, 60 and 86 for ProphetKV).
-* In all four settings ProphetKV's answer is identical to full's more often
-  than CacheBlend's is (38 vs 9, 60 vs 53, 55 vs 34, 86 vs 81); the two
-  reuse modes agree with each other on 24 / 73 / 46 / 88 of 150.
+* In the raw layouts reuse rewrites almost every answer: CacheBlend
+  reproduces the full-prefill answer on 9/150 (Musique) and 34/150
+  (WikiMQA), ProphetKV on 38/150 and 55/150 — so 141 and 112 of 150
+  answers change under CacheBlend and ProphetKV on Musique raw, 116 and
+  95 on WikiMQA raw.
+* In the chat layouts the agreement rises, but only WikiMQA chat has a
+  majority of answers unchanged (81 and 86 of 150 for CacheBlend and
+  ProphetKV; CacheBlend–ProphetKV 88).  In Musique chat 53/150
+  (CacheBlend) and 60/150 (ProphetKV) match full — under half the examples.
+* In all four settings ProphetKV's answer is identical to full's more
+  often than CacheBlend's is (38 vs 9, 60 vs 53, 55 vs 34, 86 vs 81); the
+  two reuse modes agree with each other on 24 / 73 / 46 / 88 of 150.
 * Exact-text agreement is not accuracy: the agreement here is with the
   full-prefill *answer*, right or wrong, and the naive mode — which agrees
   with full on only 1–2/150 in the raw layouts — is simply wrong differently.
-  What the counts say is that the mean-F1 differences of the tables above
-  come from changes on a minority of examples.
+  A changed answer can be right or wrong; what the counts show is how
+  broadly reuse alters the output, not whether it is correct.
 
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
