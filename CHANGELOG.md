@@ -7,6 +7,9 @@ listed yet.
 
 ## 2026-12-28
 
+- `d91ed20` docs: 3B WikiMQA first-token probe write-up (no sharpness split), links 27 cells; test count 377
+- `a6e7169` bench: 3B WikiMQA first-token probe (n=150), same-engine crosscheck 150/150 x4, links
+- `7a3d593` docs: refresh CHANGELOG snapshot (228 commits, through 2b1a650)
 - `2b1a650` docs: 3B Musique sweep section; power/agreement/Holm to nine settings; README 3B bullet
 - `4f1fffa` bench: register the 3B Musique sweep setting and build its artifacts
 - `b0b0318` bench: 3B Musique recompute-ratio sweep (p = 0.1-0.5 both rules, p = 1.0 ProphetKV)
