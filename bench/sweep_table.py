@@ -22,6 +22,7 @@ import glob as globmod
 import json
 import pathlib
 import sys
+from decimal import Decimal, ROUND_HALF_UP
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -36,31 +37,46 @@ def _mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
+def _int_half_up(x: float) -> int:
+    return int(Decimal(str(x)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
 def summarize_file(data: dict, ref_examples: list[dict] | None = None,
                    n_boot: int = 2000) -> list[dict]:
     """Rows for one sweep file: one per mode present, with optional paired
-    comparison against the reference's ``full`` prefill."""
+    comparison against the reference's ``full`` prefill.
+
+    The sweep and the reference are paired by the example ``index`` field
+    (position is used only when a record has no index), so a different
+    ``start`` or ordering in the reference does not mispair.  ``selected`` is
+    the mean selected-token count when every row carries the field (even if
+    it is 0); a file without the field gives ``None``."""
     examples = data["examples"]
+    ref_by_index = None
+    if ref_examples is not None:
+        ref_by_index = {r.get("index", j): r for j, r in enumerate(ref_examples)}
     rows = []
     for mode in SWEEP_MODES:
         present = [(i, r) for i, r in enumerate(examples) if mode in r["modes"]]
         if not present:
             continue
-        sel = [r["modes"][mode].get("selected") or 0 for _, r in present]
+        sel = [r["modes"][mode].get("selected") for _, r in present]
+        selected = round(_mean(sel), 1) if sel and all(x is not None for x in sel) else None
         row = {
             "p": data["p"],
             "mode": mode,
             "n": len(present),
-            "selected": round(_mean(sel), 1) if any(sel) else None,
+            "selected": selected,
             "f1": round(_mean([r["modes"][mode]["f1"] for _, r in present]), 4),
             "em": round(_mean([r["modes"][mode]["em"] for _, r in present]), 4),
         }
-        if ref_examples is not None:
+        if ref_by_index is not None:
             a, b = [], []
             for i, r in present:
-                if i < len(ref_examples) and "full" in ref_examples[i]["modes"]:
+                ref_e = ref_by_index.get(r.get("index", i))
+                if ref_e is not None and "full" in ref_e["modes"]:
                     a.append(float(r["modes"][mode]["f1"]))
-                    b.append(float(ref_examples[i]["modes"]["full"]["f1"]))
+                    b.append(float(ref_e["modes"]["full"]["f1"]))
             if a:
                 c = compare(a, b, n_boot=n_boot)
                 row.update({
@@ -68,17 +84,26 @@ def summarize_file(data: dict, ref_examples: list[dict] | None = None,
                     "vs_full_se": None if c["se"] is None else round(c["se"], 4),
                     "vs_full_t": None if c["t"] is None else round(c["t"], 2),
                     "vs_full_p": None if c["p"] is None else round(c["p"], 3),
+                    "vs_full_ci_low": round(c["ci_low"], 4),
+                    "vs_full_ci_high": round(c["ci_high"], 4),
+                    "vs_full_unpaired": len(present) - len(a),
                 })
         rows.append(row)
     return rows
 
 
 def build_table(files: list[dict], ref_data: dict | None = None, n_boot: int = 2000) -> list[dict]:
-    """All rows sorted by (p, mode order)."""
+    """All rows sorted by (p, mode order); duplicate (p, mode) files raise."""
     ref = ref_data["examples"] if ref_data else None
     rows = []
+    seen = set()
     for d in files:
-        rows.extend(summarize_file(d, ref_examples=ref, n_boot=n_boot))
+        for r in summarize_file(d, ref_examples=ref, n_boot=n_boot):
+            key = (r["p"], r["mode"])
+            if key in seen:
+                raise ValueError(f"duplicate sweep file for p={r['p']} mode={r['mode']}")
+            seen.add(key)
+            rows.append(r)
     order = {m: i for i, m in enumerate(SWEEP_MODES)}
     rows.sort(key=lambda r: (r["p"], order.get(r["mode"], 9)))
     return rows
@@ -94,12 +119,12 @@ def print_markdown(rows: list[dict]) -> None:
     print(hdr)
     print(sep)
     for r in rows:
-        line = (f"| {r['p']} | {r['mode']} | "
-                f"{'-' if r['selected'] is None else int(round(r['selected']))} | "
-                f"{r['f1']:.4f} | {r['em']:.4f} |")
+        sel = "-" if r["selected"] is None else str(_int_half_up(r["selected"]))
+        line = f"| {r['p']} | {r['mode']} | {sel} | {r['f1']:.4f} | {r['em']:.4f} |"
         if has_ref:
             if r.get("vs_full_t") is not None:
-                line += f" {r['vs_full_df1']:+.4f} ({r['vs_full_t']:.2f}, {r['vs_full_p']:.3f}) |"
+                ps = f"{r['vs_full_p']:.3f}" if r["vs_full_p"] >= 0.001 else "<0.001"
+                line += f" {r['vs_full_df1']:+.4f} ({r['vs_full_t']:.2f}, {ps}) |"
             elif r.get("vs_full_df1") is not None:
                 line += f" {r['vs_full_df1']:+.4f} (-, -) |"
             else:
@@ -117,7 +142,12 @@ def main(argv=None) -> int:
     paths = []
     for f in args.files:
         hits = sorted(globmod.glob(f))
-        paths.extend(hits if hits else [f])
+        if hits:
+            paths.extend(hits)
+        elif pathlib.Path(f).exists():
+            paths.append(f)
+        else:
+            raise SystemExit(f"no sweep file matches: {f}")
     files = [json.loads(pathlib.Path(p).read_text()) for p in paths]
     ref = json.loads(pathlib.Path(args.reference).read_text()) if args.reference else None
     rows = build_table(files, ref, n_boot=args.n_boot)
