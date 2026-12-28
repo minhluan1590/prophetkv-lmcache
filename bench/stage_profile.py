@@ -20,9 +20,11 @@ example's own shapes:
   select_top_p + Stage II);
 * ``cacheblend`` — the whole ``engine.cacheblend`` call.
 
-``prophetkv`` therefore exceeds ``query_pass + select + stage2`` only by the
-Python glue between the calls (they are separate timed calls).  The chunk
-prefill is not timed here; see ``bench/timing.py``.
+``prophetkv`` and the sum ``query_pass + select + stage2`` agree within
+about 2 ms: the three separately timed calls each pay their own CPU launch
+gap between the start event and the first kernel, so their sum slightly
+exceeds the whole call.  The chunk prefill is not timed here; see
+``bench/timing.py``.
 """
 
 from __future__ import annotations

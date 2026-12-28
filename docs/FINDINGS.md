@@ -1629,7 +1629,7 @@ calls; mean / median / p90 in ms):
 
 | model | Stage I (query_pass) | select | Stage II | ProphetKV (whole) | CacheBlend (whole) |
 |---|---:|---:|---:|---:|---:|
-| Qwen2.5-0.5B | 12.9 / 11.8 / 17.4 | 0.18 / 0.18 / 0.18 | 35.0 / 33.6 / 39.3 | 46.3 / 43.9 / 52.3 | 38.8 / 37.3 / 43.0 |
+| Qwen2.5-0.5B | 12.9 / 11.9 / 17.4 | 0.18 / 0.18 / 0.18 | 35.0 / 33.6 / 39.3 | 46.3 / 43.9 / 52.3 | 38.8 / 37.3 / 43.0 |
 | Qwen2.5-1.5B | 21.4 / 21.0 / 22.3 | 0.18 / 0.18 / 0.19 | 83.1 / 81.7 / 88.0 | 104.1 / 101.0 / 113.7 | 92.0 / 91.0 / 97.4 |
 | Qwen2.5-3B | 36.8 / 36.6 / 37.9 | 0.19 / 0.19 / 0.20 | 168.2 / 167.2 / 176.6 | 204.7 / 204.1 / 210.4 | 183.3 / 183.3 / 189.8 |
 
@@ -1644,7 +1644,7 @@ Reading:
 * The three separately timed parts sum to the whole ProphetKV call within
   1.8 ms (−1.72 / −0.52 / −0.51 ms: the extra is launch latency — each
   separately timed call pays its own event-to-first-kernel gap), and the
-  whole calls agree with the example-0 row of the repeat-20 timing table
+  whole calls agree with the example-0 means of the repeat-20 timing run
   (ProphetKV 45.8 / 105.1 / 207.9 ms, CacheBlend 37.2 / 94.0 / 188.1 ms)
   within 5 % (stage profile +1.0 / −0.9 / −1.6 % for ProphetKV, +4.2 /
   −2.2 / −2.5 % for CacheBlend).
@@ -1811,7 +1811,7 @@ Reading:
 |---|---:|---:|---:|---:|---:|---:|
 | full prefill | 7.4 | 114.1 | 24.9 | 323.7 | 184.1 | 654.5 |
 | naive reuse | 8.6 | 11.3 | 10.2 | 21.9 | 20.1 | 37.6 |
-| CacheBlend | 9.8 | 36.7 | 34.8 | 87.0 | 96.4 | 186.9 |
+| CacheBlend | 9.9 | 36.7 | 34.8 | 87.0 | 96.4 | 186.9 |
 | ProphetKV | 17.8 | 43.9 | 50.9 | 108.5 | 117.1 | 206.2 |
 | chunk prefill | 132.3 | 142.2 | 337.2 | 357.8 | 677.8 | 703.3 |
 
@@ -1820,18 +1820,19 @@ Reading:
   stops when Python returns while the GPU is still running the forward.
   The call-only clock is 24–94 % short of the GPU time for the four modes
   at every size (24.5–93.5 % at 0.5B, 53.1–92.3 % at 1.5B, 43.2–71.9 % at
-  3B); the full prefill is the most under-counted at 0.5B and 1.5B (7.4
-  vs 114.1 ms; 24.9 vs 323.7 ms).  It is close to the GPU time only for
-  the chunk prefill (7.0 / 5.8 / 3.6 % short at 0.5B / 1.5B / 3B), whose
-  CPU launch cadence is about the GPU time.  `call + synchronize` matches
-  the event time to 0.06 ms at every size (largest gap 0.03, 0.05 and
-  0.06 ms at 0.5B, 1.5B, 3B), so the event clock is the GPU time.  The
-  event column agrees with the example-0 rows of the timing run above
-  within 8 % for every mode except the 0.5B naive call (11.3 vs 13.8 ms).
-  This is why the call-clock ratios in the latency-accounting table
-  (ProphetKV 2.03x / 1.38x / 0.55x of full at 0.5B / 1.5B / 3B) differ
-  from the event ratios above (0.41x / 0.32x / 0.31x): the call-only clock
-  measures how long the Python path takes to return, not the GPU work.
+  3B); the full prefill is the most under-counted at every size (93.5 /
+  92.3 / 71.9 %; 7.4 vs 114.1 ms at 0.5B, 24.9 vs 323.7 ms at 1.5B).  It
+  is close to the GPU time only for the chunk prefill (7.0 / 5.8 / 3.6 %
+  short at 0.5B / 1.5B / 3B), whose CPU launch cadence is about the GPU
+  time.  `call + synchronize` matches the event time to 0.06 ms at every
+  size (largest gap 0.03, 0.05 and 0.06 ms at 0.5B, 1.5B, 3B), so the
+  event clock is the GPU time.  The event column agrees with the
+  per-example means for example 0 of the timing runs above within 8 % for
+  every mode except the 0.5B naive call (11.3 vs 13.8 ms).  This is why
+  the call-clock ratios in the latency-accounting table (ProphetKV 2.03x /
+  1.38x / 0.55x of full at 0.5B / 1.5B / 3B) differ from the event ratios
+  above (0.41x / 0.32x / 0.31x): the call-only clock measures how long the
+  Python path takes to return, not the GPU work.
 * The 0.5B repeat-20 numbers agree with the single-sample cuDNN table
   above (full 110.81, naive 12.68, CacheBlend 39.21, ProphetKV 47.70 ms)
   within 1–6 % (mean −1 %, −5 %, −5 %, −6 %); the 3B numbers are stable

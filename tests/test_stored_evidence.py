@@ -1175,6 +1175,9 @@ class TestStoredEvidence(unittest.TestCase):
         recompute from the stored timing JSONs."""
         from bench.timing import sample_stats
         from bench.timing_sync_check import mean_clocks
+        from decimal import Decimal, ROUND_HALF_UP
+        def h1(x):
+            return str(Decimal(str(x)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         norm = " ".join(text.split())
         readme = " ".join((ROOT / "README.md").read_text().split())
@@ -1273,13 +1276,13 @@ class TestStoredEvidence(unittest.TestCase):
                        ("cacheblend", "CacheBlend"), ("prophetkv", "ProphetKV"),
                        ("chunks", "chunk prefill")):
             s = sc["summary"][m]
-            row = (f"| {lab} | {s['call_only_ms']:.1f} | {s['call_plus_sync_ms']:.1f} | "
-                   f"{s['event_ms']:.1f} |")
+            row = (f"| {lab} | {h1(s['call_only_ms'])} | {h1(s['call_plus_sync_ms'])} | "
+                   f"{h1(s['event_ms'])} |")
             self.assertEqual(text.count(row + "\n"), 1, row)
             cells = []
             for tag in ("0.5B", "1.5B", "3B"):
                 ss = sync[tag]["summary"][m]
-                cells += [f"{ss['call_only_ms']:.1f}", f"{ss['event_ms']:.1f}"]
+                cells += [h1(ss["call_only_ms"]), h1(ss["event_ms"])]
             row3 = f"| {lab} | " + " | ".join(cells) + " |"
             self.assertEqual(text.count(row3 + "\n"), 1, row3)
         short = {tag: [100 * (1 - d["summary"][m]["call_only_ms"] / d["summary"][m]["event_ms"])
@@ -1290,8 +1293,17 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("The call-only clock is 24–94 % short of the GPU time", norm)
         for tag in ("0.5B", "1.5B", "3B"):
             self.assertIn(f"{min(short[tag]):.1f}–{max(short[tag]):.1f} % at {tag}", norm)
-        self.assertEqual([round(short[t][0], 1) for t in ("0.5B", "1.5B")], [93.5, 92.3])
-        self.assertIn("(7.4 vs 114.1 ms; 24.9 vs 323.7 ms)", norm)
+        self.assertEqual([round(short[t][0], 1) for t in ("0.5B", "1.5B", "3B")],
+                         [93.5, 92.3, 71.9])
+        for t in ("0.5B", "1.5B", "3B"):
+            self.assertEqual(max(range(4), key=lambda i: short[t][i]), 0, t)
+        self.assertIn("the full prefill is the most under-counted at every size (93.5 / 92.3 / 71.9 %; "
+                      "7.4 vs 114.1 ms at 0.5B, 24.9 vs 323.7 ms at 1.5B)", norm)
+        self.assertIn("C = 6,005, Q = 45, 5 repeats, 2 warm-ups", norm)
+        self.assertIn("CUDA launches are asynchronous, so the clock stops when Python returns while "
+                      "the GPU is still running the forward", norm)
+        self.assertIn("agrees with the per-example means for example 0 of the timing runs above "
+                      "within 8 %", norm)
         ch_short = [100 * (1 - sync[t]["summary"]["chunks"]["call_only_ms"] /
                            sync[t]["summary"]["chunks"]["event_ms"]) for t in ("0.5B", "1.5B", "3B")]
         self.assertEqual([f"{x:.1f}" for x in ch_short], ["7.0", "5.8", "3.6"])
@@ -1383,17 +1395,32 @@ class TestStoredEvidence(unittest.TestCase):
             a, b = _load(fd), _load(fc)
             self.assertEqual((a["masked_attention"], b["masked_attention"]),
                              ("default", "auto"), tag)
+            self.assertEqual((a["layout"], a["softmax_domain"], a["torch"], a["gpu"]),
+                             (b["layout"], b["softmax_domain"], b["torch"], b["gpu"]), tag)
+            self.assertEqual([(r["index"], r["C"], r["Q"]) for r in a["examples"]],
+                             [(r["index"], r["C"], r["Q"]) for r in b["examples"]], tag)
             for d, fn in ((a, fd), (b, fc)):
                 self.assertEqual((d["warmups"], d["repeats"], d["n"], d["start"], d["p"],
-                                  d["check_layer"]), (2, 20, 3, 0, 0.2, 1), fn)
-                self.assertEqual(len(d["examples"]), 3)
+                                  d["check_layer"], d["layout"], d["softmax_domain"]),
+                                 (2, 20, 3, 0, 0.2, 1, "raw", "context"), fn)
+                self.assertEqual([(r["index"], r["C"], r["Q"]) for r in d["examples"]],
+                                 [(0, 6005, 45), (1, 5823, 41), (2, 5938, 42)], fn)
                 for m in labels:
                     pooled = [x for r in d["examples"] for x in r["modes"][m]["samples_ms"]]
                     self.assertEqual(len(pooled), 60)
                     st = sample_stats(pooled)
                     s = d["summary"][m]
-                    self.assertEqual((s["n_samples"], s["mean_ms"]),
-                                     (60, round(st["mean"], 2)), (fn, m))
+                    self.assertEqual((s["n_samples"], s["mean_ms"], s["median_ms"], s["p90_ms"]),
+                                     (60, round(st["mean"], 2), round(st["median"], 2),
+                                      round(st["p90"], 2)), (fn, m))
+                    peak = sum(r["modes"][m]["peak_mb"] for r in d["examples"]) / 3
+                    self.assertEqual(s["mean_peak_mb"], round(peak, 1), (fn, m))
+                cpool = [x for r in d["examples"] for x in r["chunks_samples_ms"]]
+                cst = sample_stats(cpool)
+                ch = d["summary"]["chunks"]
+                self.assertEqual((ch["n_samples"], ch["mean_ms"], ch["median_ms"], ch["p90_ms"]),
+                                 (60, round(cst["mean"], 2), round(cst["median"], 2),
+                                  round(cst["p90"], 2)), fn)
             D[tag], C[tag] = a["summary"], b["summary"]
             for m, lab in labels.items():
                 da, db = D[tag][m]["mean_ms"], C[tag][m]["mean_ms"]
@@ -1488,8 +1515,11 @@ class TestStoredEvidence(unittest.TestCase):
                     self.assertLessEqual(abs(round(got * 100) - round(want * 100)), 1,
                                          (fn, k, got, want))
             sm = d["summary"]
+            from decimal import Decimal, ROUND_HALF_UP
+            def h1(x):
+                return str(Decimal(str(x)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
             def t(k):
-                return f"{sm[k]['mean_ms']:.1f} / {sm[k]['median_ms']:.1f} / {sm[k]['p90_ms']:.1f}"
+                return f"{h1(sm[k]['mean_ms'])} / {h1(sm[k]['median_ms'])} / {h1(sm[k]['p90_ms'])}"
             sel = sm["select"]
             sel_txt = (f"{sel['mean_ms']:.2f} / {sel['median_ms']:.2f} / {sel['p90_ms']:.2f}")
             row = (f"| {short} | {t('query_pass')} | {sel_txt} | {t('stage2')} | "
@@ -1514,6 +1544,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(gaps, ["-1.72", "-0.52", "-0.51"])
         gap_txt = " / ".join(g.replace("-", "\u2212") for g in gaps)
         self.assertIn(f"within 1.8 ms ({gap_txt} ms: the extra is launch latency", norm)
+        self.assertIn("example-0 means of the repeat-20 timing run", norm)
         self.assertEqual(cls, ["0.18", "0.18", "0.19"])
         self.assertIn("is 0.18–0.19 ms at every size", norm)
         self.assertEqual(" / ".join(ratios), "1.19x / 1.13x / 1.12x")
