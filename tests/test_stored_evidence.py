@@ -284,6 +284,29 @@ class TestStoredEvidence(unittest.TestCase):
             ]
             self.assertEqual(got.get(label), want, label)
 
+    def test_findings_power_prose_claims(self):
+        from bench.power import required_n
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("Statistical power of the three 1.5B sweeps")
+        j = text.index("**Softmax domain switch", i)
+        prose = text[i:j]
+        names = ["power_1.5b.json", "power_wikimqa_1.5b.json", "power_wikimqa_1.5b_chat.json"]
+        allrows = []
+        for name in names:
+            rows = [r for r in _load(name)["rows"] if r["mde"] is not None]
+            self.assertEqual(len(rows), 12)
+            allrows += rows
+        self.assertEqual(len(allrows), 36)
+        # "in every row |mean| is below its MDE"
+        self.assertTrue(all(abs(r["mean"]) < r["mde"] for r in allrows))
+        ses = [r["se"] for r in allrows]
+        self.assertIn(f"{min(ses):.3f}\u2013{max(ses):.3f}", prose)
+        for name in names:
+            rows = [r for r in _load(name)["rows"] if r["mde"] is not None]
+            for target in (0.04, 0.03):
+                vals = [required_n(r["se"], 150, target) for r in rows]
+                self.assertIn(f"{min(vals)}\u2013{max(vals)}", prose, (name, target))
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]

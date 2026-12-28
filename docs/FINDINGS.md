@@ -929,7 +929,8 @@ A paired comparison on n = 150 examples has standard error SE = sd(d)/√n,
 each mode and ProphetKV − CacheBlend, four ratios, three settings).  A
 two-sided test at α = 0.05 reaches 80 % power only when the true effect is
 at least (z₀.₉₇₅ + z₀.₈) · SE = 2.80 · SE, the minimum detectable effect
-(MDE).  At n = 150:
+(MDE), under the normal approximation bench/stats.py uses (the t₁₄₉ factor
+is 2.82, 0.7 % larger).  At n = 150:
 
 | setting | SE range | MDE range | largest observed Δ (row) | n for that Δ | n for 0.04 | n for 0.03 |
 |---|---:|---:|---|---:|---:|---:|
