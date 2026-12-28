@@ -1,0 +1,167 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "index": 0,
+ "C": 6005,
+ "Q": 45,
+ "warmups": 2,
+ "repeats": 10,
+ "softmax_domain": "context",
+ "masked_attention": "auto",
+ "torch": "2.12.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "n_layers": 36,
+ "timing": "torch.cuda.Event pair around each full query_pass call (dense: engine.query_pass; lse_split: flash context attention + float32 query block + LSE combine, bf16-score alpha; no_alpha: lse_split without alpha; dense_bf16: stage1_alt_attention variant); one call per repeat; speedup_vs_dense_mean = dense mean / variant mean (above 1 = faster than the dense path)",
+ "checks": {
+  "lse_split_no_alpha_logits_equal": true,
+  "layer0_k_q_equal": true,
+  "layer0_v_q_equal": true
+ },
+ "dense_query_pass": {
+  "mean_ms": 35.2,
+  "median_ms": 35.36,
+  "p90_ms": 35.59
+ },
+ "dense_samples_ms": [
+  33.24,
+  35.18,
+  35.39,
+  35.33,
+  35.58,
+  35.45,
+  35.28,
+  35.68,
+  35.54,
+  35.3
+ ],
+ "results": {
+  "lse_split": {
+   "query_pass": {
+    "mean_ms": 28.34,
+    "median_ms": 28.6,
+    "p90_ms": 28.69
+   },
+   "samples_ms": [
+    26.0,
+    28.49,
+    28.68,
+    28.77,
+    28.61,
+    28.64,
+    28.67,
+    28.59,
+    28.53,
+    28.43
+   ],
+   "numerics": {
+    "alpha_max_abs_diff": 0.00077477,
+    "alpha_mean_abs_diff": 5.9e-07,
+    "logits_max_abs_diff": 1.84375,
+    "logits_mean_abs_diff": 0.10453045,
+    "logits_rows": 45,
+    "logits_argmax_agree_rows": 43,
+    "last_row_argmax_equal": true,
+    "top_p": {
+     "0.1": {
+      "selected": 600,
+      "overlap": 597,
+      "swapped": 3,
+      "jaccard": 0.99
+     },
+     "0.2": {
+      "selected": 1201,
+      "overlap": 1196,
+      "swapped": 5,
+      "jaccard": 0.9917
+     },
+     "0.3": {
+      "selected": 1801,
+      "overlap": 1793,
+      "swapped": 8,
+      "jaccard": 0.9912
+     },
+     "0.5": {
+      "selected": 3002,
+      "overlap": 2995,
+      "swapped": 7,
+      "jaccard": 0.9953
+     }
+    }
+   },
+   "speedup_vs_dense_mean": 1.242,
+   "no_alpha_query_pass": {
+    "mean_ms": 21.31,
+    "median_ms": 21.42,
+    "p90_ms": 21.45
+   },
+   "no_alpha_samples_ms": [
+    20.44,
+    21.44,
+    21.44,
+    21.42,
+    21.4,
+    21.42,
+    21.42,
+    21.5,
+    21.31,
+    21.32
+   ],
+   "alpha_cost_ms_mean": 7.03
+  },
+  "dense_bf16": {
+   "query_pass": {
+    "mean_ms": 27.5,
+    "median_ms": 27.52,
+    "p90_ms": 27.65
+   },
+   "samples_ms": [
+    27.27,
+    27.36,
+    27.65,
+    27.53,
+    27.43,
+    27.57,
+    27.5,
+    27.61,
+    27.67,
+    27.39
+   ],
+   "numerics": {
+    "alpha_max_abs_diff": 0.00110125,
+    "alpha_mean_abs_diff": 1.12e-06,
+    "logits_max_abs_diff": 2.4375,
+    "logits_mean_abs_diff": 0.17229503,
+    "logits_rows": 45,
+    "logits_argmax_agree_rows": 43,
+    "last_row_argmax_equal": true,
+    "top_p": {
+     "0.1": {
+      "selected": 600,
+      "overlap": 595,
+      "swapped": 5,
+      "jaccard": 0.9835
+     },
+     "0.2": {
+      "selected": 1201,
+      "overlap": 1193,
+      "swapped": 8,
+      "jaccard": 0.9868
+     },
+     "0.3": {
+      "selected": 1801,
+      "overlap": 1798,
+      "swapped": 3,
+      "jaccard": 0.9967
+     },
+     "0.5": {
+      "selected": 3002,
+      "overlap": 2988,
+      "swapped": 14,
+      "jaccard": 0.9907
+     }
+    }
+   },
+   "speedup_vs_dense_mean": 1.28
+  }
+ }
+}

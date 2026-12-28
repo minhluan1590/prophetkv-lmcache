@@ -1,0 +1,167 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "index": 0,
+ "C": 6005,
+ "Q": 45,
+ "warmups": 2,
+ "repeats": 10,
+ "softmax_domain": "context",
+ "masked_attention": "auto",
+ "torch": "2.12.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "n_layers": 24,
+ "timing": "torch.cuda.Event pair around each full query_pass call (dense: engine.query_pass; lse_split: flash context attention + float32 query block + LSE combine, bf16-score alpha; no_alpha: lse_split without alpha; dense_bf16: stage1_alt_attention variant); one call per repeat; speedup_vs_dense_mean = dense mean / variant mean (above 1 = faster than the dense path)",
+ "checks": {
+  "lse_split_no_alpha_logits_equal": true,
+  "layer0_k_q_equal": true,
+  "layer0_v_q_equal": true
+ },
+ "dense_query_pass": {
+  "mean_ms": 10.34,
+  "median_ms": 10.29,
+  "p90_ms": 10.46
+ },
+ "dense_samples_ms": [
+  10.82,
+  10.31,
+  10.22,
+  10.31,
+  10.42,
+  10.24,
+  10.26,
+  10.21,
+  10.3,
+  10.27
+ ],
+ "results": {
+  "lse_split": {
+   "query_pass": {
+    "mean_ms": 12.02,
+    "median_ms": 11.99,
+    "p90_ms": 12.22
+   },
+   "samples_ms": [
+    12.51,
+    12.19,
+    11.91,
+    12.0,
+    11.9,
+    11.97,
+    11.99,
+    11.71,
+    12.07,
+    12.01
+   ],
+   "numerics": {
+    "alpha_max_abs_diff": 0.00166655,
+    "alpha_mean_abs_diff": 9.6e-07,
+    "logits_max_abs_diff": 1.15625,
+    "logits_mean_abs_diff": 0.07416277,
+    "logits_rows": 45,
+    "logits_argmax_agree_rows": 43,
+    "last_row_argmax_equal": false,
+    "top_p": {
+     "0.1": {
+      "selected": 600,
+      "overlap": 598,
+      "swapped": 2,
+      "jaccard": 0.9934
+     },
+     "0.2": {
+      "selected": 1201,
+      "overlap": 1197,
+      "swapped": 4,
+      "jaccard": 0.9934
+     },
+     "0.3": {
+      "selected": 1801,
+      "overlap": 1793,
+      "swapped": 8,
+      "jaccard": 0.9912
+     },
+     "0.5": {
+      "selected": 3002,
+      "overlap": 2994,
+      "swapped": 8,
+      "jaccard": 0.9947
+     }
+    }
+   },
+   "speedup_vs_dense_mean": 0.86,
+   "no_alpha_query_pass": {
+    "mean_ms": 10.91,
+    "median_ms": 10.9,
+    "p90_ms": 11.01
+   },
+   "no_alpha_samples_ms": [
+    10.88,
+    10.93,
+    11.25,
+    10.98,
+    10.7,
+    10.91,
+    10.87,
+    10.76,
+    10.96,
+    10.9
+   ],
+   "alpha_cost_ms_mean": 1.11
+  },
+  "dense_bf16": {
+   "query_pass": {
+    "mean_ms": 9.16,
+    "median_ms": 9.13,
+    "p90_ms": 9.28
+   },
+   "samples_ms": [
+    9.12,
+    9.02,
+    9.18,
+    9.44,
+    9.19,
+    9.14,
+    9.11,
+    9.26,
+    9.08,
+    9.08
+   ],
+   "numerics": {
+    "alpha_max_abs_diff": 0.00166565,
+    "alpha_mean_abs_diff": 1.25e-06,
+    "logits_max_abs_diff": 2.36523438,
+    "logits_mean_abs_diff": 0.13401206,
+    "logits_rows": 45,
+    "logits_argmax_agree_rows": 43,
+    "last_row_argmax_equal": false,
+    "top_p": {
+     "0.1": {
+      "selected": 600,
+      "overlap": 596,
+      "swapped": 4,
+      "jaccard": 0.9868
+     },
+     "0.2": {
+      "selected": 1201,
+      "overlap": 1195,
+      "swapped": 6,
+      "jaccard": 0.9901
+     },
+     "0.3": {
+      "selected": 1801,
+      "overlap": 1792,
+      "swapped": 9,
+      "jaccard": 0.9901
+     },
+     "0.5": {
+      "selected": 3002,
+      "overlap": 2987,
+      "swapped": 15,
+      "jaccard": 0.9901
+     }
+    }
+   },
+   "speedup_vs_dense_mean": 1.128
+  }
+ }
+}
