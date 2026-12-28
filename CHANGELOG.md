@@ -7,6 +7,10 @@ listed yet.
 
 ## 2026-12-29
 
+- `3a4aef4` docs: test count 426
+- `5cd88a0` docs: bf16 Stage I first-token probe vs dense probe + stored test
+- `1641711` bench: 3B first-token probe with bf16 Stage I (first_token_3b_n150_p02_bf16stage1.json)
+- `28da6af` docs: refresh CHANGELOG snapshot (285 commits, through 424f65a)
 - `424f65a` docs: test count 425
 - `6f285d3` docs: bf16 Stage I attention option — 3B Musique n=150 eval + DECISIONS 12
 - `d7b2e99` bench: 3B Musique n=150 ProphetKV with bf16 Stage I attention (musique_3b_n150_p02_cudnn_bf16stage1.json)
