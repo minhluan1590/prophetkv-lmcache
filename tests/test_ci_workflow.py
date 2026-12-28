@@ -32,6 +32,12 @@ class TestCiWorkflow(unittest.TestCase):
         self.assertIn('transformers>=4.57,<5', cmds)
         self.assertNotIn("cuda", cmds.lower())
 
+    def test_checkout_gets_full_history_for_the_changelog_tests(self):
+        # the default depth-1 clone has no history; test_changelog needs it
+        step = next(s for s in self.wf["jobs"]["unit"]["steps"]
+                    if s.get("uses", "").startswith("actions/checkout"))
+        self.assertEqual(step.get("with", {}).get("fetch-depth"), 0)
+
     def test_workflow_python_satisfies_pyproject(self):
         proj = (ROOT / "pyproject.toml").read_text()
         m = re.search(r'requires-python\s*=\s*"([^"]+)"', proj)
