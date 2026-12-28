@@ -7,6 +7,8 @@ listed yet.
 
 ## 2026-12-29
 
+- `b7c75e2` docs: round-22 review fixes (1 agent: sync prose from raw clocks, fit from samples, scope)
+- `359880a` docs: refresh CHANGELOG snapshot (263 commits, through ab0ba85)
 - `ab0ba85` docs: round-21 review fixes (1 agent: sample-based half-up, p-sweep wording, 4 cells)
 - `90a1b4c` docs: refresh CHANGELOG snapshot (261 commits, through a704f0c)
 - `a704f0c` docs: test count 402
