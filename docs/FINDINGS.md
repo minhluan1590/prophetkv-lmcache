@@ -1712,6 +1712,51 @@ Reading:
   %) below the stage-profile `stage2` mean measured earlier on the same
   example (34.96 / 83.07 / 168.18 ms), within run-to-run variation.
 
+**Inside Stage I: the dense-probs attention vs MLP vs projections at 0.5B,
+1.5B and 3B (Musique example 0, current engine)** (`bench/stage1_breakdown.py
+--warmups 2 --repeats 10`; `bench/results/stage1_breakdown_{0.5b,1.5b,3b}_example0_cudnn.json`;
+C = 6,005, Q = 45, 24 / 28 / 36 layers).  The tool repeats the `query_pass`
+loop in a replica with a CUDA event at each stage boundary; the replica's
+logits and alpha tensor are `torch.equal` to the engine's `query_pass`
+outputs at all three sizes (max |Δ| 0.0).  Mean ms across 10 calls after 2
+warm-ups:
+
+| stage | 0.5B ms | 1.5B ms | 3B ms |
+|---|---:|---:|---:|
+| attention (dense probs: scores + mask + softmax + probs @ V) | 6.00 | 11.50 | 20.23 |
+| MLP + post-attention norm + residual | 1.66 | 4.49 | 8.57 |
+| q/k/v projections + input norm + RoPE | 1.38 | 1.90 | 2.65 |
+| alpha (context_attention + alpha_from_attention) | 0.98 | 1.03 | 2.09 |
+| KV concat (cached context + fresh query KV) | 0.58 | 1.05 | 1.33 |
+| final norm + lm_head (all Q rows) | 0.37 | 0.61 | 0.83 |
+| setup (embed, RoPE tables, masks) | 0.28 | 0.42 | 0.42 |
+| o_proj + residual | 0.27 | 0.46 | 0.79 |
+| replica total (sum of stages) | 11.51 | 21.47 | 36.91 |
+| engine `query_pass` (one event pair) | 11.03 | 20.91 | 35.89 |
+
+Reading:
+
+* Attention dominates Stage I at every size: 6.00 / 11.50 / 20.23 ms =
+  52.1 / 53.6 / 54.8 % of the replica total.  The MLP is second but small
+  (14.4 / 20.9 / 23.2 %); the projections are 12.0 / 8.8 / 7.2 % (q/k/v +
+  RoPE) and 2.3 / 2.1 / 2.1 % (o_proj); the alpha computation (context
+  columns of the float32 probabilities, one score per context token) is
+  8.5 / 4.8 / 5.7 %.
+* Stage I is not small next to Stage II (35.0 / 83.1 / 168.2 ms in the
+  stage profile): it is 12.9 / 21.4 / 36.8 ms there.  It pays the dense
+  float32 `[H, Q, C+Q]` probabilities at every layer (`need_probs=True`:
+  float32 matmul scores + mask + softmax + `probs @ V`) to obtain the
+  per-token alpha scores.
+* The replica total (sum of the stage times, which include the overhead
+  of the 146 / 170 / 218 event records after the first) exceeds the
+  engine's `query_pass` timed with one event pair by 0.48 / 0.56 / 1.02
+  ms (+4.4 / +2.7 / +2.8 %).
+* The engine `query_pass` mean is below the `query_pass` mean measured
+  earlier in the stage-profile run (12.86 / 21.41 / 36.84 ms) by 14.2 /
+  2.3 / 2.6 %; the 0.5B gap is the larger run-to-run noise of a small
+  stage (there `query_pass` was one of five separately timed calls).
+  Same scope as the other timing tables: one example, one GPU.
+
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
 `bench/results/timing_0.5b_n3_before_lmhead.json`, after =
