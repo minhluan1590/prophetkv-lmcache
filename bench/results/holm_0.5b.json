@@ -1,0 +1,66 @@
+{
+ "tables": [
+  "bench/results/sweep_0.5b_table.json"
+ ],
+ "settings": [
+  {
+   "table": "bench/results/sweep_0.5b_table.json",
+   "rows": [
+    {
+     "p": 0.1,
+     "mode": "cacheblend",
+     "vs_full_p": 0.337,
+     "holm_p": 0.948
+    },
+    {
+     "p": 0.1,
+     "mode": "prophetkv",
+     "vs_full_p": 0.14,
+     "holm_p": 0.72
+    },
+    {
+     "p": 0.2,
+     "mode": "cacheblend",
+     "vs_full_p": 0.253,
+     "holm_p": 0.948
+    },
+    {
+     "p": 0.2,
+     "mode": "prophetkv",
+     "vs_full_p": 0.237,
+     "holm_p": 0.948
+    },
+    {
+     "p": 0.3,
+     "mode": "cacheblend",
+     "vs_full_p": 0.04,
+     "holm_p": 0.28
+    },
+    {
+     "p": 0.3,
+     "mode": "prophetkv",
+     "vs_full_p": 0.016,
+     "holm_p": 0.128
+    },
+    {
+     "p": 0.5,
+     "mode": "cacheblend",
+     "vs_full_p": 0.12,
+     "holm_p": 0.72
+    },
+    {
+     "p": 0.5,
+     "mode": "prophetkv",
+     "vs_full_p": 0.416,
+     "holm_p": 0.948
+    },
+    {
+     "p": 1.0,
+     "mode": "prophetkv",
+     "vs_full_p": null,
+     "holm_p": null
+    }
+   ]
+  }
+ ]
+}

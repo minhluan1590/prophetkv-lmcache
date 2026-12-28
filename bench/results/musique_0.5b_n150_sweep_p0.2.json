@@ -1,0 +1,3932 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 150,
+ "start": 0,
+ "p": 0.2,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "layout": "raw",
+ "store_indices": false,
+ "modes": [
+  "cacheblend",
+  "prophetkv"
+ ],
+ "summary": {
+  "cacheblend": {
+   "f1": 0.1491,
+   "em": 0.0133,
+   "mean_mode_sec": 0.0789,
+   "mean_selected": 1201
+  },
+  "prophetkv": {
+   "f1": 0.1508,
+   "em": 0.0133,
+   "mean_mode_sec": 0.0289,
+   "mean_selected": 1201
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 45,
+   "chunks_sec": 2.1408,
+   "modes": {
+    "cacheblend": {
+     "text": " Exeter college, Oxford in 1621.",
+     "first_token_id": 1374,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.9984,
+     "sec_gen": 1.3012,
+     "selected": 1201
+    },
+    "prophetkv": {
+     "text": " Exeter college, Oxford in 1621.",
+     "first_token_id": 1374,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.4111,
+     "sec_gen": 0.1405,
+     "selected": 1201
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5823,
+   "Q": 41,
+   "chunks_sec": 0.1649,
+   "modes": {
+    "cacheblend": {
+     "text": " Southern Maryland Electric Cooperative is headquartered in Charles County, Maryland. \n\nThe passage states",
+     "first_token_id": 16244,
+     "f1": 0.33333333333333337,
+     "em": false,
+     "sec_mode": 0.1439,
+     "sec_gen": 0.1534,
+     "selected": 1164
+    },
+    "prophetkv": {
+     "text": " Charles County, Maryland, United States.",
+     "first_token_id": 14927,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0244,
+     "sec_gen": 0.0954,
+     "selected": 1164
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5938,
+   "Q": 42,
+   "chunks_sec": 0.1405,
+   "modes": {
+    "cacheblend": {
+     "text": " Michael Feinstein's wife, Sally ( Susan Saint James )",
+     "first_token_id": 7937,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1532,
+     "sec_gen": 0.1348,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": " Michelle Phillips' daughter, Michelle Phinney Phillips. \n\nThe answer is Michelle",
+     "first_token_id": 32026,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.157,
+     "selected": 1187
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5920,
+   "Q": 40,
+   "chunks_sec": 0.2133,
+   "modes": {
+    "cacheblend": {
+     "text": " southwest city, missouri.",
+     "first_token_id": 52985,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1035,
+     "sec_gen": 0.071,
+     "selected": 1184
+    },
+    "prophetkv": {
+     "text": " southwest city, missouri.",
+     "first_token_id": 52985,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0265,
+     "sec_gen": 0.0775,
+     "selected": 1184
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5946,
+   "Q": 47,
+   "chunks_sec": 0.1406,
+   "modes": {
+    "cacheblend": {
+     "text": " Rising Storm Records\nExplanation: The passage states that Bruce Lee's band, the",
+     "first_token_id": 48887,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0992,
+     "sec_gen": 0.1593,
+     "selected": 1189
+    },
+    "prophetkv": {
+     "text": " Rising Storm Records\nYou are an AI assistant. User will you give you a",
+     "first_token_id": 48887,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.028,
+     "sec_gen": 0.1627,
+     "selected": 1189
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5747,
+   "Q": 46,
+   "chunks_sec": 0.1353,
+   "modes": {
+    "cacheblend": {
+     "text": " \" Mary Ann Sampson \" is an American artist living and working in Ragland",
+     "first_token_id": 330,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0733,
+     "sec_gen": 0.1568,
+     "selected": 1149
+    },
+    "prophetkv": {
+     "text": " \" uniques \" or \" one - of - a - kinds. \" \"",
+     "first_token_id": 330,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0253,
+     "sec_gen": 0.1754,
+     "selected": 1149
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5780,
+   "Q": 46,
+   "chunks_sec": 0.1401,
+   "modes": {
+    "cacheblend": {
+     "text": " drums\nYou are an AI assistant. User will you give you a task.",
+     "first_token_id": 46289,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0737,
+     "sec_gen": 0.1589,
+     "selected": 1156
+    },
+    "prophetkv": {
+     "text": " drums",
+     "first_token_id": 46289,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0252,
+     "sec_gen": 0.0334,
+     "selected": 1156
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5897,
+   "Q": 45,
+   "chunks_sec": 0.1351,
+   "modes": {
+    "cacheblend": {
+     "text": " Oakland Township, Michigan.",
+     "first_token_id": 18283,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0707,
+     "sec_gen": 0.0742,
+     "selected": 1179
+    },
+    "prophetkv": {
+     "text": " Walshville, Ohio, United States.",
+     "first_token_id": 51194,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0241,
+     "sec_gen": 0.1011,
+     "selected": 1179
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5999,
+   "Q": 50,
+   "chunks_sec": 0.166,
+   "modes": {
+    "cacheblend": {
+     "text": " Henry Baring of Cromer Hall, and younger full brother of Edward B",
+     "first_token_id": 17599,
+     "f1": 0.11764705882352941,
+     "em": false,
+     "sec_mode": 0.0771,
+     "sec_gen": 0.1635,
+     "selected": 1199
+    },
+    "prophetkv": {
+     "text": " Henry Baring of Cromer Hall, 1st Baron Revelstoke's",
+     "first_token_id": 17599,
+     "f1": 0.3076923076923077,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1718,
+     "selected": 1199
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5884,
+   "Q": 44,
+   "chunks_sec": 0.1361,
+   "modes": {
+    "cacheblend": {
+     "text": " The performer of Be the One was Eric Clapton.",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0688,
+     "sec_gen": 0.1272,
+     "selected": 1176
+    },
+    "prophetkv": {
+     "text": " unexploded is the name of a one - man rock band as well as",
+     "first_token_id": 650,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0244,
+     "sec_gen": 0.1622,
+     "selected": 1176
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5855,
+   "Q": 46,
+   "chunks_sec": 0.1446,
+   "modes": {
+    "cacheblend": {
+     "text": " David Lee Murphy is the lead singer of the band performing Bang Bang Rock & Roll",
+     "first_token_id": 6798,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0733,
+     "sec_gen": 0.1669,
+     "selected": 1171
+    },
+    "prophetkv": {
+     "text": " David Lee Murphy\nYou are an AI assistant. You will be given a task",
+     "first_token_id": 6798,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0259,
+     "sec_gen": 0.168,
+     "selected": 1171
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5964,
+   "Q": 49,
+   "chunks_sec": 0.1345,
+   "modes": {
+    "cacheblend": {
+     "text": " The 16, 575 mile network was used for over ",
+     "first_token_id": 576,
+     "f1": 0.16666666666666666,
+     "em": false,
+     "sec_mode": 0.0698,
+     "sec_gen": 0.1573,
+     "selected": 1192
+    },
+    "prophetkv": {
+     "text": " the united kingdom's national cycle network\nYou are an AI assistant. You should",
+     "first_token_id": 279,
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1628,
+     "selected": 1192
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 45,
+   "chunks_sec": 0.1369,
+   "modes": {
+    "cacheblend": {
+     "text": " Margareta von Ascheberg ( 31 december 161",
+     "first_token_id": 23201,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0705,
+     "sec_gen": 0.1582,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": " Margareta von Ascheberg ( 31 december 161",
+     "first_token_id": 23201,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0261,
+     "sec_gen": 0.1588,
+     "selected": 1203
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5581,
+   "Q": 41,
+   "chunks_sec": 0.1377,
+   "modes": {
+    "cacheblend": {
+     "text": " The Unwinding was an inner history of the new america. The book uses",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0784,
+     "sec_gen": 0.1578,
+     "selected": 1116
+    },
+    "prophetkv": {
+     "text": " The Unwinding was written by the American journalist George Packer. The author",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1633,
+     "selected": 1116
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5788,
+   "Q": 45,
+   "chunks_sec": 0.1344,
+   "modes": {
+    "cacheblend": {
+     "text": " Houston\n\nThe passage states that Pine Springs is located in the islamabad capital",
+     "first_token_id": 16003,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.071,
+     "sec_gen": 0.1573,
+     "selected": 1157
+    },
+    "prophetkv": {
+     "text": " Houston\n\nThe passage states that Pine Springs is located in the north culberson",
+     "first_token_id": 16003,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.1591,
+     "selected": 1157
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 43,
+   "chunks_sec": 0.1409,
+   "modes": {
+    "cacheblend": {
+     "text": " Mount Meigs campus is a juvenile corrections facility of the Alabama Department of Youth Services",
+     "first_token_id": 10423,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0713,
+     "sec_gen": 0.1579,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": " Corfe Mullen, Dorset, England.",
+     "first_token_id": 4463,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0266,
+     "sec_gen": 0.1222,
+     "selected": 1214
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6012,
+   "Q": 42,
+   "chunks_sec": 0.1447,
+   "modes": {
+    "cacheblend": {
+     "text": " Katharina von Bora (wife of Martin Luther)",
+     "first_token_id": 730,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0722,
+     "sec_gen": 0.1426,
+     "selected": 1202
+    },
+    "prophetkv": {
+     "text": " Katharina von Bora (wife of Martin Luther)",
+     "first_token_id": 730,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0258,
+     "sec_gen": 0.1471,
+     "selected": 1202
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5979,
+   "Q": 46,
+   "chunks_sec": 0.139,
+   "modes": {
+    "cacheblend": {
+     "text": " Columbia Records\nYou are an AI assistant. You should describe the language for the",
+     "first_token_id": 18796,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0749,
+     "sec_gen": 0.1645,
+     "selected": 1195
+    },
+    "prophetkv": {
+     "text": " Columbia Records\nYou are an AI assistant. You should describe the language for the",
+     "first_token_id": 18796,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0272,
+     "sec_gen": 0.1683,
+     "selected": 1195
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6038,
+   "Q": 47,
+   "chunks_sec": 0.1458,
+   "modes": {
+    "cacheblend": {
+     "text": " Stefan Nemanja\nYou are an AI assistant. You will be given a",
+     "first_token_id": 48902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0768,
+     "sec_gen": 0.1704,
+     "selected": 1207
+    },
+    "prophetkv": {
+     "text": " Vukosava Milanovic - reljin, a basketball player for Radnick",
+     "first_token_id": 647,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0271,
+     "sec_gen": 0.1718,
+     "selected": 1207
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6125,
+   "Q": 40,
+   "chunks_sec": 0.1476,
+   "modes": {
+    "cacheblend": {
+     "text": " The AFL had a tentative agreement to sell a $ 100 million stake",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0766,
+     "sec_gen": 0.1674,
+     "selected": 1225
+    },
+    "prophetkv": {
+     "text": " The husband of Anna Benson was Michael X. and members of his Black Power Group",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0262,
+     "sec_gen": 0.1694,
+     "selected": 1225
+    }
+   },
+   "index": 19
+  },
+  {
+   "C": 5803,
+   "Q": 49,
+   "chunks_sec": 0.1363,
+   "modes": {
+    "cacheblend": {
+     "text": " Ethiopia. \n\nThe passage states that Juba is located in the Union Territory of",
+     "first_token_id": 59357,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.074,
+     "sec_gen": 0.1597,
+     "selected": 1160
+    },
+    "prophetkv": {
+     "text": " Nigeria.",
+     "first_token_id": 28158,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0263,
+     "sec_gen": 0.0405,
+     "selected": 1160
+    }
+   },
+   "index": 20
+  },
+  {
+   "C": 6028,
+   "Q": 41,
+   "chunks_sec": 0.1406,
+   "modes": {
+    "cacheblend": {
+     "text": " in easton, massachusetts.",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0712,
+     "sec_gen": 0.091,
+     "selected": 1205
+    },
+    "prophetkv": {
+     "text": " in easton, massachusetts.",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0257,
+     "sec_gen": 0.0927,
+     "selected": 1205
+    }
+   },
+   "index": 21
+  },
+  {
+   "C": 6247,
+   "Q": 47,
+   "chunks_sec": 0.1668,
+   "modes": {
+    "cacheblend": {
+     "text": " The party was founded on 25 March 2011 by Jan",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0706,
+     "sec_gen": 0.1643,
+     "selected": 1249
+    },
+    "prophetkv": {
+     "text": " Felix Kulov founded the party in 1998.",
+     "first_token_id": 55923,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.026,
+     "sec_gen": 0.1487,
+     "selected": 1249
+    }
+   },
+   "index": 22
+  },
+  {
+   "C": 5788,
+   "Q": 40,
+   "chunks_sec": 0.1392,
+   "modes": {
+    "cacheblend": {
+     "text": " Bancroft's county borders St. Mary's county.",
+     "first_token_id": 425,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0685,
+     "sec_gen": 0.1421,
+     "selected": 1157
+    },
+    "prophetkv": {
+     "text": " Bancroft's county borders St. Mary's county.",
+     "first_token_id": 83077,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.025,
+     "sec_gen": 0.1303,
+     "selected": 1157
+    }
+   },
+   "index": 23
+  },
+  {
+   "C": 5911,
+   "Q": 44,
+   "chunks_sec": 0.1378,
+   "modes": {
+    "cacheblend": {
+     "text": " L'Escala\nYou are an AI assistant. You should describe the answer",
+     "first_token_id": 444,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0714,
+     "sec_gen": 0.1614,
+     "selected": 1182
+    },
+    "prophetkv": {
+     "text": " Empuries or Emporia, Indiana.",
+     "first_token_id": 13409,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.025,
+     "sec_gen": 0.0999,
+     "selected": 1182
+    }
+   },
+   "index": 24
+  },
+  {
+   "C": 6283,
+   "Q": 44,
+   "chunks_sec": 0.1406,
+   "modes": {
+    "cacheblend": {
+     "text": " Giacomo Medici was the brother of Giovanni. Giacomo Medici",
+     "first_token_id": 15392,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.0705,
+     "sec_gen": 0.162,
+     "selected": 1256
+    },
+    "prophetkv": {
+     "text": " Lucrezia de'Medici ( 14 february 14",
+     "first_token_id": 18360,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0314,
+     "sec_gen": 0.16,
+     "selected": 1256
+    }
+   },
+   "index": 25
+  },
+  {
+   "C": 5817,
+   "Q": 43,
+   "chunks_sec": 0.1416,
+   "modes": {
+    "cacheblend": {
+     "text": " New Richland, Minnesota.",
+     "first_token_id": 1532,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0746,
+     "sec_gen": 0.0759,
+     "selected": 1163
+    },
+    "prophetkv": {
+     "text": " New Richland, Minnesota.",
+     "first_token_id": 1532,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.0772,
+     "selected": 1163
+    }
+   },
+   "index": 26
+  },
+  {
+   "C": 6155,
+   "Q": 47,
+   "chunks_sec": 0.1409,
+   "modes": {
+    "cacheblend": {
+     "text": " the vfl / afl league\nThe passage does not provide information about the league",
+     "first_token_id": 279,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0693,
+     "sec_gen": 0.1576,
+     "selected": 1231
+    },
+    "prophetkv": {
+     "text": " the australian football league ( afl )",
+     "first_token_id": 279,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.096,
+     "selected": 1231
+    }
+   },
+   "index": 27
+  },
+  {
+   "C": 5779,
+   "Q": 41,
+   "chunks_sec": 0.1347,
+   "modes": {
+    "cacheblend": {
+     "text": " Francois Leterrier was married to the star of No Escape, Jeanne",
+     "first_token_id": 43843,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0672,
+     "sec_gen": 0.1677,
+     "selected": 1155
+    },
+    "prophetkv": {
+     "text": " Jeanne Cooper is the wife of the star of No Escape, who is also",
+     "first_token_id": 19685,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0244,
+     "sec_gen": 0.1578,
+     "selected": 1155
+    }
+   },
+   "index": 28
+  },
+  {
+   "C": 6002,
+   "Q": 48,
+   "chunks_sec": 0.1436,
+   "modes": {
+    "cacheblend": {
+     "text": " KPRM is licensed to serve the community of Gallatin, Tennessee, but",
+     "first_token_id": 730,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.067,
+     "sec_gen": 0.1498,
+     "selected": 1200
+    },
+    "prophetkv": {
+     "text": " Cumberland Media\nYou are an AI assistant. User will you give you a task",
+     "first_token_id": 91682,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.16,
+     "selected": 1200
+    }
+   },
+   "index": 29
+  },
+  {
+   "C": 5943,
+   "Q": 46,
+   "chunks_sec": 0.1682,
+   "modes": {
+    "cacheblend": {
+     "text": " Fairfield, Connecticut\nYou are an AI assistant. You should show only the",
+     "first_token_id": 14588,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0635,
+     "sec_gen": 0.1547,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": " Fairfield, Connecticut\nYou are an AI assistant. You should show only the",
+     "first_token_id": 14588,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0236,
+     "sec_gen": 0.1913,
+     "selected": 1188
+    }
+   },
+   "index": 30
+  },
+  {
+   "C": 5918,
+   "Q": 42,
+   "chunks_sec": 0.1624,
+   "modes": {
+    "cacheblend": {
+     "text": " Paul Chomnycky is the only one to be inducted twice :",
+     "first_token_id": 6898,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0657,
+     "sec_gen": 0.157,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": " Paul Chomnycky is part of the band \"El Teatro Camp",
+     "first_token_id": 6898,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0232,
+     "sec_gen": 0.1568,
+     "selected": 1183
+    }
+   },
+   "index": 31
+  },
+  {
+   "C": 5860,
+   "Q": 43,
+   "chunks_sec": 0.1346,
+   "modes": {
+    "cacheblend": {
+     "text": " Bananec Island\nYou are an AI assistant. You should describe the answer",
+     "first_token_id": 22730,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0646,
+     "sec_gen": 0.1534,
+     "selected": 1172
+    },
+    "prophetkv": {
+     "text": " Bananec Island\nYou are an AI assistant. You should describe the answer",
+     "first_token_id": 22730,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0246,
+     "sec_gen": 0.1615,
+     "selected": 1172
+    }
+   },
+   "index": 32
+  },
+  {
+   "C": 5489,
+   "Q": 41,
+   "chunks_sec": 0.1426,
+   "modes": {
+    "cacheblend": {
+     "text": " in the northwest territories, canada. \n\nAnswer the question directly based on the given",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0697,
+     "sec_gen": 0.1537,
+     "selected": 1097
+    },
+    "prophetkv": {
+     "text": " in kakhovka, kherson oblast.",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0257,
+     "sec_gen": 0.119,
+     "selected": 1097
+    }
+   },
+   "index": 33
+  },
+  {
+   "C": 5904,
+   "Q": 46,
+   "chunks_sec": 0.1433,
+   "modes": {
+    "cacheblend": {
+     "text": " Kingscliff, New South Wales, Australia.",
+     "first_token_id": 24019,
+     "f1": 0.33333333333333337,
+     "em": false,
+     "sec_mode": 0.0781,
+     "sec_gen": 0.1094,
+     "selected": 1180
+    },
+    "prophetkv": {
+     "text": " Kingscliff, New South Wales, Australia.",
+     "first_token_id": 24019,
+     "f1": 0.33333333333333337,
+     "em": false,
+     "sec_mode": 0.0245,
+     "sec_gen": 0.1225,
+     "selected": 1180
+    }
+   },
+   "index": 34
+  },
+  {
+   "C": 5961,
+   "Q": 40,
+   "chunks_sec": 0.1335,
+   "modes": {
+    "cacheblend": {
+     "text": " 1904",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0739,
+     "sec_gen": 0.0671,
+     "selected": 1192
+    },
+    "prophetkv": {
+     "text": " 1904",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.0767,
+     "selected": 1192
+    }
+   },
+   "index": 35
+  },
+  {
+   "C": 6077,
+   "Q": 42,
+   "chunks_sec": 0.1383,
+   "modes": {
+    "cacheblend": {
+     "text": " Dane County, Wisconsin, United States.",
+     "first_token_id": 79872,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0706,
+     "sec_gen": 0.0956,
+     "selected": 1215
+    },
+    "prophetkv": {
+     "text": " Dane County, Wisconsin, United States.",
+     "first_token_id": 79872,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1,
+     "selected": 1215
+    }
+   },
+   "index": 36
+  },
+  {
+   "C": 6142,
+   "Q": 43,
+   "chunks_sec": 0.1411,
+   "modes": {
+    "cacheblend": {
+     "text": " Natalie Portman is Natalie Portman's spouse.",
+     "first_token_id": 63020,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0665,
+     "sec_gen": 0.115,
+     "selected": 1228
+    },
+    "prophetkv": {
+     "text": " Natalie Portman's husband is David Boreanaz.",
+     "first_token_id": 63020,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0261,
+     "sec_gen": 0.1299,
+     "selected": 1228
+    }
+   },
+   "index": 37
+  },
+  {
+   "C": 5947,
+   "Q": 43,
+   "chunks_sec": 0.1407,
+   "modes": {
+    "cacheblend": {
+     "text": " the nobel peace prize three times, more than any other.",
+     "first_token_id": 279,
+     "f1": 0.30769230769230765,
+     "em": false,
+     "sec_mode": 0.072,
+     "sec_gen": 0.1516,
+     "selected": 1189
+    },
+    "prophetkv": {
+     "text": " the nobel peace prize three times, more than any other.",
+     "first_token_id": 279,
+     "f1": 0.30769230769230765,
+     "em": false,
+     "sec_mode": 0.0283,
+     "sec_gen": 0.1544,
+     "selected": 1189
+    }
+   },
+   "index": 38
+  },
+  {
+   "C": 5890,
+   "Q": 46,
+   "chunks_sec": 0.1393,
+   "modes": {
+    "cacheblend": {
+     "text": " Robert Menzies' death in 1939.",
+     "first_token_id": 8397,
+     "f1": 0.6666666666666665,
+     "em": false,
+     "sec_mode": 0.0763,
+     "sec_gen": 0.1874,
+     "selected": 1178
+    },
+    "prophetkv": {
+     "text": " the death of joseph lyons in 1939.",
+     "first_token_id": 279,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.0298,
+     "sec_gen": 0.1624,
+     "selected": 1178
+    }
+   },
+   "index": 39
+  },
+  {
+   "C": 5943,
+   "Q": 48,
+   "chunks_sec": 0.165,
+   "modes": {
+    "cacheblend": {
+     "text": " Robert Menzies' death in 1939.",
+     "first_token_id": 8397,
+     "f1": 0.6666666666666665,
+     "em": false,
+     "sec_mode": 0.0714,
+     "sec_gen": 0.2075,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": " The 1931 election. The 1931 election.",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0253,
+     "sec_gen": 0.174,
+     "selected": 1188
+    }
+   },
+   "index": 40
+  },
+  {
+   "C": 6763,
+   "Q": 55,
+   "chunks_sec": 0.1806,
+   "modes": {
+    "cacheblend": {
+     "text": " 0. 660 billion\nThe answer is 0. ",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.075,
+     "sec_gen": 0.1666,
+     "selected": 1352
+    },
+    "prophetkv": {
+     "text": " 1. 660\nThe answer is 1. 6",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0258,
+     "sec_gen": 0.1647,
+     "selected": 1352
+    }
+   },
+   "index": 41
+  },
+  {
+   "C": 5663,
+   "Q": 51,
+   "chunks_sec": 0.1351,
+   "modes": {
+    "cacheblend": {
+     "text": " George Banks is the spouse of the creator of The Nanny Reunion: A",
+     "first_token_id": 9857,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0663,
+     "sec_gen": 0.1527,
+     "selected": 1132
+    },
+    "prophetkv": {
+     "text": " Ann Hampton Callaway (born May 30, 1958",
+     "first_token_id": 9305,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0255,
+     "sec_gen": 0.1562,
+     "selected": 1132
+    }
+   },
+   "index": 42
+  },
+  {
+   "C": 5761,
+   "Q": 44,
+   "chunks_sec": 0.1344,
+   "modes": {
+    "cacheblend": {
+     "text": " Brian Walton assigned alexandrinus the capital Latin letter a in the polygl",
+     "first_token_id": 17083,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0661,
+     "sec_gen": 0.1508,
+     "selected": 1152
+    },
+    "prophetkv": {
+     "text": " James Frey founded the publisher of The Final Testament of the Holy Bible. \n\n",
+     "first_token_id": 7801,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.024,
+     "sec_gen": 0.1592,
+     "selected": 1152
+    }
+   },
+   "index": 43
+  },
+  {
+   "C": 5671,
+   "Q": 44,
+   "chunks_sec": 0.1342,
+   "modes": {
+    "cacheblend": {
+     "text": " the 19th century\nYou are an AI assistant. You should not",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0661,
+     "sec_gen": 0.1555,
+     "selected": 1134
+    },
+    "prophetkv": {
+     "text": " the era of the commodious cupboard.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.1117,
+     "selected": 1134
+    }
+   },
+   "index": 44
+  },
+  {
+   "C": 5915,
+   "Q": 43,
+   "chunks_sec": 0.1642,
+   "modes": {
+    "cacheblend": {
+     "text": " the 19th century\nYou are an AI assistant. User will you",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0675,
+     "sec_gen": 0.1569,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": " 1970s Answer: 1970s Answer:",
+     "first_token_id": 220,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.026,
+     "sec_gen": 0.1569,
+     "selected": 1183
+    }
+   },
+   "index": 45
+  },
+  {
+   "C": 5988,
+   "Q": 47,
+   "chunks_sec": 0.1355,
+   "modes": {
+    "cacheblend": {
+     "text": " 1977\nExplanation: The passage states that Agni-V was",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0673,
+     "sec_gen": 0.1556,
+     "selected": 1197
+    },
+    "prophetkv": {
+     "text": " 1977\nThe passage states that the company was founded in ",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0252,
+     "sec_gen": 0.1899,
+     "selected": 1197
+    }
+   },
+   "index": 46
+  },
+  {
+   "C": 5971,
+   "Q": 43,
+   "chunks_sec": 0.1568,
+   "modes": {
+    "cacheblend": {
+     "text": " Ann Arbor.",
+     "first_token_id": 9305,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0835,
+     "sec_gen": 0.0525,
+     "selected": 1194
+    },
+    "prophetkv": {
+     "text": " Kiri Territory is an administrative region in the mai - ndombe district of",
+     "first_token_id": 730,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0263,
+     "sec_gen": 0.1628,
+     "selected": 1194
+    }
+   },
+   "index": 47
+  },
+  {
+   "C": 5834,
+   "Q": 41,
+   "chunks_sec": 0.1338,
+   "modes": {
+    "cacheblend": {
+     "text": " Frankie Sullivan\nYou are an AI assistant. You should describe the answer",
+     "first_token_id": 9270,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0681,
+     "sec_gen": 0.1554,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": " Frankie Sullivan\nYou are an AI assistant. You should describe the answer",
+     "first_token_id": 9270,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.17,
+     "selected": 1166
+    }
+   },
+   "index": 48
+  },
+  {
+   "C": 6066,
+   "Q": 43,
+   "chunks_sec": 0.1635,
+   "modes": {
+    "cacheblend": {
+     "text": " NINA SKY.",
+     "first_token_id": 451,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0673,
+     "sec_gen": 0.0748,
+     "selected": 1213
+    },
+    "prophetkv": {
+     "text": " NINA SKY.",
+     "first_token_id": 451,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.0788,
+     "selected": 1213
+    }
+   },
+   "index": 49
+  },
+  {
+   "C": 5809,
+   "Q": 45,
+   "chunks_sec": 0.1334,
+   "modes": {
+    "cacheblend": {
+     "text": " 1989\nYou are an AI assistant. You should describe the",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0656,
+     "sec_gen": 0.153,
+     "selected": 1161
+    },
+    "prophetkv": {
+     "text": " 1989\nYou are an AI assistant. You should describe the",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.1571,
+     "selected": 1161
+    }
+   },
+   "index": 50
+  },
+  {
+   "C": 6113,
+   "Q": 43,
+   "chunks_sec": 0.1423,
+   "modes": {
+    "cacheblend": {
+     "text": " The band is named after the German chemist Ernst Otto Beckmann ( 1",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0705,
+     "sec_gen": 0.1609,
+     "selected": 1222
+    },
+    "prophetkv": {
+     "text": " The band is named after the German chemist Ernst Otto Beckmann ( 1",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0261,
+     "sec_gen": 0.1595,
+     "selected": 1222
+    }
+   },
+   "index": 51
+  },
+  {
+   "C": 6058,
+   "Q": 43,
+   "chunks_sec": 0.1378,
+   "modes": {
+    "cacheblend": {
+     "text": " Alice Paul was born in Argentina to parents of Italian descent.",
+     "first_token_id": 29405,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0664,
+     "sec_gen": 0.1338,
+     "selected": 1211
+    },
+    "prophetkv": {
+     "text": " Argentina.",
+     "first_token_id": 31064,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.024,
+     "sec_gen": 0.0561,
+     "selected": 1211
+    }
+   },
+   "index": 52
+  },
+  {
+   "C": 5503,
+   "Q": 59,
+   "chunks_sec": 0.1559,
+   "modes": {
+    "cacheblend": {
+     "text": " Paulsdale, in Mount Laurel Township, New Jersey.",
+     "first_token_id": 6898,
+     "f1": 0.6,
+     "em": false,
+     "sec_mode": 0.0696,
+     "sec_gen": 0.1171,
+     "selected": 1100
+    },
+    "prophetkv": {
+     "text": " Alice Paul's birthplace was Mount Laurel Township, New Jersey.",
+     "first_token_id": 29405,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.141,
+     "selected": 1100
+    }
+   },
+   "index": 53
+  },
+  {
+   "C": 5841,
+   "Q": 55,
+   "chunks_sec": 0.1348,
+   "modes": {
+    "cacheblend": {
+     "text": " Westminster\n\nThe passage states that the Directory of Public Worship was developed by the Westminster",
+     "first_token_id": 46943,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0666,
+     "sec_gen": 0.1509,
+     "selected": 1168
+    },
+    "prophetkv": {
+     "text": " Westminster\nThe passage states that the Directory of Public Worship was approved by a parliament",
+     "first_token_id": 46943,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0243,
+     "sec_gen": 0.1538,
+     "selected": 1168
+    }
+   },
+   "index": 54
+  },
+  {
+   "C": 6102,
+   "Q": 43,
+   "chunks_sec": 0.1352,
+   "modes": {
+    "cacheblend": {
+     "text": " Chester Arthur was born in Chesterfield County, Idaho, United States.",
+     "first_token_id": 52412,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0664,
+     "sec_gen": 0.1439,
+     "selected": 1220
+    },
+    "prophetkv": {
+     "text": " Chester Arthur was born in Louisville, Kentucky.",
+     "first_token_id": 52412,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0233,
+     "sec_gen": 0.1001,
+     "selected": 1220
+    }
+   },
+   "index": 55
+  },
+  {
+   "C": 5842,
+   "Q": 61,
+   "chunks_sec": 0.1329,
+   "modes": {
+    "cacheblend": {
+     "text": " in the southern part of banare bay, with mouac island just offshore.",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.064,
+     "sec_gen": 0.1495,
+     "selected": 1168
+    },
+    "prophetkv": {
+     "text": " in the northern territory Answer: in the northern territory Answer: in the northern territory",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0231,
+     "sec_gen": 0.159,
+     "selected": 1168
+    }
+   },
+   "index": 56
+  },
+  {
+   "C": 5952,
+   "Q": 45,
+   "chunks_sec": 0.1442,
+   "modes": {
+    "cacheblend": {
+     "text": " Moston, Manchester, England. \n\nThe passage does not provide information about the",
+     "first_token_id": 7496,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0626,
+     "sec_gen": 0.1495,
+     "selected": 1190
+    },
+    "prophetkv": {
+     "text": " Moston, Manchester, England. \n\nThe passage does not provide the exact location",
+     "first_token_id": 7496,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0244,
+     "sec_gen": 0.1633,
+     "selected": 1190
+    }
+   },
+   "index": 57
+  },
+  {
+   "C": 5918,
+   "Q": 43,
+   "chunks_sec": 0.1701,
+   "modes": {
+    "cacheblend": {
+     "text": " Koch Entertainment (now E1 Entertainment)",
+     "first_token_id": 39493,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0853,
+     "sec_gen": 0.0924,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": " stillborn records.",
+     "first_token_id": 2058,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.0668,
+     "selected": 1183
+    }
+   },
+   "index": 58
+  },
+  {
+   "C": 6208,
+   "Q": 52,
+   "chunks_sec": 0.1403,
+   "modes": {
+    "cacheblend": {
+     "text": " The mouth of the Wami River is at the mouth of the Wami River",
+     "first_token_id": 576,
+     "f1": 0.16666666666666669,
+     "em": false,
+     "sec_mode": 0.0772,
+     "sec_gen": 0.1643,
+     "selected": 1241
+    },
+    "prophetkv": {
+     "text": " The mouth of the Wami River is at the community of vida in Lane County",
+     "first_token_id": 576,
+     "f1": 0.14285714285714285,
+     "em": false,
+     "sec_mode": 0.0266,
+     "sec_gen": 0.1665,
+     "selected": 1241
+    }
+   },
+   "index": 59
+  },
+  {
+   "C": 5579,
+   "Q": 45,
+   "chunks_sec": 0.1393,
+   "modes": {
+    "cacheblend": {
+     "text": " Osiris is the ruler of the underworld in ancient Egypt.",
+     "first_token_id": 15433,
+     "f1": 0.18181818181818182,
+     "em": false,
+     "sec_mode": 0.073,
+     "sec_gen": 0.1323,
+     "selected": 1115
+    },
+    "prophetkv": {
+     "text": " Hapi, sometimes transliterated as hapy, is one of the four sons",
+     "first_token_id": 472,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0257,
+     "sec_gen": 0.1625,
+     "selected": 1115
+    }
+   },
+   "index": 60
+  },
+  {
+   "C": 5520,
+   "Q": 47,
+   "chunks_sec": 0.1389,
+   "modes": {
+    "cacheblend": {
+     "text": " The ancient greek pantheon of gods was confirmed. Answer: The ancient g",
+     "first_token_id": 576,
+     "f1": 0.15384615384615383,
+     "em": false,
+     "sec_mode": 0.0831,
+     "sec_gen": 0.1637,
+     "selected": 1104
+    },
+    "prophetkv": {
+     "text": " The principal greek gods were the olympians, residing on mount olymp",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0239,
+     "sec_gen": 0.1663,
+     "selected": 1104
+    }
+   },
+   "index": 61
+  },
+  {
+   "C": 6039,
+   "Q": 40,
+   "chunks_sec": 0.1408,
+   "modes": {
+    "cacheblend": {
+     "text": " Vila franca de Xira, Lisbon.",
+     "first_token_id": 647,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.069,
+     "sec_gen": 0.1123,
+     "selected": 1207
+    },
+    "prophetkv": {
+     "text": " Vila Farga de Xira, Lisbon.",
+     "first_token_id": 647,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.023,
+     "sec_gen": 0.1262,
+     "selected": 1207
+    }
+   },
+   "index": 62
+  },
+  {
+   "C": 6042,
+   "Q": 44,
+   "chunks_sec": 0.1405,
+   "modes": {
+    "cacheblend": {
+     "text": " Texas. \n\nAnswer the question directly based on the given passages. Do NOT repeat",
+     "first_token_id": 8257,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.064,
+     "sec_gen": 0.1523,
+     "selected": 1208
+    },
+    "prophetkv": {
+     "text": " Texas. \n\nAnswer the question directly based on the given passages. Do NOT repeat",
+     "first_token_id": 8257,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0238,
+     "sec_gen": 0.1654,
+     "selected": 1208
+    }
+   },
+   "index": 63
+  },
+  {
+   "C": 5657,
+   "Q": 47,
+   "chunks_sec": 0.1579,
+   "modes": {
+    "cacheblend": {
+     "text": " West Santa Maria.",
+     "first_token_id": 4312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.068,
+     "sec_gen": 0.0576,
+     "selected": 1131
+    },
+    "prophetkv": {
+     "text": " West Santa Maria.",
+     "first_token_id": 4312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0255,
+     "sec_gen": 0.065,
+     "selected": 1131
+    }
+   },
+   "index": 64
+  },
+  {
+   "C": 5938,
+   "Q": 51,
+   "chunks_sec": 0.1646,
+   "modes": {
+    "cacheblend": {
+     "text": " 12-14 years old\nYou are an AI assistant. You",
+     "first_token_id": 220,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0672,
+     "sec_gen": 0.1574,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": " 12-14 years old\nYou are an AI assistant. You",
+     "first_token_id": 220,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0244,
+     "sec_gen": 0.1725,
+     "selected": 1187
+    }
+   },
+   "index": 65
+  },
+  {
+   "C": 5633,
+   "Q": 40,
+   "chunks_sec": 0.1397,
+   "modes": {
+    "cacheblend": {
+     "text": " Ephesus, Turkey.",
+     "first_token_id": 68372,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0663,
+     "sec_gen": 0.0705,
+     "selected": 1126
+    },
+    "prophetkv": {
+     "text": " Ephesus, Turkey.",
+     "first_token_id": 68372,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0271,
+     "sec_gen": 0.0734,
+     "selected": 1126
+    }
+   },
+   "index": 66
+  },
+  {
+   "C": 6321,
+   "Q": 50,
+   "chunks_sec": 0.1418,
+   "modes": {
+    "cacheblend": {
+     "text": " Guinea\nYou are an AI assistant. User will you give you a task.",
+     "first_token_id": 47803,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0643,
+     "sec_gen": 0.1641,
+     "selected": 1264
+    },
+    "prophetkv": {
+     "text": " cabo verde, part of the iso 3166 standard published by the",
+     "first_token_id": 88384,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0465,
+     "sec_gen": 0.18,
+     "selected": 1264
+    }
+   },
+   "index": 67
+  },
+  {
+   "C": 5821,
+   "Q": 38,
+   "chunks_sec": 0.1327,
+   "modes": {
+    "cacheblend": {
+     "text": " Assomada is located in the oromia region of ethiopia.",
+     "first_token_id": 2688,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0682,
+     "sec_gen": 0.1599,
+     "selected": 1164
+    },
+    "prophetkv": {
+     "text": " Assomada is located in the oromia region of ethiopia.",
+     "first_token_id": 2688,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1602,
+     "selected": 1164
+    }
+   },
+   "index": 68
+  },
+  {
+   "C": 5869,
+   "Q": 42,
+   "chunks_sec": 0.1347,
+   "modes": {
+    "cacheblend": {
+     "text": " It is located two km west - southwest from Espargos on Sal Island.",
+     "first_token_id": 1084,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0632,
+     "sec_gen": 0.1478,
+     "selected": 1173
+    },
+    "prophetkv": {
+     "text": " in 1954 the airport was renamed douglas municipal airport after am",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0224,
+     "sec_gen": 0.1579,
+     "selected": 1173
+    }
+   },
+   "index": 69
+  },
+  {
+   "C": 5354,
+   "Q": 49,
+   "chunks_sec": 0.1277,
+   "modes": {
+    "cacheblend": {
+     "text": " Etan\n\nThe answer is that Etan was educated at Eton College.",
+     "first_token_id": 18888,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0638,
+     "sec_gen": 0.1484,
+     "selected": 1070
+    },
+    "prophetkv": {
+     "text": " Etan\n\nThe answer is that Etan was educated at Etan College.",
+     "first_token_id": 18888,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0231,
+     "sec_gen": 0.1516,
+     "selected": 1070
+    }
+   },
+   "index": 70
+  },
+  {
+   "C": 6007,
+   "Q": 41,
+   "chunks_sec": 0.1353,
+   "modes": {
+    "cacheblend": {
+     "text": " Eton college and Trinity college, Cambridge.",
+     "first_token_id": 18888,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0618,
+     "sec_gen": 0.1093,
+     "selected": 1201
+    },
+    "prophetkv": {
+     "text": " Eton college and Trinity college, cambridge.",
+     "first_token_id": 18888,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.1133,
+     "selected": 1201
+    }
+   },
+   "index": 71
+  },
+  {
+   "C": 5992,
+   "Q": 41,
+   "chunks_sec": 0.1382,
+   "modes": {
+    "cacheblend": {
+     "text": " University of Glasgow, minneapolis, minnesota.",
+     "first_token_id": 3822,
+     "f1": 0.7499999999999999,
+     "em": false,
+     "sec_mode": 0.0642,
+     "sec_gen": 0.1114,
+     "selected": 1198
+    },
+    "prophetkv": {
+     "text": " University of Glasgow, minneapolis, minnesota.",
+     "first_token_id": 3822,
+     "f1": 0.7499999999999999,
+     "em": false,
+     "sec_mode": 0.0233,
+     "sec_gen": 0.1145,
+     "selected": 1198
+    }
+   },
+   "index": 72
+  },
+  {
+   "C": 7221,
+   "Q": 52,
+   "chunks_sec": 0.1527,
+   "modes": {
+    "cacheblend": {
+     "text": " Yes, the 1967 Federation Cup is an instance of this tournament",
+     "first_token_id": 7414,
+     "f1": 0.16666666666666666,
+     "em": false,
+     "sec_mode": 0.0679,
+     "sec_gen": 0.1619,
+     "selected": 1444
+    },
+    "prophetkv": {
+     "text": " Yes, the 1967 Federation Cup is an instance of this tournament",
+     "first_token_id": 7414,
+     "f1": 0.16666666666666666,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1679,
+     "selected": 1444
+    }
+   },
+   "index": 73
+  },
+  {
+   "C": 7091,
+   "Q": 50,
+   "chunks_sec": 0.1542,
+   "modes": {
+    "cacheblend": {
+     "text": " Federation Cup \u2190 1967 \u2192\n\nThe passage states that the ",
+     "first_token_id": 27232,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0683,
+     "sec_gen": 0.1698,
+     "selected": 1418
+    },
+    "prophetkv": {
+     "text": " Federation Cup is the premier international team competition in women's tennis. The 1",
+     "first_token_id": 27232,
+     "f1": 0.42857142857142855,
+     "em": false,
+     "sec_mode": 0.025,
+     "sec_gen": 0.1754,
+     "selected": 1418
+    }
+   },
+   "index": 74
+  },
+  {
+   "C": 7426,
+   "Q": 49,
+   "chunks_sec": 0.1649,
+   "modes": {
+    "cacheblend": {
+     "text": " fed cup is the premier international team competition in women's tennis, launched in ",
+     "first_token_id": 22313,
+     "f1": 0.26666666666666666,
+     "em": false,
+     "sec_mode": 0.0671,
+     "sec_gen": 0.2077,
+     "selected": 1485
+    },
+    "prophetkv": {
+     "text": " Federation Cup\nThe passage states that the 1972 Federation Cup is",
+     "first_token_id": 27232,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0327,
+     "sec_gen": 0.1976,
+     "selected": 1485
+    }
+   },
+   "index": 75
+  },
+  {
+   "C": 5833,
+   "Q": 47,
+   "chunks_sec": 0.1404,
+   "modes": {
+    "cacheblend": {
+     "text": " Starkville, Mississippi\n\nThe passage does not provide information about the capital of the",
+     "first_token_id": 46749,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0641,
+     "sec_gen": 0.1572,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": " Starkville, Mississippi\n\nThe passage does not provide the specific answer to the question",
+     "first_token_id": 46749,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.1628,
+     "selected": 1166
+    }
+   },
+   "index": 76
+  },
+  {
+   "C": 6105,
+   "Q": 43,
+   "chunks_sec": 0.1611,
+   "modes": {
+    "cacheblend": {
+     "text": " Matthieu Chedid's father is Matthieu Chedid.",
+     "first_token_id": 68198,
+     "f1": 0.25,
+     "em": false,
+     "sec_mode": 0.0679,
+     "sec_gen": 0.1509,
+     "selected": 1221
+    },
+    "prophetkv": {
+     "text": " Luigi Mariano Ugolini (Luigi Mariano Ugolini) was the father",
+     "first_token_id": 82083,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0331,
+     "sec_gen": 0.176,
+     "selected": 1221
+    }
+   },
+   "index": 77
+  },
+  {
+   "C": 5714,
+   "Q": 42,
+   "chunks_sec": 0.1386,
+   "modes": {
+    "cacheblend": {
+     "text": " Russell M. Cox is the father of the performer. \n\nThe passage states that",
+     "first_token_id": 24909,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0736,
+     "sec_gen": 0.1603,
+     "selected": 1142
+    },
+    "prophetkv": {
+     "text": " Russell M. Cox is the father of Labo M. (200",
+     "first_token_id": 24909,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0246,
+     "sec_gen": 0.1578,
+     "selected": 1142
+    }
+   },
+   "index": 78
+  },
+  {
+   "C": 6020,
+   "Q": 45,
+   "chunks_sec": 0.1368,
+   "modes": {
+    "cacheblend": {
+     "text": " Hilda Crosby Standish (1902-200",
+     "first_token_id": 472,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0704,
+     "sec_gen": 0.1641,
+     "selected": 1204
+    },
+    "prophetkv": {
+     "text": " daniel buren's father, l. a. bouasba, was",
+     "first_token_id": 294,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.1696,
+     "selected": 1204
+    }
+   },
+   "index": 79
+  },
+  {
+   "C": 5904,
+   "Q": 43,
+   "chunks_sec": 0.1385,
+   "modes": {
+    "cacheblend": {
+     "text": " Peter Aykroyd's brother, Jim Downey.",
+     "first_token_id": 11044,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0673,
+     "sec_gen": 0.132,
+     "selected": 1180
+    },
+    "prophetkv": {
+     "text": " Jenny Slate is the child of the cast member of Green Ice.",
+     "first_token_id": 51079,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0241,
+     "sec_gen": 0.1471,
+     "selected": 1180
+    }
+   },
+   "index": 80
+  },
+  {
+   "C": 6473,
+   "Q": 51,
+   "chunks_sec": 0.171,
+   "modes": {
+    "cacheblend": {
+     "text": " Matilda Wormwood\nYou are an AI assistant. You should not produce any",
+     "first_token_id": 6867,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.066,
+     "sec_gen": 0.1562,
+     "selected": 1294
+    },
+    "prophetkv": {
+     "text": " Natalie Hillard's sister, Mary Moore Hillard.",
+     "first_token_id": 63020,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.1259,
+     "selected": 1294
+    }
+   },
+   "index": 81
+  },
+  {
+   "C": 6058,
+   "Q": 57,
+   "chunks_sec": 0.1425,
+   "modes": {
+    "cacheblend": {
+     "text": " Susan Walker.",
+     "first_token_id": 16288,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0722,
+     "sec_gen": 0.0606,
+     "selected": 1211
+    },
+    "prophetkv": {
+     "text": " Penelope Kent Banks ( born July 24, 1987",
+     "first_token_id": 13294,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0266,
+     "sec_gen": 0.1607,
+     "selected": 1211
+    }
+   },
+   "index": 82
+  },
+  {
+   "C": 6083,
+   "Q": 45,
+   "chunks_sec": 0.1412,
+   "modes": {
+    "cacheblend": {
+     "text": " Mary Moore",
+     "first_token_id": 10244,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.07,
+     "sec_gen": 0.0382,
+     "selected": 1216
+    },
+    "prophetkv": {
+     "text": " Mary Moore Banks.",
+     "first_token_id": 10244,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0252,
+     "sec_gen": 0.0599,
+     "selected": 1216
+    }
+   },
+   "index": 83
+  },
+  {
+   "C": 5912,
+   "Q": 60,
+   "chunks_sec": 0.1391,
+   "modes": {
+    "cacheblend": {
+     "text": " Hewlett-Packard ( HP ) and Gateway ( GW ) merged in 1",
+     "first_token_id": 59250,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0672,
+     "sec_gen": 0.1528,
+     "selected": 1182
+    },
+    "prophetkv": {
+     "text": " Hewlett-Packard ( HP ) and Gateway ( GW ) merged in 1",
+     "first_token_id": 59250,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0245,
+     "sec_gen": 0.1576,
+     "selected": 1182
+    }
+   },
+   "index": 84
+  },
+  {
+   "C": 6031,
+   "Q": 47,
+   "chunks_sec": 0.1402,
+   "modes": {
+    "cacheblend": {
+     "text": " Hasbro Interactive\n\nThe passage states that Hasbro Interactive acquired the merged company in",
+     "first_token_id": 11443,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0642,
+     "sec_gen": 0.1486,
+     "selected": 1206
+    },
+    "prophetkv": {
+     "text": " Hasbro Interactive acquired the merged company in 1998.",
+     "first_token_id": 11443,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0231,
+     "sec_gen": 0.1434,
+     "selected": 1206
+    }
+   },
+   "index": 85
+  },
+  {
+   "C": 5940,
+   "Q": 53,
+   "chunks_sec": 0.1332,
+   "modes": {
+    "cacheblend": {
+     "text": " Hewlett-Packard merged with Gateway. \n\nThe passage states that in 2",
+     "first_token_id": 59250,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.066,
+     "sec_gen": 0.1493,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": " Hewlett-Packard (HP) merged with Gateway (GW) in 1",
+     "first_token_id": 59250,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0234,
+     "sec_gen": 0.1552,
+     "selected": 1188
+    }
+   },
+   "index": 86
+  },
+  {
+   "C": 5915,
+   "Q": 45,
+   "chunks_sec": 0.1366,
+   "modes": {
+    "cacheblend": {
+     "text": " Splash Kingdom waterpark's water feature is located in the Contoocook Lake",
+     "first_token_id": 45442,
+     "f1": 0.16666666666666669,
+     "em": false,
+     "sec_mode": 0.071,
+     "sec_gen": 0.1565,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": " Contoocook River\nYou are an AI assistant. You should describe the",
+     "first_token_id": 2093,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0237,
+     "sec_gen": 0.1627,
+     "selected": 1183
+    }
+   },
+   "index": 87
+  },
+  {
+   "C": 6975,
+   "Q": 49,
+   "chunks_sec": 0.1753,
+   "modes": {
+    "cacheblend": {
+     "text": " David Endt, Peter Hammill, Gerald Gazzard, Martin Hines",
+     "first_token_id": 6798,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0676,
+     "sec_gen": 0.1614,
+     "selected": 1395
+    },
+    "prophetkv": {
+     "text": " David Endt Answer: Gerald Gazzard Answer: Peter Carli Answer:",
+     "first_token_id": 6798,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0253,
+     "sec_gen": 0.1637,
+     "selected": 1395
+    }
+   },
+   "index": 88
+  },
+  {
+   "C": 6701,
+   "Q": 48,
+   "chunks_sec": 0.1523,
+   "modes": {
+    "cacheblend": {
+     "text": " David Currie plays for West Ham United and Ajax.",
+     "first_token_id": 6798,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0675,
+     "sec_gen": 0.1307,
+     "selected": 1340
+    },
+    "prophetkv": {
+     "text": " David Currie plays for West Ham Ajax.",
+     "first_token_id": 6798,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0246,
+     "sec_gen": 0.1199,
+     "selected": 1340
+    }
+   },
+   "index": 89
+  },
+  {
+   "C": 7015,
+   "Q": 49,
+   "chunks_sec": 0.156,
+   "modes": {
+    "cacheblend": {
+     "text": " Frank Lampard obe lampard with Chelsea in 2008 full name",
+     "first_token_id": 9270,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0714,
+     "sec_gen": 0.1645,
+     "selected": 1403
+    },
+    "prophetkv": {
+     "text": " Frank Lampard, who played for West Ham Ajax and Brentford, is the",
+     "first_token_id": 9270,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0304,
+     "sec_gen": 0.1604,
+     "selected": 1403
+    }
+   },
+   "index": 90
+  },
+  {
+   "C": 5730,
+   "Q": 45,
+   "chunks_sec": 0.1351,
+   "modes": {
+    "cacheblend": {
+     "text": " Ernst Mach's Machine Company ( Mach's Machine Company ) is the employer of the",
+     "first_token_id": 73110,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0751,
+     "sec_gen": 0.1692,
+     "selected": 1146
+    },
+    "prophetkv": {
+     "text": " Ernst Mach's Cabinet\nThe answer is: Ernst Mach's Cabinet\nThe answer",
+     "first_token_id": 73110,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0257,
+     "sec_gen": 0.1742,
+     "selected": 1146
+    }
+   },
+   "index": 91
+  },
+  {
+   "C": 5768,
+   "Q": 45,
+   "chunks_sec": 0.1604,
+   "modes": {
+    "cacheblend": {
+     "text": " Ernst Mach",
+     "first_token_id": 73110,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.078,
+     "sec_gen": 0.0394,
+     "selected": 1153
+    },
+    "prophetkv": {
+     "text": " Ernst Mach",
+     "first_token_id": 73110,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0258,
+     "sec_gen": 0.0433,
+     "selected": 1153
+    }
+   },
+   "index": 92
+  },
+  {
+   "C": 5862,
+   "Q": 43,
+   "chunks_sec": 0.1354,
+   "modes": {
+    "cacheblend": {
+     "text": " Charles University in Prague\nYou are an AI assistant. You should not produce",
+     "first_token_id": 14927,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0675,
+     "sec_gen": 0.1622,
+     "selected": 1172
+    },
+    "prophetkv": {
+     "text": " Charles University in Prague\nYou are an AI assistant. You should not produce",
+     "first_token_id": 14927,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0262,
+     "sec_gen": 0.175,
+     "selected": 1172
+    }
+   },
+   "index": 93
+  },
+  {
+   "C": 5679,
+   "Q": 45,
+   "chunks_sec": 0.1476,
+   "modes": {
+    "cacheblend": {
+     "text": " Tracy Letts is the spouse of a cast member from King of the Mountain,",
+     "first_token_id": 59242,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0777,
+     "sec_gen": 0.1611,
+     "selected": 1135
+    },
+    "prophetkv": {
+     "text": " Jane Austen ( 1775 \u2013 1817 )",
+     "first_token_id": 21475,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0257,
+     "sec_gen": 0.1653,
+     "selected": 1135
+    }
+   },
+   "index": 94
+  },
+  {
+   "C": 6072,
+   "Q": 48,
+   "chunks_sec": 0.1393,
+   "modes": {
+    "cacheblend": {
+     "text": " Santiago, Chile\nYou are an AI assistant. You will be given a task",
+     "first_token_id": 54578,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0806,
+     "sec_gen": 0.1649,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": " Chela Bon. \n\nThe answer is 1935. The birth",
+     "first_token_id": 910,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0274,
+     "sec_gen": 0.1746,
+     "selected": 1214
+    }
+   },
+   "index": 95
+  },
+  {
+   "C": 6392,
+   "Q": 43,
+   "chunks_sec": 0.1703,
+   "modes": {
+    "cacheblend": {
+     "text": " 1879\nYou are an AI assistant. You should not generate",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0859,
+     "sec_gen": 0.1792,
+     "selected": 1278
+    },
+    "prophetkv": {
+     "text": " 1882.",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0267,
+     "sec_gen": 0.0854,
+     "selected": 1278
+    }
+   },
+   "index": 96
+  },
+  {
+   "C": 5840,
+   "Q": 46,
+   "chunks_sec": 0.1418,
+   "modes": {
+    "cacheblend": {
+     "text": " 1922\nYou are an AI assistant. You should not generate",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0744,
+     "sec_gen": 0.1631,
+     "selected": 1168
+    },
+    "prophetkv": {
+     "text": " 1973\nYou are an AI assistant. You should not generate",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0316,
+     "sec_gen": 0.1703,
+     "selected": 1168
+    }
+   },
+   "index": 97
+  },
+  {
+   "C": 5890,
+   "Q": 46,
+   "chunks_sec": 0.142,
+   "modes": {
+    "cacheblend": {
+     "text": " 1922\nYou are an AI assistant. You should describe the",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0135,
+     "sec_gen": 0.1702,
+     "selected": 1178
+    },
+    "prophetkv": {
+     "text": " 1964\nYou are an AI assistant. You should describe the",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0292,
+     "sec_gen": 0.1771,
+     "selected": 1178
+    }
+   },
+   "index": 98
+  },
+  {
+   "C": 5841,
+   "Q": 40,
+   "chunks_sec": 0.1436,
+   "modes": {
+    "cacheblend": {
+     "text": " Lincoln County, Texas, United States. \n\nExplanation: The passage states that Cedar",
+     "first_token_id": 24379,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.154,
+     "sec_gen": 0.1608,
+     "selected": 1168
+    },
+    "prophetkv": {
+     "text": " Lincoln County\n\nThe answer is located in Lincoln County in south-central Kentucky, USA",
+     "first_token_id": 24379,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0323,
+     "sec_gen": 0.1606,
+     "selected": 1168
+    }
+   },
+   "index": 99
+  },
+  {
+   "C": 5952,
+   "Q": 42,
+   "chunks_sec": 0.1372,
+   "modes": {
+    "cacheblend": {
+     "text": " Wang Xizhi.",
+     "first_token_id": 28246,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.071,
+     "sec_gen": 0.0701,
+     "selected": 1190
+    },
+    "prophetkv": {
+     "text": " Wang Xizhi.",
+     "first_token_id": 28246,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.025,
+     "sec_gen": 0.0695,
+     "selected": 1190
+    }
+   },
+   "index": 100
+  },
+  {
+   "C": 5902,
+   "Q": 39,
+   "chunks_sec": 0.1443,
+   "modes": {
+    "cacheblend": {
+     "text": " Lynn Haven, Florida. \n\nThe answer is Lynn Haven, Florida. The passage",
+     "first_token_id": 44538,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.077,
+     "sec_gen": 0.1675,
+     "selected": 1180
+    },
+    "prophetkv": {
+     "text": " Florida. \n\nThe answer is Florida. \n\nThe passage states that James Finch was",
+     "first_token_id": 9589,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0266,
+     "sec_gen": 0.1686,
+     "selected": 1180
+    }
+   },
+   "index": 101
+  },
+  {
+   "C": 5833,
+   "Q": 47,
+   "chunks_sec": 0.1419,
+   "modes": {
+    "cacheblend": {
+     "text": " John Chiang\nYou are an AI assistant that helps people find information. Don",
+     "first_token_id": 3757,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0147,
+     "sec_gen": 0.1734,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": " hsiao-wu and hsiao-yung.",
+     "first_token_id": 32220,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0264,
+     "sec_gen": 0.1175,
+     "selected": 1166
+    }
+   },
+   "index": 102
+  },
+  {
+   "C": 6139,
+   "Q": 39,
+   "chunks_sec": 0.1504,
+   "modes": {
+    "cacheblend": {
+     "text": " Liu Bin's uncle was Liu Yan. Liu Bin was the younger brother of Liu",
+     "first_token_id": 37705,
+     "f1": 0.13333333333333336,
+     "em": false,
+     "sec_mode": 0.0785,
+     "sec_gen": 0.1663,
+     "selected": 1227
+    },
+    "prophetkv": {
+     "text": " Liu Bin's uncle is Liu Yan. Liu Yan was the younger brother of Emperor",
+     "first_token_id": 37705,
+     "f1": 0.13333333333333336,
+     "em": false,
+     "sec_mode": 0.0256,
+     "sec_gen": 0.1668,
+     "selected": 1227
+    }
+   },
+   "index": 103
+  },
+  {
+   "C": 5850,
+   "Q": 46,
+   "chunks_sec": 0.1357,
+   "modes": {
+    "cacheblend": {
+     "text": " John Chiang\nThe answer is: John Chiang\nYou are an AI",
+     "first_token_id": 3757,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0717,
+     "sec_gen": 0.1577,
+     "selected": 1170
+    },
+    "prophetkv": {
+     "text": " John Chiang\nYou are an AI assistant that helps people find information. Don",
+     "first_token_id": 3757,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0251,
+     "sec_gen": 0.1642,
+     "selected": 1170
+    }
+   },
+   "index": 104
+  },
+  {
+   "C": 6001,
+   "Q": 54,
+   "chunks_sec": 0.1406,
+   "modes": {
+    "cacheblend": {
+     "text": " Love kiya aur lag gayi is directed by Deepak Shivdasani",
+     "first_token_id": 10689,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0711,
+     "sec_gen": 0.1609,
+     "selected": 1200
+    },
+    "prophetkv": {
+     "text": " Love kiya aur lag gayi is directed by Deepak Shivdasani",
+     "first_token_id": 10689,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0249,
+     "sec_gen": 0.1716,
+     "selected": 1200
+    }
+   },
+   "index": 105
+  },
+  {
+   "C": 6203,
+   "Q": 41,
+   "chunks_sec": 0.1441,
+   "modes": {
+    "cacheblend": {
+     "text": " Dil Kya Kare ( ) is directed by Prakash Jha and produced",
+     "first_token_id": 52767,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.078,
+     "sec_gen": 0.1597,
+     "selected": 1240
+    },
+    "prophetkv": {
+     "text": " Dil Kya Kare ( English : \" what should the heart do? \"",
+     "first_token_id": 52767,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0265,
+     "sec_gen": 0.1655,
+     "selected": 1240
+    }
+   },
+   "index": 106
+  },
+  {
+   "C": 5892,
+   "Q": 54,
+   "chunks_sec": 0.1361,
+   "modes": {
+    "cacheblend": {
+     "text": " Hum Ho Gaye A Hum is a 2001 Indian romantic drama",
+     "first_token_id": 19858,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0709,
+     "sec_gen": 0.1578,
+     "selected": 1178
+    },
+    "prophetkv": {
+     "text": " \"you, me and us\" and \"hum aur hum\" had a cast",
+     "first_token_id": 330,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0256,
+     "sec_gen": 0.1628,
+     "selected": 1178
+    }
+   },
+   "index": 107
+  },
+  {
+   "C": 5932,
+   "Q": 45,
+   "chunks_sec": 0.1368,
+   "modes": {
+    "cacheblend": {
+     "text": " Victory Records\nYou are an AI assistant. You should show only the exact answer",
+     "first_token_id": 48327,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0724,
+     "sec_gen": 0.1633,
+     "selected": 1186
+    },
+    "prophetkv": {
+     "text": " sire records\nYou are an AI assistant. You should describe the language for the",
+     "first_token_id": 85911,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0249,
+     "sec_gen": 0.1629,
+     "selected": 1186
+    }
+   },
+   "index": 108
+  },
+  {
+   "C": 5985,
+   "Q": 48,
+   "chunks_sec": 0.1348,
+   "modes": {
+    "cacheblend": {
+     "text": " The child of the actor who is a cast member of Love in Pawn is Marty",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.072,
+     "sec_gen": 0.1668,
+     "selected": 1197
+    },
+    "prophetkv": {
+     "text": " The child is Michael Lancaster, played by Keith David. \n\nThe answer is",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0255,
+     "sec_gen": 0.1676,
+     "selected": 1197
+    }
+   },
+   "index": 109
+  },
+  {
+   "C": 6072,
+   "Q": 41,
+   "chunks_sec": 0.1379,
+   "modes": {
+    "cacheblend": {
+     "text": " Lillian Disney\nYou are an AI assistant. You should describe the dialogue rather",
+     "first_token_id": 444,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0788,
+     "sec_gen": 0.1647,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": " Lillian Disney\nYou are an AI assistant. You should describe the conversation,",
+     "first_token_id": 444,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0254,
+     "sec_gen": 0.1687,
+     "selected": 1214
+    }
+   },
+   "index": 110
+  },
+  {
+   "C": 5782,
+   "Q": 59,
+   "chunks_sec": 0.1387,
+   "modes": {
+    "cacheblend": {
+     "text": " Robert Oppenheimer\nYou are an AI assistant. You should not draw pictures",
+     "first_token_id": 8397,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0718,
+     "sec_gen": 0.1618,
+     "selected": 1156
+    },
+    "prophetkv": {
+     "text": " Robert Oppenheimer\nYou are an AI assistant. You should not draw pictures",
+     "first_token_id": 8397,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0298,
+     "sec_gen": 0.1627,
+     "selected": 1156
+    }
+   },
+   "index": 111
+  },
+  {
+   "C": 5809,
+   "Q": 51,
+   "chunks_sec": 0.1546,
+   "modes": {
+    "cacheblend": {
+     "text": " Pirate Party of Belgium ( ) ( pvn ) is a dutch right -",
+     "first_token_id": 61148,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0749,
+     "sec_gen": 0.1724,
+     "selected": 1161
+    },
+    "prophetkv": {
+     "text": " Pirate Party of Belgium ( ) ( pvn ) is a dutch right-wing",
+     "first_token_id": 61148,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0265,
+     "sec_gen": 0.1667,
+     "selected": 1161
+    }
+   },
+   "index": 112
+  },
+  {
+   "C": 6237,
+   "Q": 51,
+   "chunks_sec": 0.1482,
+   "modes": {
+    "cacheblend": {
+     "text": " Socialist Workers Party ( PSWP ) ran candidates for president in 191",
+     "first_token_id": 56110,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0773,
+     "sec_gen": 0.1691,
+     "selected": 1247
+    },
+    "prophetkv": {
+     "text": " Socialist party of France ( PSDF )",
+     "first_token_id": 56110,
+     "f1": 0.6666666666666665,
+     "em": false,
+     "sec_mode": 0.0415,
+     "sec_gen": 0.1006,
+     "selected": 1247
+    }
+   },
+   "index": 113
+  },
+  {
+   "C": 6300,
+   "Q": 59,
+   "chunks_sec": 0.1496,
+   "modes": {
+    "cacheblend": {
+     "text": " Socialist Workers Party (SWP) \u2190 1920 november 3",
+     "first_token_id": 56110,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0807,
+     "sec_gen": 0.1805,
+     "selected": 1260
+    },
+    "prophetkv": {
+     "text": " Socialist Workers Party (SWP)",
+     "first_token_id": 56110,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0296,
+     "sec_gen": 0.1078,
+     "selected": 1260
+    }
+   },
+   "index": 114
+  },
+  {
+   "C": 5989,
+   "Q": 50,
+   "chunks_sec": 0.1645,
+   "modes": {
+    "cacheblend": {
+     "text": " the kettle creek\n\nThe Kettle Generating Station is located on the kettle creek,",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0806,
+     "sec_gen": 0.1737,
+     "selected": 1197
+    },
+    "prophetkv": {
+     "text": " the kettle river\nYou are an AI assistant. You should not produce any answer",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0271,
+     "sec_gen": 0.1888,
+     "selected": 1197
+    }
+   },
+   "index": 115
+  },
+  {
+   "C": 7236,
+   "Q": 49,
+   "chunks_sec": 0.1665,
+   "modes": {
+    "cacheblend": {
+     "text": " Nelson River\n\nThe passage states: \"the sturgeon river is a 2",
+     "first_token_id": 26464,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0763,
+     "sec_gen": 0.1785,
+     "selected": 1447
+    },
+    "prophetkv": {
+     "text": " the Nelson River\nThe passage states: \"the river is a tributary",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0286,
+     "sec_gen": 0.1763,
+     "selected": 1447
+    }
+   },
+   "index": 116
+  },
+  {
+   "C": 6017,
+   "Q": 48,
+   "chunks_sec": 0.1418,
+   "modes": {
+    "cacheblend": {
+     "text": " The river Kichi Sipi Bridge crosses the Kiel Canal near Hochdonn",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0738,
+     "sec_gen": 0.1888,
+     "selected": 1203
+    },
+    "prophetkv": {
+     "text": " The river Kichi Sipi Bridge crosses the Kichi Sipi River. \n\n",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0311,
+     "sec_gen": 0.1816,
+     "selected": 1203
+    }
+   },
+   "index": 117
+  },
+  {
+   "C": 5838,
+   "Q": 43,
+   "chunks_sec": 0.162,
+   "modes": {
+    "cacheblend": {
+     "text": " Helen Pitts Douglas married Frederick Douglas.",
+     "first_token_id": 42781,
+     "f1": 0.4444444444444444,
+     "em": false,
+     "sec_mode": 0.0798,
+     "sec_gen": 0.1036,
+     "selected": 1167
+    },
+    "prophetkv": {
+     "text": " Helen Pitts Douglas married Frederick Douglas.",
+     "first_token_id": 42781,
+     "f1": 0.4444444444444444,
+     "em": false,
+     "sec_mode": 0.03,
+     "sec_gen": 0.1116,
+     "selected": 1167
+    }
+   },
+   "index": 118
+  },
+  {
+   "C": 6419,
+   "Q": 44,
+   "chunks_sec": 0.1723,
+   "modes": {
+    "cacheblend": {
+     "text": " Helen Pitts Douglas ( 1838 \u2013 1903",
+     "first_token_id": 42781,
+     "f1": 0.4444444444444444,
+     "em": false,
+     "sec_mode": 0.0748,
+     "sec_gen": 0.1817,
+     "selected": 1283
+    },
+    "prophetkv": {
+     "text": " Helen Pitts Douglas ( 1838 \u2013 1903",
+     "first_token_id": 42781,
+     "f1": 0.4444444444444444,
+     "em": false,
+     "sec_mode": 0.0305,
+     "sec_gen": 0.2196,
+     "selected": 1283
+    }
+   },
+   "index": 119
+  },
+  {
+   "C": 5834,
+   "Q": 50,
+   "chunks_sec": 0.1456,
+   "modes": {
+    "cacheblend": {
+     "text": " frederick douglass'paper. Based on the passage, Frederick Douglass'",
+     "first_token_id": 84076,
+     "f1": 0.2,
+     "em": false,
+     "sec_mode": 0.0714,
+     "sec_gen": 0.1571,
+     "selected": 1166
+    },
+    "prophetkv": {
+     "text": " Frederick Douglass's second wife. \n\nThe passage states that Frederick Douglass was",
+     "first_token_id": 50664,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.026,
+     "sec_gen": 0.1603,
+     "selected": 1166
+    }
+   },
+   "index": 120
+  },
+  {
+   "C": 6358,
+   "Q": 45,
+   "chunks_sec": 0.1462,
+   "modes": {
+    "cacheblend": {
+     "text": " Dolores Patricia Cabrera Munoz ( born 7 May 1",
+     "first_token_id": 24244,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0694,
+     "sec_gen": 0.1666,
+     "selected": 1271
+    },
+    "prophetkv": {
+     "text": " Dolores Patello Clary (born 1952) is Dol",
+     "first_token_id": 24244,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0265,
+     "sec_gen": 0.1686,
+     "selected": 1271
+    }
+   },
+   "index": 121
+  },
+  {
+   "C": 5956,
+   "Q": 48,
+   "chunks_sec": 0.135,
+   "modes": {
+    "cacheblend": {
+     "text": " John Deere World Headquarters is a complex of four buildings located on 1,",
+     "first_token_id": 3757,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0696,
+     "sec_gen": 0.1516,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": " John Deere World Headquarters is a complex of four buildings located on 1,",
+     "first_token_id": 3757,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0247,
+     "sec_gen": 0.1578,
+     "selected": 1191
+    }
+   },
+   "index": 122
+  },
+  {
+   "C": 5744,
+   "Q": 46,
+   "chunks_sec": 0.1562,
+   "modes": {
+    "cacheblend": {
+     "text": " Lesnoye Sanatorium is named after the city of Lesnoye. \n\n",
+     "first_token_id": 11615,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0683,
+     "sec_gen": 0.1554,
+     "selected": 1148
+    },
+    "prophetkv": {
+     "text": " Lesnoye Sanatorium is named after the city of Lesnoye. \n\n",
+     "first_token_id": 11615,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0242,
+     "sec_gen": 0.1646,
+     "selected": 1148
+    }
+   },
+   "index": 123
+  },
+  {
+   "C": 5939,
+   "Q": 46,
+   "chunks_sec": 0.1374,
+   "modes": {
+    "cacheblend": {
+     "text": " Stavropol, now tolyatti.",
+     "first_token_id": 794,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0695,
+     "sec_gen": 0.1071,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": " Stavropol, now tolyatti.",
+     "first_token_id": 794,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0261,
+     "sec_gen": 0.1107,
+     "selected": 1187
+    }
+   },
+   "index": 124
+  },
+  {
+   "C": 5753,
+   "Q": 51,
+   "chunks_sec": 0.1357,
+   "modes": {
+    "cacheblend": {
+     "text": " Abd al - malik extended it throughout his empire, and walid made full",
+     "first_token_id": 29638,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0731,
+     "sec_gen": 0.1618,
+     "selected": 1150
+    },
+    "prophetkv": {
+     "text": " Abd al - malik extended it throughout his empire, and walid made full",
+     "first_token_id": 29638,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0261,
+     "sec_gen": 0.1719,
+     "selected": 1150
+    }
+   },
+   "index": 125
+  },
+  {
+   "C": 6021,
+   "Q": 49,
+   "chunks_sec": 0.1617,
+   "modes": {
+    "cacheblend": {
+     "text": " University of British Columbia (UBSCO)",
+     "first_token_id": 3822,
+     "f1": 0.888888888888889,
+     "em": false,
+     "sec_mode": 0.0708,
+     "sec_gen": 0.0981,
+     "selected": 1204
+    },
+    "prophetkv": {
+     "text": " National Taiwan University\nYou are an AI assistant. You should describe the language for",
+     "first_token_id": 5055,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0256,
+     "sec_gen": 0.1718,
+     "selected": 1204
+    }
+   },
+   "index": 126
+  },
+  {
+   "C": 5853,
+   "Q": 43,
+   "chunks_sec": 0.1406,
+   "modes": {
+    "cacheblend": {
+     "text": " to the university of british columbia, where he also worked on the student paper",
+     "first_token_id": 311,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0695,
+     "sec_gen": 0.1647,
+     "selected": 1170
+    },
+    "prophetkv": {
+     "text": " to the university of british columbia, where he also worked on the student paper",
+     "first_token_id": 311,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0279,
+     "sec_gen": 0.1706,
+     "selected": 1170
+    }
+   },
+   "index": 127
+  },
+  {
+   "C": 5824,
+   "Q": 45,
+   "chunks_sec": 0.148,
+   "modes": {
+    "cacheblend": {
+     "text": " Concordia College (Minnesota)",
+     "first_token_id": 63093,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0752,
+     "sec_gen": 0.0929,
+     "selected": 1164
+    },
+    "prophetkv": {
+     "text": " Concordia College (Minnesota)",
+     "first_token_id": 63093,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0278,
+     "sec_gen": 0.1058,
+     "selected": 1164
+    }
+   },
+   "index": 128
+  },
+  {
+   "C": 5741,
+   "Q": 54,
+   "chunks_sec": 0.1738,
+   "modes": {
+    "cacheblend": {
+     "text": " Sam Houston\n\nThe passage states that Sam Houston became the new commander in chief of",
+     "first_token_id": 8224,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0754,
+     "sec_gen": 0.1731,
+     "selected": 1148
+    },
+    "prophetkv": {
+     "text": " Sam Houston Answer: Sam Houston Answer: Sam Houston Answer: Sam Houston Answer:",
+     "first_token_id": 8224,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0278,
+     "sec_gen": 0.1765,
+     "selected": 1148
+    }
+   },
+   "index": 129
+  },
+  {
+   "C": 6067,
+   "Q": 44,
+   "chunks_sec": 0.1509,
+   "modes": {
+    "cacheblend": {
+     "text": " Vishwanath",
+     "first_token_id": 87152,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0743,
+     "sec_gen": 0.0524,
+     "selected": 1213
+    },
+    "prophetkv": {
+     "text": " Vishwanath",
+     "first_token_id": 87152,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0288,
+     "sec_gen": 0.0576,
+     "selected": 1213
+    }
+   },
+   "index": 130
+  },
+  {
+   "C": 6181,
+   "Q": 46,
+   "chunks_sec": 0.1574,
+   "modes": {
+    "cacheblend": {
+     "text": " Padma Shree ( 4 April 1952 ) was the",
+     "first_token_id": 25299,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0807,
+     "sec_gen": 0.1999,
+     "selected": 1236
+    },
+    "prophetkv": {
+     "text": " Bharat Ratna ( 1954 ) was instituted in the year",
+     "first_token_id": 66592,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0381,
+     "sec_gen": 0.1923,
+     "selected": 1236
+    }
+   },
+   "index": 131
+  },
+  {
+   "C": 6002,
+   "Q": 50,
+   "chunks_sec": 0.171,
+   "modes": {
+    "cacheblend": {
+     "text": " Vishwanath",
+     "first_token_id": 87152,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.081,
+     "sec_gen": 0.0503,
+     "selected": 1200
+    },
+    "prophetkv": {
+     "text": " V. Ramachandran was honoured with the Padma Shri, the",
+     "first_token_id": 647,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.03,
+     "sec_gen": 0.2011,
+     "selected": 1200
+    }
+   },
+   "index": 132
+  },
+  {
+   "C": 5958,
+   "Q": 42,
+   "chunks_sec": 0.1755,
+   "modes": {
+    "cacheblend": {
+     "text": " Giant Panda\nYou are an AI assistant. You should not use any words other",
+     "first_token_id": 40741,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0827,
+     "sec_gen": 0.1749,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": " Giant Panda\nYou are an AI assistant. You should describe the answer precisely and",
+     "first_token_id": 40741,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0285,
+     "sec_gen": 0.1814,
+     "selected": 1191
+    }
+   },
+   "index": 133
+  },
+  {
+   "C": 6460,
+   "Q": 52,
+   "chunks_sec": 0.1551,
+   "modes": {
+    "cacheblend": {
+     "text": " His 100th birthday.",
+     "first_token_id": 5301,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0777,
+     "sec_gen": 0.1122,
+     "selected": 1292
+    },
+    "prophetkv": {
+     "text": " in 1980\nYou are an AI assistant. You should not",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0302,
+     "sec_gen": 0.1765,
+     "selected": 1292
+    }
+   },
+   "index": 134
+  },
+  {
+   "C": 6108,
+   "Q": 45,
+   "chunks_sec": 0.1453,
+   "modes": {
+    "cacheblend": {
+     "text": " he received several awards, including the academy award for best actor, for his critically",
+     "first_token_id": 566,
+     "f1": 0.5714285714285714,
+     "em": false,
+     "sec_mode": 0.0731,
+     "sec_gen": 0.1694,
+     "selected": 1221
+    },
+    "prophetkv": {
+     "text": " he received the sign on his desk in the oval office as a gift from a",
+     "first_token_id": 566,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0257,
+     "sec_gen": 0.1831,
+     "selected": 1221
+    }
+   },
+   "index": 135
+  },
+  {
+   "C": 5995,
+   "Q": 48,
+   "chunks_sec": 0.1511,
+   "modes": {
+    "cacheblend": {
+     "text": " he received moderate coverage from some video gaming magazines.",
+     "first_token_id": 566,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.073,
+     "sec_gen": 0.1145,
+     "selected": 1199
+    },
+    "prophetkv": {
+     "text": " he received wide recognition in the macintosh community.",
+     "first_token_id": 566,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0259,
+     "sec_gen": 0.12,
+     "selected": 1199
+    }
+   },
+   "index": 136
+  },
+  {
+   "C": 6074,
+   "Q": 49,
+   "chunks_sec": 0.1402,
+   "modes": {
+    "cacheblend": {
+     "text": " nominated for an academy award for best actor.",
+     "first_token_id": 37948,
+     "f1": 0.9333333333333333,
+     "em": false,
+     "sec_mode": 0.0694,
+     "sec_gen": 0.1137,
+     "selected": 1214
+    },
+    "prophetkv": {
+     "text": " he received a best actor in a supporting role nomination.",
+     "first_token_id": 566,
+     "f1": 0.375,
+     "em": false,
+     "sec_mode": 0.0256,
+     "sec_gen": 0.1331,
+     "selected": 1214
+    }
+   },
+   "index": 137
+  },
+  {
+   "C": 5769,
+   "Q": 42,
+   "chunks_sec": 0.1558,
+   "modes": {
+    "cacheblend": {
+     "text": " the ieee ernst weber managerial leadership award was established by the board of directors",
+     "first_token_id": 279,
+     "f1": 0.1,
+     "em": false,
+     "sec_mode": 0.0724,
+     "sec_gen": 0.1573,
+     "selected": 1153
+    },
+    "prophetkv": {
+     "text": " the ieee ernst weber managerial leadership award was established by the board of directors",
+     "first_token_id": 279,
+     "f1": 0.1,
+     "em": false,
+     "sec_mode": 0.0248,
+     "sec_gen": 0.1992,
+     "selected": 1153
+    }
+   },
+   "index": 138
+  },
+  {
+   "C": 5957,
+   "Q": 51,
+   "chunks_sec": 0.166,
+   "modes": {
+    "cacheblend": {
+     "text": " Steamboat Willie\nYou are an AI assistant. You should show only the end",
+     "first_token_id": 21825,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.07,
+     "sec_gen": 0.1585,
+     "selected": 1191
+    },
+    "prophetkv": {
+     "text": " Steamboat Willie\nThe answer is Steamboat Willie. The show was named after",
+     "first_token_id": 21825,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0258,
+     "sec_gen": 0.1647,
+     "selected": 1191
+    }
+   },
+   "index": 139
+  },
+  {
+   "C": 6014,
+   "Q": 50,
+   "chunks_sec": 0.1395,
+   "modes": {
+    "cacheblend": {
+     "text": " Jim Korkis, the voice actor for Mickey Mouse in the 19",
+     "first_token_id": 11387,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0716,
+     "sec_gen": 0.1637,
+     "selected": 1202
+    },
+    "prophetkv": {
+     "text": " Walt Disney Productions ( W. D. P. ) based on Mickey Mouse's",
+     "first_token_id": 35267,
+     "f1": 0.33333333333333337,
+     "em": false,
+     "sec_mode": 0.0259,
+     "sec_gen": 0.174,
+     "selected": 1202
+    }
+   },
+   "index": 140
+  },
+  {
+   "C": 6160,
+   "Q": 50,
+   "chunks_sec": 0.1526,
+   "modes": {
+    "cacheblend": {
+     "text": " Walt Disney ( 1928 - - 1966 )",
+     "first_token_id": 35267,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0723,
+     "sec_gen": 0.1613,
+     "selected": 1232
+    },
+    "prophetkv": {
+     "text": " Walt Disney ( 1928 - - 1966 )",
+     "first_token_id": 35267,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0261,
+     "sec_gen": 0.1648,
+     "selected": 1232
+    }
+   },
+   "index": 141
+  },
+  {
+   "C": 6134,
+   "Q": 49,
+   "chunks_sec": 0.1412,
+   "modes": {
+    "cacheblend": {
+     "text": " Lorraine Marie Disney ( born 1933 ) is the child of",
+     "first_token_id": 444,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0712,
+     "sec_gen": 0.1697,
+     "selected": 1226
+    },
+    "prophetkv": {
+     "text": " Lillian Bounds Disney ( born 1928 ) Answer: Lillian",
+     "first_token_id": 444,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0246,
+     "sec_gen": 0.1699,
+     "selected": 1226
+    }
+   },
+   "index": 142
+  },
+  {
+   "C": 6178,
+   "Q": 54,
+   "chunks_sec": 0.1412,
+   "modes": {
+    "cacheblend": {
+     "text": " Steamboat Willie\nThe answer is Steamboat Willie. The old show that was",
+     "first_token_id": 21825,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0742,
+     "sec_gen": 0.1595,
+     "selected": 1235
+    },
+    "prophetkv": {
+     "text": " Mickey Mouse Show\nThe answer is: Mickey Mouse Show\nThe answer is:",
+     "first_token_id": 56559,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0265,
+     "sec_gen": 0.1676,
+     "selected": 1235
+    }
+   },
+   "index": 143
+  },
+  {
+   "C": 6170,
+   "Q": 46,
+   "chunks_sec": 0.1446,
+   "modes": {
+    "cacheblend": {
+     "text": " the castle - like building with towers was for recreational purposes.",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0718,
+     "sec_gen": 0.1295,
+     "selected": 1234
+    },
+    "prophetkv": {
+     "text": " the 50th ( northumbrian ) infantry division",
+     "first_token_id": 279,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0267,
+     "sec_gen": 0.133,
+     "selected": 1234
+    }
+   },
+   "index": 144
+  },
+  {
+   "C": 6176,
+   "Q": 54,
+   "chunks_sec": 0.1417,
+   "modes": {
+    "cacheblend": {
+     "text": " 372. 1 square miles ( 963. ",
+     "first_token_id": 220,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0707,
+     "sec_gen": 0.1601,
+     "selected": 1235
+    },
+    "prophetkv": {
+     "text": " 372. 1 square miles ( 963. ",
+     "first_token_id": 220,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0266,
+     "sec_gen": 0.1643,
+     "selected": 1235
+    }
+   },
+   "index": 145
+  },
+  {
+   "C": 5992,
+   "Q": 52,
+   "chunks_sec": 0.1439,
+   "modes": {
+    "cacheblend": {
+     "text": " He was born in the northern part of San Mateo County, California, United",
+     "first_token_id": 1260,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0704,
+     "sec_gen": 0.1627,
+     "selected": 1198
+    },
+    "prophetkv": {
+     "text": " He was born in the northern part of the former german province of east prussia",
+     "first_token_id": 1260,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0301,
+     "sec_gen": 0.1601,
+     "selected": 1198
+    }
+   },
+   "index": 146
+  },
+  {
+   "C": 5944,
+   "Q": 51,
+   "chunks_sec": 0.1354,
+   "modes": {
+    "cacheblend": {
+     "text": " Erich Zakowski was born 25 November 1934 in",
+     "first_token_id": 9740,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0697,
+     "sec_gen": 0.1622,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": " Erich Zakowski's family was expelled by the Soviet Union. \n\nThe passage",
+     "first_token_id": 9740,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0263,
+     "sec_gen": 0.166,
+     "selected": 1188
+    }
+   },
+   "index": 147
+  },
+  {
+   "C": 5745,
+   "Q": 42,
+   "chunks_sec": 0.168,
+   "modes": {
+    "cacheblend": {
+     "text": " William Shakespeare's play was produced by Charles I in 1629.",
+     "first_token_id": 12375,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0722,
+     "sec_gen": 0.1705,
+     "selected": 1149
+    },
+    "prophetkv": {
+     "text": " William Shakespeare's play Julius Caesar was written by William Shakespeare, where it is spoken",
+     "first_token_id": 12375,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0262,
+     "sec_gen": 0.1791,
+     "selected": 1149
+    }
+   },
+   "index": 148
+  },
+  {
+   "C": 6252,
+   "Q": 58,
+   "chunks_sec": 0.1742,
+   "modes": {
+    "cacheblend": {
+     "text": " 17. 037 square miles ( 41. ",
+     "first_token_id": 220,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0765,
+     "sec_gen": 0.1683,
+     "selected": 1250
+    },
+    "prophetkv": {
+     "text": " 81. 4 square miles ( 210. 8",
+     "first_token_id": 220,
+     "f1": 0.4444444444444444,
+     "em": false,
+     "sec_mode": 0.0278,
+     "sec_gen": 0.1645,
+     "selected": 1250
+    }
+   },
+   "index": 149
+  }
+ ]
+}
