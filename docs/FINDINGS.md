@@ -1801,11 +1801,11 @@ examples 0–2, p = 0.2, check_layer = 1)** (`bench/timing.py --warmups 2
 tokens, query 41–45; each mode warmed twice on the example's own shapes
 (cuDNN plans build there), then 20 timed calls per example, 60 pooled
 samples per mode; bf16; `masked_attention="auto"`, `softmax_domain`
-context; torch 2.12.1+cu130; RTX 5080 Laptop GPU).  One-decimal cells in
-the timing tables below that come from JSONs storing per-call samples
-(current-engine timing, three-clock, stage-profile) are rounded half-up
-from the statistic recomputed on those samples; the other numbers,
-including two-decimal cells, are the stored summaries:
+context; torch 2.12.1+cu130; RTX 5080 Laptop GPU).  One-decimal cells of
+the timing, three-clock and stage-profile tables are rounded half-up from
+the statistic recomputed on the stored per-call samples; two-decimal cells
+and derived columns (the default-kernel difference column, the p-sweep
+ratio / R* / gap columns) are computed from the stored summaries:
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|

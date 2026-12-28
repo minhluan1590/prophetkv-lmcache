@@ -1314,8 +1314,8 @@ class TestStoredEvidence(unittest.TestCase):
                            rc(sync[t], "chunks", "event_ms")) for t in ("0.5B", "1.5B", "3B")]
         self.assertEqual([f"{x:.1f}" for x in ch_short], ["7.0", "5.8", "3.6"])
         self.assertIn("(7.0 / 5.8 / 3.6 % short at 0.5B / 1.5B / 3B)", norm)
-        gaps = [max(rc(d, m, "call_plus_sync_ms") - rc(d, m, "event_ms") for m in d["summary"])
-                for d in sync.values()]
+        gaps = [max(abs(rc(d, m, "call_plus_sync_ms") - rc(d, m, "event_ms"))
+                    for m in d["summary"]) for d in sync.values()]
         self.assertEqual([f"{g:.3f}" for g in gaps], ["0.036", "0.044", "0.064"])
         self.assertLess(max(gaps), 0.0645)
         self.assertIn("matches the event mean within 0.064 ms at every size (largest gap 0.036, "
@@ -1801,7 +1801,9 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{lines['prophetkv'][1]} ms (ProphetKV)", norm)
         self.assertIn("a good fit on four points rather than a proof of linearity", norm)
         self.assertIn("effective intercepts, not a measured fixed cost", norm)
-        self.assertIn(f"ProphetKV's ({lines['prophetkv'][1]} ms) is larger than the 36.8 ms Stage I alone", norm)
+        sp3 = _load("stage_profile_3b_example0_cudnn.json")["summary"]["query_pass"]["mean_ms"]
+        self.assertEqual(f"{sp3:.1f}", "36.8")
+        self.assertIn(f"ProphetKV's ({lines['prophetkv'][1]} ms) is larger than the {sp3:.1f} ms Stage I alone", norm)
         self.assertIn("the partial-reuse cost grows about linearly with the number of selected tokens", norm)
         # residuals at p = 0.3 and the three marginal slopes
         res = {m: M["0.3"][m] - (fit[m][0] + fit[m][1] * 1801) for m in fit}
