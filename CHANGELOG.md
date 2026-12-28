@@ -4,6 +4,26 @@ One line per commit on `main` (newest first; dates are commit dates).
 
 ## 2026-12-28
 
+- `d6e0f49` docs: test count 265
+- `52bc1c2` tests: CHANGELOG snapshot invariants (format, dates, real commits, parent chain)
+- `005f2f4` docs: test count 253
+- `817aeb6` tests: stored evidence for the WikiMQA sweep table and p=1.0 identity
+- `bcf463d` docs: FINDINGS — 1.5B WikiMQA recompute-ratio sweep table and reading
+- `2837f4b` results: sweep_wikimqa_1.5b_table.json (rows with paired ΔF1 vs full + CI)
+- `2a2acf2` results: 1.5B WikiMQA n=150 recompute-ratio sweep (p = 0.1–0.5 both modes; p = 1.0 ProphetKV identity)
+- `b59d70c` docs: test count 252
+- `fe78dfb` docs: FINDINGS — sweep wording: all eight estimates above full, none significant except one nominal
+- `ca80e8a` results: sweep_1.5b_table.json regenerated with vs-full CI fields and unpaired counts
+- `d8a791b` tests: sweep_table review fixes (index pairing, unpaired, zero/missing selected, CI vs n_boot, half-up, duplicates, missing file)
+- `6b1534f` bench: sweep_table review fixes — pair reference by index, unpaired count, selected 0 vs missing, half-up display, CI fields, clean glob errors, duplicate guard
+- `1d514bf` docs: test count 244
+- `b4aee19` tests: stored evidence for the 1.5B sweep table and p=1.0 identity
+- `eb6617a` docs: FINDINGS — 1.5B recompute-ratio sweep table and reading
+- `a71d400` results: sweep_1.5b_table.json (table rows with paired ΔF1 vs full)
+- `7242646` results: 1.5B Musique n=150 recompute-ratio sweep (p = 0.1, 0.2, 0.3, 0.5 CacheBlend+ProphetKV; p = 1.0 ProphetKV identity)
+- `5346775` tests: sweep table (rows per mode, vs-full comparison, sorting, CLI)
+- `ba2a62e` bench: sweep_table.py — recompute-ratio sweep table with paired ΔF1 vs a full-prefill reference
+- `cf4f8f1` docs: refresh CHANGELOG snapshot (128 commits, through 62436f5)
 - `62436f5` docs: test count 237
 - `cc9d8c9` tests: pin the 1.5B WikiMQA chat README table, probe summary, crosscheck and link table
 - `dc70ade` docs: README — 1.5B WikiMQA chat-layout results table
