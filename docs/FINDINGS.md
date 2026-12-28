@@ -1630,7 +1630,7 @@ calls; mean / median / p90 in ms):
 | model | Stage I (query_pass) | select | Stage II | ProphetKV (whole) | CacheBlend (whole) |
 |---|---:|---:|---:|---:|---:|
 | Qwen2.5-0.5B | 12.9 / 11.9 / 17.4 | 0.18 / 0.18 / 0.18 | 35.0 / 33.6 / 39.3 | 46.3 / 43.9 / 52.3 | 38.8 / 37.3 / 43.0 |
-| Qwen2.5-1.5B | 21.4 / 21.0 / 22.3 | 0.18 / 0.18 / 0.19 | 83.1 / 81.7 / 88.0 | 104.1 / 101.0 / 113.7 | 92.0 / 91.0 / 97.4 |
+| Qwen2.5-1.5B | 21.4 / 21.0 / 22.3 | 0.18 / 0.18 / 0.19 | 83.1 / 81.7 / 88.0 | 104.1 / 101.0 / 113.6 | 92.0 / 91.0 / 97.4 |
 | Qwen2.5-3B | 36.8 / 36.6 / 37.9 | 0.19 / 0.19 / 0.20 | 168.2 / 167.2 / 176.6 | 204.7 / 204.1 / 210.4 | 183.3 / 183.3 / 189.8 |
 
 Reading:
@@ -1801,7 +1801,10 @@ examples 0–2, p = 0.2, check_layer = 1)** (`bench/timing.py --warmups 2
 tokens, query 41–45; each mode warmed twice on the example's own shapes
 (cuDNN plans build there), then 20 timed calls per example, 60 pooled
 samples per mode; bf16; `masked_attention="auto"`, `softmax_domain`
-context; torch 2.12.1+cu130; RTX 5080 Laptop GPU):
+context; torch 2.12.1+cu130; RTX 5080 Laptop GPU).  One-decimal cells in
+the timing tables of this section are rounded half-up from the statistic
+recomputed on the stored per-call values (samples), not from the stored
+two-decimal summaries, which are rounded values themselves:
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|
@@ -1810,7 +1813,7 @@ context; torch 2.12.1+cu130; RTX 5080 Laptop GPU):
 | Qwen2.5-0.5B | CacheBlend | 37.4 | 37.0 | 38.6 | 1,312 |
 | Qwen2.5-0.5B | ProphetKV | 45.1 | 44.6 | 47.0 | 1,209 |
 | Qwen2.5-1.5B | full prefill | 326.9 | 329.0 | 331.2 | 3,684 |
-| Qwen2.5-1.5B | naive reuse | 22.2 | 22.1 | 22.8 | 3,318 |
+| Qwen2.5-1.5B | naive reuse | 22.1 | 22.1 | 22.8 | 3,318 |
 | Qwen2.5-1.5B | CacheBlend | 94.2 | 94.1 | 97.7 | 3,577 |
 | Qwen2.5-1.5B | ProphetKV | 105.1 | 105.2 | 107.0 | 3,431 |
 | Qwen2.5-3B | full prefill | 655.7 | 660.9 | 665.5 | 6,921 |
@@ -1820,7 +1823,7 @@ context; torch 2.12.1+cu130; RTX 5080 Laptop GPU):
 
 Chunk prefill (`chunk_kv` + `assemble_context`), one per document set and
 shared by the reuse modes: 0.5B 141.5 ms mean (median 141.6, p90 144.5),
-peak 1,277 MB; 1.5B 368.7 ms (368.4, 374.2), peak 3,429 MB; 3B 724.7 ms
+peak 1,277 MB; 1.5B 368.7 ms (368.3, 374.2), peak 3,429 MB; 3B 724.7 ms
 (719.5, 741.0), peak 6,595 MB.
 
 Reading:
@@ -1847,7 +1850,7 @@ Reading:
 | mode | call only (`sec_mode` clock) ms | call + synchronize ms | CUDA event ms |
 |---|---:|---:|---:|
 | full prefill | 184.1 | 654.5 | 654.5 |
-| naive reuse | 20.1 | 37.6 | 37.6 |
+| naive reuse | 20.0 | 37.6 | 37.6 |
 | CacheBlend | 96.4 | 186.9 | 186.9 |
 | ProphetKV | 117.1 | 206.3 | 206.2 |
 | chunk prefill | 677.8 | 703.4 | 703.3 |
@@ -1859,7 +1862,7 @@ Reading:
 | mode | 0.5B call only | 0.5B event | 1.5B call only | 1.5B event | 3B call only | 3B event |
 |---|---:|---:|---:|---:|---:|---:|
 | full prefill | 7.4 | 114.1 | 24.9 | 323.7 | 184.1 | 654.5 |
-| naive reuse | 8.6 | 11.3 | 10.2 | 21.9 | 20.1 | 37.6 |
+| naive reuse | 8.6 | 11.3 | 10.2 | 21.9 | 20.0 | 37.6 |
 | CacheBlend | 9.9 | 36.7 | 34.8 | 87.0 | 96.4 | 186.9 |
 | ProphetKV | 17.8 | 43.9 | 50.9 | 108.5 | 117.1 | 206.2 |
 | chunk prefill | 132.3 | 142.2 | 337.2 | 357.8 | 677.8 | 703.3 |
@@ -1948,8 +1951,8 @@ at each p is example 0 of the stored 3B sweep (`musique_3b_n150_sweep_p*.json`:
 
 | p | selected | full prefill ms | CacheBlend ms | ProphetKV ms | CacheBlend / full | ProphetKV / full | ProphetKV − CacheBlend ms | R* CacheBlend | R* ProphetKV |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.1 | 600 | 659.64 | 117.98 | 137.44 | 0.179 | 0.208 | +19.46 | 1.31 | 1.36 |
-| 0.2 | 1,201 | 666.69 | 189.25 | 209.92 | 0.284 | 0.315 | +20.67 | 1.52 | 1.59 |
+| 0.1 | 600 | 659.64 | 117.98 | 137.44 | 0.179 | 0.208 | +19.45 | 1.31 | 1.36 |
+| 0.2 | 1,201 | 666.69 | 189.25 | 209.92 | 0.284 | 0.315 | +20.66 | 1.52 | 1.59 |
 | 0.3 | 1,801 | 673.44 | 253.50 | 277.31 | 0.376 | 0.412 | +23.81 | 1.74 | 1.85 |
 | 0.5 | 3,002 | 677.05 | 408.01 | 435.73 | 0.603 | 0.644 | +27.72 | 2.75 | 3.07 |
 
@@ -1959,25 +1962,30 @@ p = 0.1 / 0.2 / 0.3 / 0.5).
 
 Reading:
 
-* On GPU time the partial-reuse call is roughly linear in the number of
-  selected tokens across this range: least-squares slope 120.5 ms per
-  1,000 selected tokens for CacheBlend and 124.1 ms per 1,000 for
-  ProphetKV (R² 0.9986 and 0.9988, four points); the intercepts are
-  43.3 ms (CacheBlend) and 60.3 ms (ProphetKV), the fixed cost outside
-  the selected tokens (CacheBlend's layer-0 / check-layer work vs Stage I
-  + selection + the fixed part of Stage II).
+* On GPU time the partial-reuse call grows about linearly with the
+  number of selected tokens across this range: least-squares slope
+  120.5 ms per 1,000 selected tokens for CacheBlend and 124.1 ms per
+  1,000 for ProphetKV (R² 0.9986 and 0.9988), a good fit on four points
+  rather than a proof of linearity: at p = 0.3 both rules sit below the
+  fitted line (CacheBlend −6.8 ms, ProphetKV −6.4 ms) and the marginal
+  slopes across the three intervals are 118.6 / 107.1 / 128.7 ms per
+  1,000 tokens for CacheBlend and 120.6 / 112.3 / 131.9 for ProphetKV.
+  The fitted intercepts, 43.3 ms (CacheBlend) and 60.3 ms (ProphetKV),
+  are extrapolations from the 600–3,002-token range — effective
+  intercepts, not a measured fixed cost; ProphetKV's is of the order of
+  the 36.8 ms Stage I from the stage profile above.
 * At p = 0.1 the call is 0.18x / 0.21x of full prefill (5.6x / 4.8x
   faster); even at p = 0.5 (half the context recomputed) the two rules
   are 0.60x / 0.64x of full (1.7x / 1.6x faster).  ProphetKV is 1.16x /
   1.11x / 1.09x / 1.07x the CacheBlend time at p = 0.1 / 0.2 / 0.3 / 0.5:
-  the fixed Stage I cost is a smaller share of the call as the recomputed
-  set grows (+19.5 to +27.7 ms).
+  the gap widens with p (+19.5 to +27.7 ms) because the ProphetKV slope
+  is steeper by about 3.6 ms per 1,000 selected tokens.
 * The break-even query count against the one-time chunk prefill grows
   with p: 1.31 / 1.52 / 1.74 / 2.75 queries for CacheBlend and 1.36 /
   1.59 / 1.85 / 3.07 for ProphetKV at p = 0.1 / 0.2 / 0.3 / 0.5.
 * The p = 0.2 run agrees with the example-0 row of the n = 3 timing run
   (full 663.14, CacheBlend 188.11, ProphetKV 207.93, chunks 716.32 ms)
-  within 1.3 %.  There is a drift across the four sequential runs: full
+  within 1.4 %.  There is a drift across the four sequential runs: full
   prefill (which does not depend on p) rises from 659.64 to 677.05 ms
   (+2.6 %) and the chunk prefill from 709.57 to 739.82 ms (+4.3 %), so the
   ratios to the same run's full prefill are the more stable reading.

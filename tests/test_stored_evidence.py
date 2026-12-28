@@ -1173,6 +1173,7 @@ class TestStoredEvidence(unittest.TestCase):
         """The current-engine event-timing table (0.5B/1.5B/3B), the chunk
         sentence, the three-clock check table and the quoted ratios all
         recompute from the stored timing JSONs."""
+        import statistics
         from bench.timing import sample_stats
         from bench.timing_sync_check import mean_clocks
         from decimal import Decimal, ROUND_HALF_UP
@@ -1207,8 +1208,9 @@ class TestStoredEvidence(unittest.TestCase):
                                   round(st["p90"], 2)), (fn, m))
                 peak = sum(r["modes"][m]["peak_mb"] for r in d["examples"]) / 3
                 self.assertEqual(s["mean_peak_mb"], round(peak, 1))
-                row = (f"| {short} | {lab} | {h1(s['mean_ms'])} | {h1(s['median_ms'])} | "
-                       f"{h1(s['p90_ms'])} | {s['mean_peak_mb']:,.0f} |")
+                # half-up from the sample statistics, not from the rounded summary
+                row = (f"| {short} | {lab} | {h1(st['mean'])} | {h1(st['median'])} | "
+                       f"{h1(st['p90'])} | {s['mean_peak_mb']:,.0f} |")
                 self.assertEqual(text.count(row + "\n"), 1, row)
             ch = d["summary"]["chunks"]
             cpool = [x for r in d["examples"] for x in r["chunks_samples_ms"]]
@@ -1219,11 +1221,11 @@ class TestStoredEvidence(unittest.TestCase):
             cpeak = sum(r["chunks_peak_mb"] for r in d["examples"]) / 3
             tag = "0.5B" if short == "Qwen2.5-0.5B" else short.split("-")[1]
             if short == "Qwen2.5-0.5B":
-                self.assertIn(f"0.5B {h1(ch['mean_ms'])} ms mean (median {h1(ch['median_ms'])}, "
-                              f"p90 {h1(ch['p90_ms'])}), peak {cpeak:,.0f} MB", norm)
+                self.assertIn(f"0.5B {h1(cst['mean'])} ms mean (median {h1(cst['median'])}, "
+                              f"p90 {h1(cst['p90'])}), peak {cpeak:,.0f} MB", norm)
             else:
-                self.assertIn(f"{tag} {h1(ch['mean_ms'])} ms ({h1(ch['median_ms'])}, "
-                              f"{h1(ch['p90_ms'])}), peak {cpeak:,.0f} MB", norm)
+                self.assertIn(f"{tag} {h1(cst['mean'])} ms ({h1(cst['median'])}, "
+                              f"{h1(cst['p90'])}), peak {cpeak:,.0f} MB", norm)
             mu[short] = {m: d["summary"][m]["mean_ms"] for m in names}
             chunks[short] = ch["mean_ms"]
         order = ("Qwen2.5-0.5B", "Qwen2.5-1.5B", "Qwen2.5-3B")
@@ -1275,14 +1277,16 @@ class TestStoredEvidence(unittest.TestCase):
         for m, lab in (("full", "full prefill"), ("naive", "naive reuse"),
                        ("cacheblend", "CacheBlend"), ("prophetkv", "ProphetKV"),
                        ("chunks", "chunk prefill")):
-            s = sc["summary"][m]
-            row = (f"| {lab} | {h1(s['call_only_ms'])} | {h1(s['call_plus_sync_ms'])} | "
-                   f"{h1(s['event_ms'])} |")
+            raw = lambda d: {k: statistics.fmean(e[k] for e in d["examples"][m])
+                             for k in ("event_ms", "call_only_ms", "call_plus_sync_ms")}
+            mc = raw(sc)
+            row = (f"| {lab} | {h1(mc['call_only_ms'])} | {h1(mc['call_plus_sync_ms'])} | "
+                   f"{h1(mc['event_ms'])} |")
             self.assertEqual(text.count(row + "\n"), 1, row)
             cells = []
             for tag in ("0.5B", "1.5B", "3B"):
-                ss = sync[tag]["summary"][m]
-                cells += [h1(ss["call_only_ms"]), h1(ss["event_ms"])]
+                mcx = raw(sync[tag])
+                cells += [h1(mcx["call_only_ms"]), h1(mcx["event_ms"])]
             row3 = f"| {lab} | " + " | ".join(cells) + " |"
             self.assertEqual(text.count(row3 + "\n"), 1, row3)
         short = {tag: [100 * (1 - d["summary"][m]["call_only_ms"] / d["summary"][m]["event_ms"])
@@ -1354,7 +1358,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(f"ProphetKV is {rng} the CacheBlend time at every size", norm)
         # README paragraph quotes the same numbers
         self.assertIn("full prefill is 109.6 / 326.9 / 655.7 ms, CacheBlend 37.4 / 94.2 / 186.2, "
-                      "ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.2 / 37.8", readme)
+                      "ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.1 / 37.8", readme)
         self.assertIn(f"{sc['summary']['full']['call_only_ms']:.0f} ms for the 3B full prefill "
                       f"against {sc['summary']['full']['event_ms']:.0f} ms of GPU time", readme)
         self.assertNotIn("pays back after 1.5–2.2 queries. The", readme)
@@ -1519,7 +1523,10 @@ class TestStoredEvidence(unittest.TestCase):
             def h1(x):
                 return str(Decimal(str(x)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
             def t(k):
-                return f"{h1(sm[k]['mean_ms'])} / {h1(sm[k]['median_ms'])} / {h1(sm[k]['p90_ms'])}"
+                # half-up from the 10 stored samples, not from the rounded summary
+                xs = d["samples_ms"][k]
+                return (f"{h1(statistics.fmean(xs))} / {h1(percentile(xs, 0.5))} / "
+                        f"{h1(percentile(xs, 0.9))}")
             sel = sm["select"]
             sel_txt = (f"{sel['mean_ms']:.2f} / {sel['median_ms']:.2f} / {sel['p90_ms']:.2f}")
             row = (f"| {short} | {t('query_pass')} | {sel_txt} | {t('stage2')} | "
@@ -1734,7 +1741,7 @@ class TestStoredEvidence(unittest.TestCase):
             sel[p] = sw["modes"]["prophetkv"]["selected"]
             self.assertEqual(sw["modes"]["cacheblend"]["selected"], sel[p])
         self.assertEqual([sel[p] for p in ps], [600, 1201, 1801, 3002])
-        S = {}
+        S, M = {}, {}
         for p in ps:
             d = _load(f"timing_3b_n1_p{p}.json")
             self.assertEqual((d["n"], d["start"], d["warmups"], d["repeats"], d["p"]),
@@ -1752,11 +1759,14 @@ class TestStoredEvidence(unittest.TestCase):
                 self.assertEqual((s["n_samples"], s["mean_ms"]),
                                  (20, round(st["mean"], 2)), (p, m))
             S[p] = d["summary"]
+            # means recomputed from the 20 stored samples (not the rounded summary)
+            M[p] = {m: statistics.fmean(ex["modes"][m]["samples_ms"]) for m in ex["modes"]}
+            M[p]["chunks"] = statistics.fmean(ex["chunks_samples_ms"])
         def rstar(p, m):
             return S[p]["chunks"]["mean_ms"] / (S[p]["full"]["mean_ms"] - S[p][m]["mean_ms"])
         for p in ps:
             s = S[p]
-            gap = s["prophetkv"]["mean_ms"] - s["cacheblend"]["mean_ms"]
+            gap = M[p]["prophetkv"] - M[p]["cacheblend"]
             row = (f"| {p} | {sel[p]:,} | {s['full']['mean_ms']:.2f} | "
                    f"{s['cacheblend']['mean_ms']:.2f} | {s['prophetkv']['mean_ms']:.2f} | "
                    f"{s['cacheblend']['mean_ms'] / s['full']['mean_ms']:.3f} | "
@@ -1769,7 +1779,7 @@ class TestStoredEvidence(unittest.TestCase):
         # least-squares line of mode time on selected tokens
         xs = [sel[p] for p in ps]
         mx = statistics.fmean(xs)
-        lines = {}
+        lines, fit = {}, {}
         for m in ("cacheblend", "prophetkv"):
             ys = [S[p][m]["mean_ms"] for p in ps]
             my = statistics.fmean(ys)
@@ -1777,13 +1787,33 @@ class TestStoredEvidence(unittest.TestCase):
             a = my - b * mx
             r2 = 1 - sum((y - (a + b * x)) ** 2 for x, y in zip(xs, ys)) / sum((y - my) ** 2 for y in ys)
             lines[m] = (f"{b * 1000:.1f}", f"{a:.1f}", f"{r2:.4f}")
+            fit[m] = (a, b, r2)
         self.assertEqual(lines["cacheblend"], ("120.5", "43.3", "0.9986"))
         self.assertEqual(lines["prophetkv"], ("124.1", "60.3", "0.9988"))
         self.assertIn(f"least-squares slope {lines['cacheblend'][0]} ms per 1,000 selected tokens for "
                       f"CacheBlend and {lines['prophetkv'][0]} ms per 1,000 for ProphetKV "
-                      f"(R² {lines['cacheblend'][2]} and {lines['prophetkv'][2]}, four points)", norm)
-        self.assertIn(f"intercepts are {lines['cacheblend'][1]} ms (CacheBlend) and "
+                      f"(R² {lines['cacheblend'][2]} and {lines['prophetkv'][2]}), a good fit on four "
+                      f"points rather than a proof of linearity", norm)
+        self.assertIn(f"fitted intercepts, {lines['cacheblend'][1]} ms (CacheBlend) and "
                       f"{lines['prophetkv'][1]} ms (ProphetKV)", norm)
+        self.assertIn("a good fit on four points rather than a proof of linearity", norm)
+        self.assertIn("effective intercepts, not a measured fixed cost", norm)
+        # residuals at p = 0.3 and the three marginal slopes
+        res = {m: S["0.3"][m]["mean_ms"] - (fit[m][0] + fit[m][1] * 1801) for m in fit}
+        self.assertEqual((f"{res['cacheblend']:.1f}", f"{res['prophetkv']:.1f}"), ("-6.8", "-6.4"))
+        res_txt = f"CacheBlend \u2212{abs(res['cacheblend']):.1f} ms, ProphetKV \u2212{abs(res['prophetkv']):.1f} ms"
+        self.assertIn(f"at p = 0.3 both rules sit below the fitted line ({res_txt})", norm)
+        marg = {}
+        for m in fit:
+            marg[m] = " / ".join(f"{(S[ps[i + 1]][m]['mean_ms'] - S[ps[i]][m]['mean_ms']) / (sel[ps[i + 1]] - sel[ps[i]]) * 1000:.1f}" for i in range(3))
+        self.assertEqual((marg["cacheblend"], marg["prophetkv"]),
+                         ("118.6 / 107.1 / 128.7", "120.6 / 112.3 / 131.9"))
+        self.assertIn(f"the marginal slopes across the three intervals are {marg['cacheblend']} ms per "
+                      f"1,000 tokens for CacheBlend and {marg['prophetkv']} for ProphetKV", norm)
+        steeper = (fit["prophetkv"][1] - fit["cacheblend"][1]) * 1000
+        self.assertEqual(f"{steeper:.1f}", "3.6")
+        self.assertIn("the gap widens with p (+19.5 to +27.7 ms) because the ProphetKV slope is "
+                      f"steeper by about {steeper:.1f} ms per 1,000 selected tokens", norm)
         # ratios, speedups, PKV/CB
         cb_r = " / ".join(f"{S[p]['cacheblend']['mean_ms'] / S[p]['full']['mean_ms']:.2f}" for p in ps)
         pk_r = " / ".join(f"{S[p]['prophetkv']['mean_ms'] / S[p]['full']['mean_ms']:.2f}" for p in ps)
@@ -1795,7 +1825,8 @@ class TestStoredEvidence(unittest.TestCase):
         pcb = " / ".join(f"{S[p]['prophetkv']['mean_ms'] / S[p]['cacheblend']['mean_ms']:.2f}x" for p in ps)
         self.assertEqual(pcb, "1.16x / 1.11x / 1.09x / 1.07x")
         self.assertIn(f"ProphetKV is {pcb} the CacheBlend time at p = 0.1 / 0.2 / 0.3 / 0.5", norm)
-        gaps = [S[p]["prophetkv"]["mean_ms"] - S[p]["cacheblend"]["mean_ms"] for p in ps]
+        gaps = [M[p]["prophetkv"] - M[p]["cacheblend"] for p in ps]
+        self.assertEqual([f"{g:.2f}" for g in gaps], ["19.45", "20.66", "23.81", "27.72"])
         self.assertEqual(f"{min(gaps):.1f}", "19.5")
         self.assertEqual(f"{max(gaps):.1f}", "27.7")
         self.assertIn("(+19.5 to +27.7 ms)", norm)
@@ -1812,8 +1843,9 @@ class TestStoredEvidence(unittest.TestCase):
         dev = [100 * (S["0.2"][m]["mean_ms"] / ex0["modes"][m]["ms"] - 1)
                for m in ("full", "cacheblend", "prophetkv")]
         dev.append(100 * (S["0.2"]["chunks"]["mean_ms"] / ex0["chunks_ms"] - 1))
-        self.assertEqual([f"{x:.1f}" for x in dev], ["0.5", "0.6", "1.0", "1.3"])
-        self.assertIn("(full 663.14, CacheBlend 188.11, ProphetKV 207.93, chunks 716.32 ms) within 1.3 %",
+        self.assertLess(max(dev), 1.4)
+        self.assertGreater(max(dev), 1.3)
+        self.assertIn("(full 663.14, CacheBlend 188.11, ProphetKV 207.93, chunks 716.32 ms) within 1.4 %",
                       norm)
         drift_f = 100 * (S["0.5"]["full"]["mean_ms"] / S["0.1"]["full"]["mean_ms"] - 1)
         drift_c = 100 * (S["0.5"]["chunks"]["mean_ms"] / S["0.1"]["chunks"]["mean_ms"] - 1)
@@ -1823,12 +1855,17 @@ class TestStoredEvidence(unittest.TestCase):
         # README sentence
         self.assertIn(f"CacheBlend at {cb_r}x of full prefill and ProphetKV at {pk_r}x "
                       f"(600 / 1,201 / 1,801 / 3,002 selected tokens)", readme)
-        self.assertIn("both scale linearly with the selected count (120–124 ms per 1,000 tokens, "
-                      "R² > 0.998)", readme)
-        self.assertIn("the break-even against chunk prefill rises from 1.31 to 2.75 / 3.07 queries",
+        s1k = [fit[m][1] * 1000 for m in ("cacheblend", "prophetkv")]
+        rng_sl = f"{round(min(s1k))}–{round(max(s1k))}"
+        self.assertEqual(rng_sl, "120–124")
+        self.assertGreater(min(fit[m][2] for m in fit), 0.998)
+        self.assertIn(f"both grow roughly linearly with the selected count ({rng_sl} ms per 1,000 "
+                      f"tokens, R² > 0.998)", readme)
+        self.assertIn("the break-even against chunk prefill rises from 1.31 / 1.36 to 2.75 / 3.07 queries",
                       readme)
-        self.assertEqual(f"{rstar('0.1', 'cacheblend'):.2f} to {rstar('0.5', 'cacheblend'):.2f} / "
-                         f"{rstar('0.5', 'prophetkv'):.2f}", "1.31 to 2.75 / 3.07")
+        self.assertEqual(f"{rstar('0.1', 'cacheblend'):.2f} / {rstar('0.1', 'prophetkv'):.2f} to "
+                         f"{rstar('0.5', 'cacheblend'):.2f} / {rstar('0.5', 'prophetkv'):.2f}",
+                         "1.31 / 1.36 to 2.75 / 3.07")
 
 
 if __name__ == "__main__":
