@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-29
 
+- `12c2e8c` docs: test count 401
+- `2ae89cf` docs: Stage II breakdown (attention vs MLP vs projections) at 0.5B, 1.5B and 3B
+- `9eab179` bench: Stage II breakdown at 0.5B, 1.5B and 3B (example 0, stage2_breakdown_*_example0_cudnn.json)
+- `419a3d1` bench: stage2_breakdown.py — labelled CUDA-event timeline inside a replica of _partial_forward
+- `b41be25` docs: round-19 review fixes (1 agent, 5 findings)
+- `cd210df` docs: refresh CHANGELOG snapshot (250 commits, through 4f76d2a)
 - `4f76d2a` docs: test count 394
 - `93f7052` docs: cuDNN masked-attention kernel vs the default SDPA kernel at 0.5B, 1.5B and 3B
 - `9246f14` bench: default SDPA kernel event timing at 0.5B, 1.5B and 3B (timing_{0.5b,1.5b,3b}_n3_default_attn.json)
