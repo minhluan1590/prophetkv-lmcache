@@ -5,8 +5,17 @@ commit dates).  The list is refreshed periodically: the newest entry is the
 commit at the time of the last refresh, and commits made after it are not
 listed yet.
 
+## 2026-12-29
+
+- `a48183a` docs: current-engine CUDA-event timing at 0.5B/1.5B/3B and the three-clock check; sec_mode ratios corrected
+
 ## 2026-12-28
 
+- `f23ef53` bench: CUDA-event timing at 0.5B/1.5B/3B (2 warmups, 20 repeats) and the 3B three-clock check
+- `92d4bb4` bench: timing_sync_check.py — three clocks around one warmed engine call
+- `eed934b` docs: round-16 review fixes (1 agent, 8 findings) — pins, Bonferroni count, wording
+- `d3d2650` bench: timing.py --warmups/--repeats with median/p90, chunk samples and engine metadata
+- `8989571` docs: refresh CHANGELOG snapshot (231 commits, through d91ed20)
 - `d91ed20` docs: 3B WikiMQA first-token probe write-up (no sharpness split), links 27 cells; test count 377
 - `a6e7169` bench: 3B WikiMQA first-token probe (n=150), same-engine crosscheck 150/150 x4, links
 - `7a3d593` docs: refresh CHANGELOG snapshot (228 commits, through 2b1a650)
