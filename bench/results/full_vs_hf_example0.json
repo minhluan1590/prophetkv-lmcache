@@ -1,0 +1,58 @@
+{
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "index": 0,
+ "device": "cuda",
+ "torch": "2.12.1+cu130",
+ "transformers": "4.57.6",
+ "comparison": "engine.full(ctx_ids, query_ids) vs model(input_ids=ids, use_cache=True, logits_to_keep=1)",
+ "runs": [
+  {
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "index": 0,
+   "C": 6005,
+   "Q": 45,
+   "n_layers": 24,
+   "dtype": "torch.bfloat16",
+   "attn_implementation": "sdpa",
+   "logits_equal_bitwise": true,
+   "logits_max_abs_diff": 0.0,
+   "top1_engine": 1374,
+   "top1_plain": 1374,
+   "top1_equal": true,
+   "kv_equal_bitwise": true,
+   "kv_max_abs_diff": 0.0
+  },
+  {
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "index": 0,
+   "C": 6005,
+   "Q": 45,
+   "n_layers": 28,
+   "dtype": "torch.bfloat16",
+   "attn_implementation": "sdpa",
+   "logits_equal_bitwise": true,
+   "logits_max_abs_diff": 0.0,
+   "top1_engine": 327,
+   "top1_plain": 327,
+   "top1_equal": true,
+   "kv_equal_bitwise": true,
+   "kv_max_abs_diff": 0.0
+  },
+  {
+   "model": "Qwen/Qwen2.5-3B-Instruct",
+   "index": 0,
+   "C": 6005,
+   "Q": 45,
+   "n_layers": 36,
+   "dtype": "torch.bfloat16",
+   "attn_implementation": "sdpa",
+   "logits_equal_bitwise": true,
+   "logits_max_abs_diff": 0.0,
+   "top1_engine": 840,
+   "top1_plain": 840,
+   "top1_equal": true,
+   "kv_equal_bitwise": true,
+   "kv_max_abs_diff": 0.0
+  }
+ ]
+}
