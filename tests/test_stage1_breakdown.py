@@ -39,6 +39,18 @@ class TestSegmentSummary(unittest.TestCase):
         self.assertEqual(s["alpha"], {"mean_ms": 5.5, "median_ms": 5.5, "p90_ms": 9.1})
         self.assertEqual(s["attention"], {"mean_ms": 10.0, "median_ms": 10.0, "p90_ms": 10.0})
 
+    def test_event_marks_six_per_layer_plus_three(self):
+        """The event-record count claimed in FINDINGS: 6 marks per layer
+        plus the first, the post-setup and the post-lm_head mark = 6L + 3
+        per call (6L + 2 after the first)."""
+        import inspect
+        import re
+        from bench.stage1_breakdown import timed_query_pass
+        src = inspect.getsource(timed_query_pass)
+        marks = re.findall(r"^\s*mark\(\)\s*$", src, re.M)
+        self.assertEqual(len(marks), 9)  # 6 in the layer loop + 3 outside
+        self.assertEqual(src.count("for l, layer in enumerate"), 1)
+
     def test_empty_segment_raises(self):
         samples = {k: [1.0] for k in SEGMENTS}
         samples["lm_head"] = []

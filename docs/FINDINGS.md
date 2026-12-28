@@ -1723,21 +1723,21 @@ warm-ups:
 
 | stage | 0.5B ms | 1.5B ms | 3B ms |
 |---|---:|---:|---:|
-| attention (dense probs: scores + mask + softmax + probs @ V) | 6.00 | 11.50 | 20.23 |
+| attention (dense probs: float32 scores, mask, softmax; bf16 probs @ V) | 6.00 | 11.50 | 20.23 |
 | MLP + post-attention norm + residual | 1.66 | 4.49 | 8.57 |
 | q/k/v projections + input norm + RoPE | 1.38 | 1.90 | 2.65 |
 | alpha (context_attention + alpha_from_attention) | 0.98 | 1.03 | 2.09 |
 | KV concat (cached context + fresh query KV) | 0.58 | 1.05 | 1.33 |
 | final norm + lm_head (all Q rows) | 0.37 | 0.61 | 0.83 |
-| setup (embed, RoPE tables, masks) | 0.28 | 0.42 | 0.42 |
+| setup (validation, embed, RoPE tables, masks) | 0.28 | 0.42 | 0.42 |
 | o_proj + residual | 0.27 | 0.46 | 0.79 |
 | replica total (sum of stages) | 11.51 | 21.47 | 36.91 |
 | engine `query_pass` (one event pair) | 11.03 | 20.91 | 35.89 |
 
 Reading:
 
-* Attention dominates Stage I at every size: 6.00 / 11.50 / 20.23 ms =
-  52.1 / 53.6 / 54.8 % of the replica total.  The MLP is second but small
+* Attention is the largest stage of Stage I at every size: 6.00 / 11.50 /
+  20.23 ms = 52.1 / 53.6 / 54.8 % of the replica total.  The MLP is second
   (14.4 / 20.9 / 23.2 %); the projections are 12.0 / 8.8 / 7.2 % (q/k/v +
   RoPE) and 2.3 / 2.1 / 2.1 % (o_proj); the alpha computation (context
   columns of the float32 probabilities, one score per context token) is
@@ -1745,12 +1745,12 @@ Reading:
 * Stage I is not small next to Stage II (35.0 / 83.1 / 168.2 ms in the
   stage profile): it is 12.9 / 21.4 / 36.8 ms there.  It pays the dense
   float32 `[H, Q, C+Q]` probabilities at every layer (`need_probs=True`:
-  float32 matmul scores + mask + softmax + `probs @ V`) to obtain the
-  per-token alpha scores.
+  float32 matmul scores + mask + softmax, then `probs @ V` in the model
+  dtype, bf16) to obtain the per-token alpha scores.
 * The replica total (sum of the stage times, which include the overhead
-  of the 146 / 170 / 218 event records after the first) exceeds the
-  engine's `query_pass` timed with one event pair by 0.48 / 0.56 / 1.02
-  ms (+4.4 / +2.7 / +2.8 %).
+  of the 147 / 171 / 219 event records, 146 / 170 / 218 of them after the
+  first) exceeds the engine's `query_pass` timed with one event pair by
+  0.48 / 0.56 / 1.02 ms (+4.4 / +2.7 / +2.8 %).
 * The engine `query_pass` mean is below the `query_pass` mean measured
   earlier in the stage-profile run (12.86 / 21.41 / 36.84 ms) by 14.2 /
   2.3 / 2.6 %; the 0.5B gap is the larger run-to-run noise of a small
@@ -1914,9 +1914,11 @@ tokens, query 41–45; each mode warmed twice on the example's own shapes
 samples per mode; bf16; `masked_attention="auto"`, `softmax_domain`
 context; torch 2.12.1+cu130; RTX 5080 Laptop GPU).  One-decimal cells of
 the timing, three-clock and stage-profile tables are rounded half-up from
-the statistic recomputed on the stored per-call samples; two-decimal cells
-and derived columns (the default-kernel difference column, the p-sweep
-ratio / R* / gap columns) are computed from the stored summaries:
+the statistic recomputed on the stored per-call samples.  Two-decimal
+cells, the default-kernel difference column, the p-sweep ratio / R*
+columns and derived prose shares, diffs and percentages are computed from
+the stored summaries, except the p-sweep gap column (recomputed sample
+means) and the three-clock shortfall and gap prose (per-repeat clocks):
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|

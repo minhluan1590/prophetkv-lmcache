@@ -1889,10 +1889,10 @@ class TestStoredEvidence(unittest.TestCase):
                  "1.5B": "stage1_breakdown_1.5b_example0_cudnn.json",
                  "3B": "stage1_breakdown_3b_example0_cudnn.json"}
         tags = ("0.5B", "1.5B", "3B")
-        labels = {"setup": "setup (embed, RoPE tables, masks)",
+        labels = {"setup": "setup (validation, embed, RoPE tables, masks)",
                   "qkv_rope": "q/k/v projections + input norm + RoPE",
                   "kv_cat": "KV concat (cached context + fresh query KV)",
-                  "attention": "attention (dense probs: scores + mask + softmax + probs @ V)",
+                  "attention": "attention (dense probs: float32 scores, mask, softmax; bf16 probs @ V)",
                   "alpha": "alpha (context_attention + alpha_from_attention)",
                   "o_proj": "o_proj + residual",
                   "mlp": "MLP + post-attention norm + residual",
@@ -1943,16 +1943,22 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual([f"{share(t, 'alpha'):.1f}" for t in tags], ["8.5", "4.8", "5.7"])
         att = " / ".join(f"{data[t]['summary']['attention']['mean_ms']:.2f}" for t in tags)
         self.assertEqual(att, "6.00 / 11.50 / 20.23")
-        self.assertIn(f"Attention dominates Stage I at every size: {att} ms = 52.1 / 53.6 / 54.8 %", norm)
-        self.assertIn("The MLP is second but small (14.4 / 20.9 / 23.2 %)", norm)
+        self.assertIn(f"Attention is the largest stage of Stage I at every size: {att} ms = "
+                      f"52.1 / 53.6 / 54.8 % of the replica total", norm)
+        self.assertIn("The MLP is second (14.4 / 20.9 / 23.2 %)", norm)
         self.assertIn("the projections are 12.0 / 8.8 / 7.2 % (q/k/v + RoPE) and 2.3 / 2.1 / 2.1 % (o_proj)", norm)
         self.assertIn("alpha computation (context columns of the float32 probabilities, one score per "
                       "context token) is 8.5 / 4.8 / 5.7 %", norm)
         self.assertIn("Stage I is not small next to Stage II (35.0 / 83.1 / 168.2 ms in the stage "
                       "profile): it is 12.9 / 21.4 / 36.8 ms there", norm)
-        ev = [6 * data[t]["n_layers"] + 2 for t in tags]
-        self.assertEqual(ev, [146, 170, 218])
-        self.assertIn("overhead of the 146 / 170 / 218 event records after the first", norm)
+        ev = [6 * data[t]["n_layers"] + 3 for t in tags]
+        self.assertEqual(ev, [147, 171, 219])
+        self.assertEqual([x - 1 for x in ev], [146, 170, 218])
+        self.assertIn("overhead of the 147 / 171 / 219 event records, 146 / 170 / 218 of them "
+                      "after the first", norm)
+        self.assertIn("logits and alpha tensor are `torch.equal` to the engine's `query_pass` "
+                      "outputs at all three sizes (max |Δ| 0.0)", norm)
+        self.assertIn("replica logits and alpha `torch.equal` to `query_pass`", readme)
         diff = [data[t]["replica_total"]["mean_ms"] - data[t]["engine_query_pass"]["mean_ms"]
                 for t in tags]
         self.assertEqual([f"{x:.2f}" for x in diff], ["0.48", "0.56", "1.02"])
