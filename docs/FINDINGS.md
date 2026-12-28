@@ -958,6 +958,33 @@ Reading:
   required n is itself uncertain — the largest of many observed effects is
   biased upward — and is a planning number, not a verdict.
 
+**How often does reuse change the answer? (exact-text agreement, 1.5B, n = 150)**
+(`bench/agreement.py`; `bench/results/agreement_1.5b.json`: the four 1.5B
+evaluations, texts compared after whitespace normalisation — the answers
+carry leading spaces from tokenisation):
+
+| setting | full–naive | full–CacheBlend | full–ProphetKV | CacheBlend–ProphetKV |
+|---|---:|---:|---:|---:|
+| Musique raw | 1 | 9 | 38 | 24 |
+| Musique chat | 23 | 53 | 60 | 73 |
+| WikiMQA raw | 2 | 34 | 55 | 46 |
+| WikiMQA chat | 53 | 81 | 86 | 88 |
+
+Reading:
+
+* In the raw layouts reuse rewrites most answers: CacheBlend reproduces the
+  full-prefill answer on 9/150 (Musique) and 34/150 (WikiMQA), ProphetKV on
+  38/150 and 55/150.  In the chat layouts most answers are unchanged (53
+  and 81 of 150 for CacheBlend, 60 and 86 for ProphetKV).
+* In all four settings ProphetKV's answer is identical to full's more often
+  than CacheBlend's is (38 vs 9, 60 vs 53, 55 vs 34, 86 vs 81); the two
+  reuse modes agree with each other on 24 / 73 / 46 / 88 of 150.
+* Exact-text agreement is not accuracy: the agreement here is with the
+  full-prefill *answer*, right or wrong, and the naive mode — which agrees
+  with full on only 1–2/150 in the raw layouts — is simply wrong differently.
+  What the counts say is that the mean-F1 differences of the tables above
+  come from changes on a minority of examples.
+
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
 first 30 examples of `bench/results/musique_0.5b_n150_p02.json`):

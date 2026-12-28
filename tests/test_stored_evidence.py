@@ -307,6 +307,33 @@ class TestStoredEvidence(unittest.TestCase):
                 vals = [required_n(r["se"], 150, target) for r in rows]
                 self.assertIn(f"{min(vals)}\u2013{max(vals)}", prose, (name, target))
 
+    def test_agreement_1p5b_recomputes_and_findings_table_matches(self):
+        from bench.agreement import agreement
+        d = _load("agreement_1.5b.json")
+        self.assertEqual(len(d["settings"]), 4)
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("How often does reuse change the answer?")
+        block = text[i:].splitlines()
+        hdr = next(k for k, l in enumerate(block) if l.startswith("| setting |"))
+        got = {}
+        for line in block[hdr + 2:]:
+            if not line.startswith("|"):
+                break
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            got[cells[0]] = cells[1:]
+        labels = {"musique_1.5b_n150_p02_cudnn.json": "Musique raw",
+                  "musique_1.5b_n150_p02_chat.json": "Musique chat",
+                  "wikimqa_1.5b_n150_p02.json": "WikiMQA raw",
+                  "wikimqa_1.5b_n150_p02_chat.json": "WikiMQA chat"}
+        for s in d["settings"]:
+            name = pathlib.Path(s["file"]).name
+            self.assertEqual(agreement(_load(name)["examples"]),
+                             {k: s[k] for k in ("n", "modes", "pairs")}, name)
+            pr = s["pairs"]
+            want = [str(pr["full-naive"]["same"]), str(pr["full-cacheblend"]["same"]),
+                    str(pr["full-prophetkv"]["same"]), str(pr["cacheblend-prophetkv"]["same"])]
+            self.assertEqual(got.get(labels[name]), want, name)
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
