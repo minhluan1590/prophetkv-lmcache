@@ -2248,5 +2248,91 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("| 12 | precision of the Stage I attention |", dec)
         self.assertIn("stage1_attention=\"dense\"`", dec)
 
+    def test_bf16_stage1_first_token_probe_evidence(self):
+        """bf16 Stage I first-token probe vs the dense probe: summary,
+        unchanged modes, paired differences and the FINDINGS/README text."""
+        from bench.first_token_analyze import paired_metric
+        from bench.first_token_probe import summarize
+        from bench.stats import compare
+        text = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        new = _load("first_token_3b_n150_p02_bf16stage1.json")
+        dense = _load("first_token_3b_n150_p02.json")
+        self.assertEqual((new["model"], new["n"], new["start"], new["p"],
+                          new["check_layer"], new["layout"], new["topk"]),
+                         ("Qwen/Qwen2.5-3B-Instruct", 150, 0, 0.2, 1, "raw", 5))
+        self.assertEqual(new["stage1_attention"], "bf16")
+        self.assertNotIn("stage1_attention", dense)
+        self.assertEqual(summarize(new["examples"]), new["summary"])
+        self.assertEqual(summarize(dense["examples"]), dense["summary"])
+        for m in ("full", "cacheblend"):
+            self.assertTrue(all(x["modes"][m] == y["modes"][m]
+                                for x, y in zip(dense["examples"], new["examples"])), m)
+        for m, eq in (("naive", 144), ("prophetkv", 143)):
+            n_eq = sum(1 for x, y in zip(dense["examples"], new["examples"])
+                       if x["modes"][m]["top1"] == y["modes"][m]["top1"])
+            self.assertEqual(n_eq, eq, m)
+        for f in ("gold_prob", "top1_prob", "entropy"):
+            self.assertFalse(all(x["modes"]["naive"][f] == y["modes"]["naive"][f]
+                                 for x, y in zip(dense["examples"], new["examples"])), f)
+        bxp = [r["modes"]["prophetkv"] for r in dense["examples"]]
+        nxp = [r["modes"]["prophetkv"] for r in new["examples"]]
+        gp = compare([r["gold_prob"] for r in nxp], [r["gold_prob"] for r in bxp])
+        tp = compare([r["top1_prob"] for r in nxp], [r["top1_prob"] for r in bxp])
+        en = compare([r["entropy"] for r in nxp], [r["entropy"] for r in bxp])
+        def fm(x, nd):
+            return f"{x:+.{nd}f}".replace("-", "\u2212")
+        def ft(x, nd):
+            return f"{x:.{nd}f}".replace("-", "\u2212")
+        self.assertEqual(round(gp["mean"], 6), 0.000273)
+        self.assertEqual((gp["wins"], gp["losses"], gp["ties"]), (61, 63, 26))
+        self.assertIn(f"gold probability {fm(gp['mean'], 4)} (t {ft(gp['t'], 2)}, "
+                      f"p {ft(gp['p'], 2)}; 61 / 63 / 26 wins/losses/ties)", text)
+        self.assertIn(f"top-1 probability {fm(tp['mean'], 3)} (t {ft(tp['t'], 2)}, "
+                      f"p {ft(tp['p'], 3)}; sign test p {ft(tp['sign_p'], 2)})", text)
+        self.assertEqual((tp["wins"], tp["losses"], tp["ties"]), (84, 66, 0))
+        self.assertIn(f"entropy {fm(en['mean'], 3)} (t {ft(en['t'], 2)}, p {ft(en['p'], 2)}; "
+                      f"sign test p {ft(en['sign_p'], 3)}, lower on {en['losses']} of 150)", text)
+        self.assertEqual((en["wins"], en["losses"]), (61, 89))
+        # inside the bf16 probe: prophetkv vs full and vs cacheblend
+        r = {}
+        for a_, b_, f in (("prophetkv", "full", "top1_prob"), ("prophetkv", "full", "entropy"),
+                          ("prophetkv", "cacheblend", "top1_prob"),
+                          ("prophetkv", "cacheblend", "entropy"),
+                          ("prophetkv", "full", "gold_prob"),
+                          ("prophetkv", "cacheblend", "gold_prob")):
+            r[(a_, b_, f)] = paired_metric(new["examples"], a_, b_, f)
+        self.assertIn(f"top-1 probability {fm(r[('prophetkv', 'full', 'top1_prob')]['mean'], 3)} "
+                      f"(t {ft(r[('prophetkv', 'full', 'top1_prob')]['t'], 2)}, "
+                      f"p {ft(r[('prophetkv', 'full', 'top1_prob')]['p'], 3)}) and entropy "
+                      f"{fm(r[('prophetkv', 'full', 'entropy')]['mean'], 3)} "
+                      f"(t {ft(r[('prophetkv', 'full', 'entropy')]['t'], 2)}, "
+                      f"p {ft(r[('prophetkv', 'full', 'entropy')]['p'], 3)})", text)
+        cb_tp, cb_en = r[("prophetkv", "cacheblend", "top1_prob")], r[("prophetkv", "cacheblend", "entropy")]
+        self.assertIn(f"against cacheblend {fm(cb_tp['mean'], 3)} (p {ft(cb_tp['p'], 3)}) and "
+                      f"{fm(cb_en['mean'], 3)} (p < 0.001)", text)
+        self.assertLess(cb_en["p"], 0.001)
+        self.assertIn(f"gold probability vs full {fm(r[('prophetkv', 'full', 'gold_prob')]['mean'], 4)} "
+                      f"(p {ft(r[('prophetkv', 'full', 'gold_prob')]['p'], 2)}), vs cacheblend "
+                      f"{fm(r[('prophetkv', 'cacheblend', 'gold_prob')]['mean'], 4)} "
+                      f"(p {ft(r[('prophetkv', 'cacheblend', 'gold_prob')]['p'], 2)})", text)
+        # mode means
+        bm, dm = new["summary"]["modes"], dense["summary"]["modes"]
+        b_, d_ = bm["prophetkv"], dm["prophetkv"]
+        self.assertIn(f"Mode means (bf16 / dense): top-1 probability {b_['mean_top1_prob']:.4f} / "
+                      f"{d_['mean_top1_prob']:.4f}, entropy {b_['mean_entropy']:.4f} / "
+                      f"{d_['mean_entropy']:.4f}, gold probability {b_['mean_gold_prob']:.4f} / "
+                      f"{d_['mean_gold_prob']:.4f}, top-1 = gold hit rate {b_['top1_gold_hit_rate']:.4f} / "
+                      f"{d_['top1_gold_hit_rate']:.4f}, median gold rank {b_['median_gold_rank']:.1f} / "
+                      f"{d_['median_gold_rank']:.1f}", text)
+        self.assertIn(f"`full` top-1 probability {bm['full']['mean_top1_prob']:.4f}, entropy "
+                      f"{bm['full']['mean_entropy']:.4f}, gold probability "
+                      f"{bm['full']['mean_gold_prob']:.4f}", text)
+        self.assertIn("top-1 token equal on 143 / 150", text)
+        self.assertIn("`naive` also calls `query_pass` and so moves with it (top-1 equal on 144 / 150)", text)
+        self.assertIn("`full` and `cacheblend` are identical to the dense probe on all 150 examples", text)
+        self.assertIn("A first-token probe on the same examples agrees: gold probability +0.0003 "
+                      "(p 0.88) and top-1 token equal on 143 / 150 against the dense probe", readme)
+
 if __name__ == "__main__":
     unittest.main()

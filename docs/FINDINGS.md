@@ -1865,8 +1865,27 @@ Reading:
 * Verdict: within sampling noise on this eval (p = 0.625; one EM lost, none
   gained) — no evidence of an accuracy loss and no evidence of equality
   either.  The option stays opt-in (default "dense"); flipping the default
-  would need more evals (other datasets and sizes, the first-token probe)
-  first.
+  would need more evals (other datasets and sizes) and a closer look at the
+  probe below first.
+
+First-token probe, same 150 examples (`bench/first_token_probe.py --model
+Qwen/Qwen2.5-3B-Instruct --n 150 --p 0.2 --layout raw --stage1-attention
+bf16`; `bench/results/first_token_3b_n150_p02_bf16stage1.json` against the
+dense probe `first_token_3b_n150_p02.json`): `full` and `cacheblend` are
+identical to the dense probe on all 150 examples, while `naive` also calls
+`query_pass` and so moves with it (top-1 equal on 144 / 150).  ProphetKV's
+next-token distribution stays close to the dense probe's: gold probability
++0.0003 (t 0.15, p 0.88; 61 / 63 / 26 wins/losses/ties), top-1 probability
++0.008 (t 2.03, p 0.042; sign test p 0.16), entropy −0.010 (t −0.95,
+p 0.34; sign test p 0.027, lower on 89 of 150), top-1 token equal on
+143 / 150.  Against full, the reversed sharpness of the dense run persists:
+top-1 probability −0.058 (t −2.67, p 0.008) and entropy +0.212 (t 3.09,
+p 0.002); against cacheblend −0.043 (p 0.025) and +0.235 (p < 0.001); gold
+probability vs full +0.0004 (p 0.98), vs cacheblend +0.0093 (p 0.45).  Mode
+means (bf16 / dense): top-1 probability 0.6006 / 0.5925, entropy 1.4505 /
+1.4603, gold probability 0.1848 / 0.1845, top-1 = gold hit rate 0.2733 /
+0.2733, median gold rank 8.5 / 10.0; `full` top-1 probability 0.6587,
+entropy 1.2382, gold probability 0.1844.
 
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =

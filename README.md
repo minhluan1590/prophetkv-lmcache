@@ -432,7 +432,9 @@ selected tokens. An opt-in `BlendEngine(stage1_attention="bf16")` option
 (`bench/run_eval.py --stage1-attention bf16`) implements that path; on 3B
 Musique n = 150 its ProphetKV F1 is 0.3124 against 0.3150 for the dense
 Stage I (EM 26 vs 27 of 150, 1 F1 win / 3 losses, sign test p = 0.625;
-first token equal on 143 / 150 examples), so the default stays dense. On 3B
+first token equal on 143 / 150 examples), so the default stays dense. A
+first-token probe on the same examples agrees: gold probability +0.0003
+(p 0.88) and top-1 token equal on 143 / 150 against the dense probe. On 3B
 example 0 a GPU-time `p` sweep (`timing_3b_n1_p{0.1,0.2,0.3,0.5}.json`) puts
 CacheBlend at 0.18 / 0.28 / 0.38 / 0.60x of full prefill and ProphetKV at
 0.21 / 0.31 / 0.41 / 0.64x (600 / 1,201 / 1,801 / 3,002 selected tokens);
