@@ -171,6 +171,19 @@ class TestStoredEvidence(unittest.TestCase):
                    if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"])
         self.assertEqual(same, 150)
 
+    def test_sweep_wikimqa_1p5b_table_recomputes_and_identity(self):
+        from bench.sweep_table import build_table
+        names = ["0.1", "0.2", "0.3", "0.5", "1.0"]
+        files = [_load(f"wikimqa_1.5b_n150_sweep_p{n}.json") for n in names]
+        ref = _load("wikimqa_1.5b_n150_p02.json")
+        t = _load("sweep_wikimqa_1.5b_table.json")
+        self.assertEqual(build_table(files, ref), t["rows"])
+        a = ref["examples"]
+        b = _load("wikimqa_1.5b_n150_sweep_p1.0.json")["examples"]
+        same = sum(1 for x, y in zip(a, b)
+                   if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"])
+        self.assertEqual(same, 150)
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
