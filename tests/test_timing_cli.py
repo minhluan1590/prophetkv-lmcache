@@ -5,6 +5,8 @@ import io
 import unittest
 
 from bench.timing import MODES, parse_args, sample_stats
+from bench.timing_sync_check import mean_clocks
+from bench.timing_sync_check import parse_args as sync_parse
 
 
 class TestTimingCli(unittest.TestCase):
@@ -55,6 +57,22 @@ class TestSampleStats(unittest.TestCase):
     def test_empty_raises(self):
         with self.assertRaises(ValueError):
             sample_stats([])
+
+
+class TestSyncCheck(unittest.TestCase):
+    def test_mean_clocks(self):
+        s = [{"event_ms": 10.0, "call_only_ms": 2.0, "call_plus_sync_ms": 11.0},
+             {"event_ms": 12.0, "call_only_ms": 4.0, "call_plus_sync_ms": 13.0}]
+        self.assertEqual(mean_clocks(s), {"event_ms": 11.0, "call_only_ms": 3.0,
+                                          "call_plus_sync_ms": 12.0})
+
+    def test_defaults_and_repeat_validation(self):
+        a = sync_parse(["--dataset", "d.json"])
+        self.assertEqual((a.index, a.repeat, a.p, a.check_layer, a.warmups),
+                         (0, 5, 0.2, 1, 2))
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                sync_parse(["--dataset", "d.json", "--repeat", "0"])
 
 
 if __name__ == "__main__":
