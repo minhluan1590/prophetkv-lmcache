@@ -817,9 +817,10 @@ Reading:
   ProphetKV reproduces the full-prefill text on 150/150 examples (F1 0.1947
   both).
 * The selected-token count grows linearly with p (600 → 3,004 → 6,008) but
-  F1 does not fall with fewer recomputed tokens: across p = 0.1–0.5 the
-  means move within noise (ProphetKV 0.206–0.240, CacheBlend 0.205–0.217)
-  around full 0.195.  The single nominal hit is ProphetKV at p = 0.3
+  F1 does not fall with fewer recomputed tokens: across p = 0.1–0.5 every
+  point estimate lies slightly above full 0.195 (ProphetKV 0.206–0.240,
+  CacheBlend 0.205–0.217) and none differs significantly (p 0.24–0.62)
+  except one nominal hit.  The single nominal hit is ProphetKV at p = 0.3
   (+0.046 vs full, t 2.36, p 0.018) — one of the eight vs-full comparisons
   uncorrected (0.05/8 ≈ 0.006 would not keep it) and not a trend (the
   sequence 0.206, 0.217, 0.240, 0.212 is not monotone).
