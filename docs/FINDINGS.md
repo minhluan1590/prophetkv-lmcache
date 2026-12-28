@@ -1757,6 +1757,72 @@ Reading:
   stage (there `query_pass` was one of five separately timed calls).
   Same scope as the other timing tables: one example, one GPU.
 
+**Cheaper Stage I attention? Three probes at 0.5B, 1.5B and 3B (Musique
+example 0, current engine)** (`bench/stage1_alt_attention.py --warmups 2
+--repeats 10`; `bench/results/stage1_alt_attention_{0.5b,1.5b,3b}_example0_cudnn.json`;
+C = 6,005, Q = 45, 24 / 28 / 36 layers).  The Stage I breakdown above puts
+52–55 % of `query_pass` in the dense float32 attention (`need_probs=True`:
+float32 `[H, Q, C+Q]` scores, mask, softmax, `probs @ V`) and another 5–9 %
+in alpha.  This probe times three alternatives for that attention + alpha
+step with everything else in `query_pass` unchanged (one CUDA event pair
+per call, 10 calls after 2 warm-ups) and compares each with
+`engine.query_pass` on the same example (`query_pass_variant` mirrors
+`query_pass`; layer 0 K/V of every variant are `torch.equal` to the
+engine's):
+
+* `sdpa_split` — attention output from the masked SDPA path (`_attend(...,
+  need_probs=False)`, the path Stage II uses) and alpha from a context-only
+  float32 score matmul of q against the cached context K (`[H, Q, C]`) plus
+  a row softmax; with `softmax_domain="context"` that equals
+  `alpha_from_attention(context_attention(probs, C))` because the context
+  columns are unmasked and the softmax over them alone is the full softmax
+  restricted and renormalised.  A second call without the alpha step
+  (`no_alpha`; logits `torch.equal` to `sdpa_split` at all three sizes)
+  gives the alpha cost.
+* `dense_bf16` — the dense prob path with scores, mask, softmax and
+  `probs @ V` in bf16 (the model dtype).
+* `dense_bf16_mm` — bf16 score matmul only, then float32 mask, softmax and
+  alpha as in the dense path.
+
+| path, mean ms | 0.5B | 1.5B | 3B |
+|---|---:|---:|---:|
+| engine `query_pass` (dense float32 scores) | 10.45 | 20.12 | 34.16 |
+| `sdpa_split` | 18.65 | 26.97 | 43.83 |
+| `dense_bf16` | 9.25 | 15.87 | 26.46 |
+| `dense_bf16_mm` | 9.62 | 16.09 | 27.75 |
+
+Reading:
+
+* `sdpa_split` is slower than the engine at every size (dense mean / variant
+  mean 0.560 / 0.746 / 0.779).  Without the alpha step it is 15.15 / 19.87 /
+  30.90 ms, so at 0.5B and 1.5B the masked SDPA call alone costs more than
+  the whole dense `query_pass`; the separate alpha step adds 3.50 / 7.10 /
+  12.93 ms.  Its outputs are the closest to the engine: alpha max |Δ|
+  0.00029 / 0.00024 / 0.00024, logits max |Δ| 1.19 / 1.41 / 1.20, argmax
+  agrees on 45 / 44 / 44 of the 45 logit rows, and the p = 0.2 selection
+  swaps 3 / 2 / 1 of 1,201 tokens (Jaccard 0.995 / 0.997 / 0.998; across
+  p = 0.1–0.5 at most 4 swapped, Jaccard ≥ 0.993).
+* `dense_bf16` is the fastest variant: 1.129 / 1.268 / 1.291x the engine's
+  `query_pass` speed.  But bf16 rounds the scores too: alpha max |Δ|
+  0.00167 / 0.00824 / 0.00110, logits max |Δ| 2.37 / 12.30 / 2.44, argmax
+  agrees on 43 / 38 / 43 of 45 logit rows (last-row argmax equal at 1.5B and
+  3B, not at 0.5B), and the p = 0.2 selection swaps 6 / 53 / 8 of 1,201
+  tokens (Jaccard 0.990 / 0.916 / 0.987; across all sizes and p = 0.1–0.5
+  the Jaccard range is 0.902–0.997, the worst cell 1.5B p = 0.1 with 31 of
+  600 swapped).
+* `dense_bf16_mm` (float32 softmax on bf16-rounded scores) is slower than
+  `dense_bf16` at every size (by 0.37 / 0.22 / 1.29 ms): alpha max |Δ|
+  0.00167 / 0.00825 / 0.00077, logits max |Δ| 2.37 / 12.70 / 2.06, argmax
+  agrees on 43 / 41 / 42 of 45 rows, p = 0.2 swaps 6 / 46 / 5 of 1,201
+  (Jaccard 0.990 / 0.926 / 0.992; across p = 0.1–0.5 Jaccard ≥ 0.923).  At
+  0.5B (head_dim 64, scale 1/8 exact in bf16) its logits and selection equal
+  `dense_bf16`'s.
+* Scale of the prize: applied to the stage-profile ProphetKV totals (46.28
+  / 104.14 / 204.70 ms) a `dense_bf16` Stage I would be about −3.2 / −4.3 /
+  −4.1 % if nothing else changed.  Since the selection itself moves by up
+  to 53 of 1,201 tokens, adopting it would need an end-to-end eval (F1,
+  first-token agreement) first; the engine default is unchanged.
+
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
 `bench/results/timing_0.5b_n3_before_lmhead.json`, after =

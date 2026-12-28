@@ -423,7 +423,7 @@ and naive reuse are unchanged (within 0.7 %). Inside Stage II
 Stage I (`bench/stage1_breakdown.py`; replica logits and alpha `torch.equal`
 to `query_pass`): the dense-probs attention is 6.0 / 11.5 / 20.2 ms (52.1 /
 53.6 / 54.8 %) and the MLP 1.7 / 4.5 / 8.6 ms (14.4 / 20.9 / 23.2 %) at
-0.5B / 1.5B / 3B; projections and alpha are each at most 12.0 %. On 3B
+0.5B / 1.5B / 3B; projections and alpha are each at most 12.0 %. Three cheaper Stage I attention probes (`bench/stage1_alt_attention.py`, example 0): masked-SDPA output plus context-only float32 alpha is slower than the engine (0.56 / 0.75 / 0.78x), while bf16 dense scores are 1.13 / 1.27 / 1.29x faster and swap 6 / 53 / 8 of the 1,201 p = 0.2 selected tokens; the engine default is unchanged. On 3B
 example 0 a GPU-time `p` sweep (`timing_3b_n1_p{0.1,0.2,0.3,0.5}.json`) puts
 CacheBlend at 0.18 / 0.28 / 0.38 / 0.60x of full prefill and ProphetKV at
 0.21 / 0.31 / 0.41 / 0.64x (600 / 1,201 / 1,801 / 3,002 selected tokens);

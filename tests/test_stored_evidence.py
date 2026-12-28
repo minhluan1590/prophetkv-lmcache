@@ -1977,5 +1977,167 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertLess(mx, 12.0)
         self.assertGreater(mx, 11.9)
 
+    def test_stage1_alt_attention_evidence(self):
+        """Cheaper Stage I attention probes: rows, speedups, alpha cost,
+        swaps and the derived percentages recompute from the stored JSONs."""
+        import statistics
+        from decimal import Decimal, ROUND_HALF_UP
+        text = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        files = {"0.5B": "stage1_alt_attention_0.5b_example0_cudnn.json",
+                 "1.5B": "stage1_alt_attention_1.5b_example0_cudnn.json",
+                 "3B": "stage1_alt_attention_3b_example0_cudnn.json"}
+        tags = ("0.5B", "1.5B", "3B")
+        data = {}
+        for tag in tags:
+            d = _load(files[tag])
+            data[tag] = d
+            self.assertEqual((d["index"], d["C"], d["Q"], d["warmups"], d["repeats"]),
+                             (0, 6005, 45, 2, 10), tag)
+            self.assertEqual((d["softmax_domain"], d["masked_attention"]),
+                             ("context", "auto"), tag)
+            self.assertEqual(d["n_layers"], {"0.5B": 24, "1.5B": 28, "3B": 36}[tag])
+            self.assertEqual(d["variants"], ["sdpa_split", "dense_bf16", "dense_bf16_mm"])
+            self.assertTrue(d["checks"]["sdpa_split_no_alpha_logits_equal"], tag)
+            for m in d["variants"]:
+                self.assertTrue(d["checks"]["layer0_k_q_equal"][m], (tag, m))
+                self.assertTrue(d["checks"]["layer0_v_q_equal"][m], (tag, m))
+                r = d["results"][m]
+                self.assertEqual(len(r["samples_ms"]), 10, (tag, m))
+                self.assertLessEqual(
+                    abs(round(r["query_pass"]["mean_ms"] * 100) -
+                        round(statistics.fmean(r["samples_ms"]) * 100)), 1, (tag, m))
+                self.assertEqual(r["speedup_vs_dense_mean"],
+                                 round(statistics.fmean(d["dense_samples_ms"]) /
+                                       statistics.fmean(r["samples_ms"]), 3), (tag, m))
+                if m == "sdpa_split":
+                    self.assertEqual(len(r["no_alpha_samples_ms"]), 10, tag)
+                    self.assertLessEqual(
+                        abs(round(r["no_alpha_query_pass"]["mean_ms"] * 100) -
+                            round(statistics.fmean(r["no_alpha_samples_ms"]) * 100)), 1, tag)
+                    self.assertEqual(r["alpha_cost_ms_mean"],
+                                     round(statistics.fmean(r["samples_ms"]) -
+                                           statistics.fmean(r["no_alpha_samples_ms"]), 2), tag)
+        self.assertEqual(len(data["0.5B"]["dense_samples_ms"]), 10)
+        for tag in tags:
+            self.assertLessEqual(
+                abs(round(data[tag]["dense_query_pass"]["mean_ms"] * 100) -
+                    round(statistics.fmean(data[tag]["dense_samples_ms"]) * 100)), 1, tag)
+        def nu(tag, m):
+            return data[tag]["results"][m]["numerics"]
+        def h3(x):
+            return str(Decimal(str(x)).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP))
+        # table rows (2-dp summary means)
+        rows = {"engine `query_pass` (dense float32 scores)":
+                [data[t]["dense_query_pass"]["mean_ms"] for t in tags]}
+        for m in data["0.5B"]["variants"]:
+            rows["`" + m + "`"] = [data[t]["results"][m]["query_pass"]["mean_ms"] for t in tags]
+        for lab, vals in rows.items():
+            row = "| " + lab + " | " + " | ".join(f"{v:.2f}" for v in vals) + " |"
+            self.assertEqual(text.count(row), 1, row)
+        self.assertEqual([f"{v:.2f}" for v in rows["`dense_bf16`"]], ["9.25", "15.87", "26.46"])
+        # sdpa_split
+        sp3 = [f"{data[t]['results']['sdpa_split']['speedup_vs_dense_mean']:.3f}" for t in tags]
+        self.assertEqual(sp3, ["0.560", "0.746", "0.779"])
+        self.assertIn("dense mean / variant mean 0.560 / 0.746 / 0.779", text)
+        na = [f"{data[t]['results']['sdpa_split']['no_alpha_query_pass']['mean_ms']:.2f}"
+              for t in tags]
+        self.assertEqual(na, ["15.15", "19.87", "30.90"])
+        self.assertIn("Without the alpha step it is 15.15 / 19.87 / 30.90 ms", text)
+        ac = [f"{data[t]['results']['sdpa_split']['alpha_cost_ms_mean']:.2f}" for t in tags]
+        self.assertEqual(ac, ["3.50", "7.10", "12.93"])
+        self.assertIn("the separate alpha step adds 3.50 / 7.10 / 12.93 ms", text)
+        am = " / ".join(f"{nu(t, 'sdpa_split')['alpha_max_abs_diff']:.5f}" for t in tags)
+        lm = " / ".join(f"{nu(t, 'sdpa_split')['logits_max_abs_diff']:.2f}" for t in tags)
+        self.assertEqual((am, lm), ("0.00029 / 0.00024 / 0.00024", "1.19 / 1.41 / 1.20"))
+        self.assertIn(f"alpha max |Δ| {am}, logits max |Δ| {lm}", text)
+        ag = " / ".join(str(nu(t, "sdpa_split")["logits_argmax_agree_rows"]) for t in tags)
+        self.assertEqual(ag, "45 / 44 / 44")
+        self.assertIn("argmax agrees on 45 / 44 / 44 of the 45 logit rows", text)
+        sw = " / ".join(str(nu(t, "sdpa_split")["top_p"]["0.2"]["swapped"]) for t in tags)
+        self.assertEqual(sw, "3 / 2 / 1")
+        self.assertIn("swaps 3 / 2 / 1 of 1,201 tokens", text)
+        jc = " / ".join(h3(nu(t, 'sdpa_split')["top_p"]["0.2"]["jaccard"]) for t in tags)
+        self.assertEqual(jc, "0.995 / 0.997 / 0.998")
+        self.assertIn(f"(Jaccard {jc};", text)
+        self.assertEqual(max(v["swapped"] for t in tags for v in nu(t, "sdpa_split")["top_p"].values()), 4)
+        self.assertGreaterEqual(min(v["jaccard"] for t in tags for v in nu(t, "sdpa_split")["top_p"].values()), 0.993)
+        # dense_bf16
+        sp3 = [f"{data[t]['results']['dense_bf16']['speedup_vs_dense_mean']:.3f}" for t in tags]
+        self.assertEqual(sp3, ["1.129", "1.268", "1.291"])
+        self.assertIn("1.129 / 1.268 / 1.291x the engine's `query_pass` speed", text)
+        am = " / ".join(f"{nu(t, 'dense_bf16')['alpha_max_abs_diff']:.5f}" for t in tags)
+        lm = " / ".join(f"{nu(t, 'dense_bf16')['logits_max_abs_diff']:.2f}" for t in tags)
+        self.assertEqual((am, lm), ("0.00167 / 0.00824 / 0.00110", "2.37 / 12.30 / 2.44"))
+        self.assertIn(f"alpha max |Δ| {am}, logits max |Δ| {lm}", text)
+        ag = [nu(t, "dense_bf16")["logits_argmax_agree_rows"] for t in tags]
+        self.assertEqual(ag, [43, 38, 43])
+        self.assertIn("argmax agrees on 43 / 38 / 43 of 45 logit rows", text)
+        last = [nu(t, "dense_bf16")["last_row_argmax_equal"] for t in tags]
+        self.assertEqual(last, [False, True, True])
+        self.assertIn("last-row argmax equal at 1.5B and 3B, not at 0.5B", text)
+        sw = " / ".join(str(nu(t, "dense_bf16")["top_p"]["0.2"]["swapped"]) for t in tags)
+        self.assertEqual(sw, "6 / 53 / 8")
+        self.assertIn("swaps 6 / 53 / 8 of 1,201 tokens", text)
+        jc = " / ".join(h3(nu(t, 'dense_bf16')["top_p"]["0.2"]["jaccard"]) for t in tags)
+        self.assertEqual(jc, "0.990 / 0.916 / 0.987")
+        self.assertIn(f"(Jaccard {jc};", text)
+        allj = [(v["jaccard"], v["swapped"], v["selected"], t, p)
+                for t in tags for p, v in nu(t, "dense_bf16")["top_p"].items()]
+        self.assertEqual(h3(min(allj)[0]), "0.902")
+        self.assertEqual(h3(max(allj, key=lambda x: x[0])[0]), "0.997")
+        self.assertEqual(min(allj)[1:], (31, 600, "1.5B", "0.1"))
+        self.assertIn("across all sizes and p = 0.1–0.5 the Jaccard range is 0.902–0.997, "
+                      "the worst cell 1.5B p = 0.1 with 31 of 600 swapped", text)
+        # dense_bf16_mm
+        dm = [data[t]["results"]["dense_bf16_mm"]["query_pass"]["mean_ms"] -
+              data[t]["results"]["dense_bf16"]["query_pass"]["mean_ms"] for t in tags]
+        dms = " / ".join(f"{x:.2f}" for x in dm)
+        self.assertEqual(dms, "0.37 / 0.22 / 1.29")
+        self.assertIn("is slower than `dense_bf16` at every size (by 0.37 / 0.22 / 1.29 ms)", text)
+        am = " / ".join(f"{nu(t, 'dense_bf16_mm')['alpha_max_abs_diff']:.5f}" for t in tags)
+        lm = " / ".join(f"{nu(t, 'dense_bf16_mm')['logits_max_abs_diff']:.2f}" for t in tags)
+        self.assertEqual((am, lm), ("0.00167 / 0.00825 / 0.00077", "2.37 / 12.70 / 2.06"))
+        self.assertIn(f"alpha max |Δ| {am}, logits max |Δ| {lm}", text)
+        ag = " / ".join(str(nu(t, "dense_bf16_mm")["logits_argmax_agree_rows"]) for t in tags)
+        self.assertEqual(ag, "43 / 41 / 42")
+        self.assertIn("argmax agrees on 43 / 41 / 42 of 45 rows", text)
+        sw = " / ".join(str(nu(t, "dense_bf16_mm")["top_p"]["0.2"]["swapped"]) for t in tags)
+        self.assertEqual(sw, "6 / 46 / 5")
+        self.assertIn("p = 0.2 swaps 6 / 46 / 5 of 1,201", text)
+        jc = " / ".join(h3(nu(t, 'dense_bf16_mm')["top_p"]["0.2"]["jaccard"]) for t in tags)
+        self.assertEqual(jc, "0.990 / 0.926 / 0.992")
+        self.assertIn(f"(Jaccard {jc};", text)
+        self.assertGreaterEqual(min(v["jaccard"] for t in tags for v in nu(t, "dense_bf16_mm")["top_p"].values()), 0.923)
+        self.assertIn("across p = 0.1–0.5 Jaccard ≥ 0.923", text)
+        # 0.5B: logits and selection of dense_bf16_mm equal dense_bf16
+        a, b = nu("0.5B", "dense_bf16"), nu("0.5B", "dense_bf16_mm")
+        for k in ("logits_max_abs_diff", "logits_mean_abs_diff", "logits_argmax_agree_rows", "top_p"):
+            self.assertEqual(a[k], b[k], k)
+        self.assertNotEqual(nu("1.5B", "dense_bf16")["top_p"], nu("1.5B", "dense_bf16_mm")["top_p"])
+        self.assertIn("At 0.5B (head_dim 64, scale 1/8 exact in bf16) its logits and selection equal `dense_bf16`'s", text)
+        # scale of the prize
+        vals = []
+        for t in tags:
+            d = data[t]
+            spf = _load(f"stage_profile_{t.lower()}_example0_cudnn.json")["summary"]
+            pkv, qp = spf["prophetkv"]["mean_ms"], spf["query_pass"]["mean_ms"]
+            dmean = statistics.fmean(d["dense_samples_ms"])
+            smean = statistics.fmean(d["results"]["dense_bf16"]["samples_ms"])
+            pct = 100 * ((pkv - qp * (1 - smean / dmean)) / pkv - 1)
+            vals.append(str(Decimal(str(round(pct, 6))).quantize(
+                Decimal("0.1"), rounding=ROUND_HALF_UP)).replace("-", "\u2212"))
+        self.assertEqual(vals, ["\u22123.2", "\u22124.3", "\u22124.1"])
+        self.assertIn("would be about \u22123.2 / \u22124.3 / \u22124.1 % if nothing else changed", text)
+        self.assertIn("the engine default is unchanged", text)
+        # README sentence
+        sl = [f"{statistics.fmean(data[t]['dense_samples_ms']) / statistics.fmean(data[t]['results']['sdpa_split']['samples_ms']):.2f}" for t in tags]
+        bf = [f"{statistics.fmean(data[t]['dense_samples_ms']) / statistics.fmean(data[t]['results']['dense_bf16']['samples_ms']):.2f}" for t in tags]
+        self.assertEqual((sl, bf), (["0.56", "0.75", "0.78"], ["1.13", "1.27", "1.29"]))
+        self.assertIn(f"masked-SDPA output plus context-only float32 alpha is slower than the engine "
+                      f"({' / '.join(sl)}x), while bf16 dense scores are {' / '.join(bf)}x faster "
+                      f"and swap 6 / 53 / 8 of the 1,201 p = 0.2 selected tokens", readme)
+        self.assertIn("`bench/stage1_alt_attention.py`", readme)
+
 if __name__ == "__main__":
     unittest.main()
