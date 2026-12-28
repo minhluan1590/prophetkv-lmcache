@@ -1360,6 +1360,97 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(f"{acc['full']['sec_mode_mean'] * 1000:.1f} ms", "232.7 ms")
         self.assertIn("the n = 150 mean is 232.7 ms", readme)
 
+    def test_default_attention_vs_cudnn_timing_tables_match_json(self):
+        """Default SDPA kernel vs cuDNN masked attention at 0.5B/1.5B/3B:
+        the rows, differences, percentages, peaks, chunk prefill, ratios
+        and README sentence recompute from the stored JSONs."""
+        from bench.timing import sample_stats
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        pairs = {"0.5B": ("Qwen2.5-0.5B", "timing_0.5b_n3_default_attn.json",
+                          "timing_0.5b_n3_cudnn_r20.json"),
+                 "1.5B": ("Qwen2.5-1.5B", "timing_1.5b_n3_default_attn.json",
+                          "timing_1.5b_n3_cudnn.json"),
+                 "3B": ("Qwen2.5-3B", "timing_3b_n3_default_attn.json",
+                        "timing_3b_n3_cudnn.json")}
+        labels = {"full": "full prefill", "naive": "naive reuse",
+                  "cacheblend": "CacheBlend", "prophetkv": "ProphetKV"}
+        minus = lambda x: x.replace("-", "\u2212")
+        tags = ("0.5B", "1.5B", "3B")
+        D, C = {}, {}
+        for tag, (short, fd, fc) in pairs.items():
+            a, b = _load(fd), _load(fc)
+            self.assertEqual((a["masked_attention"], b["masked_attention"]),
+                             ("default", "auto"), tag)
+            for d, fn in ((a, fd), (b, fc)):
+                self.assertEqual((d["warmups"], d["repeats"], d["n"], d["start"], d["p"],
+                                  d["check_layer"]), (2, 20, 3, 0, 0.2, 1), fn)
+                self.assertEqual(len(d["examples"]), 3)
+                for m in labels:
+                    pooled = [x for r in d["examples"] for x in r["modes"][m]["samples_ms"]]
+                    self.assertEqual(len(pooled), 60)
+                    st = sample_stats(pooled)
+                    s = d["summary"][m]
+                    self.assertEqual((s["n_samples"], s["mean_ms"]),
+                                     (60, round(st["mean"], 2)), (fn, m))
+            D[tag], C[tag] = a["summary"], b["summary"]
+            for m, lab in labels.items():
+                da, db = D[tag][m]["mean_ms"], C[tag][m]["mean_ms"]
+                diff = minus(f"{da - db:+.2f} ({100 * (da / db - 1):+.1f} %)")
+                row = f"| {short} | {lab} | {da:.2f} | {db:.2f} | {diff} |"
+                self.assertEqual(text.count(row + "\n"), 1, row)
+        seq = lambda fn: " / ".join(fn(t) for t in tags)
+        pct = lambda t, m: 100 * (D[t][m]["mean_ms"] / C[t][m]["mean_ms"] - 1)
+        max_ctl = max(abs(pct(t, m)) for t in tags for m in ("full", "naive"))
+        self.assertLess(max_ctl, 0.7)
+        self.assertGreater(max_ctl, 0.6)
+        self.assertIn("are unchanged (within 0.7 % at every size)", norm)
+        # half-up on the stored 2-dp means: 260.45 - 206.40 = 54.05 -> 54.1
+        from decimal import Decimal, ROUND_HALF_UP
+        def d1(t, m):
+            x = Decimal(str(D[t][m]["mean_ms"])) - Decimal(str(C[t][m]["mean_ms"]))
+            return str(x.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+        pk = seq(lambda t: d1(t, "prophetkv"))
+        cb = seq(lambda t: d1(t, "cacheblend"))
+        self.assertEqual((pk, cb), ("11.6 / 28.2 / 54.1", "11.7 / 26.6 / 53.1"))
+        pkp = seq(lambda t: f"{pct(t, 'prophetkv'):+.1f}")
+        cbp = seq(lambda t: f"{pct(t, 'cacheblend'):+.1f}")
+        self.assertEqual(minus(pkp), "+25.7 / +26.8 / +26.2")
+        self.assertEqual(minus(cbp), "+31.3 / +28.2 / +28.5")
+        self.assertIn(f"removes {pk} ms from a ProphetKV call ({minus(pkp)} % on the default kernel) "
+                      f"and {cb} ms from CacheBlend ({minus(cbp)} %) at 0.5B / 1.5B / 3B", norm)
+        p0 = (D["0.5B"]["prophetkv"]["mean_peak_mb"], C["0.5B"]["prophetkv"]["mean_peak_mb"])
+        self.assertEqual(f"{p0[0]:,.1f} vs {p0[1]:,.1f} MB", "1,219.2 vs 1,209.2 MB")
+        self.assertIn("(1,219.2 vs 1,209.2 MB)", norm)
+        rest = [abs(D[t]["prophetkv"]["mean_peak_mb"] - C[t]["prophetkv"]["mean_peak_mb"])
+                for t in ("1.5B", "3B")]
+        self.assertEqual(f"{max(rest):.1f}", "6.1")
+        self.assertIn("differs by at most 6.1 MB at 1.5B and 3B", norm)
+        for m in ("full", "naive", "cacheblend"):
+            for t in tags:
+                self.assertEqual(D[t][m]["mean_peak_mb"], C[t][m]["mean_peak_mb"], (t, m))
+        chd = seq(lambda t: f"{D[t]['chunks']['mean_ms']:.2f}")
+        chc = seq(lambda t: f"{C[t]['chunks']['mean_ms']:.2f}")
+        self.assertEqual((chd, chc), ("142.41 / 370.15 / 731.38", "141.45 / 368.72 / 724.74"))
+        self.assertLess(max(abs(100 * (D[t]["chunks"]["mean_ms"] /
+                                       C[t]["chunks"]["mean_ms"] - 1)) for t in tags), 1.0)
+        self.assertIn(f"{chd} ms on the default kernel vs {chc} ms, within 1 %", norm)
+        self.assertEqual(seq(lambda t: f"{D[t]['cacheblend']['mean_ms'] / D[t]['full']['mean_ms']:.2f}x"),
+                         "0.45x / 0.37x / 0.36x")
+        self.assertEqual(seq(lambda t: f"{D[t]['prophetkv']['mean_ms'] / D[t]['full']['mean_ms']:.2f}x"),
+                         "0.51x / 0.41x / 0.39x")
+        self.assertEqual(seq(lambda t: f"{D[t]['prophetkv']['mean_ms'] / D[t]['cacheblend']['mean_ms']:.2f}x"),
+                         "1.15x / 1.10x / 1.09x")
+        self.assertIn("are 0.45x / 0.37x / 0.36x for CacheBlend and 0.51x / 0.41x / 0.39x for ProphetKV",
+                      norm)
+        self.assertIn("ProphetKV is 1.15x / 1.10x / 1.09x the CacheBlend time", norm)
+        self.assertIn("timing_{0.5b,1.5b,3b}_n3_default_attn.json", norm)
+        self.assertIn("a ProphetKV call costs 11.6 / 28.2 / 54.1 ms more (+25.7 / +26.8 / +26.2 %) "
+                      "and CacheBlend 11.7 / 26.6 / 53.1 ms more (+31.3 / +28.2 / +28.5 %), while "
+                      "full prefill and naive reuse are unchanged (within 0.7 %)", readme)
+        self.assertIn("timing_{0.5b,1.5b,3b}_n3_default_attn.json", readme)
+
     def test_stage_profile_tables_match_json(self):
         """Stage I / select / Stage II / whole calls at 0.5B, 1.5B, 3B: the
         summary recomputes from the samples, the table rows, shares, sums,

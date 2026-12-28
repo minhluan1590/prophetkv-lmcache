@@ -1846,6 +1846,47 @@ Reading:
 * Scope: n = 3 examples at batch 1 in this HuggingFace reference engine on
   one GPU; relative numbers, not vLLM/LMCache serving latency.
 
+**Masked-attention kernel: cuDNN (`auto`) vs the default SDPA kernel on the
+current engine** (`bench/timing.py --masked-attention default --warmups 2
+--repeats 20`, Musique examples 0–2, same shapes as the table above;
+`bench/results/timing_{0.5b,1.5b,3b}_n3_default_attn.json` against
+`timing_{0.5b_n3_cudnn_r20,1.5b_n3_cudnn,3b_n3_cudnn}.json`; the JSONs
+record `masked_attention` `default` and `auto`):
+
+| model | mode | default SDPA kernel ms | cuDNN kernel ms | difference ms (%) |
+|---|---|---:|---:|---:|
+| Qwen2.5-0.5B | full prefill | 110.14 | 109.56 | +0.58 (+0.5 %) |
+| Qwen2.5-0.5B | naive reuse | 12.01 | 12.06 | −0.05 (−0.4 %) |
+| Qwen2.5-0.5B | CacheBlend | 49.10 | 37.39 | +11.71 (+31.3 %) |
+| Qwen2.5-0.5B | ProphetKV | 56.64 | 45.07 | +11.57 (+25.7 %) |
+| Qwen2.5-1.5B | full prefill | 328.20 | 326.87 | +1.33 (+0.4 %) |
+| Qwen2.5-1.5B | naive reuse | 22.17 | 22.15 | +0.02 (+0.1 %) |
+| Qwen2.5-1.5B | CacheBlend | 120.81 | 94.22 | +26.59 (+28.2 %) |
+| Qwen2.5-1.5B | ProphetKV | 133.30 | 105.14 | +28.16 (+26.8 %) |
+| Qwen2.5-3B | full prefill | 659.71 | 655.73 | +3.98 (+0.6 %) |
+| Qwen2.5-3B | naive reuse | 37.99 | 37.75 | +0.24 (+0.6 %) |
+| Qwen2.5-3B | CacheBlend | 239.27 | 186.19 | +53.08 (+28.5 %) |
+| Qwen2.5-3B | ProphetKV | 260.45 | 206.40 | +54.05 (+26.2 %) |
+
+Reading: full prefill and naive reuse do not call the masked Stage II
+attention and are unchanged (within 0.7 % at every size), so the run is a
+controlled comparison.  The cuDNN masked-attention kernel removes 11.6 /
+28.2 / 54.1 ms from a ProphetKV call (+25.7 / +26.8 / +26.2 % on the
+default kernel) and 11.7 / 26.6 / 53.1 ms from CacheBlend (+31.3 / +28.2 /
++28.5 %) at 0.5B / 1.5B / 3B.  Peak allocated memory is unchanged for
+CacheBlend and the controls; ProphetKV peaks 10 MB higher on the default
+kernel at 0.5B (1,219.2 vs 1,209.2 MB) and differs by at most 6.1 MB at
+1.5B and 3B.  The chunk prefill does not use masked attention either:
+142.41 / 370.15 / 731.38 ms on the default kernel vs 141.45 / 368.72 /
+724.74 ms, within 1 %.  On the default kernel the event ratios to full
+are 0.45x / 0.37x / 0.36x for CacheBlend and 0.51x / 0.41x / 0.39x for
+ProphetKV (0.34x / 0.29x / 0.28x and 0.41x / 0.32x / 0.31x with cuDNN),
+and ProphetKV is 1.15x / 1.10x / 1.09x the CacheBlend time (1.21x / 1.12x
+/ 1.11x with cuDNN).  The kernel choice does not change the conclusion
+that matters — both partial-reuse methods are faster than full on GPU
+time at every size — but the cuDNN path saves about a quarter of the
+partial-reuse call, which is why it is the default.
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment

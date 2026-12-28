@@ -407,10 +407,15 @@ the clock stops; `bench/timing_sync_check.py`,
 reads 7.4 of 114.1 ms and 24.9 of 323.7 ms, and the call-only clock is
 24–94 % short of GPU time for the four modes at every size, so the
 sec_mode-based ratios in FINDINGS §4 are not GPU-time ratios. Stage
-profile on example 0
-(`bench/stage_profile.py`): ProphetKV's Stage II is 35.0 / 83.1 / 168.2 ms
-(73 / 79 / 82 % of Stage I + select + Stage II) and Stage I 12.9 / 21.4 /
-36.8 ms at 0.5B / 1.5B / 3B.
+profile on example 0 (`bench/stage_profile.py`): ProphetKV's Stage II is
+35.0 / 83.1 / 168.2 ms (73 / 79 / 82 % of Stage I + select + Stage II)
+and Stage I 12.9 / 21.4 / 36.8 ms at 0.5B / 1.5B / 3B. With the default
+SDPA kernel instead of the cuDNN masked-attention path
+(`--masked-attention default`; `timing_{0.5b,1.5b,3b}_n3_default_attn.json`)
+a ProphetKV call costs 11.6 / 28.2 / 54.1 ms more (+25.7 / +26.8 /
++26.2 %) and CacheBlend
+11.7 / 26.6 / 53.1 ms more (+31.3 / +28.2 / +28.5 %), while full prefill
+and naive reuse are unchanged (within 0.7 %).
 
 ## LMCache integration
 
