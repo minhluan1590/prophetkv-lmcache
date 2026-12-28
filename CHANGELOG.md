@@ -7,6 +7,14 @@ listed yet.
 
 ## 2026-12-29
 
+- `4f76d2a` docs: test count 394
+- `93f7052` docs: cuDNN masked-attention kernel vs the default SDPA kernel at 0.5B, 1.5B and 3B
+- `9246f14` bench: default SDPA kernel event timing at 0.5B, 1.5B and 3B (timing_{0.5b,1.5b,3b}_n3_default_attn.json)
+- `441aa59` docs: round-18 review fixes (1 agent, 7 findings)
+- `1c4bbdd` bench: timing.py --masked-attention {auto,default} to time the default SDPA kernel
+- `6d571e2` docs: three-clock check at 0.5B, 1.5B and 3B in FINDINGS and README
+- `2f0dcb9` bench: three-clock check at 0.5B and 1.5B (timing_{0.5b,1.5b}_sync_check.json)
+- `c0d3342` docs: refresh CHANGELOG snapshot (242 commits, through 997d370)
 - `997d370` docs: Stage I / selection / Stage II profile at 0.5B, 1.5B and 3B in FINDINGS and README
 - `17ae882` bench: Stage I / selection / Stage II / total profiles at 0.5B, 1.5B and 3B (example 0)
 - `5d8ec8a` docs: round-17 review fixes (1 agent, 6 findings) — baseline scoping, timing.py guards, more pins
