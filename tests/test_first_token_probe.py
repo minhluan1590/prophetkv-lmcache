@@ -189,8 +189,10 @@ class TestParseArgs(unittest.TestCase):
         self.assertEqual(a.p, 0.2)
         self.assertEqual(a.layout, "raw")
         self.assertEqual(a.topk, 5)
-        b = parse_args(["--dataset", "d.json", "--p", "0.3", "--layout", "chat", "--topk", "3"])
-        self.assertEqual((b.p, b.layout, b.topk), (0.3, "chat", 3))
+        self.assertEqual(a.stage1_attention, "dense")
+        b = parse_args(["--dataset", "d.json", "--p", "0.3", "--layout", "chat", "--topk", "3",
+                        "--stage1-attention", "bf16"])
+        self.assertEqual((b.p, b.layout, b.topk, b.stage1_attention), (0.3, "chat", 3, "bf16"))
 
 
 if __name__ == "__main__":

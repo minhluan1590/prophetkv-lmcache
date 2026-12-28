@@ -124,5 +124,40 @@ class TestVariantsOnTinyModel(unittest.TestCase):
             self.variant("nope")
 
 
+class TestEngineStage1AttentionOption(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = make_model()
+        cls.engine = BlendEngine(cls.model)
+        cls.bf16 = BlendEngine(cls.model, stage1_attention="bf16")
+        cls.query_ids = torch.arange(20, 25)
+        states = [cls.engine.chunk_kv(c) for c in (torch.arange(1, 9), torch.arange(9, 17))]
+        cls.ctx_k, cls.ctx_v = cls.engine.assemble_context(states)
+
+    def test_invalid_value_raises(self):
+        with self.assertRaises(ValueError):
+            BlendEngine(self.model, stage1_attention="fp16")
+
+    def test_bf16_path_is_the_probe_variant(self):
+        # on a float32 tiny model the bf16 path runs in float32 and must equal
+        # the probe's dense_bf16 variant; dense and bf16 agree bitwise there
+        dense = self.engine.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        opt = self.bf16.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        var = query_pass_variant(self.engine, self.ctx_k, self.ctx_v, self.query_ids,
+                                 "dense_bf16")
+        for k in ("alpha", "logits"):
+            self.assertTrue(torch.equal(opt[k], var[k]), k)
+        self.assertTrue(torch.equal(dense["alpha"], opt["alpha"]))
+        self.assertTrue(torch.equal(dense["logits"], opt["logits"]))
+
+    def test_prophetkv_works_with_bf16_stage1(self):
+        ctx_ids = torch.arange(1, 17)
+        out = self.bf16.prophetkv(self.ctx_k, self.ctx_v, ctx_ids, self.query_ids, p=0.2)
+        self.assertEqual(out["selected"].numel(), 3)  # floor(0.2 * 16) = 3
+        self.assertTrue(torch.isfinite(out["logits"]).all())
+        qp = self.bf16.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        self.assertTrue(torch.equal(out["alpha"], qp["alpha"]))
+        self.assertEqual(self.engine.stage1_attention, "dense")
+
 if __name__ == "__main__":
     unittest.main()

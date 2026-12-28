@@ -69,11 +69,14 @@ class BlendEngine:
         model,
         softmax_domain: str = "context",
         masked_attention: str = "auto",
+        stage1_attention: str = "dense",
     ):
         if softmax_domain not in ("context", "full"):
             raise ValueError("softmax_domain must be 'context' or 'full'")
         if masked_attention not in ("auto", "default"):
             raise ValueError("masked_attention must be 'auto' or 'default'")
+        if stage1_attention not in ("dense", "bf16"):
+            raise ValueError("stage1_attention must be 'dense' or 'bf16'")
         self.model = model
         self.config = model.config
         self.layers = model.model.layers
@@ -95,6 +98,13 @@ class BlendEngine:
         # on CUDA; "default": always the default SDPA kernel (the behaviour
         # before the cuDNN path was added).
         self.masked_attention = masked_attention
+        # Stage I attention path in ``query_pass``: "dense" (default) keeps the
+        # float32 probabilities of ``_attend(need_probs=True)``; "bf16" runs
+        # the same dense probability path in the model dtype (bf16 on the bf16
+        # GPU models) with alpha from the float32-cast probabilities -- an
+        # opt-in probe path, 1.13-1.29x faster on one example at the cost of
+        # moving the top-p selection (bench/stage1_alt_attention.py).
+        self.stage1_attention = stage1_attention
         # Whether the cuDNN masked-attention kernel is usable on this device:
         # None = not tried yet, True = in use, False = rejected, fall back.
         self._cudnn_masked: Optional[bool] = None
@@ -399,13 +409,8 @@ class BlendEngine:
             v_q.append(v)
             k_full = torch.cat([ctx_k[l], k], dim=1)  # [Hkv, C+Q, d]
             v_full = torch.cat([ctx_v[l], v], dim=1)
-            out, probs = self._attend(q, k_full, v_full, allow, need_probs=True)
-            # [H, Q, C] context columns of the full causal softmax
-            if self.softmax_domain == "context":
-                w_ctx = context_attention(probs, c)
-            else:
-                w_ctx = probs[:, :, :c]
-            alphas.append(alpha_from_attention(w_ctx))  # [C]
+            out, alpha = self._stage1_attention(q, k_full, v_full, allow, c)
+            alphas.append(alpha)  # [C]
             h = h + layer.self_attn.o_proj(out)
             h = h + layer.mlp(layer.post_attention_layernorm(h))
         h = self.model.model.norm(h)
@@ -416,6 +421,44 @@ class BlendEngine:
             "k_q": k_q,
             "v_q": v_q,
         }
+
+    def _stage1_attention(self, q: Tensor, k_full: Tensor, v_full: Tensor,
+                          allow: Tensor, c: int) -> tuple[Tensor, Tensor]:
+        """One Stage I layer's attention output and alpha (``[C]``).
+
+        ``stage1_attention="dense"`` (default): ``_attend(..., need_probs=True)``
+        -- float32 scores over the ``[H, Q, C+Q]`` grid -- and the context
+        columns of those probabilities for alpha.  ``"bf16"``: the dense
+        probability path with the score matmul, mask, softmax and
+        ``probs @ V`` in the model dtype (bf16 on the bf16 GPU models), and
+        alpha from the context columns of the probabilities cast to float32
+        (float64 for a float64 model).  The two paths differ only in the
+        attention + alpha step; see ``bench/stage1_alt_attention.py`` for the
+        measured speed and numerics.
+        """
+        if self.stage1_attention == "dense":
+            out, probs = self._attend(q, k_full, v_full, allow, need_probs=True)
+            # [H, Q, C] context columns of the full causal softmax
+            if self.softmax_domain == "context":
+                w_ctx = context_attention(probs, c)
+            else:
+                w_ctx = probs[:, :, :c]
+            return out, alpha_from_attention(w_ctx)
+        kr = self._repeat_kv(k_full)
+        vr = self._repeat_kv(v_full)
+        score = torch.matmul(q, kr.transpose(-1, -2)) * self.scaling
+        score.masked_fill_(~allow.unsqueeze(0), float("-inf"))
+        probs = torch.softmax(score, dim=-1)
+        out = torch.matmul(probs, vr)
+        out = out.transpose(0, 1).contiguous().view(
+            q.shape[1], self.num_heads * self.head_dim)
+        acc = torch.float64 if q.dtype == torch.float64 else torch.float32
+        pf = probs.to(acc)
+        if self.softmax_domain == "context":
+            w_ctx = context_attention(pf, c)
+        else:
+            w_ctx = pf[:, :, :c]
+        return out, alpha_from_attention(w_ctx)
 
     # --------------------------------------------------- partial row forward
     @torch.no_grad()

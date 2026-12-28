@@ -63,6 +63,11 @@ def parse_args() -> argparse.Namespace:
         "--layout", default="raw", choices=["raw", "chat"],
         help="prompt layout: CacheBlend raw completion prompt, or the model's chat template",
     )
+    ap.add_argument(
+        "--stage1-attention", default="dense", choices=["dense", "bf16"],
+        help="Stage I attention path of BlendEngine.query_pass: dense float32 "
+             "probabilities (default) or bf16 (opt-in probe path)",
+    )
     return ap.parse_args()
 
 
@@ -139,7 +144,8 @@ def main() -> None:
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype).to(device)
     model.eval()
-    engine = BlendEngine(model, softmax_domain=args.softmax_domain)
+    engine = BlendEngine(model, softmax_domain=args.softmax_domain,
+                         stage1_attention=args.stage1_attention)
 
     eos_ids = set()
     for src in (tok.eos_token_id, getattr(model.generation_config, "eos_token_id", None)):
@@ -186,6 +192,7 @@ def main() -> None:
         "check_layer": args.check_layer,
         "max_new_tokens": args.max_new_tokens,
         "softmax_domain": args.softmax_domain,
+        "stage1_attention": args.stage1_attention,
         "layout": args.layout,
         "store_indices": bool(args.store_indices),
         "modes": modes,

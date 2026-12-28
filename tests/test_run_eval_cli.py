@@ -31,6 +31,13 @@ class TestRunEvalCli(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 self._parse("--softmax-domain", "bogus")
 
+    def test_stage1_attention_option(self):
+        self.assertEqual(self._parse().stage1_attention, "dense")
+        self.assertEqual(self._parse("--stage1-attention", "bf16").stage1_attention, "bf16")
+        with redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self._parse("--stage1-attention", "bogus")
+
     def test_modes_subset_passthrough(self):
         a = self._parse("--modes", "prophetkv")
         self.assertEqual(a.modes, "prophetkv")

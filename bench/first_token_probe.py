@@ -50,6 +50,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument("--p", type=float, default=0.2)
     ap.add_argument("--check-layer", type=int, default=1)
     ap.add_argument("--layout", default="raw", choices=["raw", "chat"])
+    ap.add_argument("--stage1-attention", default="dense", choices=["dense", "bf16"])
     ap.add_argument("--topk", type=int, default=5)
     ap.add_argument("--out", default="")
     return ap.parse_args(argv)
@@ -176,7 +177,7 @@ def run(args) -> dict:
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
     model.eval()
-    engine = BlendEngine(model)
+    engine = BlendEngine(model, stage1_attention=args.stage1_attention)
     with open(args.dataset) as f:
         data = json.load(f)[args.start: args.start + args.n]
 
@@ -226,6 +227,7 @@ def run(args) -> dict:
         "p": args.p,
         "check_layer": args.check_layer,
         "layout": args.layout,
+        "stage1_attention": args.stage1_attention,
         "topk": args.topk,
         "summary": summary,
         "examples": records,
