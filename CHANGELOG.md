@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-29
 
+- `424f65a` docs: test count 425
+- `6f285d3` docs: bf16 Stage I attention option — 3B Musique n=150 eval + DECISIONS 12
+- `d7b2e99` bench: 3B Musique n=150 ProphetKV with bf16 Stage I attention (musique_3b_n150_p02_cudnn_bf16stage1.json)
+- `f65c173` docs: round-25 review fixes (1 agent: no-alpha comparison, wording, pins, query_positions)
+- `429b299` engine: opt-in stage1_attention='bf16' path in query_pass (default 'dense' unchanged)
+- `1f92e22` docs: refresh CHANGELOG snapshot (279 commits, through 5ea8b06)
 - `5ea8b06` docs: test count 419
 - `8e9cc89` docs: round-24 review fixes (1 agent: convention sentence, Stage I wording, event count)
 - `be4f9ca` docs: refresh CHANGELOG snapshot (276 commits, through 36b1008)
