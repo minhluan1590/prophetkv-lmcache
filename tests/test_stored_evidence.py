@@ -206,7 +206,7 @@ class TestStoredEvidence(unittest.TestCase):
 
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         for name in ("sweep_1.5b_table.json", "sweep_wikimqa_1.5b_table.json",
-                     "sweep_wikimqa_1.5b_chat_table.json"):
+                     "sweep_wikimqa_1.5b_chat_table.json", "sweep_0.5b_table.json"):
             rows = _load(name)["rows"]
             block = text[text.index(name):].splitlines()
             hdr = next(k for k, l in enumerate(block) if l.startswith("| p | mode |"))
@@ -244,7 +244,8 @@ class TestStoredEvidence(unittest.TestCase):
         from bench.power import power_rows
         for pf, sf in [("power_1.5b.json", "sweep_1.5b_table.json"),
                        ("power_wikimqa_1.5b.json", "sweep_wikimqa_1.5b_table.json"),
-                       ("power_wikimqa_1.5b_chat.json", "sweep_wikimqa_1.5b_chat_table.json")]:
+                       ("power_wikimqa_1.5b_chat.json", "sweep_wikimqa_1.5b_chat_table.json"),
+                       ("power_0.5b.json", "sweep_0.5b_table.json")]:
             p = _load(pf)
             s = _load(sf)
             files = [_load(pathlib.Path(x).name) for x in s["files"]]
@@ -387,8 +388,22 @@ class TestStoredEvidence(unittest.TestCase):
                     f"{smallest['holm_p']:.3f}", any_sig]
             self.assertEqual(got.get(labels[name]), want, name)
         self.assertEqual(total, 24)
+        # the 0.5B Musique sweep is its own family (holm_0.5b.json)
+        d5 = _load("holm_0.5b.json")
+        self.assertEqual(len(d5["settings"]), 1)
+        s5 = d5["settings"][0]
+        self.assertEqual(adjust_rows(_load("sweep_0.5b_table.json")["rows"]), s5["rows"])
+        real5 = [r for r in s5["rows"] if r["holm_p"] is not None]
+        self.assertEqual(len(real5), 8)
+        smallest = min(real5, key=lambda r: r["vs_full_p"])
+        mode = {"cacheblend": "CacheBlend", "prophetkv": "ProphetKV"}[smallest["mode"]]
+        self.assertEqual(got.get("Musique raw 0.5B"),
+                         [f"{smallest['vs_full_p']:.3f} ({mode} p {smallest['p']})",
+                          f"{smallest['holm_p']:.3f}", "no"])
+        total += len(real5)
+        self.assertEqual(total, 32)
         prose = " ".join(text[i:text.index("**Softmax domain switch", i)].split())
-        self.assertIn("none of the 24 vs-full sweep", prose)
+        self.assertIn("none of the 32 vs-full sweep", prose)
 
     def test_agreement_sweeps_recompute_and_rise_with_p(self):
         from bench.agreement import agreement, attach_reference
@@ -404,7 +419,8 @@ class TestStoredEvidence(unittest.TestCase):
             got[(c[0], float(c[1]))] = c[2:]
         labels = {"agreement_sweep_1.5b.json": "Musique raw",
                   "agreement_sweep_wikimqa_1.5b.json": "WikiMQA raw",
-                  "agreement_sweep_wikimqa_1.5b_chat.json": "WikiMQA chat"}
+                  "agreement_sweep_wikimqa_1.5b_chat.json": "WikiMQA chat",
+                  "agreement_sweep_0.5b.json": "Musique raw 0.5B"}
         dash = "\u2013"
         for name, label in labels.items():
             d = _load(name)
@@ -419,9 +435,9 @@ class TestStoredEvidence(unittest.TestCase):
                                  s["file"])
                 self.assertEqual(s["n"], 150)
                 pr = s["pairs"]
-                # "agreement with full rises with the recompute ratio"
+                # "agreement with full rises with the recompute ratio" (full-* pairs)
                 for key, v in pr.items():
-                    if key in prev:
+                    if key.startswith("full-") and key in prev:
                         self.assertGreaterEqual(v["same"], prev[key], (label, key, s["p"]))
                     prev[key] = v["same"]
                 want = [str(pr["full-cacheblend"]["same"]) if "full-cacheblend" in pr else dash,
@@ -446,6 +462,59 @@ class TestStoredEvidence(unittest.TestCase):
                 p1, p2 = first[key]["same"] / 150, last[key]["same"] / 150
                 se = ((p1 * (1 - p1) + p2 * (1 - p2)) / 150) ** 0.5
                 self.assertGreaterEqual((p2 - p1) / se, 2, (label, key))
+            if label == "Musique raw 0.5B":
+                # at 0.5B the two rules agree most at the lowest ratios (not monotone)
+                seq = [x["pairs"]["cacheblend-prophetkv"]["same"] for x in d["settings"][:4]]
+                self.assertEqual(seq, [42, 43, 30, 36])
+                self.assertIn("(42 \u2192 43 \u2192 30 \u2192 36)",
+                              text[i:text.index("**Multiplicity across", i)])
+
+    def test_sweep_0p5b_table_recomputes_identity_and_reading(self):
+        from bench.stats import compare
+        from bench.sweep_table import build_table
+        names = ["0.1", "0.2", "0.3", "0.5", "1.0"]
+        files = [_load(f"musique_0.5b_n150_sweep_p{n}.json") for n in names]
+        ref = _load("musique_0.5b_n150_p02_cudnn.json")
+        t = _load("sweep_0.5b_table.json")
+        self.assertEqual(build_table(files, ref), t["rows"])
+        a = ref["examples"]
+        self.assertEqual(sum(1 for x, y in zip(a, files[-1]["examples"])
+                             if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"]), 150)
+        # the p = 0.2 sweep file reproduces the reference run for both reuse modes
+        for m in ("cacheblend", "prophetkv"):
+            self.assertEqual(sum(1 for x, y in zip(a, files[1]["examples"])
+                                 if x["modes"][m]["text"] == y["modes"][m]["text"]
+                                 and x["modes"][m]["f1"] == y["modes"][m]["f1"]), 150, m)
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("Recompute-ratio sweep, Qwen2.5-0.5B-Instruct, Musique n=150")
+        prose = " ".join(text[i:text.index("**Statistical power", i)].split())
+        # paired ProphetKV - CacheBlend win/loss/tie counts quoted in the prose
+        for f, wlt in zip(files[:4], ("17/10/123", "15/16/119", "19/16/115", "15/19/116")):
+            c = compare([e["modes"]["prophetkv"]["f1"] for e in f["examples"]],
+                        [e["modes"]["cacheblend"]["f1"] for e in f["examples"]])
+            self.assertEqual(f"{c['wins']}/{c['losses']}/{c['ties']}", wlt)
+            self.assertIn(wlt, prose)
+        # the two nominal vs-full hits, both at p = 0.3, and their Holm-adjusted values
+        real = [r for r in t["rows"] if r.get("vs_full_t") is not None]
+        nominal = [r for r in real if r["vs_full_p"] < 0.05]
+        self.assertEqual([(r["p"], r["mode"]) for r in nominal],
+                         [(0.3, "cacheblend"), (0.3, "prophetkv")])
+        h = {(r["p"], r["mode"]): r["holm_p"]
+             for r in _load("holm_0.5b.json")["settings"][0]["rows"] if r["holm_p"] is not None}
+        self.assertIn(f"adjusted p {h[(0.3, 'cacheblend')]:.3f} and "
+                      f"{h[(0.3, 'prophetkv')]:.3f}", prose)
+        # power: quoted SE and MDE ranges of the vs-full rows; every |mean| below its MDE
+        pw = _load("power_0.5b.json")["rows"]
+        self.assertEqual(len(pw), 13)
+        self.assertTrue(all(abs(r["mean"]) < r["mde"] for r in pw if r["mde"] is not None))
+        vs = [r for r in pw if r["pair"].endswith("-full") and r["mde"] is not None]
+        self.assertIn(f"paired SE {min(r['se'] for r in vs):.3f}\u2013{max(r['se'] for r in vs):.3f}", prose)
+        self.assertIn(f"{min(r['mde'] for r in vs):.3f}\u2013{max(r['mde'] for r in vs):.3f}", prose)
+        self.assertIn("12 rows |mean| is below its own MDE", prose)
+        # agreement counts at p = 0.5 quoted in the prose
+        ag = {x["p"]: x["pairs"] for x in _load("agreement_sweep_0.5b.json")["settings"]}
+        self.assertIn(f"{ag[0.5]['full-prophetkv']['same']}/150 (ProphetKV) and "
+                      f"{ag[0.5]['full-cacheblend']['same']}/150 (CacheBlend) at p = 0.5", prose)
 
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
