@@ -44,6 +44,50 @@ class TestSummarize(unittest.TestCase):
         rows = summarize_file(data)
         self.assertEqual([r["mode"] for r in rows], ["prophetkv"])
 
+    def test_reference_paired_by_index_not_position(self):
+        ref = [_ex(0.3), _ex(0.9)]
+        ref[0]["index"] = 1   # shuffled: index 0 is the 0.9 example below
+        ref[1]["index"] = 0
+        data = {"p": 0.2, "examples": [_ex(0.5, 0.6, None), _ex(0.3, 0.4, None)]}
+        data["examples"][0]["index"] = 0
+        data["examples"][1]["index"] = 1
+        rows = summarize_file(data, ref_examples=ref)
+        # index 0 pairs with ref index 0 (full 0.9): 0.6 - 0.9 = -0.3
+        # index 1 pairs with ref index 1 (full 0.3): 0.4 - 0.3 = +0.1 -> mean -0.1
+        self.assertAlmostEqual(rows[0]["vs_full_df1"], -0.1, places=4)
+        self.assertEqual(rows[0]["vs_full_unpaired"], 0)
+
+    def test_unpaired_examples_are_counted(self):
+        ref = [_ex(0.5)]
+        ref[0]["index"] = 0
+        data = {"p": 0.2, "examples": [_ex(0.5, 0.4, None), _ex(0.5, 0.4, None)]}
+        data["examples"][0]["index"] = 0
+        data["examples"][1]["index"] = 7
+        rows = summarize_file(data, ref_examples=ref)
+        self.assertEqual(rows[0]["vs_full_unpaired"], 1)
+
+    def test_selected_all_zero_is_zero_not_none(self):
+        data = {"p": 0.2, "examples": [_ex(0.5, 0.4, None, sel=0), _ex(0.5, 0.4, None, sel=0)]}
+        rows = summarize_file(data)
+        self.assertEqual(rows[0]["selected"], 0.0)
+
+    def test_missing_selected_field_gives_none(self):
+        ex = {"modes": {"full": {"f1": 0.5, "em": 0.0},
+                        "prophetkv": {"f1": 0.4, "em": 0.0}}}
+        rows = summarize_file({"p": 0.2, "examples": [ex]})
+        self.assertIsNone(rows[0]["selected"])
+
+    def test_ci_stored_and_n_boot_has_an_effect(self):
+        ref = [_ex(0.5), _ex(0.5), _ex(0.5)]
+        data = {"p": 0.2, "examples": [_ex(0.5, 0.6, None), _ex(0.5, 0.4, None), _ex(0.5, 0.7, None)]}
+        for i in range(3):
+            ref[i]["index"] = data["examples"][i]["index"] = i
+        r1 = summarize_file(data, ref_examples=ref, n_boot=1)[0]
+        r2 = summarize_file(data, ref_examples=ref, n_boot=2000)[0]
+        self.assertIn("vs_full_ci_low", r1)
+        self.assertEqual(r1["vs_full_ci_low"], r1["vs_full_ci_high"])  # n_boot=1 -> the mean
+        self.assertLess(r2["vs_full_ci_low"], r2["vs_full_ci_high"])
+
 
 class TestTableAndCLI(unittest.TestCase):
     def test_build_table_sorted_by_p(self):
@@ -54,6 +98,21 @@ class TestTableAndCLI(unittest.TestCase):
         rows = build_table(files)
         ps = [r["p"] for r in rows]
         self.assertEqual(ps, [0.1, 0.1, 0.5, 0.5])
+
+    def test_duplicate_p_mode_raises(self):
+        f = {"p": 0.2, "examples": [_ex(0.5, 0.4, 0.45)]}
+        with self.assertRaises(ValueError):
+            build_table([f, dict(f)])
+
+    def test_half_up_display(self):
+        # selected mean 600.5 -> "601" (half-up, not banker's rounding)
+        data = {"p": 0.2, "examples": [_ex(0.5, 0.4, None, sel=600), _ex(0.5, 0.4, None, sel=601)]}
+        rows = summarize_file(data)
+        self.assertEqual(rows[0]["selected"], 600.5)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            print_markdown(rows)
+        self.assertIn("| 0.2 | cacheblend | 601 |", buf.getvalue())
 
     def test_print_markdown(self):
         rows = build_table([
@@ -83,6 +142,10 @@ class TestTableAndCLI(unittest.TestCase):
             t = json.loads(out.read_text())
             self.assertEqual(len(t["rows"]), 4)
             self.assertEqual(t["rows"][0]["p"], 0.1)
+
+    def test_missing_file_exits_cleanly(self):
+        with self.assertRaises(SystemExit):
+            main(["/nonexistent/sweep_*.json"])
 
 
 if __name__ == "__main__":
