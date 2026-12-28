@@ -7,6 +7,9 @@ listed yet.
 
 ## 2026-12-29
 
+- `5ea8b06` docs: test count 419
+- `8e9cc89` docs: round-24 review fixes (1 agent: convention sentence, Stage I wording, event count)
+- `be4f9ca` docs: refresh CHANGELOG snapshot (276 commits, through 36b1008)
 - `36b1008` docs: test count 418
 - `ec65f89` docs: cheaper Stage I attention probes at 0.5B, 1.5B and 3B + stored test
 - `fe87945` bench: Stage I attention variant probe at 0.5B, 1.5B and 3B (stage1_alt_attention_*_example0_cudnn.json)
