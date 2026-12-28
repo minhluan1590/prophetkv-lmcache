@@ -1289,8 +1289,10 @@ class TestStoredEvidence(unittest.TestCase):
                 cells += [h1(mcx["call_only_ms"]), h1(mcx["event_ms"])]
             row3 = f"| {lab} | " + " | ".join(cells) + " |"
             self.assertEqual(text.count(row3 + "\n"), 1, row3)
-        short = {tag: [100 * (1 - d["summary"][m]["call_only_ms"] / d["summary"][m]["event_ms"])
-                       for m in ("full", "naive", "cacheblend", "prophetkv")]
+        def rc(d, m, k):
+            return statistics.fmean(e[k] for e in d["examples"][m])
+        modes4 = ("full", "naive", "cacheblend", "prophetkv")
+        short = {tag: [100 * (1 - rc(d, m, "call_only_ms") / rc(d, m, "event_ms")) for m in modes4]
                  for tag, d in sync.items()}
         all_short = [x for v in short.values() for x in v]
         self.assertEqual((round(min(all_short)), round(max(all_short))), (24, 94))
@@ -1308,15 +1310,16 @@ class TestStoredEvidence(unittest.TestCase):
                       "the GPU is still running the forward", norm)
         self.assertIn("agrees with the per-example means for example 0 of the timing runs above "
                       "within 8 %", norm)
-        ch_short = [100 * (1 - sync[t]["summary"]["chunks"]["call_only_ms"] /
-                           sync[t]["summary"]["chunks"]["event_ms"]) for t in ("0.5B", "1.5B", "3B")]
+        ch_short = [100 * (1 - rc(sync[t], "chunks", "call_only_ms") /
+                           rc(sync[t], "chunks", "event_ms")) for t in ("0.5B", "1.5B", "3B")]
         self.assertEqual([f"{x:.1f}" for x in ch_short], ["7.0", "5.8", "3.6"])
         self.assertIn("(7.0 / 5.8 / 3.6 % short at 0.5B / 1.5B / 3B)", norm)
-        gaps = [max(abs(d["summary"][m]["call_plus_sync_ms"] - d["summary"][m]["event_ms"])
-                    for m in d["summary"]) for d in sync.values()]
-        self.assertEqual([f"{g:.2f}" for g in gaps], ["0.03", "0.05", "0.06"])
-        self.assertIn("to 0.06 ms at every size (largest gap 0.03, 0.05 and 0.06 ms at 0.5B, 1.5B, 3B)",
-                      norm)
+        gaps = [max(rc(d, m, "call_plus_sync_ms") - rc(d, m, "event_ms") for m in d["summary"])
+                for d in sync.values()]
+        self.assertEqual([f"{g:.3f}" for g in gaps], ["0.036", "0.044", "0.064"])
+        self.assertLess(max(gaps), 0.0645)
+        self.assertIn("matches the event mean within 0.064 ms at every size (largest gap 0.036, "
+                      "0.044 and 0.064 ms at 0.5B, 1.5B, 3B)", norm)
         # the event column vs the example-0 rows of the timing run
         t0 = {tag: _load(fn) for tag, fn in (("0.5B", "timing_0.5b_n3_cudnn_r20.json"),
               ("1.5B", "timing_1.5b_n3_cudnn.json"), ("3B", "timing_3b_n3_cudnn.json"))}
@@ -1781,7 +1784,7 @@ class TestStoredEvidence(unittest.TestCase):
         mx = statistics.fmean(xs)
         lines, fit = {}, {}
         for m in ("cacheblend", "prophetkv"):
-            ys = [S[p][m]["mean_ms"] for p in ps]
+            ys = [M[p][m] for p in ps]
             my = statistics.fmean(ys)
             b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
             a = my - b * mx
@@ -1798,14 +1801,16 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{lines['prophetkv'][1]} ms (ProphetKV)", norm)
         self.assertIn("a good fit on four points rather than a proof of linearity", norm)
         self.assertIn("effective intercepts, not a measured fixed cost", norm)
+        self.assertIn(f"ProphetKV's ({lines['prophetkv'][1]} ms) is larger than the 36.8 ms Stage I alone", norm)
+        self.assertIn("the partial-reuse cost grows about linearly with the number of selected tokens", norm)
         # residuals at p = 0.3 and the three marginal slopes
-        res = {m: S["0.3"][m]["mean_ms"] - (fit[m][0] + fit[m][1] * 1801) for m in fit}
+        res = {m: M["0.3"][m] - (fit[m][0] + fit[m][1] * 1801) for m in fit}
         self.assertEqual((f"{res['cacheblend']:.1f}", f"{res['prophetkv']:.1f}"), ("-6.8", "-6.4"))
         res_txt = f"CacheBlend \u2212{abs(res['cacheblend']):.1f} ms, ProphetKV \u2212{abs(res['prophetkv']):.1f} ms"
         self.assertIn(f"at p = 0.3 both rules sit below the fitted line ({res_txt})", norm)
         marg = {}
         for m in fit:
-            marg[m] = " / ".join(f"{(S[ps[i + 1]][m]['mean_ms'] - S[ps[i]][m]['mean_ms']) / (sel[ps[i + 1]] - sel[ps[i]]) * 1000:.1f}" for i in range(3))
+            marg[m] = " / ".join(f"{(M[ps[i + 1]][m] - M[ps[i]][m]) / (sel[ps[i + 1]] - sel[ps[i]]) * 1000:.1f}" for i in range(3))
         self.assertEqual((marg["cacheblend"], marg["prophetkv"]),
                          ("118.6 / 107.1 / 128.7", "120.6 / 112.3 / 131.9"))
         self.assertIn(f"the marginal slopes across the three intervals are {marg['cacheblend']} ms per "

@@ -1802,9 +1802,10 @@ tokens, query 41–45; each mode warmed twice on the example's own shapes
 (cuDNN plans build there), then 20 timed calls per example, 60 pooled
 samples per mode; bf16; `masked_attention="auto"`, `softmax_domain`
 context; torch 2.12.1+cu130; RTX 5080 Laptop GPU).  One-decimal cells in
-the timing tables of this section are rounded half-up from the statistic
-recomputed on the stored per-call values (samples), not from the stored
-two-decimal summaries, which are rounded values themselves:
+the timing tables below that come from JSONs storing per-call samples
+(current-engine timing, three-clock, stage-profile) are rounded half-up
+from the statistic recomputed on those samples; the other numbers,
+including two-decimal cells, are the stored summaries:
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|
@@ -1871,14 +1872,14 @@ Reading:
   `torch.cuda.synchronize()`; CUDA launches are asynchronous, so the clock
   stops when Python returns while the GPU is still running the forward.
   The call-only clock is 24–94 % short of the GPU time for the four modes
-  at every size (24.5–93.5 % at 0.5B, 53.1–92.3 % at 1.5B, 43.2–71.9 % at
+  at every size (24.4–93.5 % at 0.5B, 53.1–92.3 % at 1.5B, 43.2–71.9 % at
   3B); the full prefill is the most under-counted at every size (93.5 /
   92.3 / 71.9 %; 7.4 vs 114.1 ms at 0.5B, 24.9 vs 323.7 ms at 1.5B).  It
   is close to the GPU time only for the chunk prefill (7.0 / 5.8 / 3.6 %
   short at 0.5B / 1.5B / 3B), whose CPU launch cadence is about the GPU
-  time.  `call + synchronize` matches the event time to 0.06 ms at every
-  size (largest gap 0.03, 0.05 and 0.06 ms at 0.5B, 1.5B, 3B), so the
-  event clock is the GPU time.  The event column agrees with the
+  time.  `call + synchronize` matches the event mean within 0.064 ms at
+  every size (largest gap 0.036, 0.044 and 0.064 ms at 0.5B, 1.5B, 3B),
+  so the event clock is the GPU time.  The event column agrees with the
   per-example means for example 0 of the timing runs above within 8 % for
   every mode except the 0.5B naive call (11.3 vs 13.8 ms).  This is why
   the call-clock ratios in the latency-accounting table (ProphetKV 2.03x /
@@ -1940,8 +1941,9 @@ that matters — both partial-reuse methods are faster than full on GPU
 time at every size — but the cuDNN path saves about a quarter of the
 partial-reuse call, which is why it is the default.
 
-**GPU time vs p at 3B: the partial-reuse cost grows linearly with the number
-of selected tokens (Qwen2.5-3B-Instruct, Musique example 0, current engine)**
+**GPU time vs p at 3B: the partial-reuse cost grows about linearly with the
+number of selected tokens (Qwen2.5-3B-Instruct, Musique example 0, current
+engine)**
 (`bench/timing.py --n 1 --start 0 --modes full,cacheblend,prophetkv
 --warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}`;
 `bench/results/timing_3b_n1_p{0.1,0.2,0.3,0.5}.json`; C = 6,005, Q = 45,
@@ -1972,8 +1974,8 @@ Reading:
   1,000 tokens for CacheBlend and 120.6 / 112.3 / 131.9 for ProphetKV.
   The fitted intercepts, 43.3 ms (CacheBlend) and 60.3 ms (ProphetKV),
   are extrapolations from the 600–3,002-token range — effective
-  intercepts, not a measured fixed cost; ProphetKV's is of the order of
-  the 36.8 ms Stage I from the stage profile above.
+  intercepts, not a measured fixed cost; ProphetKV's (60.3 ms) is larger
+  than the 36.8 ms Stage I alone from the stage profile above.
 * At p = 0.1 the call is 0.18x / 0.21x of full prefill (5.6x / 4.8x
   faster); even at p = 0.5 (half the context recomputed) the two rules
   are 0.60x / 0.64x of full (1.7x / 1.6x faster).  ProphetKV is 1.16x /
