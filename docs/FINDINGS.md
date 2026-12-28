@@ -995,6 +995,22 @@ Reading:
   A changed answer can be right or wrong; what the counts show is how
   broadly reuse alters the output, not whether it is correct.
 
+**Multiplicity across the sweep comparisons**
+(`bench/multiplicity.py`; `bench/results/holm_sweeps_1.5b.json`: Holm–Bonferroni
+adjustment, one family per sweep table = its eight vs-full p-values; the
+p = 1.0 identity row has no p-value and is not counted):
+
+| sweep table | smallest raw p (row) | Holm-adjusted | any Holm p < 0.05 |
+|---|---:|---:|---|
+| Musique raw | 0.018 (ProphetKV p 0.3) | 0.144 | no |
+| WikiMQA raw | 0.119 (ProphetKV p 0.1) | 0.952 | no |
+| WikiMQA chat | 0.052 (ProphetKV p 0.2) | 0.416 | no |
+
+Reading: after the family-wise adjustment none of the 24 vs-full sweep
+comparisons is significant; the single nominal hit of the Musique sweep
+(raw p 0.018) becomes 0.144.  This agrees with the power reading above: at
+n = 150 the sweeps were not going to resolve effects of this size.
+
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
 first 30 examples of `bench/results/musique_0.5b_n150_p02.json`):

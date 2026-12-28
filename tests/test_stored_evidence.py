@@ -354,6 +354,22 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertGreater(wc["full-cacheblend"]["same"], 75)
         self.assertGreater(wc["full-prophetkv"]["same"], 75)
 
+    def test_holm_sweeps_recompute_and_findings_matches(self):
+        from bench.multiplicity import adjust_rows
+        d = _load("holm_sweeps_1.5b.json")
+        self.assertEqual(len(d["settings"]), 3)
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("Multiplicity across the sweep comparisons")
+        prose = text[i:text.index("**Softmax domain switch", i)]
+        for s in d["settings"]:
+            table = json.loads((ROOT / s["table"]).read_text())
+            self.assertEqual(adjust_rows(table["rows"]), s["rows"], s["table"])
+            real = [r for r in s["rows"] if r["holm_p"] is not None]
+            self.assertEqual(len(real), 8)
+            smallest = min(real, key=lambda r: r["vs_full_p"])
+            self.assertIn(f"{smallest['holm_p']:.3f}", prose)
+            self.assertEqual(sum(1 for r in real if r["holm_p"] < 0.05), 0)
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
