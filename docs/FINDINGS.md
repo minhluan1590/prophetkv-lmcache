@@ -1545,7 +1545,8 @@ How to read this:
   It is wall-clock `time.perf_counter` around asynchronous CUDA calls at
   batch 1 — it can under-count GPU work and includes Python overhead;
   `bench/timing.py` holds the synchronised CUDA-event numbers for 0.5B
-  (full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms, below). The 0.5B
+  (full 108.9 ms, CacheBlend 54.6 ms, ProphetKV 63.4 ms, below; the
+  current-engine event timing at 0.5B, 1.5B and 3B is further below). The 0.5B
   and 1.5B rows come from the un-suffixed (pre-cuDNN) runs because the
   `_cudnn` runs' `sec_mode` fields move a lot without a per-shape warm-up
   (0.5B CacheBlend mean 56.3 ms vs 13.3 ms; 1.5B CacheBlend 72.4 vs 56.7 ms
@@ -1554,21 +1555,29 @@ How to read this:
   `_cudnn` run too (its `sec_mode` fields move less there: full 268.8 →
   232.7 ms, CacheBlend 145.5 → 120.7 ms, ProphetKV 164.2 → 126.8 ms) and
   carries the same un-warmed caveat.
-* At 0.5B and 1.5B the two partial-reuse methods are **not** faster than full
-  prefill in this dense HF engine (ProphetKV 2.03x / 1.38x of full): Stage I
-  materialises per-layer dense float32 attention weights and Stage II runs a
-  dense attention per layer. At 3B the ratio flips: CacheBlend 0.54x /
-  ProphetKV 0.61x of full on the pre-fix run, and 0.52x / 0.55x on the
-  current engine — the direction differs between the 1.5B and the 3B runs,
-  but whether it is an engine artefact or a scaling effect is not
-  established by these runs.
+* The ratios to full in this table are ratios of the call-only clock and
+  point in opposite directions at different sizes (ProphetKV 2.03x / 1.38x
+  of full at 0.5B / 1.5B, 0.55x at 3B on the current engine) because of
+  where that clock stops, not because of the GPU work: the CUDA-event
+  timing below puts both partial-reuse methods below full at every size
+  (ProphetKV 0.41x / 0.32x / 0.31x of full at 0.5B / 1.5B / 3B, CacheBlend
+  0.34x / 0.29x / 0.28x). On GPU time the two partial methods are
+  2.4–3.5x faster than full prefill, not the ~5x at p = 0.2 the recompute
+  ratio suggests — Stage I materialises per-layer dense float32 attention
+  weights and Stage II runs a dense attention per layer — and ProphetKV
+  is 1.11–1.21x the CacheBlend time at every size.
 * The chunk prefill is one-time per document set: at 1.5B it is 7.08x the
   full-prefill `sec_mode` of a single query (3.00x at 3B pre-fix, 3.23x on
   the current engine). The query-only `naive` pass would pay that back after
   9.8 queries per document set at 1.5B and 3.3–3.6 at 3B (173 at 0.5B, where
   full prefill is only 11 ms); CacheBlend and ProphetKV only reach a
   break-even in the 3B runs (6.5 and 7.7 queries pre-fix; 6.7 and 7.1 on the
-  current engine) and never at 0.5B/1.5B.
+  current engine) and never at 0.5B/1.5B.  These are call-clock counts as
+  well; on GPU time (event timing below) the chunk prefill is 1.11x /
+  1.13x / 1.29x one full prefill at 3B / 1.5B / 0.5B, and the break-even
+  `R* = chunks / (full − mode)` is 1.54 / 1.58 / 1.96 queries for
+  CacheBlend, 1.61 / 1.66 / 2.19 for ProphetKV and 1.17 / 1.21 / 1.45 for
+  naive at 3B / 1.5B / 0.5B.
 * `sec_gen` (greedy decode) depends on how many tokens each mode emitted, so
   it is not comparable across modes and is only reported alongside.
 
@@ -1689,6 +1698,90 @@ Two caveats, both measured:
   pre-fix 3B run predate the cuDNN default (60c8c4b), while the `*_cudnn`
   re-runs and the WikiMQA and chat-layout n = 150 runs were made after it
   was in place. The stored JSONs do not record which kernel ran.
+
+**CUDA-event timing on the current engine at 0.5B, 1.5B and 3B (Musique
+examples 0–2, p = 0.2, check_layer = 1)** (`bench/timing.py --warmups 2
+--repeats 20`; `bench/results/timing_0.5b_n3_cudnn_r20.json`,
+`timing_1.5b_n3_cudnn.json`, `timing_3b_n3_cudnn.json`; context 5,823–6,005
+tokens, query 41–45; each mode warmed twice on the example's own shapes
+(cuDNN plans build there), then 20 timed calls per example, 60 pooled
+samples per mode; bf16; `masked_attention="auto"`, `softmax_domain`
+context; torch 2.12.1+cu130; RTX 5080 Laptop GPU):
+
+| model | mode | mean ms | median ms | p90 ms | peak allocated MB |
+|---|---|---:|---:|---:|---:|
+| Qwen2.5-0.5B | full prefill | 109.6 | 108.3 | 115.9 | 1,337 |
+| Qwen2.5-0.5B | naive reuse | 12.1 | 11.3 | 15.6 | 1,144 |
+| Qwen2.5-0.5B | CacheBlend | 37.4 | 37.0 | 38.6 | 1,312 |
+| Qwen2.5-0.5B | ProphetKV | 45.1 | 44.6 | 47.0 | 1,209 |
+| Qwen2.5-1.5B | full prefill | 326.9 | 329.0 | 331.2 | 3,684 |
+| Qwen2.5-1.5B | naive reuse | 22.1 | 22.1 | 22.8 | 3,318 |
+| Qwen2.5-1.5B | CacheBlend | 94.2 | 94.1 | 97.7 | 3,577 |
+| Qwen2.5-1.5B | ProphetKV | 105.1 | 105.2 | 107.0 | 3,431 |
+| Qwen2.5-3B | full prefill | 655.7 | 660.9 | 665.5 | 6,921 |
+| Qwen2.5-3B | naive reuse | 37.8 | 37.8 | 38.0 | 6,461 |
+| Qwen2.5-3B | CacheBlend | 186.2 | 185.4 | 192.6 | 6,774 |
+| Qwen2.5-3B | ProphetKV | 206.4 | 207.4 | 209.8 | 6,583 |
+
+Chunk prefill (`chunk_kv` + `assemble_context`), one per document set and
+shared by the reuse modes: 0.5B 141.4 ms mean (median 141.6, p90 144.5),
+peak 1,277 MB; 1.5B 368.7 ms (368.4, 374.2), peak 3,429 MB; 3B 724.7 ms
+(719.5, 741.0), peak 6,595 MB.
+
+Reading:
+
+* On GPU time both partial-reuse methods are faster than full prefill at
+  every size.  CacheBlend is 0.34x / 0.29x / 0.28x of full (2.9x / 3.5x /
+  3.5x faster) and ProphetKV 0.41x / 0.32x / 0.31x (2.4x / 3.1x / 3.2x
+  faster) at 0.5B / 1.5B / 3B; naive is 0.11x / 0.07x / 0.06x.  ProphetKV
+  is 1.21x / 1.12x / 1.11x the CacheBlend time (+7.7 / +10.9 / +20.2 ms).
+  At p = 0.2 only a fifth of the tokens are recomputed, but the partial
+  methods are only 2.4–3.5x cheaper than full: Stage I materialises dense
+  float32 attention weights over the whole context and Stage II runs a
+  dense attention per layer (above).
+* Break-even with the one-time chunk prefill on GPU time: `R* = chunks /
+  (full − mode)` is 1.54 / 1.58 / 1.96 queries for CacheBlend, 1.61 / 1.66
+  / 2.19 for ProphetKV and 1.17 / 1.21 / 1.45 for naive at 3B / 1.5B /
+  0.5B; the chunk prefill is 1.11x / 1.13x / 1.29x a single full prefill
+  at 3B / 1.5B / 0.5B.
+* The `sec_mode` numbers of the n = 150 runs are not GPU times.  Example 0
+  of the 3B run timed three ways with `bench/timing_sync_check.py`
+  (`bench/results/timing_3b_sync_check.json`, C = 6,005, Q = 45, 5 repeats,
+  2 warm-ups):
+
+| mode | call only (`sec_mode` clock) ms | call + synchronize ms | CUDA event ms |
+|---|---:|---:|---:|
+| full prefill | 184.1 | 654.5 | 654.5 |
+| naive reuse | 20.1 | 37.6 | 37.6 |
+| CacheBlend | 96.4 | 186.9 | 186.9 |
+| ProphetKV | 117.1 | 206.3 | 206.2 |
+| chunk prefill | 677.8 | 703.4 | 703.3 |
+
+  `run_eval.py` reads `time.perf_counter()` around the mode call with no
+  `torch.cuda.synchronize()`; CUDA launches are asynchronous, so the clock
+  stops when Python returns while the GPU is still running the forward.
+  The call-only clock is 43–72 % short of the GPU time for the four modes
+  (full 184 vs 654 ms; naive 20 vs 38; CacheBlend 96 vs 187; ProphetKV 117
+  vs 206), and close to it for the chunk prefill (678 vs 703 ms), whose
+  CPU launch cadence is about the GPU time.  `call + synchronize` matches
+  the event time to 0.06 ms, so the event clock is the GPU time.  This is
+  why the call-clock ratios in the latency-accounting table (ProphetKV
+  2.03x / 1.38x / 0.55x of full at 0.5B / 1.5B / 3B) differ from the event
+  ratios above (0.41x / 0.32x / 0.31x): the call-only clock measures how
+  long the Python path takes to return, not the GPU work.
+* The 0.5B repeat-20 numbers agree with the single-sample cuDNN table
+  above (full 110.81, naive 12.68, CacheBlend 39.21, ProphetKV 47.70 ms)
+  within 1–6 % (mean −1 %, −5 %, −5 %, −6 %); the 3B numbers are stable
+  across the three examples (per-example means: full 663.1 / 641.8 / 662.2
+  ms, CacheBlend 188.1 / 182.1 / 188.4, ProphetKV 207.9 / 202.5 / 208.8).
+* Peak allocated memory: full has the highest peak at every size (it
+  materialises K/V for every context token at every layer), naive the
+  lowest (the cached KV is built by the chunk prefill), and the two
+  partial modes sit in between: at 3B full 6,921 MB, CacheBlend 6,774,
+  ProphetKV 6,583, naive 6,461.  The peaks include the model weights
+  (about 6.2 GB at 3B bf16).
+* Scope: n = 3 examples at batch 1 in this HuggingFace reference engine on
+  one GPU; relative numbers, not vLLM/LMCache serving latency.
 
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with

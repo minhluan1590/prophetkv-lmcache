@@ -1162,6 +1162,126 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("Summary of the sharpness ordering across the nine probes so far", text)
         self.assertIn("not a property of the 3B model alone", window)
 
+    def test_timing_current_engine_tables_match_json(self):
+        """The current-engine event-timing table (0.5B/1.5B/3B), the chunk
+        sentence, the three-clock check table and the quoted ratios all
+        recompute from the stored timing JSONs."""
+        from bench.timing import sample_stats
+        from bench.timing_sync_check import mean_clocks
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        names = {"full": "full prefill", "naive": "naive reuse",
+                 "cacheblend": "CacheBlend", "prophetkv": "ProphetKV"}
+        files = {"Qwen2.5-0.5B": "timing_0.5b_n3_cudnn_r20.json",
+                 "Qwen2.5-1.5B": "timing_1.5b_n3_cudnn.json",
+                 "Qwen2.5-3B": "timing_3b_n3_cudnn.json"}
+        mu, chunks = {}, {}
+        for short, fn in files.items():
+            d = _load(fn)
+            self.assertEqual((d["warmups"], d["repeats"], d["n"], d["start"], d["p"],
+                              d["check_layer"], d["layout"], d["softmax_domain"],
+                              d["masked_attention"]),
+                             (2, 20, 3, 0, 0.2, 1, "raw", "context", "auto"), fn)
+            self.assertEqual(len(d["examples"]), 3)
+            for ex in d["examples"]:
+                for m in names:
+                    self.assertEqual(len(ex["modes"][m]["samples_ms"]), 20)
+                self.assertEqual(len(ex["chunks_samples_ms"]), 20)
+            for m, lab in names.items():
+                pooled = [x for r in d["examples"] for x in r["modes"][m]["samples_ms"]]
+                st = sample_stats(pooled)
+                s = d["summary"][m]
+                self.assertEqual((s["n_samples"], s["mean_ms"], s["median_ms"], s["p90_ms"]),
+                                 (60, round(st["mean"], 2), round(st["median"], 2),
+                                  round(st["p90"], 2)), (fn, m))
+                peak = sum(r["modes"][m]["peak_mb"] for r in d["examples"]) / 3
+                self.assertEqual(s["mean_peak_mb"], round(peak, 1))
+                row = (f"| {short} | {lab} | {s['mean_ms']:.1f} | {s['median_ms']:.1f} | "
+                       f"{s['p90_ms']:.1f} | {s['mean_peak_mb']:,.0f} |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+            ch = d["summary"]["chunks"]
+            cpeak = sum(r["chunks_peak_mb"] for r in d["examples"]) / 3
+            tag = "0.5B" if short == "Qwen2.5-0.5B" else short.split("-")[1]
+            if short == "Qwen2.5-0.5B":
+                self.assertIn(f"0.5B {ch['mean_ms']:.1f} ms mean (median {ch['median_ms']:.1f}, "
+                              f"p90 {ch['p90_ms']:.1f}), peak {cpeak:,.0f} MB", norm)
+            else:
+                self.assertIn(f"{tag} {ch['mean_ms']:.1f} ms ({ch['median_ms']:.1f}, "
+                              f"{ch['p90_ms']:.1f}), peak {cpeak:,.0f} MB", norm)
+            mu[short] = {m: d["summary"][m]["mean_ms"] for m in names}
+            chunks[short] = ch["mean_ms"]
+        order = ("Qwen2.5-0.5B", "Qwen2.5-1.5B", "Qwen2.5-3B")
+        rev = order[::-1]
+        def seq(fn):
+            return " / ".join(fn(s) for s in order)
+        def ratio(s, a, b, nd=2):
+            return f"{mu[s][a] / mu[s][b]:.{nd}f}x"
+        r_cb = seq(lambda s: ratio(s, "cacheblend", "full"))
+        r_pk = seq(lambda s: ratio(s, "prophetkv", "full"))
+        self.assertEqual(r_cb, "0.34x / 0.29x / 0.28x")
+        self.assertEqual(r_pk, "0.41x / 0.32x / 0.31x")
+        self.assertIn(f"CacheBlend is {r_cb} of full", norm)
+        self.assertIn(f"ProphetKV {r_pk}", norm)
+        self.assertEqual(seq(lambda s: ratio(s, "full", "cacheblend", 1)), "2.9x / 3.5x / 3.5x")
+        self.assertEqual(seq(lambda s: ratio(s, "full", "prophetkv", 1)), "2.4x / 3.1x / 3.2x")
+        self.assertIn("(2.9x / 3.5x / 3.5x faster)", norm)
+        self.assertIn("(2.4x / 3.1x / 3.2x faster)", norm)
+        self.assertEqual(seq(lambda s: ratio(s, "naive", "full")), "0.11x / 0.07x / 0.06x")
+        self.assertIn(f"naive is {seq(lambda s: ratio(s, 'naive', 'full'))}", norm)
+        self.assertEqual(seq(lambda s: ratio(s, "prophetkv", "cacheblend")),
+                         "1.21x / 1.12x / 1.11x")
+        self.assertIn(f"ProphetKV is {seq(lambda s: ratio(s, 'prophetkv', 'cacheblend'))} the "
+                      f"CacheBlend time (+7.7 / +10.9 / +20.2 ms)", norm)
+        self.assertEqual([round(mu[s]["prophetkv"] - mu[s]["cacheblend"], 1) for s in order],
+                         [7.7, 10.9, 20.2])
+        def rstar(s, m):
+            return f"{chunks[s] / (mu[s]['full'] - mu[s][m]):.2f}"
+        self.assertIn(f"is {' / '.join(rstar(s, 'cacheblend') for s in rev)} queries for CacheBlend, "
+                      f"{' / '.join(rstar(s, 'prophetkv') for s in rev)} for ProphetKV and "
+                      f"{' / '.join(rstar(s, 'naive') for s in rev)} for naive at 3B / 1.5B / 0.5B", norm)
+        self.assertEqual([rstar(s, "cacheblend") for s in rev], ["1.54", "1.58", "1.96"])
+        self.assertEqual([rstar(s, "prophetkv") for s in rev], ["1.61", "1.66", "2.19"])
+        self.assertEqual([rstar(s, "naive") for s in rev], ["1.17", "1.21", "1.45"])
+        cseq = " / ".join(f"{chunks[s] / mu[s]['full']:.2f}x" for s in rev)
+        self.assertEqual(cseq, "1.11x / 1.13x / 1.29x")
+        self.assertIn(f"the chunk prefill is {cseq} a single full prefill at 3B / 1.5B / 0.5B", norm)
+        # the three-clock check
+        sc = _load("timing_3b_sync_check.json")
+        self.assertEqual((sc["warmups"], sc["repeat"], sc["C"], sc["Q"]), (2, 5, 6005, 45))
+        for m, lab in (("full", "full prefill"), ("naive", "naive reuse"),
+                       ("cacheblend", "CacheBlend"), ("prophetkv", "ProphetKV"),
+                       ("chunks", "chunk prefill")):
+            s = sc["summary"][m]
+            mc = mean_clocks(sc["examples"][m])
+            for k in ("event_ms", "call_only_ms", "call_plus_sync_ms"):
+                self.assertLessEqual(abs(mc[k] - s[k]), 0.02, (m, k))
+            row = (f"| {lab} | {s['call_only_ms']:.1f} | {s['call_plus_sync_ms']:.1f} | "
+                   f"{s['event_ms']:.1f} |")
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        short_pct = [100 * (1 - sc["summary"][m]["call_only_ms"] / sc["summary"][m]["event_ms"])
+                     for m in ("full", "naive", "cacheblend", "prophetkv")]
+        self.assertEqual((round(min(short_pct)), round(max(short_pct))), (43, 72))
+        self.assertIn("The call-only clock is 43–72 % short of the GPU time", norm)
+        self.assertLess(max(abs(sc["summary"][m]["call_plus_sync_ms"]
+                                - sc["summary"][m]["event_ms"]) for m in sc["summary"]), 0.1)
+        # 0.5B repeat-20 vs single-sample cuDNN table
+        old = _load("timing_0.5b_n3_cudnn.json")["summary"]
+        new = _load("timing_0.5b_n3_cudnn_r20.json")["summary"]
+        pct = [round(100 * (new[m]["mean_ms"] - old[m]["mean_ms"]) / old[m]["mean_ms"])
+               for m in ("full", "naive", "cacheblend", "prophetkv")]
+        self.assertEqual(pct, [-1, -5, -5, -6])
+        self.assertIn("within 1–6 % (mean −1 %, −5 %, −5 %, −6 %)", norm)
+        # per-example 3B means quoted
+        ex3 = _load("timing_3b_n3_cudnn.json")["examples"]
+        self.assertIn("full " + " / ".join(f"{e['modes']['full']['ms']:.1f}" for e in ex3) + " ms",
+                      norm)
+        # README paragraph quotes the same numbers
+        self.assertIn("full prefill is 109.6 / 326.9 / 655.7 ms, CacheBlend 37.4 / 94.2 / 186.2, "
+                      "ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.1 / 37.8", readme)
+        self.assertIn(f"{sc['summary']['full']['call_only_ms']:.0f} ms for the 3B full prefill "
+                      f"against {sc['summary']['full']['event_ms']:.0f} ms of GPU time", readme)
+
 
 if __name__ == "__main__":
     unittest.main()

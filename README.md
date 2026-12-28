@@ -26,7 +26,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`) |
-| `tests/` | CPU tests (385): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
+| `tests/` | CPU tests (386): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -71,7 +71,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 385 tests, ~10 s
+python -m unittest discover -s tests                        # 386 tests, ~10 s
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -389,6 +389,19 @@ the masked Stage II attention uses the cuDNN kernel on CUDA
 (`bench/results/timing_0.5b_n3_cudnn.json`; FINDINGS §4). Both are relative
 numbers inside this HF engine; the cuDNN path also has a one-time plan build
 per context shape.
+
+On the current engine, timed to completion (`bench/timing.py --warmups 2
+--repeats 20`, 3 Musique examples, 60 pooled samples per mode;
+`bench/results/timing_{0.5b,1.5b,3b}_n3_cudnn*.json`): at 0.5B / 1.5B / 3B
+full prefill is 109.6 / 326.9 / 655.7 ms, CacheBlend 37.4 / 94.2 / 186.2,
+ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.1 / 37.8 — so on GPU time
+both partial-reuse methods are 2.4–3.5x faster than full at every size,
+ProphetKV is 11–21 % slower than CacheBlend, and the chunk prefill
+(141 / 369 / 725 ms) pays back after 1.5–2.2 queries. The `sec_mode` clock
+of `run_eval.py` reads only 184 ms for the 3B full prefill against 654 ms of
+GPU time (no `synchronize` before the clock stops;
+`bench/timing_sync_check.py`, `bench/results/timing_3b_sync_check.json`), so
+the sec_mode-based ratios in FINDINGS §4 are not GPU-time ratios.
 
 ## LMCache integration
 
