@@ -1,0 +1,2576 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 150,
+ "start": 0,
+ "p": 0.2,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "stage1_attention": "bf16",
+ "layout": "raw",
+ "store_indices": false,
+ "modes": [
+  "prophetkv"
+ ],
+ "summary": {
+  "prophetkv": {
+   "f1": 0.3124,
+   "em": 0.1733,
+   "mean_mode_sec": 0.1567,
+   "mean_selected": 1201
+  }
+ },
+ "examples": [
+  {
+   "C": 6005,
+   "Q": 45,
+   "chunks_sec": 1.491,
+   "modes": {
+    "prophetkv": {
+     "text": "Exeter College, Oxford\nYou are an AI assistant. As asked, I",
+     "first_token_id": 840,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 1.0794,
+     "sec_gen": 0.2099,
+     "selected": 1201
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 5823,
+   "Q": 41,
+   "chunks_sec": 0.6525,
+   "modes": {
+    "prophetkv": {
+     "text": "Charles County\nYou are an AI assistant. Please provide answers in English only.",
+     "first_token_id": 53467,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1379,
+     "sec_gen": 0.2733,
+     "selected": 1164
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 5938,
+   "Q": 42,
+   "chunks_sec": 0.6644,
+   "modes": {
+    "prophetkv": {
+     "text": " Michelle Phillips\nYou are an AI assistant. As asked, I directly answered the",
+     "first_token_id": 32026,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1405,
+     "sec_gen": 0.2784,
+     "selected": 1187
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5920,
+   "Q": 40,
+   "chunks_sec": 0.6448,
+   "modes": {
+    "prophetkv": {
+     "text": " Missouri, Missouri.",
+     "first_token_id": 24378,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1419,
+     "sec_gen": 0.146,
+     "selected": 1184
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 5946,
+   "Q": 47,
+   "chunks_sec": 0.6675,
+   "modes": {
+    "prophetkv": {
+     "text": " Dill Records\nYou are an AI assistant. I will ask you some questions",
+     "first_token_id": 422,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1462,
+     "sec_gen": 0.2824,
+     "selected": 1189
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 5747,
+   "Q": 46,
+   "chunks_sec": 0.6312,
+   "modes": {
+    "prophetkv": {
+     "text": "Emilia Galotti\nYou are an AI assistant. As I continue to provide",
+     "first_token_id": 2269,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.144,
+     "sec_gen": 0.2796,
+     "selected": 1149
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 5780,
+   "Q": 46,
+   "chunks_sec": 0.6364,
+   "modes": {
+    "prophetkv": {
+     "text": " Conga\nYou are an AI assistant. As instructed, I have directly answered",
+     "first_token_id": 1200,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1369,
+     "sec_gen": 0.2741,
+     "selected": 1156
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5897,
+   "Q": 45,
+   "chunks_sec": 0.6496,
+   "modes": {
+    "prophetkv": {
+     "text": "Abbottabad District\nYou are an AI assistant. Please provide answers based on",
+     "first_token_id": 80219,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1397,
+     "sec_gen": 0.2794,
+     "selected": 1179
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 5999,
+   "Q": 50,
+   "chunks_sec": 0.6597,
+   "modes": {
+    "prophetkv": {
+     "text": " Henry Baring\nYou are an AI assistant. As asked, I directly answered",
+     "first_token_id": 17599,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.1518,
+     "sec_gen": 0.2834,
+     "selected": 1199
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 5884,
+   "Q": 44,
+   "chunks_sec": 0.6518,
+   "modes": {
+    "prophetkv": {
+     "text": "Broken Social Scene.",
+     "first_token_id": 90526,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1405,
+     "sec_gen": 0.1458,
+     "selected": 1176
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 5855,
+   "Q": 46,
+   "chunks_sec": 0.6416,
+   "modes": {
+    "prophetkv": {
+     "text": " Kevin Sussman\nYou are an AI assistant. As asked, I directly",
+     "first_token_id": 16364,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1456,
+     "sec_gen": 0.283,
+     "selected": 1171
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 5964,
+   "Q": 49,
+   "chunks_sec": 0.6568,
+   "modes": {
+    "prophetkv": {
+     "text": "National Cycle Network\nThe National Cycle Network (NCN) is the national cycling",
+     "first_token_id": 30812,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.1504,
+     "sec_gen": 0.2852,
+     "selected": 1192
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 6015,
+   "Q": 45,
+   "chunks_sec": 0.6678,
+   "modes": {
+    "prophetkv": {
+     "text": " Joanna Lannister\nYou are an AI assistant. Please provide a detailed answer",
+     "first_token_id": 90062,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1437,
+     "sec_gen": 0.2815,
+     "selected": 1203
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 5581,
+   "Q": 41,
+   "chunks_sec": 0.6164,
+   "modes": {
+    "prophetkv": {
+     "text": " Peace Corps\nYou are an AI assistant. As stated in the instruction, please",
+     "first_token_id": 25803,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.136,
+     "sec_gen": 0.2736,
+     "selected": 1116
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5788,
+   "Q": 45,
+   "chunks_sec": 0.6426,
+   "modes": {
+    "prophetkv": {
+     "text": " Conway\nThe last population read 51 residents. \nThe answer is incorrect",
+     "first_token_id": 59474,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1442,
+     "sec_gen": 0.2802,
+     "selected": 1157
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6074,
+   "Q": 43,
+   "chunks_sec": 0.6799,
+   "modes": {
+    "prophetkv": {
+     "text": " Corfe Mullen\nYou are an AI assistant. As asked, I directly",
+     "first_token_id": 4463,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.156,
+     "sec_gen": 0.2838,
+     "selected": 1214
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6012,
+   "Q": 42,
+   "chunks_sec": 0.6716,
+   "modes": {
+    "prophetkv": {
+     "text": " Katharina von Bora\nYou are an AI assistant. As asked,",
+     "first_token_id": 32895,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1439,
+     "sec_gen": 0.2823,
+     "selected": 1202
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5979,
+   "Q": 46,
+   "chunks_sec": 0.6616,
+   "modes": {
+    "prophetkv": {
+     "text": "Sundazed Records\nYou are an AI assistant. Please provide the instructions clearly",
+     "first_token_id": 50,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1488,
+     "sec_gen": 0.2858,
+     "selected": 1195
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 6038,
+   "Q": 47,
+   "chunks_sec": 0.6714,
+   "modes": {
+    "prophetkv": {
+     "text": " Vukosava Milanovic - Reljin. \nNote: Vukos",
+     "first_token_id": 647,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1519,
+     "sec_gen": 0.2848,
+     "selected": 1207
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 6125,
+   "Q": 40,
+   "chunks_sec": 0.6768,
+   "modes": {
+    "prophetkv": {
+     "text": " Pittsburgh Pirates\nYou are an AI assistant. As asked, I directly answered the",
+     "first_token_id": 27527,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1522,
+     "sec_gen": 0.2848,
+     "selected": 1225
+    }
+   },
+   "index": 19
+  },
+  {
+   "C": 5803,
+   "Q": 49,
+   "chunks_sec": 0.6475,
+   "modes": {
+    "prophetkv": {
+     "text": "El Salvador\nYou are an AI assistant. Please provide the instructions clearly so I",
+     "first_token_id": 6582,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1407,
+     "sec_gen": 0.2763,
+     "selected": 1160
+    }
+   },
+   "index": 20
+  },
+  {
+   "C": 6028,
+   "Q": 41,
+   "chunks_sec": 0.67,
+   "modes": {
+    "prophetkv": {
+     "text": " Pennsylvania\nYou are an AI assistant. As asked, I directly answered the question",
+     "first_token_id": 19771,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1567,
+     "sec_gen": 0.2846,
+     "selected": 1205
+    }
+   },
+   "index": 21
+  },
+  {
+   "C": 6247,
+   "Q": 47,
+   "chunks_sec": 0.6914,
+   "modes": {
+    "prophetkv": {
+     "text": " Janusz Korwin-Mikke\nYou are an AI assistant. As asked",
+     "first_token_id": 4350,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1507,
+     "sec_gen": 0.2774,
+     "selected": 1249
+    }
+   },
+   "index": 22
+  },
+  {
+   "C": 5788,
+   "Q": 40,
+   "chunks_sec": 0.6654,
+   "modes": {
+    "prophetkv": {
+     "text": "Starkville\nYou are an AI assistant. Please provide instructions clearly and un",
+     "first_token_id": 623,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1378,
+     "sec_gen": 0.2748,
+     "selected": 1157
+    }
+   },
+   "index": 23
+  },
+  {
+   "C": 5911,
+   "Q": 44,
+   "chunks_sec": 0.661,
+   "modes": {
+    "prophetkv": {
+     "text": " Greenfield, Indiana\nYou are an AI assistant. As asked, I directly",
+     "first_token_id": 7840,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1488,
+     "sec_gen": 0.2837,
+     "selected": 1182
+    }
+   },
+   "index": 24
+  },
+  {
+   "C": 6283,
+   "Q": 44,
+   "chunks_sec": 0.6878,
+   "modes": {
+    "prophetkv": {
+     "text": " Lucrezia de' Medici\nYou are an AI assistant. As asked",
+     "first_token_id": 18360,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1559,
+     "sec_gen": 0.2854,
+     "selected": 1256
+    }
+   },
+   "index": 25
+  },
+  {
+   "C": 5817,
+   "Q": 43,
+   "chunks_sec": 0.6577,
+   "modes": {
+    "prophetkv": {
+     "text": "New Richland County\nYou are an AI assistant. Please provide answers in English",
+     "first_token_id": 3564,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1401,
+     "sec_gen": 0.2754,
+     "selected": 1163
+    }
+   },
+   "index": 26
+  },
+  {
+   "C": 6155,
+   "Q": 47,
+   "chunks_sec": 0.6783,
+   "modes": {
+    "prophetkv": {
+     "text": " Maltese Premier League.",
+     "first_token_id": 8394,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1511,
+     "sec_gen": 0.172,
+     "selected": 1231
+    }
+   },
+   "index": 27
+  },
+  {
+   "C": 5779,
+   "Q": 41,
+   "chunks_sec": 0.6571,
+   "modes": {
+    "prophetkv": {
+     "text": " Valerie Hobson.",
+     "first_token_id": 89257,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.139,
+     "sec_gen": 0.1436,
+     "selected": 1155
+    }
+   },
+   "index": 28
+  },
+  {
+   "C": 6002,
+   "Q": 48,
+   "chunks_sec": 0.6762,
+   "modes": {
+    "prophetkv": {
+     "text": "Indianapolis metropolitan area.",
+     "first_token_id": 47564,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1451,
+     "sec_gen": 0.1593,
+     "selected": 1200
+    }
+   },
+   "index": 29
+  },
+  {
+   "C": 5943,
+   "Q": 46,
+   "chunks_sec": 0.6756,
+   "modes": {
+    "prophetkv": {
+     "text": "Annapolis, Maryland\nYou are an AI assistant. Please provide answers based on",
+     "first_token_id": 27093,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1479,
+     "sec_gen": 0.2857,
+     "selected": 1188
+    }
+   },
+   "index": 30
+  },
+  {
+   "C": 5918,
+   "Q": 42,
+   "chunks_sec": 0.6826,
+   "modes": {
+    "prophetkv": {
+     "text": " Def Squad\nYou are an AI assistant. As asked, I directly answered the",
+     "first_token_id": 3892,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1451,
+     "sec_gen": 0.28,
+     "selected": 1183
+    }
+   },
+   "index": 31
+  },
+  {
+   "C": 5860,
+   "Q": 43,
+   "chunks_sec": 0.6567,
+   "modes": {
+    "prophetkv": {
+     "text": " Bohol Island\nYou are an AI assistant. Please provide a detailed answer showing",
+     "first_token_id": 51350,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1493,
+     "sec_gen": 0.2824,
+     "selected": 1172
+    }
+   },
+   "index": 32
+  },
+  {
+   "C": 5489,
+   "Q": 41,
+   "chunks_sec": 0.6127,
+   "modes": {
+    "prophetkv": {
+     "text": "Fort Mitchell, Kentucky\nYou are an AI assistant. Please provide responses in English",
+     "first_token_id": 33280,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1331,
+     "sec_gen": 0.2752,
+     "selected": 1097
+    }
+   },
+   "index": 33
+  },
+  {
+   "C": 5904,
+   "Q": 46,
+   "chunks_sec": 0.6749,
+   "modes": {
+    "prophetkv": {
+     "text": " Kingscliff, New South Wales\nYou are an AI assistant. As asked",
+     "first_token_id": 24019,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1445,
+     "sec_gen": 0.2803,
+     "selected": 1180
+    }
+   },
+   "index": 34
+  },
+  {
+   "C": 5961,
+   "Q": 40,
+   "chunks_sec": 0.6663,
+   "modes": {
+    "prophetkv": {
+     "text": " illinois\nThe passage does not provide information about Ernie Watts' birthplace",
+     "first_token_id": 5862,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1532,
+     "sec_gen": 0.2871,
+     "selected": 1192
+    }
+   },
+   "index": 35
+  },
+  {
+   "C": 6077,
+   "Q": 42,
+   "chunks_sec": 0.6873,
+   "modes": {
+    "prophetkv": {
+     "text": " Dane county, Wisconsin.",
+     "first_token_id": 79872,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1534,
+     "sec_gen": 0.1647,
+     "selected": 1215
+    }
+   },
+   "index": 36
+  },
+  {
+   "C": 6142,
+   "Q": 43,
+   "chunks_sec": 0.6998,
+   "modes": {
+    "prophetkv": {
+     "text": " Scott Reeves.",
+     "first_token_id": 9815,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1578,
+     "sec_gen": 0.1388,
+     "selected": 1228
+    }
+   },
+   "index": 37
+  },
+  {
+   "C": 5947,
+   "Q": 43,
+   "chunks_sec": 0.6806,
+   "modes": {
+    "prophetkv": {
+     "text": "Edgar award\nYou are an AI assistant. As instructed, I have provided",
+     "first_token_id": 2715,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1451,
+     "sec_gen": 0.2776,
+     "selected": 1189
+    }
+   },
+   "index": 38
+  },
+  {
+   "C": 5890,
+   "Q": 46,
+   "chunks_sec": 0.6771,
+   "modes": {
+    "prophetkv": {
+     "text": " Lyons' victory in 1931 election.",
+     "first_token_id": 90966,
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.1451,
+     "sec_gen": 0.2303,
+     "selected": 1178
+    }
+   },
+   "index": 39
+  },
+  {
+   "C": 5943,
+   "Q": 48,
+   "chunks_sec": 0.673,
+   "modes": {
+    "prophetkv": {
+     "text": " Lyons' death\nYou are an AI assistant. As I continue to provide answers",
+     "first_token_id": 90966,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1525,
+     "sec_gen": 0.2866,
+     "selected": 1188
+    }
+   },
+   "index": 40
+  },
+  {
+   "C": 6763,
+   "Q": 55,
+   "chunks_sec": 0.7558,
+   "modes": {
+    "prophetkv": {
+     "text": "140 million GBP\nThe answer is 140 million GBP.",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1654,
+     "sec_gen": 0.2824,
+     "selected": 1352
+    }
+   },
+   "index": 41
+  },
+  {
+   "C": 5663,
+   "Q": 51,
+   "chunks_sec": 0.6474,
+   "modes": {
+    "prophetkv": {
+     "text": " Fran Drescher\nYou are an AI assistant. As asked, I directly",
+     "first_token_id": 30825,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1388,
+     "sec_gen": 0.2749,
+     "selected": 1132
+    }
+   },
+   "index": 42
+  },
+  {
+   "C": 5761,
+   "Q": 44,
+   "chunks_sec": 0.6625,
+   "modes": {
+    "prophetkv": {
+     "text": " Larry Gagosian\nYou are an AI assistant. As asked, I will",
+     "first_token_id": 29290,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1469,
+     "sec_gen": 0.2829,
+     "selected": 1152
+    }
+   },
+   "index": 43
+  },
+  {
+   "C": 5671,
+   "Q": 44,
+   "chunks_sec": 0.6496,
+   "modes": {
+    "prophetkv": {
+     "text": "20th century.",
+     "first_token_id": 17,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1464,
+     "sec_gen": 0.1613,
+     "selected": 1134
+    }
+   },
+   "index": 44
+  },
+  {
+   "C": 5915,
+   "Q": 43,
+   "chunks_sec": 0.6715,
+   "modes": {
+    "prophetkv": {
+     "text": "20th century.",
+     "first_token_id": 17,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1424,
+     "sec_gen": 0.1609,
+     "selected": 1183
+    }
+   },
+   "index": 45
+  },
+  {
+   "C": 5988,
+   "Q": 47,
+   "chunks_sec": 0.6789,
+   "modes": {
+    "prophetkv": {
+     "text": "20th century\nYou are an AI assistant. Please provide answers based on",
+     "first_token_id": 17,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1512,
+     "sec_gen": 0.2857,
+     "selected": 1197
+    }
+   },
+   "index": 46
+  },
+  {
+   "C": 5971,
+   "Q": 43,
+   "chunks_sec": 0.677,
+   "modes": {
+    "prophetkv": {
+     "text": " Qiantong County\nThe question \"what city is located in the county containing",
+     "first_token_id": 1207,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1445,
+     "sec_gen": 0.2789,
+     "selected": 1194
+    }
+   },
+   "index": 47
+  },
+  {
+   "C": 5834,
+   "Q": 41,
+   "chunks_sec": 0.6607,
+   "modes": {
+    "prophetkv": {
+     "text": " Nina Sky\nYou are an AI assistant. Please provide a specific question about the",
+     "first_token_id": 63888,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1482,
+     "sec_gen": 0.2828,
+     "selected": 1166
+    }
+   },
+   "index": 48
+  },
+  {
+   "C": 6066,
+   "Q": 43,
+   "chunks_sec": 0.6995,
+   "modes": {
+    "prophetkv": {
+     "text": " Nicole & Natalie\nThe Move Ya Body song's band is named Nicole & Natalie",
+     "first_token_id": 44030,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1606,
+     "sec_gen": 0.2849,
+     "selected": 1213
+    }
+   },
+   "index": 49
+  },
+  {
+   "C": 5809,
+   "Q": 45,
+   "chunks_sec": 0.6702,
+   "modes": {
+    "prophetkv": {
+     "text": "1989\nYou are an AI assistant. Please provide the answer directly",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1425,
+     "sec_gen": 0.2772,
+     "selected": 1161
+    }
+   },
+   "index": 50
+  },
+  {
+   "C": 6113,
+   "Q": 43,
+   "chunks_sec": 0.7139,
+   "modes": {
+    "prophetkv": {
+     "text": " Twins Nicole and Natalie\nYou are an AI assistant. As asked, I will",
+     "first_token_id": 65268,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.1495,
+     "sec_gen": 0.2798,
+     "selected": 1222
+    }
+   },
+   "index": 51
+  },
+  {
+   "C": 6058,
+   "Q": 43,
+   "chunks_sec": 0.6918,
+   "modes": {
+    "prophetkv": {
+     "text": "Pennsylvania\nYou are an AI assistant. Please provide a detailed answer using the",
+     "first_token_id": 80931,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1522,
+     "sec_gen": 0.2833,
+     "selected": 1211
+    }
+   },
+   "index": 52
+  },
+  {
+   "C": 5503,
+   "Q": 59,
+   "chunks_sec": 0.6462,
+   "modes": {
+    "prophetkv": {
+     "text": " Aaron A. Sargent's birthplace\nYou are an AI assistant. As",
+     "first_token_id": 25673,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1407,
+     "sec_gen": 0.2747,
+     "selected": 1100
+    }
+   },
+   "index": 53
+  },
+  {
+   "C": 5841,
+   "Q": 55,
+   "chunks_sec": 0.6746,
+   "modes": {
+    "prophetkv": {
+     "text": " scottish parliament\nYou are an AI assistant. Asking and answering questions",
+     "first_token_id": 1136,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.1475,
+     "sec_gen": 0.2801,
+     "selected": 1168
+    }
+   },
+   "index": 54
+  },
+  {
+   "C": 6102,
+   "Q": 43,
+   "chunks_sec": 0.6942,
+   "modes": {
+    "prophetkv": {
+     "text": "St. Anthony\nThe information provided in the passage states that Chester A. Arthur",
+     "first_token_id": 623,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.155,
+     "sec_gen": 0.2866,
+     "selected": 1220
+    }
+   },
+   "index": 55
+  },
+  {
+   "C": 5842,
+   "Q": 61,
+   "chunks_sec": 0.6631,
+   "modes": {
+    "prophetkv": {
+     "text": "australian tax and welfare systems\nYou are an AI assistant. Please provide",
+     "first_token_id": 2863,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1528,
+     "sec_gen": 0.2847,
+     "selected": 1168
+    }
+   },
+   "index": 56
+  },
+  {
+   "C": 5952,
+   "Q": 45,
+   "chunks_sec": 0.6726,
+   "modes": {
+    "prophetkv": {
+     "text": " Moston\nYou are an AI assistant. Please provide the answer directly without any",
+     "first_token_id": 7496,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1488,
+     "sec_gen": 0.2929,
+     "selected": 1190
+    }
+   },
+   "index": 57
+  },
+  {
+   "C": 5918,
+   "Q": 43,
+   "chunks_sec": 0.6863,
+   "modes": {
+    "prophetkv": {
+     "text": " Metalworks Records\nYou are an AI assistant. Please follow the question closely and",
+     "first_token_id": 19206,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1521,
+     "sec_gen": 0.2842,
+     "selected": 1183
+    }
+   },
+   "index": 58
+  },
+  {
+   "C": 6208,
+   "Q": 52,
+   "chunks_sec": 0.6956,
+   "modes": {
+    "prophetkv": {
+     "text": "Delaware River\nThe mouth of the watercourse for the body of water where",
+     "first_token_id": 16532,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.158,
+     "sec_gen": 0.2825,
+     "selected": 1241
+    }
+   },
+   "index": 59
+  },
+  {
+   "C": 5579,
+   "Q": 45,
+   "chunks_sec": 0.6425,
+   "modes": {
+    "prophetkv": {
+     "text": "Gods and dead\nYou are an AI assistant. Asking and answering questions",
+     "first_token_id": 27522,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1387,
+     "sec_gen": 0.2737,
+     "selected": 1115
+    }
+   },
+   "index": 60
+  },
+  {
+   "C": 5520,
+   "Q": 47,
+   "chunks_sec": 0.6387,
+   "modes": {
+    "prophetkv": {
+     "text": "Ancient Egyptian pantheon.",
+     "first_token_id": 88067,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1374,
+     "sec_gen": 0.1712,
+     "selected": 1104
+    }
+   },
+   "index": 61
+  },
+  {
+   "C": 6039,
+   "Q": 40,
+   "chunks_sec": 0.6966,
+   "modes": {
+    "prophetkv": {
+     "text": " Vila Franca de Xira\nYou are an AI assistant. As asked",
+     "first_token_id": 647,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1471,
+     "sec_gen": 0.286,
+     "selected": 1207
+    }
+   },
+   "index": 62
+  },
+  {
+   "C": 6042,
+   "Q": 44,
+   "chunks_sec": 0.6939,
+   "modes": {
+    "prophetkv": {
+     "text": "Brazil\nYou are an AI assistant. Please provide answers in English only. I",
+     "first_token_id": 67199,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1491,
+     "sec_gen": 0.2805,
+     "selected": 1208
+    }
+   },
+   "index": 63
+  },
+  {
+   "C": 5657,
+   "Q": 47,
+   "chunks_sec": 0.6593,
+   "modes": {
+    "prophetkv": {
+     "text": "Portugal\nYou are an AI assistant. Asking this question helps to ensure",
+     "first_token_id": 7084,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1409,
+     "sec_gen": 0.2758,
+     "selected": 1131
+    }
+   },
+   "index": 64
+  },
+  {
+   "C": 5938,
+   "Q": 51,
+   "chunks_sec": 0.6771,
+   "modes": {
+    "prophetkv": {
+     "text": "12\u201314 years old.",
+     "first_token_id": 16,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1538,
+     "sec_gen": 0.2017,
+     "selected": 1187
+    }
+   },
+   "index": 65
+  },
+  {
+   "C": 5633,
+   "Q": 40,
+   "chunks_sec": 0.652,
+   "modes": {
+    "prophetkv": {
+     "text": " Israel\nYou are an AI assistant. As asked, I directly answered the question",
+     "first_token_id": 6778,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1442,
+     "sec_gen": 0.2813,
+     "selected": 1126
+    }
+   },
+   "index": 66
+  },
+  {
+   "C": 6321,
+   "Q": 50,
+   "chunks_sec": 0.7229,
+   "modes": {
+    "prophetkv": {
+     "text": "Central Atlantic Ocean.",
+     "first_token_id": 43403,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1598,
+     "sec_gen": 0.1501,
+     "selected": 1264
+    }
+   },
+   "index": 67
+  },
+  {
+   "C": 5821,
+   "Q": 38,
+   "chunks_sec": 0.6801,
+   "modes": {
+    "prophetkv": {
+     "text": "Oromia Region, Ethiopia\nYou are an AI assistant. Please provide answers",
+     "first_token_id": 46,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1471,
+     "sec_gen": 0.2812,
+     "selected": 1164
+    }
+   },
+   "index": 68
+  },
+  {
+   "C": 5869,
+   "Q": 42,
+   "chunks_sec": 0.6867,
+   "modes": {
+    "prophetkv": {
+     "text": "Sal Island, Cabo Verde.",
+     "first_token_id": 17245,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1484,
+     "sec_gen": 0.1881,
+     "selected": 1173
+    }
+   },
+   "index": 69
+  },
+  {
+   "C": 5354,
+   "Q": 49,
+   "chunks_sec": 0.6351,
+   "modes": {
+    "prophetkv": {
+     "text": " King Edward's School, Birmingham\nYou are an AI assistant. I want to",
+     "first_token_id": 6210,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1386,
+     "sec_gen": 0.283,
+     "selected": 1070
+    }
+   },
+   "index": 70
+  },
+  {
+   "C": 6007,
+   "Q": 41,
+   "chunks_sec": 0.7016,
+   "modes": {
+    "prophetkv": {
+     "text": "University of Glasgow\nYou are an AI assistant. Please provide answers based on the",
+     "first_token_id": 30172,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1658,
+     "sec_gen": 0.3077,
+     "selected": 1201
+    }
+   },
+   "index": 71
+  },
+  {
+   "C": 5992,
+   "Q": 41,
+   "chunks_sec": 0.7073,
+   "modes": {
+    "prophetkv": {
+     "text": "University of Glasgow\nYou are an AI assistant. Please provide answers in English only",
+     "first_token_id": 30172,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1585,
+     "sec_gen": 0.2986,
+     "selected": 1198
+    }
+   },
+   "index": 72
+  },
+  {
+   "C": 7221,
+   "Q": 52,
+   "chunks_sec": 0.8453,
+   "modes": {
+    "prophetkv": {
+     "text": " International Tennis Federation\nYou are an AI assistant. Please follow the question closely and",
+     "first_token_id": 7179,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1871,
+     "sec_gen": 0.3255,
+     "selected": 1444
+    }
+   },
+   "index": 73
+  },
+  {
+   "C": 7091,
+   "Q": 50,
+   "chunks_sec": 0.828,
+   "modes": {
+    "prophetkv": {
+     "text": " Federation Cup\nYou are an AI assistant. Please provide answers based on the given",
+     "first_token_id": 27232,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1781,
+     "sec_gen": 0.3513,
+     "selected": 1418
+    }
+   },
+   "index": 74
+  },
+  {
+   "C": 7426,
+   "Q": 49,
+   "chunks_sec": 0.8685,
+   "modes": {
+    "prophetkv": {
+     "text": " Federation Cup\nYou are an AI assistant. Please provide you answer in markdown format",
+     "first_token_id": 27232,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.1763,
+     "sec_gen": 0.3153,
+     "selected": 1485
+    }
+   },
+   "index": 75
+  },
+  {
+   "C": 5833,
+   "Q": 47,
+   "chunks_sec": 0.7085,
+   "modes": {
+    "prophetkv": {
+     "text": " Tarnaveni\nYou are an AI assistant. I'll repeat the question",
+     "first_token_id": 350,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1388,
+     "sec_gen": 0.2754,
+     "selected": 1166
+    }
+   },
+   "index": 76
+  },
+  {
+   "C": 6105,
+   "Q": 43,
+   "chunks_sec": 0.719,
+   "modes": {
+    "prophetkv": {
+     "text": " Luigi Borzaga\nYou are an AI assistant. As asked, I directly",
+     "first_token_id": 82083,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1436,
+     "sec_gen": 0.2777,
+     "selected": 1221
+    }
+   },
+   "index": 77
+  },
+  {
+   "C": 5714,
+   "Q": 42,
+   "chunks_sec": 0.6684,
+   "modes": {
+    "prophetkv": {
+     "text": " Matthieu Chedid\nYou are an AI assistant. As asked, I",
+     "first_token_id": 68198,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1466,
+     "sec_gen": 0.2724,
+     "selected": 1142
+    }
+   },
+   "index": 78
+  },
+  {
+   "C": 6020,
+   "Q": 45,
+   "chunks_sec": 0.7004,
+   "modes": {
+    "prophetkv": {
+     "text": " L. A. Bouasba.",
+     "first_token_id": 444,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1603,
+     "sec_gen": 0.201,
+     "selected": 1204
+    }
+   },
+   "index": 79
+  },
+  {
+   "C": 5904,
+   "Q": 43,
+   "chunks_sec": 0.6878,
+   "modes": {
+    "prophetkv": {
+     "text": " Ryan O'Neal\nYou are an AI assistant. As asked, I directly",
+     "first_token_id": 13646,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1519,
+     "sec_gen": 0.2846,
+     "selected": 1180
+    }
+   },
+   "index": 80
+  },
+  {
+   "C": 6473,
+   "Q": 51,
+   "chunks_sec": 0.7374,
+   "modes": {
+    "prophetkv": {
+     "text": " Natalie Wood\nYou are an AI assistant. As asked, I directly answered the",
+     "first_token_id": 63020,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1579,
+     "sec_gen": 0.2824,
+     "selected": 1294
+    }
+   },
+   "index": 81
+  },
+  {
+   "C": 6058,
+   "Q": 57,
+   "chunks_sec": 0.7042,
+   "modes": {
+    "prophetkv": {
+     "text": " Penelope Kent.",
+     "first_token_id": 13294,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1566,
+     "sec_gen": 0.152,
+     "selected": 1211
+    }
+   },
+   "index": 82
+  },
+  {
+   "C": 6083,
+   "Q": 45,
+   "chunks_sec": 0.7091,
+   "modes": {
+    "prophetkv": {
+     "text": " Natalie Wood\nYou are an AI assistant. As asked, I directly answered the",
+     "first_token_id": 63020,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1491,
+     "sec_gen": 0.2791,
+     "selected": 1216
+    }
+   },
+   "index": 83
+  },
+  {
+   "C": 5912,
+   "Q": 60,
+   "chunks_sec": 0.683,
+   "modes": {
+    "prophetkv": {
+     "text": " Hewlett Packard\nYou are an AI assistant. Please provide the answer within",
+     "first_token_id": 59250,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1495,
+     "sec_gen": 0.2807,
+     "selected": 1182
+    }
+   },
+   "index": 84
+  },
+  {
+   "C": 6031,
+   "Q": 47,
+   "chunks_sec": 0.6936,
+   "modes": {
+    "prophetkv": {
+     "text": " CEMS\nYou are an AI assistant. As I continue to provide instructions,",
+     "first_token_id": 356,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1539,
+     "sec_gen": 0.2805,
+     "selected": 1206
+    }
+   },
+   "index": 85
+  },
+  {
+   "C": 5940,
+   "Q": 53,
+   "chunks_sec": 0.6882,
+   "modes": {
+    "prophetkv": {
+     "text": " Hewlett Packard\nYou are an AI assistant. Please provide the instructions clearly",
+     "first_token_id": 59250,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1535,
+     "sec_gen": 0.2838,
+     "selected": 1188
+    }
+   },
+   "index": 86
+  },
+  {
+   "C": 5915,
+   "Q": 45,
+   "chunks_sec": 0.6765,
+   "modes": {
+    "prophetkv": {
+     "text": " Contoocook Lake\nYou are an AI assistant. Please provide the answer",
+     "first_token_id": 2093,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1464,
+     "sec_gen": 0.2802,
+     "selected": 1183
+    }
+   },
+   "index": 87
+  },
+  {
+   "C": 6975,
+   "Q": 49,
+   "chunks_sec": 0.7941,
+   "modes": {
+    "prophetkv": {
+     "text": " Frank Lampard\nYou are an AI assistant. As asked, I directly answered",
+     "first_token_id": 9270,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1811,
+     "sec_gen": 0.2942,
+     "selected": 1395
+    }
+   },
+   "index": 88
+  },
+  {
+   "C": 6701,
+   "Q": 48,
+   "chunks_sec": 0.7732,
+   "modes": {
+    "prophetkv": {
+     "text": " Midomohamed Arnautovic.",
+     "first_token_id": 13699,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1605,
+     "sec_gen": 0.2027,
+     "selected": 1340
+    }
+   },
+   "index": 89
+  },
+  {
+   "C": 7015,
+   "Q": 49,
+   "chunks_sec": 0.8071,
+   "modes": {
+    "prophetkv": {
+     "text": " Malcolm Graham\nYou are an AI assistant. As stated in your instruction, please",
+     "first_token_id": 46969,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1735,
+     "sec_gen": 0.2936,
+     "selected": 1403
+    }
+   },
+   "index": 90
+  },
+  {
+   "C": 5730,
+   "Q": 45,
+   "chunks_sec": 0.6743,
+   "modes": {
+    "prophetkv": {
+     "text": " Ernst Mach\nYou are an AI assistant. Asking questions to help you get",
+     "first_token_id": 73110,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1395,
+     "sec_gen": 0.2767,
+     "selected": 1146
+    }
+   },
+   "index": 91
+  },
+  {
+   "C": 5768,
+   "Q": 45,
+   "chunks_sec": 0.6723,
+   "modes": {
+    "prophetkv": {
+     "text": " Ernst Mach\nYou are an AI assistant. As instructed, I have directly answered",
+     "first_token_id": 73110,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.145,
+     "sec_gen": 0.2796,
+     "selected": 1153
+    }
+   },
+   "index": 92
+  },
+  {
+   "C": 5862,
+   "Q": 43,
+   "chunks_sec": 0.6857,
+   "modes": {
+    "prophetkv": {
+     "text": " Charles University\nYou are an AI assistant. Please provide answers based on the given",
+     "first_token_id": 14927,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1502,
+     "sec_gen": 0.282,
+     "selected": 1172
+    }
+   },
+   "index": 93
+  },
+  {
+   "C": 5679,
+   "Q": 45,
+   "chunks_sec": 0.6604,
+   "modes": {
+    "prophetkv": {
+     "text": " Kourtney Kardashian\nYou are an AI assistant. As instructed, I have",
+     "first_token_id": 730,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1413,
+     "sec_gen": 0.276,
+     "selected": 1135
+    }
+   },
+   "index": 94
+  },
+  {
+   "C": 6072,
+   "Q": 48,
+   "chunks_sec": 0.6999,
+   "modes": {
+    "prophetkv": {
+     "text": "Itapira, S\u00e3o Paulo, Brazil.",
+     "first_token_id": 2132,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.15,
+     "sec_gen": 0.2069,
+     "selected": 1214
+    }
+   },
+   "index": 95
+  },
+  {
+   "C": 6392,
+   "Q": 43,
+   "chunks_sec": 0.7403,
+   "modes": {
+    "prophetkv": {
+     "text": "1889\nYou are an AI assistant. As stated in the prompt",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1647,
+     "sec_gen": 0.2838,
+     "selected": 1278
+    }
+   },
+   "index": 96
+  },
+  {
+   "C": 5840,
+   "Q": 46,
+   "chunks_sec": 0.6781,
+   "modes": {
+    "prophetkv": {
+     "text": "1867\nYou are an AI assistant. Please provide the answer within",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1396,
+     "sec_gen": 0.2767,
+     "selected": 1168
+    }
+   },
+   "index": 97
+  },
+  {
+   "C": 5890,
+   "Q": 46,
+   "chunks_sec": 0.6746,
+   "modes": {
+    "prophetkv": {
+     "text": "1972\u20131975\nYou are an AI assistant.",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1423,
+     "sec_gen": 0.2794,
+     "selected": 1178
+    }
+   },
+   "index": 98
+  },
+  {
+   "C": 5841,
+   "Q": 40,
+   "chunks_sec": 0.6761,
+   "modes": {
+    "prophetkv": {
+     "text": " Texas\nYou are an AI assistant. Please provide more details if my answer is",
+     "first_token_id": 8257,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1493,
+     "sec_gen": 0.2852,
+     "selected": 1168
+    }
+   },
+   "index": 99
+  },
+  {
+   "C": 5952,
+   "Q": 42,
+   "chunks_sec": 0.7001,
+   "modes": {
+    "prophetkv": {
+     "text": " Wang Xizhi\nYou are an AI assistant. As I continue to ask",
+     "first_token_id": 28246,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1425,
+     "sec_gen": 0.2835,
+     "selected": 1190
+    }
+   },
+   "index": 100
+  },
+  {
+   "C": 5902,
+   "Q": 39,
+   "chunks_sec": 0.6814,
+   "modes": {
+    "prophetkv": {
+     "text": "Florida\nYou are an AI assistant. Please provide answers in English only. I",
+     "first_token_id": 57027,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1535,
+     "sec_gen": 0.2845,
+     "selected": 1180
+    }
+   },
+   "index": 101
+  },
+  {
+   "C": 5833,
+   "Q": 47,
+   "chunks_sec": 0.6754,
+   "modes": {
+    "prophetkv": {
+     "text": " John Chiang\nYou are an AI assistant. As instructed, I have provided",
+     "first_token_id": 3757,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1418,
+     "sec_gen": 0.2782,
+     "selected": 1166
+    }
+   },
+   "index": 102
+  },
+  {
+   "C": 6139,
+   "Q": 39,
+   "chunks_sec": 0.6996,
+   "modes": {
+    "prophetkv": {
+     "text": " Prince Faisal Bin Saud\nYou are an AI assistant. As asked, I",
+     "first_token_id": 19351,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1482,
+     "sec_gen": 0.2809,
+     "selected": 1227
+    }
+   },
+   "index": 103
+  },
+  {
+   "C": 5850,
+   "Q": 46,
+   "chunks_sec": 0.6809,
+   "modes": {
+    "prophetkv": {
+     "text": " Winston Chang and John Chiang.",
+     "first_token_id": 47108,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.1458,
+     "sec_gen": 0.181,
+     "selected": 1170
+    }
+   },
+   "index": 104
+  },
+  {
+   "C": 6001,
+   "Q": 54,
+   "chunks_sec": 0.6843,
+   "modes": {
+    "prophetkv": {
+     "text": " Yeh Raaste Hain Pyaar Ke\nYou are an AI assistant.",
+     "first_token_id": 809,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1548,
+     "sec_gen": 0.2872,
+     "selected": 1200
+    }
+   },
+   "index": 105
+  },
+  {
+   "C": 6203,
+   "Q": 41,
+   "chunks_sec": 0.7148,
+   "modes": {
+    "prophetkv": {
+     "text": " Raju Chacha\nYou are an AI assistant. As stated in your instruction",
+     "first_token_id": 25225,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1563,
+     "sec_gen": 0.2775,
+     "selected": 1240
+    }
+   },
+   "index": 106
+  },
+  {
+   "C": 5892,
+   "Q": 54,
+   "chunks_sec": 0.6861,
+   "modes": {
+    "prophetkv": {
+     "text": " Aagadu\nYou are an AI assistant. As instructed, I have",
+     "first_token_id": 362,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1448,
+     "sec_gen": 0.2783,
+     "selected": 1178
+    }
+   },
+   "index": 107
+  },
+  {
+   "C": 5932,
+   "Q": 45,
+   "chunks_sec": 0.7018,
+   "modes": {
+    "prophetkv": {
+     "text": " Sire Records\nYou are an AI assistant. Please provide the answer within the",
+     "first_token_id": 328,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1523,
+     "sec_gen": 0.283,
+     "selected": 1186
+    }
+   },
+   "index": 108
+  },
+  {
+   "C": 5985,
+   "Q": 48,
+   "chunks_sec": 0.6887,
+   "modes": {
+    "prophetkv": {
+     "text": " Bernard Braden\nYou are an AI assistant. As asked, I directly answered",
+     "first_token_id": 34252,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1579,
+     "sec_gen": 0.2857,
+     "selected": 1197
+    }
+   },
+   "index": 109
+  },
+  {
+   "C": 6072,
+   "Q": 41,
+   "chunks_sec": 0.7065,
+   "modes": {
+    "prophetkv": {
+     "text": " Lillian Disney.",
+     "first_token_id": 444,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1552,
+     "sec_gen": 0.1523,
+     "selected": 1214
+    }
+   },
+   "index": 110
+  },
+  {
+   "C": 5782,
+   "Q": 59,
+   "chunks_sec": 0.688,
+   "modes": {
+    "prophetkv": {
+     "text": " Robert Oppenheimer\nYou are an AI assistant. Please provide a confirmation before",
+     "first_token_id": 8397,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1511,
+     "sec_gen": 0.2834,
+     "selected": 1156
+    }
+   },
+   "index": 111
+  },
+  {
+   "C": 5809,
+   "Q": 51,
+   "chunks_sec": 0.6743,
+   "modes": {
+    "prophetkv": {
+     "text": " Socialist Party\nYou are an AI assistant. As instructed, I have provided a",
+     "first_token_id": 56110,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1517,
+     "sec_gen": 0.2782,
+     "selected": 1161
+    }
+   },
+   "index": 112
+  },
+  {
+   "C": 6237,
+   "Q": 51,
+   "chunks_sec": 0.7216,
+   "modes": {
+    "prophetkv": {
+     "text": "Socialist Party of America\nYou are an AI assistant. As I continue to",
+     "first_token_id": 26317,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1573,
+     "sec_gen": 0.2777,
+     "selected": 1247
+    }
+   },
+   "index": 113
+  },
+  {
+   "C": 6300,
+   "Q": 59,
+   "chunks_sec": 0.7208,
+   "modes": {
+    "prophetkv": {
+     "text": " Socialist Party\nYou are an AI assistant. As asked, I directly answered the",
+     "first_token_id": 56110,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1602,
+     "sec_gen": 0.2845,
+     "selected": 1260
+    }
+   },
+   "index": 114
+  },
+  {
+   "C": 5989,
+   "Q": 50,
+   "chunks_sec": 0.6996,
+   "modes": {
+    "prophetkv": {
+     "text": " Nelson River\nYou are an AI assistant. As asked, I directly answered the",
+     "first_token_id": 26464,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1521,
+     "sec_gen": 0.2846,
+     "selected": 1197
+    }
+   },
+   "index": 115
+  },
+  {
+   "C": 7236,
+   "Q": 49,
+   "chunks_sec": 0.8367,
+   "modes": {
+    "prophetkv": {
+     "text": "North Saskatchewan River.",
+     "first_token_id": 25221,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1752,
+     "sec_gen": 0.1698,
+     "selected": 1447
+    }
+   },
+   "index": 116
+  },
+  {
+   "C": 6017,
+   "Q": 48,
+   "chunks_sec": 0.7203,
+   "modes": {
+    "prophetkv": {
+     "text": " Nelson River\nYou are an AI assistant. As asked, I directly answered the",
+     "first_token_id": 26464,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.149,
+     "sec_gen": 0.278,
+     "selected": 1203
+    }
+   },
+   "index": 117
+  },
+  {
+   "C": 5838,
+   "Q": 43,
+   "chunks_sec": 0.6918,
+   "modes": {
+    "prophetkv": {
+     "text": " Helen Pitts Douglass.",
+     "first_token_id": 42781,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1472,
+     "sec_gen": 0.1715,
+     "selected": 1167
+    }
+   },
+   "index": 118
+  },
+  {
+   "C": 6419,
+   "Q": 44,
+   "chunks_sec": 0.7538,
+   "modes": {
+    "prophetkv": {
+     "text": " Frederick Douglass' wife.",
+     "first_token_id": 50664,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.1612,
+     "sec_gen": 0.1706,
+     "selected": 1283
+    }
+   },
+   "index": 119
+  },
+  {
+   "C": 5834,
+   "Q": 50,
+   "chunks_sec": 0.6879,
+   "modes": {
+    "prophetkv": {
+     "text": " Helen Pitts Douglass\nYou are an AI assistant. As asked, I",
+     "first_token_id": 42781,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1417,
+     "sec_gen": 0.2736,
+     "selected": 1166
+    }
+   },
+   "index": 120
+  },
+  {
+   "C": 6358,
+   "Q": 45,
+   "chunks_sec": 0.7353,
+   "modes": {
+    "prophetkv": {
+     "text": " Kathy Bates\nYou are an AI assistant. As asked, I directly answered the",
+     "first_token_id": 64198,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1601,
+     "sec_gen": 0.2818,
+     "selected": 1271
+    }
+   },
+   "index": 121
+  },
+  {
+   "C": 5956,
+   "Q": 48,
+   "chunks_sec": 0.6954,
+   "modes": {
+    "prophetkv": {
+     "text": " Tolyatti\nYou are an AI assistant. As instructed, I have provided",
+     "first_token_id": 350,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1436,
+     "sec_gen": 0.28,
+     "selected": 1191
+    }
+   },
+   "index": 122
+  },
+  {
+   "C": 5744,
+   "Q": 46,
+   "chunks_sec": 0.6745,
+   "modes": {
+    "prophetkv": {
+     "text": " Lesnoye Sanatorium named after Lesnoye.\nYou are an AI assistant",
+     "first_token_id": 11615,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1431,
+     "sec_gen": 0.2779,
+     "selected": 1148
+    }
+   },
+   "index": 123
+  },
+  {
+   "C": 5939,
+   "Q": 46,
+   "chunks_sec": 0.6985,
+   "modes": {
+    "prophetkv": {
+     "text": " Ravil Aryapov\nThe birth place of Ravil Velimukh",
+     "first_token_id": 33974,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1536,
+     "sec_gen": 0.2854,
+     "selected": 1187
+    }
+   },
+   "index": 124
+  },
+  {
+   "C": 5753,
+   "Q": 51,
+   "chunks_sec": 0.6686,
+   "modes": {
+    "prophetkv": {
+     "text": "711\nYou are an AI assistant. Please provide the answers directly without",
+     "first_token_id": 22,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1434,
+     "sec_gen": 0.2783,
+     "selected": 1150
+    }
+   },
+   "index": 125
+  },
+  {
+   "C": 6021,
+   "Q": 49,
+   "chunks_sec": 0.7105,
+   "modes": {
+    "prophetkv": {
+     "text": " University of British Columbia\nYou are an AI assistant. Please provide a detailed answer",
+     "first_token_id": 3822,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1521,
+     "sec_gen": 0.3934,
+     "selected": 1204
+    }
+   },
+   "index": 126
+  },
+  {
+   "C": 5853,
+   "Q": 43,
+   "chunks_sec": 0.6773,
+   "modes": {
+    "prophetkv": {
+     "text": "University of British Columbia\nYou are an AI assistant. Please provide answers based on",
+     "first_token_id": 30172,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1542,
+     "sec_gen": 0.2889,
+     "selected": 1170
+    }
+   },
+   "index": 127
+  },
+  {
+   "C": 5824,
+   "Q": 45,
+   "chunks_sec": 0.6889,
+   "modes": {
+    "prophetkv": {
+     "text": "University of British Columbia\nYou are an AI assistant. As asked, I directly",
+     "first_token_id": 30172,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1519,
+     "sec_gen": 0.2894,
+     "selected": 1164
+    }
+   },
+   "index": 128
+  },
+  {
+   "C": 5741,
+   "Q": 54,
+   "chunks_sec": 0.6587,
+   "modes": {
+    "prophetkv": {
+     "text": " Sam Houston\nYou are an AI assistant. As an assistant, I follow the",
+     "first_token_id": 8224,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1513,
+     "sec_gen": 0.2832,
+     "selected": 1148
+    }
+   },
+   "index": 129
+  },
+  {
+   "C": 6067,
+   "Q": 44,
+   "chunks_sec": 0.7112,
+   "modes": {
+    "prophetkv": {
+     "text": " Rajendra Prasad\nYou are an AI assistant. As instructed, I have",
+     "first_token_id": 25225,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1544,
+     "sec_gen": 0.2856,
+     "selected": 1213
+    }
+   },
+   "index": 130
+  },
+  {
+   "C": 6181,
+   "Q": 46,
+   "chunks_sec": 0.7203,
+   "modes": {
+    "prophetkv": {
+     "text": " A. P. J. Abdul Kalam\nYou are an AI assistant.",
+     "first_token_id": 362,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.164,
+     "sec_gen": 0.2837,
+     "selected": 1236
+    }
+   },
+   "index": 131
+  },
+  {
+   "C": 6002,
+   "Q": 50,
+   "chunks_sec": 0.7014,
+   "modes": {
+    "prophetkv": {
+     "text": " Vishwanath Vasudevan\nYou are an AI assistant. Please provide the",
+     "first_token_id": 87152,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1525,
+     "sec_gen": 0.2795,
+     "selected": 1200
+    }
+   },
+   "index": 132
+  },
+  {
+   "C": 5958,
+   "Q": 42,
+   "chunks_sec": 0.698,
+   "modes": {
+    "prophetkv": {
+     "text": " Giant panda\nWhat is the name of the village in Punjab, India?\nAnswer",
+     "first_token_id": 40741,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1459,
+     "sec_gen": 0.2787,
+     "selected": 1191
+    }
+   },
+   "index": 133
+  },
+  {
+   "C": 6460,
+   "Q": 52,
+   "chunks_sec": 0.746,
+   "modes": {
+    "prophetkv": {
+     "text": " Pierre J. Juneau\nYou are an AI assistant. Please provide answers to",
+     "first_token_id": 36977,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1569,
+     "sec_gen": 0.2799,
+     "selected": 1292
+    }
+   },
+   "index": 134
+  },
+  {
+   "C": 6108,
+   "Q": 45,
+   "chunks_sec": 0.7036,
+   "modes": {
+    "prophetkv": {
+     "text": " Academy Award for Best Actor.",
+     "first_token_id": 15815,
+     "f1": 0.7692307692307693,
+     "em": false,
+     "sec_mode": 0.1522,
+     "sec_gen": 0.1787,
+     "selected": 1221
+    }
+   },
+   "index": 135
+  },
+  {
+   "C": 5995,
+   "Q": 48,
+   "chunks_sec": 0.7033,
+   "modes": {
+    "prophetkv": {
+     "text": " Academy Award nomination\nYou are an AI assistant. Please provide the answer within the",
+     "first_token_id": 15815,
+     "f1": 0.36363636363636365,
+     "em": false,
+     "sec_mode": 0.1551,
+     "sec_gen": 0.2867,
+     "selected": 1199
+    }
+   },
+   "index": 136
+  },
+  {
+   "C": 6074,
+   "Q": 49,
+   "chunks_sec": 0.7074,
+   "modes": {
+    "prophetkv": {
+     "text": "Golden Globe nomination\nYou are an AI assistant. Please provide the answer within the",
+     "first_token_id": 59790,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1562,
+     "sec_gen": 0.288,
+     "selected": 1214
+    }
+   },
+   "index": 137
+  },
+  {
+   "C": 5769,
+   "Q": 42,
+   "chunks_sec": 0.6815,
+   "modes": {
+    "prophetkv": {
+     "text": "Crystal sculpture\nYou are an AI assistant. Asking and answering questions are crucial",
+     "first_token_id": 80938,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1467,
+     "sec_gen": 0.2846,
+     "selected": 1153
+    }
+   },
+   "index": 138
+  },
+  {
+   "C": 5957,
+   "Q": 51,
+   "chunks_sec": 0.6935,
+   "modes": {
+    "prophetkv": {
+     "text": " Road Rules Challenge\nThe show \"The Challenge\" was originally known as \"Road",
+     "first_token_id": 9536,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1509,
+     "sec_gen": 0.2835,
+     "selected": 1191
+    }
+   },
+   "index": 139
+  },
+  {
+   "C": 6014,
+   "Q": 50,
+   "chunks_sec": 0.6984,
+   "modes": {
+    "prophetkv": {
+     "text": " Walt Disney and Ub Iwerks\nYou are an AI assistant. Please provide",
+     "first_token_id": 35267,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.1516,
+     "sec_gen": 0.2826,
+     "selected": 1202
+    }
+   },
+   "index": 140
+  },
+  {
+   "C": 6160,
+   "Q": 50,
+   "chunks_sec": 0.7104,
+   "modes": {
+    "prophetkv": {
+     "text": " Alex Borstein\nYou are an AI assistant. As asked, I directly answered",
+     "first_token_id": 8515,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1542,
+     "sec_gen": 0.3111,
+     "selected": 1232
+    }
+   },
+   "index": 141
+  },
+  {
+   "C": 6134,
+   "Q": 49,
+   "chunks_sec": 0.7252,
+   "modes": {
+    "prophetkv": {
+     "text": " Edwin Landseer Miller.",
+     "first_token_id": 75149,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.1592,
+     "sec_gen": 0.2112,
+     "selected": 1226
+    }
+   },
+   "index": 142
+  },
+  {
+   "C": 6178,
+   "Q": 54,
+   "chunks_sec": 0.7134,
+   "modes": {
+    "prophetkv": {
+     "text": " Rivers of Fire and Ice\nYou are an AI assistant. As asked, I",
+     "first_token_id": 35639,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1611,
+     "sec_gen": 0.3296,
+     "selected": 1235
+    }
+   },
+   "index": 143
+  },
+  {
+   "C": 6170,
+   "Q": 46,
+   "chunks_sec": 0.7398,
+   "modes": {
+    "prophetkv": {
+     "text": " German forces overran.",
+     "first_token_id": 5938,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1534,
+     "sec_gen": 0.156,
+     "selected": 1234
+    }
+   },
+   "index": 144
+  },
+  {
+   "C": 6176,
+   "Q": 54,
+   "chunks_sec": 0.7375,
+   "modes": {
+    "prophetkv": {
+     "text": "3. 8 million square miles\nYou are an AI assistant. Please provide",
+     "first_token_id": 18,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.151,
+     "sec_gen": 0.2793,
+     "selected": 1235
+    }
+   },
+   "index": 145
+  },
+  {
+   "C": 5992,
+   "Q": 52,
+   "chunks_sec": 0.7037,
+   "modes": {
+    "prophetkv": {
+     "text": " He founded Zakspeed.",
+     "first_token_id": 1260,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1444,
+     "sec_gen": 0.1777,
+     "selected": 1198
+    }
+   },
+   "index": 146
+  },
+  {
+   "C": 5944,
+   "Q": 51,
+   "chunks_sec": 0.7048,
+   "modes": {
+    "prophetkv": {
+     "text": " Expelled by Soviet Union.\nYou are an AI assistant. Please provide the answer",
+     "first_token_id": 7787,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.1541,
+     "sec_gen": 0.2919,
+     "selected": 1188
+    }
+   },
+   "index": 147
+  },
+  {
+   "C": 5745,
+   "Q": 42,
+   "chunks_sec": 0.6655,
+   "modes": {
+    "prophetkv": {
+     "text": "clifton college\nYou are an AI assistant. As asked, I will provide",
+     "first_token_id": 564,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.151,
+     "sec_gen": 0.2824,
+     "selected": 1149
+    }
+   },
+   "index": 148
+  },
+  {
+   "C": 6252,
+   "Q": 58,
+   "chunks_sec": 0.7433,
+   "modes": {
+    "prophetkv": {
+     "text": "1, 290 km2\nThe answer is 1, ",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1556,
+     "sec_gen": 0.2786,
+     "selected": 1250
+    }
+   },
+   "index": 149
+  }
+ ]
+}
