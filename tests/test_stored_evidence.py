@@ -240,6 +240,50 @@ class TestStoredEvidence(unittest.TestCase):
                                  if x["modes"][m]["text"] == y["modes"][m]["text"]
                                  and x["modes"][m]["f1"] == y["modes"][m]["f1"]), 150)
 
+    def test_power_tables_recompute_from_sweep_tables(self):
+        from bench.power import power_rows
+        for pf, sf in [("power_1.5b.json", "sweep_1.5b_table.json"),
+                       ("power_wikimqa_1.5b.json", "sweep_wikimqa_1.5b_table.json"),
+                       ("power_wikimqa_1.5b_chat.json", "sweep_wikimqa_1.5b_chat_table.json")]:
+            p = _load(pf)
+            s = _load(sf)
+            files = [_load(pathlib.Path(x).name) for x in s["files"]]
+            self.assertEqual(power_rows(s, files, alpha=p["alpha"], power=p["power"]),
+                             p["rows"], pf)
+
+    def test_findings_power_table_matches_json(self):
+        import statistics
+        from bench.power import required_n
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("Statistical power of the three 1.5B sweeps")
+        block = text[i:].splitlines()
+        hdr = next(k for k, l in enumerate(block) if l.startswith("| setting |"))
+        got = {}
+        for line in block[hdr + 2:]:
+            if not line.startswith("|"):
+                break
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            got[cells[0]] = cells[1:]
+        tag = {"prophetkv-full": "PKV\u2212full", "cacheblend-full": "CB\u2212full",
+               "prophetkv-cacheblend": "PKV\u2212CB"}
+        for label, name in [("Musique raw", "power_1.5b.json"),
+                            ("WikiMQA raw", "power_wikimqa_1.5b.json"),
+                            ("WikiMQA chat", "power_wikimqa_1.5b_chat.json")]:
+            rows = [r for r in _load(name)["rows"] if r["mde"] is not None]
+            ses = [r["se"] for r in rows]
+            mdes = [r["mde"] for r in rows]
+            big = max(rows, key=lambda r: abs(r["mean"]))
+            med = statistics.median(ses)
+            want = [
+                f"{min(ses):.4f}\u2013{max(ses):.4f}",
+                f"{min(mdes):.4f}\u2013{max(mdes):.4f}",
+                f"{big['mean']:+.4f}".replace("-", "\u2212") + f" ({tag[big['pair']]} p {big['p']})",
+                str(big["n_req_obs"]),
+                str(required_n(med, 150, 0.04)),
+                str(required_n(med, 150, 0.03)),
+            ]
+            self.assertEqual(got.get(label), want, label)
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]

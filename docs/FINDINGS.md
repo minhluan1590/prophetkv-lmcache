@@ -919,6 +919,44 @@ Reading:
   the paired SE (~0.02–0.03 F1) is as large as the effect of the ratio,
   so this n does not resolve the accuracy-vs-recompute curve.
 
+**Statistical power of the three 1.5B sweeps (n = 150)**
+(`bench/power.py` reads each sweep table and the sweep files it lists;
+outputs `bench/results/power_1.5b.json`, `bench/results/power_wikimqa_1.5b.json`,
+`bench/results/power_wikimqa_1.5b_chat.json`):
+
+A paired comparison on n = 150 examples has standard error SE = sd(d)/√n,
+0.016–0.033 across the 36 non-degenerate sweep comparisons (vs full for
+each mode and ProphetKV − CacheBlend, four ratios, three settings).  A
+two-sided test at α = 0.05 reaches 80 % power only when the true effect is
+at least (z₀.₉₇₅ + z₀.₈) · SE = 2.80 · SE, the minimum detectable effect
+(MDE).  At n = 150:
+
+| setting | SE range | MDE range | largest observed Δ (row) | n for that Δ | n for 0.04 | n for 0.03 |
+|---|---:|---:|---|---:|---:|---:|
+| Musique raw | 0.0160–0.0234 | 0.0448–0.0656 | +0.0456 (PKV−full p 0.3) | 211 | 296 | 526 |
+| WikiMQA raw | 0.0192–0.0333 | 0.0538–0.0933 | −0.0519 (PKV−full p 0.1) | 485 | 529 | 940 |
+| WikiMQA chat | 0.0170–0.0273 | 0.0476–0.0765 | −0.0514 (PKV−full p 0.2) | 313 | 439 | 779 |
+
+"n for 0.04" and "n for 0.03" are `required_n` at the setting's median SE
+(across rows: 0.04 → 189–403, 272–816, 213–549; 0.03 → 335–717, 483–1451,
+379–975).
+
+Reading:
+
+* Not one of the 36 comparisons could have reached 80 % power for its own
+  observed difference: in every row |mean| is below its MDE (all 36 rows
+  compared one by one).  So the sweep "not significant" readings are what
+  n = 150 had to say — none of them is evidence that the true difference
+  is zero.
+* To resolve a 0.04 F1 difference at 80 % power with these SDs the data
+  suggest n ≈ 190–820 examples (median-SE figures 296, 529 and 439 in the
+  three settings); for 0.03 F1, n ≈ 340–1,450.
+* The single nominal hit of the sweeps (Musique, ProphetKV − full at
+  p = 0.3, +0.0456, t 2.36, p 0.018) has MDE 0.0541 at n = 150; n ≈ 211
+  would be needed to detect an effect of that size with 80 % power.  The
+  required n is itself uncertain — the largest of many observed effects is
+  biased upward — and is a planning number, not a verdict.
+
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
 first 30 examples of `bench/results/musique_0.5b_n150_p02.json`):
