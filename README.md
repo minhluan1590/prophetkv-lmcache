@@ -419,7 +419,13 @@ and naive reuse are unchanged (within 0.7 %). Inside Stage II
 (`bench/stage2_breakdown.py`; replica logits `torch.equal` to
 `_partial_forward`): attention 14.7 / 24.6 / 49.6 ms (44.0 / 30.3 /
 29.2 %) and MLP 13.1 / 44.9 / 97.5 ms (39.1 / 55.2 / 57.3 %) at 0.5B /
-1.5B / 3B; every other stage is at most 9.2 % of the Stage II time.
+1.5B / 3B; every other stage is at most 9.2 % of the Stage II time. On 3B
+example 0 a GPU-time `p` sweep (`timing_3b_n1_p{0.1,0.2,0.3,0.5}.json`) puts
+CacheBlend at 0.18 / 0.28 / 0.38 / 0.60x of full prefill and ProphetKV at
+0.21 / 0.31 / 0.41 / 0.64x (600 / 1,201 / 1,801 / 3,002 selected tokens);
+both scale linearly with the selected count (120–124 ms per 1,000 tokens,
+R² > 0.998), and the break-even against chunk prefill rises from 1.31 to
+2.75 / 3.07 queries.
 
 ## LMCache integration
 

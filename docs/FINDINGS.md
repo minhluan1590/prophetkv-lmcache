@@ -1937,6 +1937,53 @@ that matters — both partial-reuse methods are faster than full on GPU
 time at every size — but the cuDNN path saves about a quarter of the
 partial-reuse call, which is why it is the default.
 
+**GPU time vs p at 3B: the partial-reuse cost grows linearly with the number
+of selected tokens (Qwen2.5-3B-Instruct, Musique example 0, current engine)**
+(`bench/timing.py --n 1 --start 0 --modes full,cacheblend,prophetkv
+--warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}`;
+`bench/results/timing_3b_n1_p{0.1,0.2,0.3,0.5}.json`; C = 6,005, Q = 45,
+20 timed calls per mode and p after 2 warm-ups).  The selected token count
+at each p is example 0 of the stored 3B sweep (`musique_3b_n150_sweep_p*.json`:
+`selected` 600 / 1,201 / 1,801 / 3,002 for both rules):
+
+| p | selected | full prefill ms | CacheBlend ms | ProphetKV ms | CacheBlend / full | ProphetKV / full | ProphetKV − CacheBlend ms | R* CacheBlend | R* ProphetKV |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.1 | 600 | 659.64 | 117.98 | 137.44 | 0.179 | 0.208 | +19.46 | 1.31 | 1.36 |
+| 0.2 | 1,201 | 666.69 | 189.25 | 209.92 | 0.284 | 0.315 | +20.67 | 1.52 | 1.59 |
+| 0.3 | 1,801 | 673.44 | 253.50 | 277.31 | 0.376 | 0.412 | +23.81 | 1.74 | 1.85 |
+| 0.5 | 3,002 | 677.05 | 408.01 | 435.73 | 0.603 | 0.644 | +27.72 | 2.75 | 3.07 |
+
+R* is the break-even query count against one chunk prefill (`chunks ms /
+(full − mode)`; chunk prefill 709.57 / 725.97 / 732.25 / 739.82 ms at
+p = 0.1 / 0.2 / 0.3 / 0.5).
+
+Reading:
+
+* On GPU time the partial-reuse call is roughly linear in the number of
+  selected tokens across this range: least-squares slope 120.5 ms per
+  1,000 selected tokens for CacheBlend and 124.1 ms per 1,000 for
+  ProphetKV (R² 0.9986 and 0.9988, four points); the intercepts are
+  43.3 ms (CacheBlend) and 60.3 ms (ProphetKV), the fixed cost outside
+  the selected tokens (CacheBlend's layer-0 / check-layer work vs Stage I
+  + selection + the fixed part of Stage II).
+* At p = 0.1 the call is 0.18x / 0.21x of full prefill (5.6x / 4.8x
+  faster); even at p = 0.5 (half the context recomputed) the two rules
+  are 0.60x / 0.64x of full (1.7x / 1.6x faster).  ProphetKV is 1.16x /
+  1.11x / 1.09x / 1.07x the CacheBlend time at p = 0.1 / 0.2 / 0.3 / 0.5:
+  the fixed Stage I cost is a smaller share of the call as the recomputed
+  set grows (+19.5 to +27.7 ms).
+* The break-even query count against the one-time chunk prefill grows
+  with p: 1.31 / 1.52 / 1.74 / 2.75 queries for CacheBlend and 1.36 /
+  1.59 / 1.85 / 3.07 for ProphetKV at p = 0.1 / 0.2 / 0.3 / 0.5.
+* The p = 0.2 run agrees with the example-0 row of the n = 3 timing run
+  (full 663.14, CacheBlend 188.11, ProphetKV 207.93, chunks 716.32 ms)
+  within 1.3 %.  There is a drift across the four sequential runs: full
+  prefill (which does not depend on p) rises from 659.64 to 677.05 ms
+  (+2.6 %) and the chunk prefill from 709.57 to 739.82 ms (+4.3 %), so the
+  ratios to the same run's full prefill are the more stable reading.
+* Scope: one example, 20 repeats, one GPU; relative numbers inside this
+  engine (same caveat as the timing table above).
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment

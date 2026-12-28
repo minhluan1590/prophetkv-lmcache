@@ -1717,5 +1717,119 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertGreater(mx, 9.1)
 
 
+    def test_p_sweep_timing_3b_tables_match_json(self):
+        """3B GPU-time p sweep on example 0 (p = 0.1..0.5): rows, ratios,
+        R*, slopes, agreement with the n = 3 run and drift recompute from
+        the stored JSONs."""
+        import statistics
+        from bench.timing import sample_stats
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        ps = ("0.1", "0.2", "0.3", "0.5")
+        sel = {}
+        for p in ps:
+            sw = _load(f"musique_3b_n150_sweep_p{p}.json")["examples"][0]
+            self.assertEqual((sw["index"], sw["C"], sw["Q"]), (0, 6005, 45))
+            sel[p] = sw["modes"]["prophetkv"]["selected"]
+            self.assertEqual(sw["modes"]["cacheblend"]["selected"], sel[p])
+        self.assertEqual([sel[p] for p in ps], [600, 1201, 1801, 3002])
+        S = {}
+        for p in ps:
+            d = _load(f"timing_3b_n1_p{p}.json")
+            self.assertEqual((d["n"], d["start"], d["warmups"], d["repeats"], d["p"]),
+                             (1, 0, 2, 20, float(p)))
+            self.assertEqual((d["layout"], d["softmax_domain"], d["masked_attention"]),
+                             ("raw", "context", "auto"))
+            ex = d["examples"][0]
+            self.assertEqual((ex["index"], ex["C"], ex["Q"]), (0, 6005, 45))
+            self.assertEqual(list(ex["modes"]), ["full", "cacheblend", "prophetkv"])
+            for m in ex["modes"]:
+                xs = ex["modes"][m]["samples_ms"]
+                self.assertEqual(len(xs), 20)
+                st = sample_stats(xs)
+                s = d["summary"][m]
+                self.assertEqual((s["n_samples"], s["mean_ms"]),
+                                 (20, round(st["mean"], 2)), (p, m))
+            S[p] = d["summary"]
+        def rstar(p, m):
+            return S[p]["chunks"]["mean_ms"] / (S[p]["full"]["mean_ms"] - S[p][m]["mean_ms"])
+        for p in ps:
+            s = S[p]
+            gap = s["prophetkv"]["mean_ms"] - s["cacheblend"]["mean_ms"]
+            row = (f"| {p} | {sel[p]:,} | {s['full']['mean_ms']:.2f} | "
+                   f"{s['cacheblend']['mean_ms']:.2f} | {s['prophetkv']['mean_ms']:.2f} | "
+                   f"{s['cacheblend']['mean_ms'] / s['full']['mean_ms']:.3f} | "
+                   f"{s['prophetkv']['mean_ms'] / s['full']['mean_ms']:.3f} | +{gap:.2f} | "
+                   f"{rstar(p, 'cacheblend'):.2f} | {rstar(p, 'prophetkv'):.2f} |")
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        ch = " / ".join(f"{S[p]['chunks']['mean_ms']:.2f}" for p in ps)
+        self.assertEqual(ch, "709.57 / 725.97 / 732.25 / 739.82")
+        self.assertIn(f"chunk prefill {ch} ms at p = 0.1 / 0.2 / 0.3 / 0.5", norm)
+        # least-squares line of mode time on selected tokens
+        xs = [sel[p] for p in ps]
+        mx = statistics.fmean(xs)
+        lines = {}
+        for m in ("cacheblend", "prophetkv"):
+            ys = [S[p][m]["mean_ms"] for p in ps]
+            my = statistics.fmean(ys)
+            b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+            a = my - b * mx
+            r2 = 1 - sum((y - (a + b * x)) ** 2 for x, y in zip(xs, ys)) / sum((y - my) ** 2 for y in ys)
+            lines[m] = (f"{b * 1000:.1f}", f"{a:.1f}", f"{r2:.4f}")
+        self.assertEqual(lines["cacheblend"], ("120.5", "43.3", "0.9986"))
+        self.assertEqual(lines["prophetkv"], ("124.1", "60.3", "0.9988"))
+        self.assertIn(f"least-squares slope {lines['cacheblend'][0]} ms per 1,000 selected tokens for "
+                      f"CacheBlend and {lines['prophetkv'][0]} ms per 1,000 for ProphetKV "
+                      f"(R² {lines['cacheblend'][2]} and {lines['prophetkv'][2]}, four points)", norm)
+        self.assertIn(f"intercepts are {lines['cacheblend'][1]} ms (CacheBlend) and "
+                      f"{lines['prophetkv'][1]} ms (ProphetKV)", norm)
+        # ratios, speedups, PKV/CB
+        cb_r = " / ".join(f"{S[p]['cacheblend']['mean_ms'] / S[p]['full']['mean_ms']:.2f}" for p in ps)
+        pk_r = " / ".join(f"{S[p]['prophetkv']['mean_ms'] / S[p]['full']['mean_ms']:.2f}" for p in ps)
+        self.assertEqual((cb_r, pk_r), ("0.18 / 0.28 / 0.38 / 0.60", "0.21 / 0.31 / 0.41 / 0.64"))
+        self.assertIn(f"At p = 0.1 the call is {cb_r.split(' / ')[0]}x / {pk_r.split(' / ')[0]}x of full "
+                      f"prefill (5.6x / 4.8x faster)", norm)
+        self.assertIn("even at p = 0.5 (half the context recomputed) the two rules are 0.60x / 0.64x "
+                      "of full (1.7x / 1.6x faster)", norm)
+        pcb = " / ".join(f"{S[p]['prophetkv']['mean_ms'] / S[p]['cacheblend']['mean_ms']:.2f}x" for p in ps)
+        self.assertEqual(pcb, "1.16x / 1.11x / 1.09x / 1.07x")
+        self.assertIn(f"ProphetKV is {pcb} the CacheBlend time at p = 0.1 / 0.2 / 0.3 / 0.5", norm)
+        gaps = [S[p]["prophetkv"]["mean_ms"] - S[p]["cacheblend"]["mean_ms"] for p in ps]
+        self.assertEqual(f"{min(gaps):.1f}", "19.5")
+        self.assertEqual(f"{max(gaps):.1f}", "27.7")
+        self.assertIn("(+19.5 to +27.7 ms)", norm)
+        rcb = " / ".join(f"{rstar(p, 'cacheblend'):.2f}" for p in ps)
+        rpk = " / ".join(f"{rstar(p, 'prophetkv'):.2f}" for p in ps)
+        self.assertEqual((rcb, rpk), ("1.31 / 1.52 / 1.74 / 2.75", "1.36 / 1.59 / 1.85 / 3.07"))
+        self.assertIn(f"{rcb} queries for CacheBlend and {rpk} for ProphetKV at p = 0.1 / 0.2 / 0.3 / 0.5",
+                      norm)
+        # agreement with the n = 3 timing run's example-0 row
+        ex0 = _load("timing_3b_n3_cudnn.json")["examples"][0]
+        self.assertEqual((f"{ex0['modes']['full']['ms']:.2f}", f"{ex0['modes']['cacheblend']['ms']:.2f}",
+                          f"{ex0['modes']['prophetkv']['ms']:.2f}", f"{ex0['chunks_ms']:.2f}"),
+                         ("663.14", "188.11", "207.93", "716.32"))
+        dev = [100 * (S["0.2"][m]["mean_ms"] / ex0["modes"][m]["ms"] - 1)
+               for m in ("full", "cacheblend", "prophetkv")]
+        dev.append(100 * (S["0.2"]["chunks"]["mean_ms"] / ex0["chunks_ms"] - 1))
+        self.assertEqual([f"{x:.1f}" for x in dev], ["0.5", "0.6", "1.0", "1.3"])
+        self.assertIn("(full 663.14, CacheBlend 188.11, ProphetKV 207.93, chunks 716.32 ms) within 1.3 %",
+                      norm)
+        drift_f = 100 * (S["0.5"]["full"]["mean_ms"] / S["0.1"]["full"]["mean_ms"] - 1)
+        drift_c = 100 * (S["0.5"]["chunks"]["mean_ms"] / S["0.1"]["chunks"]["mean_ms"] - 1)
+        self.assertEqual((f"{drift_f:+.1f}", f"{drift_c:+.1f}"), ("+2.6", "+4.3"))
+        self.assertIn("rises from 659.64 to 677.05 ms (+2.6 %) and the chunk prefill from 709.57 to "
+                      "739.82 ms (+4.3 %)", norm)
+        # README sentence
+        self.assertIn(f"CacheBlend at {cb_r}x of full prefill and ProphetKV at {pk_r}x "
+                      f"(600 / 1,201 / 1,801 / 3,002 selected tokens)", readme)
+        self.assertIn("both scale linearly with the selected count (120–124 ms per 1,000 tokens, "
+                      "R² > 0.998)", readme)
+        self.assertIn("the break-even against chunk prefill rises from 1.31 to 2.75 / 3.07 queries",
+                      readme)
+        self.assertEqual(f"{rstar('0.1', 'cacheblend'):.2f} to {rstar('0.5', 'cacheblend'):.2f} / "
+                         f"{rstar('0.5', 'prophetkv'):.2f}", "1.31 to 2.75 / 3.07")
+
+
 if __name__ == "__main__":
     unittest.main()
