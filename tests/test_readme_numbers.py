@@ -178,7 +178,8 @@ class TestReadmeAtAGlance(unittest.TestCase):
                 level.append((name, b["mean"]))
         self.assertEqual(above, 7)
         self.assertEqual(len(level), 1)
-        self.assertIn("seven of the eight n = 150 evaluations", self.block)
+        self.assertIn("CacheBlend scores above naive reuse in all eight n = 150 evaluations "
+                      "below and ProphetKV in seven", self.block)
         # the exception is quoted to three decimals with a real minus sign
         name, mean = level[0]
         self.assertIn(name, "wikimqa_1.5b_n150_p02_chat.json")
@@ -201,11 +202,46 @@ class TestReadmeAtAGlance(unittest.TestCase):
                 c = self.stats.summarize(self.stats.paired_diffs(f("prophetkv"), f("cacheblend")))
                 tmax = max(tmax, abs(c["t"]))
         self.assertIn(f"ratio pairs of the 1.5B sweeps |t| \u2264 {tmax:.2f}", self.block)
+        # the MDE range is quoted for those twelve ProphetKV-CacheBlend pairs
         mdes = [r["mde"] for f in ("power_1.5b.json", "power_wikimqa_1.5b.json",
                                    "power_wikimqa_1.5b_chat.json")
-                for r in json.loads((RES / f).read_text())["rows"] if r["mde"] is not None]
-        self.assertEqual(len(mdes), 36)
-        self.assertIn(f"80 % power is {min(mdes):.3f}\u2013{max(mdes):.3f} F1", self.block)
+                for r in json.loads((RES / f).read_text())["rows"]
+                if r["pair"] == "prophetkv-cacheblend"]
+        self.assertEqual(len(mdes), 12)
+        self.assertIn("for those pairs the minimum detectable effect at 80 % power is "
+                      f"{min(mdes):.3f}\u2013{max(mdes):.3f} F1", self.block)
+
+    def test_f1_trend_sentence(self):
+        """'Mean F1 follows in only two of the ten rule columns ... in six ...'"""
+        settings = ["musique_1.5b_n150_sweep_p{}.json", "wikimqa_1.5b_n150_sweep_p{}.json",
+                    "wikimqa_1.5b_n150_sweep_chat_p{}.json", "musique_0.5b_n150_sweep_p{}.json",
+                    "wikimqa_0.5b_n150_sweep_p{}.json"]
+        monotone, small = [], 0
+        chat = None
+        for pat in settings:
+            runs = [json.loads((RES / pat.format(q)).read_text())["examples"]
+                    for q in ("0.1", "0.2", "0.3", "0.5")]
+            for m in ("cacheblend", "prophetkv"):
+                f = lambda ex, m=m: [e["modes"][m]["f1"] for e in ex]
+                seq = [sum(f(ex)) / len(ex) for ex in runs]
+                if [round(x, 4) for x in seq] == sorted(round(x, 4) for x in seq):
+                    monotone.append((pat, m))
+                c = self.stats.summarize(self.stats.paired_diffs(f(runs[-1]), f(runs[0])))
+                small += abs(c["mean"]) < c["se"]
+                if pat == "wikimqa_1.5b_n150_sweep_chat_p{}.json" and m == "cacheblend":
+                    chat = (seq, c)
+        self.assertEqual(len(monotone), 2)
+        self.assertEqual(small, 6)
+        self.assertIn("Mean F1 follows in only two of the ten rule columns", self.block)
+        self.assertIn(f"(1.5B / WikiMQA chat, CacheBlend: {chat[0][0]:.3f} \u2192 {chat[0][-1]:.3f}, "
+                      f"p = {chat[1]['p']:.3f}); in six the change", self.block)
+        self.assertLess(chat[1]["p"] * 10, 0.05)   # survives Bonferroni over the ten columns
+        self.assertNotIn("shows no trend", self.block)
+
+    def test_first_token_settings_count(self):
+        probes = sorted(p.name for p in RES.glob("first_token_1.5b*_n150_p02*.json"))
+        self.assertEqual(len(probes), 4)
+        self.assertIn("in the four settings probed", self.block)
 
 
 if __name__ == "__main__":

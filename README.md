@@ -127,19 +127,23 @@ figures, confidence intervals and caveats are in `docs/FINDINGS.md` §4):
 - *Recompute ratio → outputs.* The share of answers identical to full
   prefill rises with the recompute ratio in every n = 150 sweep — on
   Qwen2.5-1.5B / Musique ProphetKV 31 → 38 → 50 → 71 of 150 at
-  p = 0.1 / 0.2 / 0.3 / 0.5 — while mean F1 shows no trend at this n.
+  p = 0.1 / 0.2 / 0.3 / 0.5. Mean F1 follows in only two of the ten rule
+  columns (1.5B / WikiMQA chat, CacheBlend: 0.232 → 0.304, p = 0.001); in
+  six the change from p = 0.1 to 0.5 is smaller than its standard error.
 - *p = 1.0 is full prefill.* With every token selected, ProphetKV
   reproduces the full-prefill answer on 150/150 examples in every sweep.
-- *Against naive reuse.* Recomputing 20 % of the tokens scores above naive
-  reuse in seven of the eight n = 150 evaluations below (1.5B / WikiMQA:
-  CacheBlend +0.083, ProphetKV +0.055); in the eighth (1.5B / WikiMQA, chat
-  template) ProphetKV is level with it (−0.006).
+- *Against naive reuse.* With 20 % of the tokens recomputed, CacheBlend
+  scores above naive reuse in all eight n = 150 evaluations below and
+  ProphetKV in seven (1.5B / WikiMQA: CacheBlend +0.083, ProphetKV
+  +0.055); in the eighth (1.5B / WikiMQA, chat template) ProphetKV is
+  level with it (−0.006).
 - *ProphetKV vs CacheBlend is not resolved at n = 150.* Across the twelve
-  ratio pairs of the 1.5B sweeps |t| ≤ 1.88, and the minimum detectable
-  effect at 80 % power is 0.045–0.093 F1. Nothing here supports a claim
+  ratio pairs of the 1.5B sweeps |t| ≤ 1.88, and for those pairs the
+  minimum detectable effect at 80 % power is 0.049–0.082 F1. Nothing here
+  supports a claim
   that either rule is the more accurate one.
 - *First-token distribution (1.5B).* ProphetKV keeps full prefill's
-  sharpness (top-1 probability, entropy) in the three settings probed;
+  sharpness (top-1 probability, entropy) in the four settings probed;
   CacheBlend is flatter.
 
 **Qwen2.5-3B-Instruct** (`bench/results/musique_3b_n150_p02.json`):
