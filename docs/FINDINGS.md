@@ -1621,6 +1621,46 @@ no speedup, reverted. Also tried: SDPA `enable_gqa=True` instead of
 naive (12.3) were unchanged: the boolean-mask + GQA case falls back to a
 much slower kernel on this GPU → reverted.
 
+**Where ProphetKV's time goes at 0.5B, 1.5B and 3B (Musique example 0,
+p = 0.2, check_layer = 1, current engine)** (`bench/stage_profile.py
+--warmups 2 --repeats 10`; `bench/results/stage_profile_{0.5b,1.5b,3b}_example0_cudnn.json`;
+C = 6,005, Q = 45, 1,201 selected tokens; each op warmed twice, then 10 timed
+calls; mean / median / p90 in ms):
+
+| model | Stage I (query_pass) | select | Stage II | ProphetKV (whole) | CacheBlend (whole) |
+|---|---:|---:|---:|---:|---:|
+| Qwen2.5-0.5B | 12.9 / 11.8 / 17.4 | 0.18 | 35.0 / 33.6 / 39.3 | 46.3 / 43.9 / 52.3 | 38.8 / 37.3 / 43.0 |
+| Qwen2.5-1.5B | 21.4 / 21.0 / 22.3 | 0.18 | 83.1 / 81.7 / 88.0 | 104.1 / 101.0 / 113.7 | 92.0 / 91.0 / 97.4 |
+| Qwen2.5-3B | 36.8 / 36.6 / 37.9 | 0.19 | 168.2 / 167.2 / 176.6 | 204.7 / 204.1 / 210.4 | 183.3 / 183.3 / 189.8 |
+
+Reading:
+
+* Stage II (the pruned recomputation of the 1,201 selected tokens) dominates
+  at every size, and its share grows with the model: 35.0 / 83.1 / 168.2 ms
+  = 73 % / 79 % / 82 % of Stage I + select + Stage II (48.0 / 104.7 / 205.2
+  ms at 0.5B / 1.5B / 3B).  Stage I (the query-only pass through all layers
+  against the cached KV) is 12.9 / 21.4 / 36.8 ms, 27 % / 20 % / 18 %; the
+  selection (Eq. 7 fusion + select_top_p) is 0.18–0.19 ms at every size.
+* The three separately timed parts sum to the whole ProphetKV call within
+  1.7 ms (−1.7 / −0.5 / −0.5 ms: the separate timed calls add one
+  synchronize each), and the whole calls agree with the example-0 row of
+  the repeat-20 timing table (ProphetKV 45.8 / 105.1 / 207.9 ms, CacheBlend
+  37.2 / 94.0 / 188.1 ms) within 4 % (stage profile +1.0 / −0.9 / −1.6 %
+  for ProphetKV, +4.2 / −2.2 / −2.5 % for CacheBlend).
+* On this example the same 1,201-token budget costs ProphetKV 1.19x /
+  1.13x / 1.12x the CacheBlend time at 0.5B / 1.5B / 3B: CacheBlend runs the
+  full prompt through layer 0 and the check layer and the partial forward
+  through the rest, with no separate Stage I; ProphetKV pays its Stage I
+  (13–37 ms) and a Stage II that attends over the same masked shape.
+* The older 0.5B profile above (`stage_profile_0.5b_example0.json`, 3
+  repeats, pre-lmhead, pre-cuDNN) has Stage I 11.6–14.9 ms and Stage II
+  49.6–58.5 ms; the Stage II drop to 35.0 ms here is consistent with the
+  two later changes (the last-row lm_head and the cuDNN masked-attention
+  kernel, below), which cut the whole 0.5B ProphetKV call from 63.4 to
+  47.7 ms.  That file came from a script that was not kept in the
+  repository; `bench/stage_profile.py` is its replacement and records its
+  warm-ups, repeats and engine metadata.
+
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
 `bench/results/timing_0.5b_n3_before_lmhead.json`, after =

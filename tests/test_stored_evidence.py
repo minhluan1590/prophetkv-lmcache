@@ -1319,6 +1319,93 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(f"{acc['full']['sec_mode_mean'] * 1000:.1f} ms", "232.7 ms")
         self.assertIn("the n = 150 mean is 232.7 ms", readme)
 
+    def test_stage_profile_tables_match_json(self):
+        """Stage I / select / Stage II / whole calls at 0.5B, 1.5B, 3B: the
+        summary recomputes from the samples, the table rows, shares, sums,
+        ratios and the agreement with the timing example-0 row are pinned."""
+        import statistics
+        from bench.latency import percentile
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        files = {"Qwen2.5-0.5B": "stage_profile_0.5b_example0_cudnn.json",
+                 "Qwen2.5-1.5B": "stage_profile_1.5b_example0_cudnn.json",
+                 "Qwen2.5-3B": "stage_profile_3b_example0_cudnn.json"}
+        tm = {"Qwen2.5-0.5B": "timing_0.5b_n3_cudnn_r20.json",
+              "Qwen2.5-1.5B": "timing_1.5b_n3_cudnn.json",
+              "Qwen2.5-3B": "timing_3b_n3_cudnn.json"}
+        stages = ("query_pass", "select", "stage2", "prophetkv", "cacheblend")
+        order = ("Qwen2.5-0.5B", "Qwen2.5-1.5B", "Qwen2.5-3B")
+        data = {}
+        for short, fn in files.items():
+            d = _load(fn)
+            data[short] = d
+            self.assertEqual((d["index"], d["C"], d["Q"], d["p"], d["check_layer"],
+                              d["warmups"], d["repeats"], d["n_selected"]),
+                             (0, 6005, 45, 0.2, 1, 2, 10, 1201), fn)
+            self.assertEqual((d["softmax_domain"], d["masked_attention"]), ("context", "auto"))
+            for k in stages:
+                xs = d["samples_ms"][k]
+                self.assertEqual(len(xs), 10)
+                st = d["summary"][k]
+                # the summary is computed from the unrounded samples; the stored
+                # sample list is rounded to 2 dp, so allow 0.01 ms
+                for got, want in ((st["mean_ms"], round(statistics.fmean(xs), 2)),
+                                  (st["median_ms"], round(percentile(xs, 0.5), 2)),
+                                  (st["p90_ms"], round(percentile(xs, 0.9), 2))):
+                    self.assertLessEqual(abs(round(got * 100) - round(want * 100)), 1,
+                                         (fn, k, got, want))
+            sm = d["summary"]
+            def t(k):
+                return f"{sm[k]['mean_ms']:.1f} / {sm[k]['median_ms']:.1f} / {sm[k]['p90_ms']:.1f}"
+            row = (f"| {short} | {t('query_pass')} | {sm['select']['mean_ms']:.2f} | {t('stage2')} | "
+                   f"{t('prophetkv')} | {t('cacheblend')} |")
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        sums, s2, s1, gaps, ratios, cls = [], [], [], [], [], []
+        for short in order:
+            sm = data[short]["summary"]
+            tot = sm["query_pass"]["mean_ms"] + sm["select"]["mean_ms"] + sm["stage2"]["mean_ms"]
+            sums.append(f"{tot:.1f}")
+            s2.append(f"{100 * sm['stage2']['mean_ms'] / tot:.0f}")
+            s1.append(f"{100 * sm['query_pass']['mean_ms'] / tot:.0f}")
+            gaps.append(round(sm["prophetkv"]["mean_ms"] - tot, 1))
+            ratios.append(f"{sm['prophetkv']['mean_ms'] / sm['cacheblend']['mean_ms']:.2f}x")
+            cls.append(f"{sm['select']['mean_ms']:.2f}")
+        self.assertEqual(" / ".join(sums), "48.0 / 104.7 / 205.2")
+        self.assertEqual(" / ".join(s2), "73 / 79 / 82")
+        self.assertEqual(" / ".join(s1), "27 / 20 / 18")
+        self.assertIn("= 73 % / 79 % / 82 % of Stage I + select + Stage II (48.0 / 104.7 / "
+                      "205.2 ms at 0.5B / 1.5B / 3B)", norm)
+        self.assertIn("is 12.9 / 21.4 / 36.8 ms, 27 % / 20 % / 18 %", norm)
+        self.assertEqual(gaps, [-1.7, -0.5, -0.5])
+        self.assertIn("within 1.7 ms (−1.7 / −0.5 / −0.5 ms", norm)
+        self.assertEqual(cls, ["0.18", "0.18", "0.19"])
+        self.assertIn("is 0.18–0.19 ms at every size", norm)
+        self.assertEqual(" / ".join(ratios), "1.19x / 1.13x / 1.12x")
+        self.assertIn("costs ProphetKV 1.19x / 1.13x / 1.12x the CacheBlend time", norm)
+        tp, tc, pk, cb = [], [], [], []
+        for short in order:
+            ex0 = _load(tm[short])["examples"][0]["modes"]
+            sm = data[short]["summary"]
+            tp.append(f"{100 * (sm['prophetkv']['mean_ms'] - ex0['prophetkv']['ms']) / ex0['prophetkv']['ms']:+.1f}")
+            tc.append(f"{100 * (sm['cacheblend']['mean_ms'] - ex0['cacheblend']['ms']) / ex0['cacheblend']['ms']:+.1f}")
+            pk.append(f"{ex0['prophetkv']['ms']:.1f}")
+            cb.append(f"{ex0['cacheblend']['ms']:.1f}")
+        minus = lambda x: x.replace("-", "\u2212")
+        self.assertEqual(minus(" / ".join(tp)), "+1.0 / \u22120.9 / \u22121.6")
+        self.assertEqual(minus(" / ".join(tc)), "+4.2 / \u22122.2 / \u22122.5")
+        self.assertIn("(ProphetKV " + " / ".join(pk) + " ms, CacheBlend " + " / ".join(cb) +
+                      " ms) within 4 % (stage profile " + minus(" / ".join(tp)) +
+                      " % for ProphetKV, " + minus(" / ".join(tc)) + " % for CacheBlend)", norm)
+        old = _load("stage_profile_0.5b_example0.json")
+        qp, st2 = old["query_pass_ms"], old["stage2_ms"]
+        self.assertIn(f"Stage I {min(qp):.1f}\u2013{max(qp):.1f} ms and Stage II "
+                      f"{min(st2):.1f}\u2013{max(st2):.1f} ms", norm)
+        self.assertIn(f"the Stage II drop to {data['Qwen2.5-0.5B']['summary']['stage2']['mean_ms']:.1f} ms",
+                      norm)
+        self.assertIn("ProphetKV's Stage II is 35.0 / 83.1 / 168.2 ms (73 / 79 / 82 % of Stage I + "
+                      "select + Stage II) and Stage I 12.9 / 21.4 / 36.8 ms at 0.5B / 1.5B / 3B",
+                      readme)
 
 if __name__ == "__main__":
     unittest.main()
