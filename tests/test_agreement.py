@@ -47,6 +47,21 @@ class TestAgreement(unittest.TestCase):
         r = agreement(ex)
         self.assertEqual(r["modes"], ["full", "cacheblend", "prophetkv"])
         self.assertFalse(any(k.startswith("naive") for k in r["pairs"]))
+        self.assertEqual(r["dropped_modes"], ["naive"])
+
+    def test_unknown_mode_names_are_recorded_as_ignored(self):
+        ex = [_e("a", "a", "a"), _e("b", "b", "b")]
+        for e in ex:
+            e["modes"]["oracle"] = {"text": "z"}
+        r = agreement(ex)
+        self.assertEqual(r["ignored_modes"], ["oracle"])
+        self.assertFalse(any("oracle" in k for k in r["pairs"]))
+        self.assertNotIn("dropped_modes", r)
+
+    def test_no_extra_keys_when_everything_is_clean(self):
+        r = agreement([_e("a", "a", "a")])
+        self.assertNotIn("dropped_modes", r)
+        self.assertNotIn("ignored_modes", r)
 
     def test_all_equal_is_rate_one(self):
         ex = [_e("a", None, "a"), _e("b", None, " b ")]

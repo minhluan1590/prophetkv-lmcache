@@ -11,8 +11,11 @@ can come from a few changed answers or from many.
 
 Usage (from the repo root):
 
-    python bench/agreement.py bench/results/wikimqa_1.5b_n150_p02.json \
-        --out bench/results/agreement_wikimqa_1.5b.json
+    python bench/agreement.py bench/results/musique_1.5b_n150_p02_cudnn.json \
+        bench/results/musique_1.5b_n150_p02_chat.json \
+        bench/results/wikimqa_1.5b_n150_p02.json \
+        bench/results/wikimqa_1.5b_n150_p02_chat.json \
+        --out bench/results/agreement_1.5b.json
 """
 
 from __future__ import annotations
@@ -31,19 +34,33 @@ def norm_text(text: str) -> str:
 
 
 def agreement(examples: list[dict]) -> dict:
-    """Pairwise exact-text agreement over the modes present in every example."""
+    """Pairwise exact-text agreement over the modes present in every example.
+
+    A mode of MODES that occurs in some examples but not in every one is
+    dropped from the pairs and listed under ``dropped_modes``; a mode name
+    outside MODES is not compared and is listed under ``ignored_modes``.
+    Both keys appear only when they are non-empty.
+    """
     if not examples:
         raise ValueError("empty examples")
     n = len(examples)
     modes = [m for m in MODES if all(m in e.get("modes", {}) for e in examples)]
     if len(modes) < 2:
         raise ValueError(f"need at least two modes present in every example, got {modes}")
+    seen = {m for e in examples for m in e.get("modes", {})}
     texts = {m: [norm_text(e["modes"][m]["text"]) for e in examples] for m in modes}
     pairs = {}
     for a, b in itertools.combinations(modes, 2):
         same = sum(1 for x, y in zip(texts[a], texts[b]) if x == y)
         pairs[f"{a}-{b}"] = {"same": same, "n": n, "rate": round(same / n, 4)}
-    return {"n": n, "modes": modes, "pairs": pairs}
+    out = {"n": n, "modes": modes, "pairs": pairs}
+    dropped = sorted(m for m in MODES if m in seen and m not in modes)
+    ignored = sorted(m for m in seen if m not in MODES)
+    if dropped:
+        out["dropped_modes"] = dropped
+    if ignored:
+        out["ignored_modes"] = ignored
+    return out
 
 
 def print_markdown(results: list[dict]) -> None:
