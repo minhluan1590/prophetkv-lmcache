@@ -1663,6 +1663,53 @@ Reading:
   not kept in the repository; `bench/stage_profile.py` is its replacement
   and records its warm-ups, repeats and engine metadata.
 
+**Inside Stage II: attention vs MLP vs projections at 0.5B, 1.5B and 3B
+(Musique example 0, p = 0.2, current engine)** (`bench/stage2_breakdown.py
+--warmups 2 --repeats 10`; `bench/results/stage2_breakdown_{0.5b,1.5b,3b}_example0_cudnn.json`;
+C = 6,005, Q = 45, 1,201 selected tokens, 24 / 28 / 36 layers).  The tool
+repeats the `_partial_forward` loop in a replica with a CUDA event at each
+stage boundary; the replica's logits are `torch.equal` to the engine's own
+`_partial_forward` logits on the same T_p at all three sizes (max |Δ| 0.0).
+Each stage's event time is summed over the layers per call; mean ms across
+10 calls after 2 warm-ups:
+
+| stage | 0.5B ms | 1.5B ms | 3B ms |
+|---|---:|---:|---:|
+| attention (`_attend`, cuDNN masked) | 14.73 | 24.62 | 49.63 |
+| MLP + post-attention norm + residual | 13.09 | 44.85 | 97.45 |
+| q/k/v projections + input norm + RoPE | 3.08 | 6.61 | 13.08 |
+| o_proj + residual | 0.93 | 2.58 | 6.36 |
+| KV scatter (clone + index + cat) | 0.87 | 1.50 | 2.04 |
+| setup (embed, mask, RoPE tables) | 0.45 | 0.47 | 0.70 |
+| final norm + lm_head (last row) | 0.35 | 0.60 | 0.81 |
+| replica total (sum of stages) | 33.50 | 81.23 | 170.06 |
+| engine `_partial_forward` (one event pair) | 33.01 | 80.91 | 166.96 |
+
+Reading:
+
+* At 0.5B Stage II is attention-dominated: attention 14.73 ms (44.0 %) vs
+  MLP 13.09 ms (39.1 %).  At 1.5B and 3B the MLP takes over: 44.85 ms
+  (55.2 %) and 97.45 ms (57.3 %) vs attention 24.62 ms (30.3 %) and
+  49.63 ms (29.2 %).  Attention + MLP are 83 / 86 / 86 % of Stage II at
+  0.5B / 1.5B / 3B.
+* The projections and data movement add up to little: q/k/v + RoPE
+  9.2 / 8.1 / 7.7 %, o_proj 2.8 / 3.2 / 3.7 %, KV scatter 2.6 / 1.8 /
+  1.2 %, setup and lm_head each at most 1.4 %.  After the last-row
+  lm_head and the cuDNN masked-attention kernel, the remaining cost is
+  the dense MLP GEMM and the masked attention itself — the two places
+  where a smaller recomputed set (lower p) or a faster kernel would help.
+* The replica total (sum of the stage times, which include the 123 / 143
+  / 183 event records) exceeds the engine's `_partial_forward` timed
+  with one event pair by 0.49 / 0.32 / 3.10 ms (+1.5 / +0.4 / +1.9 %).
+  The 1.5B and 3B runs were noisy: a few repeats were 10–30 % slower
+  than the rest (3B replica total mean 170.06, median 163.67, p90 188.22
+  ms; engine 166.96, 169.33, 175.42), consistent with machine load at
+  the time.  A 1.5B re-run gave the same means (attention 24.59, MLP
+  44.82, total 81.16 ms; the re-run JSON was not kept).  The engine
+  `_partial_forward` mean is 1.2–2.2 ms (0.7–5.6 %) below the
+  stage-profile `stage2` mean measured earlier on the same example
+  (34.96 / 83.07 / 168.18 ms), within run-to-run variation.
+
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
 `bench/results/timing_0.5b_n3_before_lmhead.json`, after =

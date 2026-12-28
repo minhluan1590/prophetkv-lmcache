@@ -1589,5 +1589,124 @@ class TestStoredEvidence(unittest.TestCase):
                       "select + Stage II) and Stage I 12.9 / 21.4 / 36.8 ms at 0.5B / 1.5B / 3B",
                       readme)
 
+    def test_stage2_breakdown_tables_match_json(self):
+        """Inside Stage II at 0.5B / 1.5B / 3B: rows, totals, shares,
+        replica-vs-engine gap, event-record count and README sentence
+        recompute from the stored JSONs."""
+        import statistics
+        from decimal import Decimal, ROUND_HALF_UP
+        from bench.latency import percentile
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        files = {"0.5B": "stage2_breakdown_0.5b_example0_cudnn.json",
+                 "1.5B": "stage2_breakdown_1.5b_example0_cudnn.json",
+                 "3B": "stage2_breakdown_3b_example0_cudnn.json"}
+        tags = ("0.5B", "1.5B", "3B")
+        labels = {"attention": "attention (`_attend`, cuDNN masked)",
+                  "mlp": "MLP + post-attention norm + residual",
+                  "qkv_rope": "q/k/v projections + input norm + RoPE",
+                  "o_proj": "o_proj + residual",
+                  "kv_scatter": "KV scatter (clone + index + cat)",
+                  "setup": "setup (embed, mask, RoPE tables)",
+                  "lm_head": "final norm + lm_head (last row)"}
+        data = {}
+        for tag in tags:
+            d = _load(files[tag])
+            data[tag] = d
+            self.assertEqual((d["index"], d["C"], d["Q"], d["p"], d["warmups"],
+                              d["repeats"], d["n_selected"]),
+                             (0, 6005, 45, 0.2, 2, 10, 1201), tag)
+            self.assertEqual((d["softmax_domain"], d["masked_attention"]), ("context", "auto"))
+            self.assertEqual(d["n_layers"], {"0.5B": 24, "1.5B": 28, "3B": 36}[tag])
+            self.assertTrue(d["replica_logits_equal"], tag)
+            self.assertEqual(d["replica_max_abs_diff"], 0.0)
+            self.assertEqual(list(d["segments"]), ["setup", "qkv_rope", "kv_scatter",
+                                                   "attention", "o_proj", "mlp", "lm_head"])
+            for k in d["segments"]:
+                xs = d["samples_ms"][k]
+                self.assertEqual(len(xs), 10)
+                st = d["summary"][k]
+                for got, want in ((st["mean_ms"], round(statistics.fmean(xs), 2)),
+                                  (st["median_ms"], round(percentile(xs, 0.5), 2)),
+                                  (st["p90_ms"], round(percentile(xs, 0.9), 2))):
+                    self.assertLessEqual(abs(round(got * 100) - round(want * 100)), 1,
+                                         (tag, k, got, want))
+            for k, xs in (("replica_total", d["replica_total_samples_ms"]),
+                          ("engine_partial", d["engine_partial_samples_ms"])):
+                self.assertEqual(len(xs), 10)
+                self.assertLessEqual(abs(round(d[k]["mean_ms"] * 100) -
+                                         round(statistics.fmean(xs) * 100)), 1, (tag, k))
+        for k in labels:
+            means = [data[t]["summary"][k]["mean_ms"] for t in tags]
+            row = f"| {labels[k]} | {means[0]:.2f} | {means[1]:.2f} | {means[2]:.2f} |"
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        tot = [data[t]["replica_total"]["mean_ms"] for t in tags]
+        eng = [data[t]["engine_partial"]["mean_ms"] for t in tags]
+        for lab, xs in (("replica total (sum of stages)", tot),
+                        ("engine `_partial_forward` (one event pair)", eng)):
+            row = f"| {lab} | " + " | ".join(f"{x:.2f}" for x in xs) + " |"
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        def share(t, k):
+            return 100 * data[t]["summary"][k]["mean_ms"] / data[t]["replica_total"]["mean_ms"]
+        self.assertEqual([f"{share(t, 'attention'):.1f}" for t in tags], ["44.0", "30.3", "29.2"])
+        self.assertEqual([f"{share(t, 'mlp'):.1f}" for t in tags], ["39.1", "55.2", "57.3"])
+        def p1(t, k):
+            return f"{data[t]['summary'][k]['mean_ms']:.2f} ms ({share(t, k):.1f} %)"
+        self.assertIn(f"attention {p1('0.5B', 'attention')} vs MLP {p1('0.5B', 'mlp')}", norm)
+        self.assertIn(f"MLP takes over: {p1('1.5B', 'mlp')} and {p1('3B', 'mlp')} vs attention "
+                      f"{p1('1.5B', 'attention')} and {p1('3B', 'attention')}", norm)
+        both = [f"{100 * (data[t]['summary']['attention']['mean_ms'] + data[t]['summary']['mlp']['mean_ms']) / data[t]['replica_total']['mean_ms']:.0f}" for t in tags]
+        self.assertEqual(both, ["83", "86", "86"])
+        self.assertIn("Attention + MLP are 83 / 86 / 86 % of Stage II", norm)
+        for k, key in (("qkv_rope", "q/k/v + RoPE"), ("o_proj", "o_proj"),
+                       ("kv_scatter", "KV scatter")):
+            vals = " / ".join(f"{share(t, k):.1f}" for t in tags)
+            self.assertIn(f"{key} {vals} %", norm)
+        small = max(share(t, k) for t in tags for k in ("setup", "lm_head"))
+        self.assertLess(small, 1.4)
+        self.assertGreater(small, 1.3)
+        self.assertIn("setup and lm_head each at most 1.4 %", norm)
+        ev = [5 * data[t]["n_layers"] + 3 for t in tags]
+        self.assertEqual(ev, [123, 143, 183])
+        self.assertIn("include the 123 / 143 / 183 event records", norm)
+        diff = [data[t]["replica_total"]["mean_ms"] - data[t]["engine_partial"]["mean_ms"]
+                for t in tags]
+        self.assertEqual([f"{x:.2f}" for x in diff], ["0.49", "0.32", "3.10"])
+        pct = [100 * (data[t]["replica_total"]["mean_ms"] /
+                      data[t]["engine_partial"]["mean_ms"] - 1) for t in tags]
+        self.assertEqual([f"{x:+.1f}" for x in pct], ["+1.5", "+0.4", "+1.9"])
+        self.assertIn("by 0.49 / 0.32 / 3.10 ms (+1.5 / +0.4 / +1.9 %)", norm)
+        r, e = data["3B"]["replica_total"], data["3B"]["engine_partial"]
+        self.assertIn(f"3B replica total mean {r['mean_ms']:.2f}, median {r['median_ms']:.2f}, "
+                      f"p90 {r['p90_ms']:.2f} ms; engine {e['mean_ms']:.2f}, {e['median_ms']:.2f}, "
+                      f"{e['p90_ms']:.2f}", norm)
+        for t in ("1.5B", "3B"):
+            xs = data[t]["replica_total_samples_ms"]
+            ratio = max(xs) / min(xs)
+            self.assertLess(ratio, 1.30, t)
+            self.assertGreater(ratio, 1.20, t)
+        self.assertEqual([sum(1 for x in data[t]["replica_total_samples_ms"] if x > 1.10 * min(data[t]["replica_total_samples_ms"])) for t in ("1.5B", "3B")], [1, 3])
+        self.assertIn("a few repeats were 10–30 % slower than the rest", norm)
+        spm = [f"{_load(f'stage_profile_{t.lower()}_example0_cudnn.json')['summary']['stage2']['mean_ms']:.2f}"
+               for t in tags]
+        self.assertEqual(spm, ["34.96", "83.07", "168.18"])
+        self.assertIn("(34.96 / 83.07 / 168.18 ms)", norm)
+        dd = [float(s) - x for s, x in zip(spm, eng)]
+        self.assertEqual([f"{x:.2f}" for x in dd], ["1.95", "2.16", "1.22"])
+        self.assertIn("1.2–2.2 ms (0.7–5.6 %)", norm)
+        h = lambda x: str(Decimal(str(x)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+        att = " / ".join(h(data[t]["summary"]["attention"]["mean_ms"]) for t in tags)
+        mls = " / ".join(h(data[t]["summary"]["mlp"]["mean_ms"]) for t in tags)
+        self.assertEqual((att, mls), ("14.7 / 24.6 / 49.6", "13.1 / 44.9 / 97.5"))
+        self.assertIn(f"attention {att} ms (44.0 / 30.3 / 29.2 %) and MLP {mls} ms "
+                      f"(39.1 / 55.2 / 57.3 %)", readme)
+        self.assertIn("every other stage is at most 9.2 % of the Stage II time", readme)
+        mx = max(share(t, k) for t in tags for k in ("qkv_rope", "o_proj", "kv_scatter",
+                                                     "setup", "lm_head"))
+        self.assertLess(mx, 9.2)
+        self.assertGreater(mx, 9.1)
+
+
 if __name__ == "__main__":
     unittest.main()

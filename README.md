@@ -415,7 +415,11 @@ SDPA kernel instead of the cuDNN masked-attention path
 a ProphetKV call costs 11.6 / 28.2 / 54.1 ms more (+25.7 / +26.8 /
 +26.2 %) and CacheBlend
 11.7 / 26.6 / 53.1 ms more (+31.3 / +28.2 / +28.5 %), while full prefill
-and naive reuse are unchanged (within 0.7 %).
+and naive reuse are unchanged (within 0.7 %). Inside Stage II
+(`bench/stage2_breakdown.py`; replica logits `torch.equal` to
+`_partial_forward`): attention 14.7 / 24.6 / 49.6 ms (44.0 / 30.3 /
+29.2 %) and MLP 13.1 / 44.9 / 97.5 ms (39.1 / 55.2 / 57.3 %) at 0.5B /
+1.5B / 3B; every other stage is at most 9.2 % of the Stage II time.
 
 ## LMCache integration
 
