@@ -1,0 +1,180 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "index": 0,
+ "C": 6005,
+ "Q": 45,
+ "p": 0.2,
+ "check_layer": 1,
+ "warmups": 2,
+ "repeat": 5,
+ "softmax_domain": "context",
+ "masked_attention": "auto",
+ "torch": "2.12.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "note": "event_ms = CUDA events on the stream; call_only_ms = perf_counter around the call with no synchronize (what run_eval sec_mode measures); call_plus_sync_ms = perf_counter until torch.cuda.synchronize returns",
+ "summary": {
+  "chunks": {
+   "event_ms": 703.31,
+   "call_only_ms": 677.83,
+   "call_plus_sync_ms": 703.35
+  },
+  "full": {
+   "event_ms": 654.47,
+   "call_only_ms": 184.12,
+   "call_plus_sync_ms": 654.53
+  },
+  "naive": {
+   "event_ms": 37.56,
+   "call_only_ms": 20.05,
+   "call_plus_sync_ms": 37.58
+  },
+  "cacheblend": {
+   "event_ms": 186.89,
+   "call_only_ms": 96.39,
+   "call_plus_sync_ms": 186.93
+  },
+  "prophetkv": {
+   "event_ms": 206.21,
+   "call_only_ms": 117.11,
+   "call_plus_sync_ms": 206.26
+  }
+ },
+ "examples": {
+  "chunks": [
+   {
+    "event_ms": 689.45,
+    "call_only_ms": 662.62,
+    "call_plus_sync_ms": 689.52
+   },
+   {
+    "event_ms": 711.29,
+    "call_only_ms": 686.93,
+    "call_plus_sync_ms": 711.33
+   },
+   {
+    "event_ms": 714.3,
+    "call_only_ms": 689.38,
+    "call_plus_sync_ms": 714.33
+   },
+   {
+    "event_ms": 702.44,
+    "call_only_ms": 676.14,
+    "call_plus_sync_ms": 702.47
+   },
+   {
+    "event_ms": 699.07,
+    "call_only_ms": 674.1,
+    "call_plus_sync_ms": 699.11
+   }
+  ],
+  "full": [
+   {
+    "event_ms": 649.63,
+    "call_only_ms": 183.22,
+    "call_plus_sync_ms": 649.7
+   },
+   {
+    "event_ms": 656.11,
+    "call_only_ms": 184.38,
+    "call_plus_sync_ms": 656.17
+   },
+   {
+    "event_ms": 655.71,
+    "call_only_ms": 183.05,
+    "call_plus_sync_ms": 655.77
+   },
+   {
+    "event_ms": 652.56,
+    "call_only_ms": 184.9,
+    "call_plus_sync_ms": 652.63
+   },
+   {
+    "event_ms": 658.33,
+    "call_only_ms": 185.07,
+    "call_plus_sync_ms": 658.39
+   }
+  ],
+  "naive": [
+   {
+    "event_ms": 37.45,
+    "call_only_ms": 20.28,
+    "call_plus_sync_ms": 37.5
+   },
+   {
+    "event_ms": 37.56,
+    "call_only_ms": 20.03,
+    "call_plus_sync_ms": 37.59
+   },
+   {
+    "event_ms": 37.57,
+    "call_only_ms": 19.94,
+    "call_plus_sync_ms": 37.59
+   },
+   {
+    "event_ms": 37.58,
+    "call_only_ms": 19.97,
+    "call_plus_sync_ms": 37.6
+   },
+   {
+    "event_ms": 37.62,
+    "call_only_ms": 20.02,
+    "call_plus_sync_ms": 37.65
+   }
+  ],
+  "cacheblend": [
+   {
+    "event_ms": 173.92,
+    "call_only_ms": 90.32,
+    "call_plus_sync_ms": 173.97
+   },
+   {
+    "event_ms": 173.9,
+    "call_only_ms": 90.28,
+    "call_plus_sync_ms": 173.94
+   },
+   {
+    "event_ms": 196.2,
+    "call_only_ms": 94.23,
+    "call_plus_sync_ms": 196.23
+   },
+   {
+    "event_ms": 210.44,
+    "call_only_ms": 112.45,
+    "call_plus_sync_ms": 210.48
+   },
+   {
+    "event_ms": 179.98,
+    "call_only_ms": 94.65,
+    "call_plus_sync_ms": 180.02
+   }
+  ],
+  "prophetkv": [
+   {
+    "event_ms": 210.77,
+    "call_only_ms": 115.89,
+    "call_plus_sync_ms": 210.82
+   },
+   {
+    "event_ms": 222.24,
+    "call_only_ms": 129.29,
+    "call_plus_sync_ms": 222.27
+   },
+   {
+    "event_ms": 201.9,
+    "call_only_ms": 115.19,
+    "call_plus_sync_ms": 201.94
+   },
+   {
+    "event_ms": 197.51,
+    "call_only_ms": 112.91,
+    "call_plus_sync_ms": 197.56
+   },
+   {
+    "event_ms": 198.65,
+    "call_only_ms": 112.29,
+    "call_plus_sync_ms": 198.7
+   }
+  ]
+ }
+}
