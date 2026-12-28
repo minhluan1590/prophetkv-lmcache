@@ -26,7 +26,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`) |
-| `tests/` | CPU tests (375): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
+| `tests/` | CPU tests (376): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -71,7 +71,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 375 tests, ~10 s
+python -m unittest discover -s tests                        # 376 tests, ~10 s
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -127,10 +127,18 @@ figures, confidence intervals and caveats are in `docs/FINDINGS.md` §4):
 - *Recompute ratio → outputs.* The share of answers identical to full
   prefill rises with the recompute ratio in every n = 150 sweep — on
   Qwen2.5-1.5B / Musique ProphetKV 31 → 38 → 50 → 71 of 150 at
-  p = 0.1 / 0.2 / 0.3 / 0.5. Mean F1 follows in only six of the sixteen
+  p = 0.1 / 0.2 / 0.3 / 0.5. Mean F1 follows in only six of the eighteen
   rule columns (both rules in the two 0.5B chat-layout sweeps, plus two
   1.5B columns); in eight the change from p = 0.1 to 0.5 is smaller than
   its standard error.
+- *3B / Musique sweep.* Every vs-full estimate is positive, from +0.011
+  to +0.064: the reuse-above-full excess of the p = 0.2 run appears at
+  every ratio (ProphetKV +0.057, +0.064, +0.026, +0.025; CacheBlend
+  +0.011, +0.047, +0.042, +0.048 at p = 0.1–0.5). Two are nominally
+  significant (ProphetKV at p = 0.2, raw p 0.017; CacheBlend at p = 0.5,
+  0.023); neither survives Holm (0.136, 0.161). ProphetKV − CacheBlend
+  flips sign: +0.045 at p = 0.1 (t 2.11, p 0.03), +0.017 at 0.2, −0.017
+  at 0.3, −0.023 at 0.5 (FINDINGS §4).
 - *Reuse below full at small ratios (0.5B, chat layout).* With the chat
   template at 0.5B the paper's pattern appears: at p = 0.1 ProphetKV is
   0.066–0.069 F1 below full and survives the Holm adjustment in both

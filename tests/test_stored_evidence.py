@@ -319,7 +319,7 @@ class TestStoredEvidence(unittest.TestCase):
         from bench import sweep_settings as reg
         from bench.power import required_n
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
-        i = text.index("Statistical power of the eight sweep settings")
+        i = text.index("Statistical power of the nine sweep settings")
         block = text[i:].splitlines()
         hdr = next(k for k, l in enumerate(block) if l.startswith("| setting |"))
         got = {}
@@ -351,14 +351,14 @@ class TestStoredEvidence(unittest.TestCase):
         from bench import sweep_settings as reg
         from bench.power import required_n
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
-        i = text.index("Statistical power of the eight sweep settings")
+        i = text.index("Statistical power of the nine sweep settings")
         prose = " ".join(text[i:text.index("**How often does reuse change the answer?", i)].split())
         allrows = []
         for st in reg.SETTINGS:
             rows = [r for r in _load(st.power)["rows"] if r["mde"] is not None]
             self.assertEqual(len(rows), 12, st.key)
             allrows += rows
-        self.assertEqual(len(allrows), 96)
+        self.assertEqual(len(allrows), 108)
         ses = [r["se"] for r in allrows]
         self.assertIn(f"{min(ses):.3f}\u2013{max(ses):.3f}", prose)
         # "in 94 of the 96 comparisons |mean| is below its own MDE"
@@ -368,7 +368,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual([(lab, r["p"], r["pair"]) for lab, r in over],
                          [("Musique chat 0.5B", 0.1, "prophetkv-full"),
                           ("WikiMQA chat 0.5B", 0.1, "prophetkv-full")])
-        self.assertIn("In 94 of the 96 comparisons |mean| is below its own MDE", prose)
+        self.assertIn("In 106 of the 108 comparisons |mean| is below its own MDE", prose)
         for lab, r in over:
             self.assertIn(f"{r['mean']:+.4f}".replace("-", "\u2212") + " against", prose, lab)
             self.assertIn(f"{r['mde']:.4f}", prose, lab)
@@ -381,7 +381,7 @@ class TestStoredEvidence(unittest.TestCase):
         for st in reg.SETTINGS:
             ses_s = [r["se"] for r in _load(st.power)["rows"] if r["mde"] is not None]
             meds.append(required_n(statistics.median(ses_s), 150, 0.04))
-        self.assertIn(f"median-SE figures {min(meds)}\u2013{max(meds)} across the eight settings", prose)
+        self.assertIn(f"median-SE figures {min(meds)}\u2013{max(meds)} across the nine settings", prose)
 
     def test_agreement_1p5b_recomputes_and_findings_table_matches(self):
         from bench.agreement import agreement
@@ -463,7 +463,7 @@ class TestStoredEvidence(unittest.TestCase):
             sig += [(st.label, r["mode"], r["p"], r["vs_full_p"], r["holm_p"],
                      by_row[(r["p"], r["mode"])]["vs_full_df1"])
                     for r in real if r["holm_p"] < 0.05]
-        self.assertEqual(total, 64)
+        self.assertEqual(total, 72)
         # "3 remain significant ... all in the 0.5B chat-layout sweeps, all at p = 0.1, and all negative"
         self.assertEqual(len(sig), 3)
         self.assertEqual(sorted((x[0], x[1], x[2]) for x in sig),
@@ -472,11 +472,18 @@ class TestStoredEvidence(unittest.TestCase):
                           ("WikiMQA chat 0.5B", "prophetkv", 0.1)])
         self.assertTrue(all(x[5] < 0 for x in sig))
         prose = " ".join(text[i:text.index("**Softmax domain switch", i)].split())
-        self.assertIn("of the 64 vs-full sweep comparisons, 3 remain significant", prose)
+        self.assertIn("of the 72 vs-full sweep comparisons, 3 remain significant", prose)
         for lab, mode, p, raw, holm, _ in sig:
             self.assertIn(f"{raw:.3f} \u2192 {holm:.3f}", prose, (lab, mode))
         self.assertIn("the 0.5B WikiMQA raw and 1.5B Musique chat sweeps have none "
                       "(smallest raw p 0.277 and 0.146)", prose)
+        b3 = [r for r in next(x for x in _load(reg.BY_KEY["musique_3b"].holm)["settings"])["rows"]
+              if r["vs_full_p"] is not None and r["vs_full_p"] < 0.05]
+        self.assertEqual([(r["mode"], r["p"]) for r in b3], [("prophetkv", 0.2), ("cacheblend", 0.5)])
+        self.assertIn(f"The 3B Musique sweep's two nominal hits \u2014 ProphetKV at p = 0.2 "
+                      f"(raw p {b3[0]['vs_full_p']:.3f}) and CacheBlend at p = 0.5 "
+                      f"({b3[1]['vs_full_p']:.3f}) \u2014 become {b3[0]['holm_p']:.3f} and "
+                      f"{b3[1]['holm_p']:.3f}", prose)
 
     def test_agreement_sweeps_recompute_and_rise_with_p(self):
         from bench import sweep_settings as reg
@@ -545,7 +552,8 @@ class TestStoredEvidence(unittest.TestCase):
                          "Musique raw 0.5B": "0.5B Musique raw",
                          "WikiMQA raw 0.5B": "0.5B WikiMQA raw",
                          "Musique chat 0.5B": "0.5B Musique chat",
-                         "WikiMQA chat 0.5B": "0.5B WikiMQA chat"}[st.label]
+                         "WikiMQA chat 0.5B": "0.5B WikiMQA chat",
+                         "Musique raw 3B": "3B Musique raw"}[st.label]
                 self.assertIn(f"{named} {arrow.join(map(str, seq))}", window, st.label)
 
     def test_sweep_0p5b_table_recomputes_identity_and_reading(self):
@@ -676,6 +684,70 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{b[0.5]['full-prophetkv']['same']} and "
                       f"{b[0.5]['full-cacheblend']['same']} at 1.5B", prose)
 
+    def test_sweep_3b_table_recomputes_identity_and_reading(self):
+        """3B Musique sweep: table, identity, reproduction and every number
+        quoted in its reading bullets match the stored files."""
+        from bench.stats import compare
+        from bench.sweep_table import build_table
+        names = ["0.1", "0.2", "0.3", "0.5", "1.0"]
+        files = [_load(f"musique_3b_n150_sweep_p{n}.json") for n in names]
+        ref = _load("musique_3b_n150_p02_cudnn.json")
+        t = _load("sweep_musique_3b_table.json")
+        self.assertEqual(build_table(files, ref), t["rows"])
+        a = ref["examples"]
+        ref_full = round(sum(e["modes"]["full"]["f1"] for e in a) / len(a), 4)
+        self.assertEqual(ref_full, 0.2509)
+        self.assertEqual(sum(1 for x, y in zip(a, files[-1]["examples"])
+                             if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"]), 150)
+        for m in ("cacheblend", "prophetkv"):
+            self.assertEqual(sum(1 for x, y in zip(a, files[1]["examples"])
+                                 if x["modes"][m]["text"] == y["modes"][m]["text"]
+                                 and x["modes"][m]["f1"] == y["modes"][m]["f1"]), 150, m)
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("Recompute-ratio sweep, Qwen2.5-3B-Instruct, Musique n=150")
+        prose = " ".join(text[i:text.index("**Statistical power", i)].split())
+        real = [r for r in t["rows"] if r.get("vs_full_t") is not None]
+        self.assertEqual(len(real), 8)
+        # every vs-full estimate is positive, from +0.0113 to +0.0641
+        self.assertTrue(all(r["vs_full_df1"] > 0 for r in real))
+        self.assertIn(f"from {min(r['vs_full_df1'] for r in real):+.4f} to "
+                      f"{max(r['vs_full_df1'] for r in real):+.4f}", prose)
+        nominal = [(r["mode"], r["p"]) for r in real if r["vs_full_p"] < 0.05]
+        self.assertEqual(nominal, [("prophetkv", 0.2), ("cacheblend", 0.5)])
+        fam = {(r["p"], r["mode"]): r["holm_p"]
+               for r in _load("holm_musique_3b.json")["settings"][0]["rows"]
+               if r["holm_p"] is not None}
+        self.assertEqual(len(fam), 8)
+        self.assertIn(f"({fam[(0.2, 'prophetkv')]:.3f} and {fam[(0.5, 'cacheblend')]:.3f};", prose)
+        # ProphetKV - CacheBlend flips sign across the ratio
+        pairs = [compare([e["modes"]["prophetkv"]["f1"] for e in f["examples"]],
+                         [e["modes"]["cacheblend"]["f1"] for e in f["examples"]])
+                 for f in files[:4]]
+        for c, wlt in zip(pairs, ("19/10/121", "18/12/120", "12/16/122", "8/19/123")):
+            self.assertEqual(f"{c['wins']}/{c['losses']}/{c['ties']}", wlt)
+            self.assertIn(wlt, prose)
+        self.assertEqual([c["mean"] > 0 for c in pairs], [True, True, False, False])
+        self.assertEqual([f"{c['mean']:+.4f}".replace("-", "\u2212") for c in pairs],
+                         ["+0.0453", "+0.0168", "\u22120.0165", "\u22120.0234"])
+        self.assertIn("one nominal hit does not survive a Bonferroni-style 0.05/4 = 0.0125 "
+                      "threshold", prose)
+        self.assertEqual(sum(1 for c in pairs if c["p"] < 0.05 / 4), 0)
+        self.assertIn(f"t {pairs[0]['t']:.2f}, p 0.03", prose)
+        # neither rule's F1 is monotone in p
+        for m, seq in (("cacheblend", "0.2622 \u2192 0.2982 \u2192 0.2932 \u2192 0.2988"),
+                       ("prophetkv", "0.3075 \u2192 0.3150 \u2192 0.2767 \u2192 0.2754")):
+            vals = [sum(e["modes"][m]["f1"] for e in f["examples"]) / 150 for f in files[:4]]
+            self.assertEqual(" \u2192 ".join(f"{v:.4f}" for v in vals), seq)
+            self.assertIn(seq, prose)
+        # power: quoted SE and MDE ranges; every |mean| below its MDE
+        pw = [r for r in _load("power_musique_3b.json")["rows"] if r["mde"] is not None]
+        self.assertEqual(len(pw), 12)
+        self.assertTrue(all(abs(r["mean"]) < r["mde"] for r in pw))
+        self.assertIn(f"SE {min(r['se'] for r in pw):.3f}\u2013{max(r['se'] for r in pw):.3f}, "
+                      f"MDE {min(r['mde'] for r in pw):.3f}\u2013{max(r['mde'] for r in pw):.3f}",
+                      prose)
+        self.assertIn("In all 12 non-degenerate rows |mean| is below its own MDE", prose)
+
     def test_f1_trend_claims(self):
         """Mean F1 across the recompute ratio in all sixteen rule columns."""
         from bench import sweep_settings as reg
@@ -702,7 +774,7 @@ class TestStoredEvidence(unittest.TestCase):
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         k = text.index("Agreement with full prefill across recompute ratios")
         window = " ".join(text[k:text.index("**Multiplicity across", k)].split())
-        self.assertIn("rise monotonically in six of the sixteen columns", window)
+        self.assertIn("rise monotonically in six of the eighteen columns", window)
         mcb = gains[("Musique chat 0.5B", "cacheblend")]
         mpv = gains[("Musique chat 0.5B", "prophetkv")]
         wcb = gains[("WikiMQA chat 0.5B", "cacheblend")]
@@ -717,7 +789,7 @@ class TestStoredEvidence(unittest.TestCase):
                       "standard error", window)
         self.assertNotIn("shows no trend", text[k:text.index("**Multiplicity across", k)])
         # the two columns whose gain exceeds three paired SEs are named in their sections
-        self.assertIn("one of two columns in the sixteen whose gain exceeds three paired standard "
+        self.assertIn("one of two columns in the eighteen whose gain exceeds three paired standard "
                       "errors (the other is ProphetKV in the 0.5B Musique chat sweep: +0.058, "
                       "t 3.14, p 0.002)", " ".join(text.split()))
         w1 = " ".join(text[text.index("**Recompute-ratio sweep, Qwen2.5-1.5B-Instruct, WikiMQA n=150**"):

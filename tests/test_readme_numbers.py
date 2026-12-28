@@ -155,8 +155,8 @@ class TestReadmeAtAGlance(unittest.TestCase):
               "agreement_sweep_wikimqa_1.5b_chat.json", "agreement_sweep_0.5b.json",
               "agreement_sweep_0.5b_wikimqa.json", "agreement_sweep_musique_1.5b_chat.json",
               "agreement_sweep_musique_0.5b_chat.json",
-              "agreement_sweep_wikimqa_0.5b_chat.json"]
-    # the eight sweep settings as (result pattern, power file)
+              "agreement_sweep_wikimqa_0.5b_chat.json", "agreement_sweep_musique_3b.json"]
+    # the nine sweep settings as (result pattern, power file)
     SETTINGS = [("musique_1.5b_n150_sweep_p{}.json", "power_1.5b.json"),
                 ("wikimqa_1.5b_n150_sweep_p{}.json", "power_wikimqa_1.5b.json"),
                 ("wikimqa_1.5b_n150_sweep_chat_p{}.json", "power_wikimqa_1.5b_chat.json"),
@@ -164,7 +164,8 @@ class TestReadmeAtAGlance(unittest.TestCase):
                 ("wikimqa_0.5b_n150_sweep_p{}.json", "power_wikimqa_0.5b.json"),
                 ("musique_1.5b_n150_sweep_chat_p{}.json", "power_musique_1.5b_chat.json"),
                 ("musique_0.5b_n150_sweep_chat_p{}.json", "power_musique_0.5b_chat.json"),
-                ("wikimqa_0.5b_n150_sweep_chat_p{}.json", "power_wikimqa_0.5b_chat.json")]
+                ("wikimqa_0.5b_n150_sweep_chat_p{}.json", "power_wikimqa_0.5b_chat.json"),
+                ("musique_3b_n150_sweep_p{}.json", "power_musique_3b.json")]
 
     def setUp(self):
         text = README
@@ -268,7 +269,7 @@ class TestReadmeAtAGlance(unittest.TestCase):
         self.assertNotIn("not resolved at n = 150", self.block)
 
     def test_f1_trend_sentence(self):
-        """'Mean F1 follows in only six of the sixteen rule columns ... in eight ...'"""
+        """'Mean F1 follows in only six of the eighteen rule columns ... in eight ...'"""
         monotone, small = [], 0
         gains = {}
         for pat, _ in self.SETTINGS:
@@ -284,12 +285,12 @@ class TestReadmeAtAGlance(unittest.TestCase):
                 small += abs(c["mean"]) < c["se"]
         self.assertEqual(len(monotone), 6)
         self.assertEqual(small, 8)
-        self.assertIn("Mean F1 follows in only six of the sixteen rule columns (both rules in the "
+        self.assertIn("Mean F1 follows in only six of the eighteen rule columns (both rules in the "
                       "two 0.5B chat-layout sweeps, plus two 1.5B columns); in eight the change "
                       "from p = 0.1 to 0.5 is smaller than its standard error.", self.block)
         # the strongest column survives Bonferroni over the sixteen columns
         strongest = max(gains.values(), key=lambda c: abs(c["mean"]) / c["se"])
-        self.assertLess(strongest["p"] * 16, 0.05)
+        self.assertLess(strongest["p"] * 18, 0.05)
         self.assertNotIn("shows no trend", self.block)
 
     def test_reuse_below_full_at_small_ratios_bullet(self):
