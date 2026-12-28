@@ -7,6 +7,18 @@ listed yet.
 
 ## 2026-12-28
 
+- `880d1c6` docs: test count 340
+- `bc924f3` docs: README - at-a-glance block corrected per review (F1 follows in two of ten columns; CacheBlend above naive reuse in all eight evaluations, ProphetKV in seven; MDE 0.049-0.082 for the twelve pairs; four first-token settings); sentences pinned
+- `faf1af5` docs: FINDINGS - correct the 'mean F1 shows no trend' statements: two of the ten rule columns rise monotonically with the recompute ratio (1.5B WikiMQA chat CacheBlend +0.072, t 3.31, p 0.001; 1.5B WikiMQA raw ProphetKV +0.059, t 1.86, p 0.062), six move by less than one paired SE; trend claims pinned, Holm pin made unconditional
+- `c024da2` docs: test count 337
+- `26c42d7` docs: README - 'What the measurements show at a glance' block at the top of Evaluation, pinned to stored files (five sweeps, eight evaluations)
+- `0d7693c` docs: FINDINGS - 0.5B WikiMQA sweep section (no significant vs-full or ProphetKV-CacheBlend comparison; identity 150/150); agreement and multiplicity sections cover five settings; stored-evidence tests
+- `437914c` results: Qwen2.5-0.5B WikiMQA n=150 recompute-ratio sweep (p=0.1-0.5 both modes, p=1.0 ProphetKV) with its sweep table, power rows, Holm adjustment and agreement files
+- `ebc3878` tests: review fixes - 1.5B mutual-agreement monotonicity pinned again (only 0.5B exempt); 0.5B prose claims pinned (all estimates above full, F1 peaks at p=0.3, |t| <= 1.03 with mixed signs, 12 MDE rows, 71 and 34 at 1.5B)
+- `d51baa8` docs: test count 331
+- `1ac25d1` docs: FINDINGS - 0.5B Musique sweep section (two nominal hits at p=0.3, none after Holm; identity 150/150); agreement and multiplicity sections cover four settings; stored-evidence tests
+- `aeab792` results: Qwen2.5-0.5B Musique n=150 recompute-ratio sweep (p=0.1-0.5 both modes, p=1.0 ProphetKV) with its sweep table, power rows, Holm adjustment and agreement files
+- `1df2fe9` docs: refresh CHANGELOG snapshot (193 commits, through 59d3663)
 - `59d3663` docs: test count 330
 - `ad43d60` docs: FINDINGS — agreement-vs-ratio reading states effect sizes (no 'scoring noise' claim); 'ProphetKV 71 vs CacheBlend 75' order fixed and pinned with the sampling-error check
 - `1bcb5b9` bench: agreement CLI errors when --reference attaches no 'full' answers (non-overlapping indices), instead of silently dropping the mode
