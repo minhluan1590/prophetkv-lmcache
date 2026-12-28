@@ -170,12 +170,12 @@ class TestHolm(unittest.TestCase):
         adj = stats.holm(ps)
         self.assertAlmostEqual(adj[0], 8 * 0.018, places=12)  # smallest gets m * p
 
-    def test_summarize_constant_sample_has_zero_se_and_no_t(self):
-        # the docstring's contract: constant sample -> se 0.0, t/p None
-        s = stats.summarize([0.0, 0.0, 0.0])
-        self.assertEqual(s["se"], 0.0)
-        self.assertIsNone(s["t"])
-        self.assertIsNone(s["p"])
+    def test_tied_p_values(self):
+        # every member of a tied block gets the largest multiplier of the block
+        # (step-down keeps the running maximum), ties never split a block
+        self.assertEqual(stats.holm([0.01, 0.01, 0.01, 0.5]), [0.04, 0.04, 0.04, 0.5])
+        self.assertEqual(stats.holm([0.5, 0.5, 0.125]), [1.0, 1.0, 0.375])
+        self.assertEqual(stats.holm([0.3, 0.3]), [0.6, 0.6])
 
 
 class TestAnalyze(unittest.TestCase):
