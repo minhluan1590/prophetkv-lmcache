@@ -121,6 +121,27 @@ Results are stored in `bench/results/` (full per-example outputs, F1, EM and
 per-mode wall time). Musique, 150 examples, `p = 0.20`, `check_layer = 1`,
 greedy, 16 new tokens. Context lengths 5,354–7,426 tokens (median 5,954).
 
+**What the measurements show at a glance** (n = 150 per setting; exact
+figures, confidence intervals and caveats are in `docs/FINDINGS.md` §4):
+
+- *Recompute ratio → outputs.* The share of answers identical to full
+  prefill rises with the recompute ratio in every n = 150 sweep — on
+  Qwen2.5-1.5B / Musique ProphetKV 31 → 38 → 50 → 71 of 150 at
+  p = 0.1 / 0.2 / 0.3 / 0.5 — while mean F1 shows no trend at this n.
+- *p = 1.0 is full prefill.* With every token selected, ProphetKV
+  reproduces the full-prefill answer on 150/150 examples in every sweep.
+- *Against naive reuse.* Recomputing 20 % of the tokens scores above naive
+  reuse in seven of the eight n = 150 evaluations below (1.5B / WikiMQA:
+  CacheBlend +0.083, ProphetKV +0.055); in the eighth (1.5B / WikiMQA, chat
+  template) ProphetKV is level with it (−0.006).
+- *ProphetKV vs CacheBlend is not resolved at n = 150.* Across the twelve
+  ratio pairs of the 1.5B sweeps |t| ≤ 1.88, and the minimum detectable
+  effect at 80 % power is 0.045–0.093 F1. Nothing here supports a claim
+  that either rule is the more accurate one.
+- *First-token distribution (1.5B).* ProphetKV keeps full prefill's
+  sharpness (top-1 probability, entropy) in the three settings probed;
+  CacheBlend is flatter.
+
 **Qwen2.5-3B-Instruct** (`bench/results/musique_3b_n150_p02.json`):
 
 | mode | F1 | EM |

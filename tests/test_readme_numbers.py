@@ -3,10 +3,12 @@
 import json
 import pathlib
 import re
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text()
+RES = ROOT / "bench" / "results"
 ROWS = re.compile(r"^\| ([^|]+?) \| ([0-9.]+) \| ([0-9.]+) \|$")
 
 
@@ -119,6 +121,91 @@ class TestReadmeNumbers(unittest.TestCase):
         self.assertEqual(tab[labels[1]], means["naive"])
         self.assertEqual(tab[labels[2]], means["cacheblend"])
         self.assertEqual(tab[labels[3]], means["prophetkv"])
+
+class TestReadmeAtAGlance(unittest.TestCase):
+    """The summary block at the top of the Evaluation section quotes stored files."""
+
+    EVALS = ["musique_3b_n150_p02.json", "musique_0.5b_n150_p02_cudnn.json",
+             "musique_1.5b_n150_p02_cudnn.json", "wikimqa_1.5b_n150_p02.json",
+             "wikimqa_0.5b_n150_p02.json", "wikimqa_1.5b_n150_p02_chat.json",
+             "musique_1.5b_n150_p02_chat.json", "musique_0.5b_n150_p02_chat.json"]
+    SWEEPS = ["agreement_sweep_1.5b.json", "agreement_sweep_wikimqa_1.5b.json",
+              "agreement_sweep_wikimqa_1.5b_chat.json", "agreement_sweep_0.5b.json",
+              "agreement_sweep_0.5b_wikimqa.json"]
+
+    def setUp(self):
+        text = README
+        i = text.index("What the measurements show at a glance")
+        self.block = " ".join(text[i:text.index("**Qwen2.5-3B-Instruct**", i)].split())
+        sys.path.insert(0, str(ROOT))
+        from bench import stats
+        self.stats = stats
+
+    def test_agreement_sequence_quoted_from_the_sweep_file(self):
+        d = json.loads((RES / "agreement_sweep_1.5b.json").read_text())
+        seq = [s["pairs"]["full-prophetkv"]["same"] for s in d["settings"][:4]]
+        self.assertEqual(seq, [31, 38, 50, 71])
+        self.assertIn("ProphetKV " + " \u2192 ".join(map(str, seq)) + " of 150", self.block)
+        # "rises with the recompute ratio in every n = 150 sweep": agreement with
+        # full is non-decreasing in p for both rules wherever both were run
+        for name in self.SWEEPS:
+            d = json.loads((RES / name).read_text())
+            prev = {}
+            for s in d["settings"]:
+                for key, v in s["pairs"].items():
+                    if key.startswith("full-"):
+                        if key in prev:
+                            self.assertGreaterEqual(v["same"], prev[key], (name, key))
+                        prev[key] = v["same"]
+
+    def test_p1_identity_in_every_sweep(self):
+        for name in self.SWEEPS:
+            last = json.loads((RES / name).read_text())["settings"][-1]
+            self.assertEqual((last["p"], last["pairs"]["full-prophetkv"]["same"]), (1.0, 150), name)
+        self.assertIn("150/150 examples in every sweep", self.block)
+
+    def test_against_naive_reuse_counts(self):
+        above, level = 0, []
+        for name in self.EVALS:
+            ex = json.loads((RES / name).read_text())["examples"]
+            f = lambda m: [e["modes"][m]["f1"] for e in ex]
+            a = self.stats.summarize(self.stats.paired_diffs(f("cacheblend"), f("naive")))
+            b = self.stats.summarize(self.stats.paired_diffs(f("prophetkv"), f("naive")))
+            self.assertGreater(a["mean"], 0, name)
+            if b["mean"] > 0:
+                above += 1
+            else:
+                level.append((name, b["mean"]))
+        self.assertEqual(above, 7)
+        self.assertEqual(len(level), 1)
+        self.assertIn("seven of the eight n = 150 evaluations", self.block)
+        # the exception is quoted to three decimals with a real minus sign
+        name, mean = level[0]
+        self.assertIn(name, "wikimqa_1.5b_n150_p02_chat.json")
+        self.assertIn(f"level with it (\u2212{abs(mean):.3f})", self.block)
+
+    def test_wikimqa_1p5b_examples_quoted(self):
+        ex = json.loads((RES / "wikimqa_1.5b_n150_p02.json").read_text())["examples"]
+        f = lambda m: [e["modes"][m]["f1"] for e in ex]
+        cb = self.stats.summarize(self.stats.paired_diffs(f("cacheblend"), f("naive")))["mean"]
+        pk = self.stats.summarize(self.stats.paired_diffs(f("prophetkv"), f("naive")))["mean"]
+        self.assertIn(f"CacheBlend +{cb:.3f}, ProphetKV +{pk:.3f}", self.block)
+
+    def test_not_resolved_at_n_150(self):
+        tmax = 0.0
+        for pat in ("musique_1.5b_n150_sweep_p{}.json", "wikimqa_1.5b_n150_sweep_p{}.json",
+                    "wikimqa_1.5b_n150_sweep_chat_p{}.json"):
+            for p in ("0.1", "0.2", "0.3", "0.5"):
+                ex = json.loads((RES / pat.format(p)).read_text())["examples"]
+                f = lambda m: [e["modes"][m]["f1"] for e in ex]
+                c = self.stats.summarize(self.stats.paired_diffs(f("prophetkv"), f("cacheblend")))
+                tmax = max(tmax, abs(c["t"]))
+        self.assertIn(f"ratio pairs of the 1.5B sweeps |t| \u2264 {tmax:.2f}", self.block)
+        mdes = [r["mde"] for f in ("power_1.5b.json", "power_wikimqa_1.5b.json",
+                                   "power_wikimqa_1.5b_chat.json")
+                for r in json.loads((RES / f).read_text())["rows"] if r["mde"] is not None]
+        self.assertEqual(len(mdes), 36)
+        self.assertIn(f"80 % power is {min(mdes):.3f}\u2013{max(mdes):.3f} F1", self.block)
 
 
 if __name__ == "__main__":
