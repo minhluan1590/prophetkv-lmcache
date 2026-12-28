@@ -48,14 +48,21 @@ def summarize_file(data: dict, ref_examples: list[dict] | None = None,
     comparison against the reference's ``full`` prefill.
 
     The sweep and the reference are paired by the example ``index`` field
-    (position is used only when a record has no index), so a different
-    ``start`` or ordering in the reference does not mispair.  ``selected`` is
-    the mean selected-token count when every row carries the field (even if
-    it is 0); a file without the field gives ``None``."""
+    when every record on both sides carries it (a duplicate reference index
+    raises), so a different ``start`` or ordering in the reference does not
+    mispair; otherwise they are paired by position.  A partial key space is
+    never mixed: indices and positions are not compared against each other.
+    ``selected`` is the mean selected-token count when every row carries the
+    field (even if it is 0); a file without the field gives ``None``."""
     examples = data["examples"]
     ref_by_index = None
     if ref_examples is not None:
-        ref_by_index = {r.get("index", j): r for j, r in enumerate(ref_examples)}
+        if all("index" in r for r in examples) and all("index" in r for r in ref_examples):
+            ref_by_index = {}
+            for r in ref_examples:
+                if r["index"] in ref_by_index:
+                    raise ValueError(f"duplicate reference index {r['index']}")
+                ref_by_index[r["index"]] = r
     rows = []
     for mode in SWEEP_MODES:
         present = [(i, r) for i, r in enumerate(examples) if mode in r["modes"]]
@@ -71,10 +78,13 @@ def summarize_file(data: dict, ref_examples: list[dict] | None = None,
             "f1": round(_mean([r["modes"][mode]["f1"] for _, r in present]), 4),
             "em": round(_mean([r["modes"][mode]["em"] for _, r in present]), 4),
         }
-        if ref_by_index is not None:
+        if ref_examples is not None:
             a, b = [], []
             for i, r in present:
-                ref_e = ref_by_index.get(r.get("index", i))
+                if ref_by_index is not None:
+                    ref_e = ref_by_index.get(r["index"])
+                else:
+                    ref_e = ref_examples[i] if i < len(ref_examples) else None
                 if ref_e is not None and "full" in ref_e["modes"]:
                     a.append(float(r["modes"][mode]["f1"]))
                     b.append(float(ref_e["modes"]["full"]["f1"]))

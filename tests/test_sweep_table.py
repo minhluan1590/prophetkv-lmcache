@@ -45,17 +45,37 @@ class TestSummarize(unittest.TestCase):
         self.assertEqual([r["mode"] for r in rows], ["prophetkv"])
 
     def test_reference_paired_by_index_not_position(self):
-        ref = [_ex(0.3), _ex(0.9)]
-        ref[0]["index"] = 1   # shuffled: index 0 is the 0.9 example below
-        ref[1]["index"] = 0
-        data = {"p": 0.2, "examples": [_ex(0.5, 0.6, None), _ex(0.3, 0.4, None)]}
+        # the reference is shuffled and longer than the sweep, so index pairing
+        # (+0.3) and positional pairing (+0.4) give different answers here
+        ref = [_ex(0.1), _ex(0.2), _ex(0.9)]
+        for r, k in zip(ref, (2, 0, 1)):
+            r["index"] = k
+        data = {"p": 0.2, "examples": [_ex(0.5, 0.5, None)]}
         data["examples"][0]["index"] = 0
-        data["examples"][1]["index"] = 1
         rows = summarize_file(data, ref_examples=ref)
-        # index 0 pairs with ref index 0 (full 0.9): 0.6 - 0.9 = -0.3
-        # index 1 pairs with ref index 1 (full 0.3): 0.4 - 0.3 = +0.1 -> mean -0.1
-        self.assertAlmostEqual(rows[0]["vs_full_df1"], -0.1, places=4)
+        # index 0 is the ref row with full 0.2: 0.5 - 0.2 = +0.3 (positional: +0.4)
+        self.assertAlmostEqual(rows[0]["vs_full_df1"], 0.3, places=4)
         self.assertEqual(rows[0]["vs_full_unpaired"], 0)
+
+    def test_mixed_index_and_position_is_not_paired_by_index(self):
+        # only the reference carries index: pairing falls back to position and
+        # never compares an index against a position
+        ref = [_ex(0.5), _ex(0.9)]
+        ref[0]["index"] = 1
+        ref[1]["index"] = 0
+        data = {"p": 0.2, "examples": [_ex(0.5, 0.4, None)]}  # no index field
+        rows = summarize_file(data, ref_examples=ref)
+        # positional: ref_examples[0] = full 0.5 -> -0.1 (index 0 would be 0.9)
+        self.assertAlmostEqual(rows[0]["vs_full_df1"], -0.1, places=4)
+
+    def test_duplicate_reference_index_raises(self):
+        ref = [_ex(0.5), _ex(0.9)]
+        for r in ref:
+            r["index"] = 0
+        data = {"p": 0.2, "examples": [_ex(0.5, 0.4, None)]}
+        data["examples"][0]["index"] = 0
+        with self.assertRaises(ValueError):
+            summarize_file(data, ref_examples=ref)
 
     def test_unpaired_examples_are_counted(self):
         ref = [_ex(0.5)]
