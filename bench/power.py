@@ -53,9 +53,15 @@ def mde_factor(alpha: float = DEFAULT_ALPHA, power: float = DEFAULT_POWER) -> fl
 
 def min_detectable_effect(se, alpha: float = DEFAULT_ALPHA,
                           power: float = DEFAULT_POWER):
-    """Smallest true |effect| detected with the given power at this SE."""
+    """Smallest true |effect| detected with the given power at this SE.
+
+    The formula gives 0.0 for SE = 0; a zero-SE sample is degenerate and
+    ``_row`` stores no MDE for it.  A negative SE raises ValueError.
+    """
     if se is None:
         return None
+    if se < 0:
+        raise ValueError(f"standard error cannot be negative: {se}")
     return mde_factor(alpha, power) * se
 
 
@@ -73,20 +79,25 @@ def required_n(se, n, target, alpha: float = DEFAULT_ALPHA,
 
 
 def _row(pair: str, p, n: int, mean, se, alpha: float, power: float) -> dict:
+    # Round mean and SE first and derive from the rounded values, so the stored
+    # row is reproducible from its own fields (required_n(se, n, |mean|) and
+    # min_detectable_effect(se) equal the stored mde / n_req_obs).
     # SE 0 is a degenerate sample (every paired difference identical, e.g. the
     # p = 1.0 identity): it has no MDE and needs no sample size.
-    degenerate = se is None or se <= 0
+    mean_r = None if mean is None else round(mean, 4)
+    se_r = None if se is None else round(se, 4)
+    degenerate = se_r is None or se_r <= 0
     row = {
         "pair": pair,
         "p": p,
         "n": n,
-        "mean": None if mean is None else round(mean, 4),
-        "se": None if se is None else round(se, 4),
-        "mde": None if degenerate else round(min_detectable_effect(se, alpha, power), 4),
+        "mean": mean_r,
+        "se": se_r,
+        "mde": None if degenerate else round(min_detectable_effect(se_r, alpha, power), 4),
         "n_req_obs": None,
     }
-    if mean is not None and not degenerate and abs(mean) > 1e-12:
-        row["n_req_obs"] = required_n(se, n, abs(mean), alpha, power)
+    if mean_r is not None and not degenerate and abs(mean_r) > 1e-12:
+        row["n_req_obs"] = required_n(se_r, n, abs(mean_r), alpha, power)
     return row
 
 
@@ -97,11 +108,15 @@ def power_rows(table: dict, sweep_files: list[dict],
     The vs-full rows come from the sweep table rows' own ``vs_full_se``;
     ProphetKV - CacheBlend is paired example by example inside each sweep
     file that carries both modes (a p = 1.0 file has ProphetKV only and
-    contributes no such pair).
+    contributes no such pair).  ``n`` in a row is the number of paired
+    examples the SE was computed on (for vs-full rows: the table's n minus
+    its ``vs_full_unpaired``).
     """
     rows = []
     for r in table["rows"]:
-        rows.append(_row(f"{r['mode']}-full", r["p"], r["n"],
+        # the SE was computed on the paired examples only: use that count
+        n_paired = r["n"] - r.get("vs_full_unpaired", 0)
+        rows.append(_row(f"{r['mode']}-full", r["p"], n_paired,
                          r.get("vs_full_df1"), r.get("vs_full_se"), alpha, power))
     for f in sweep_files:
         ex = f.get("examples") or []
@@ -113,7 +128,7 @@ def power_rows(table: dict, sweep_files: list[dict],
         s = summarize(paired_diffs(a, b))
         rows.append(_row("prophetkv-cacheblend", f["p"], s["n"], s["mean"], s["se"],
                          alpha, power))
-    rows.sort(key=lambda x: (x["p"], PAIR_ORDER[x["pair"]]))
+    rows.sort(key=lambda x: (x["p"], PAIR_ORDER.get(x["pair"], 9)))
     return rows
 
 
@@ -140,7 +155,7 @@ def main(argv=None) -> int:
     ap.add_argument("--alpha", type=float, default=DEFAULT_ALPHA)
     ap.add_argument("--power", type=float, default=DEFAULT_POWER)
     args = ap.parse_args(argv)
-    table = json.loads(pathlib.Path(args.table).read_text())
+    table = json.loads(_resolve(args.table).read_text())
     files = [json.loads(_resolve(p).read_text()) for p in table.get("files", [])]
     rows = power_rows(table, files, alpha=args.alpha, power=args.power)
     print_markdown(rows)

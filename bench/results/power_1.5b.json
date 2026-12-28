@@ -28,7 +28,7 @@
    "mean": -0.007,
    "se": 0.0175,
    "mde": 0.049,
-   "n_req_obs": 7354
+   "n_req_obs": 7359
   },
   {
    "pair": "cacheblend-full",
@@ -54,8 +54,8 @@
    "n": 150,
    "mean": 0.0099,
    "se": 0.0227,
-   "mde": 0.0635,
-   "n_req_obs": 6178
+   "mde": 0.0636,
+   "n_req_obs": 6190
   },
   {
    "pair": "cacheblend-full",
@@ -81,8 +81,8 @@
    "n": 150,
    "mean": 0.0229,
    "se": 0.0197,
-   "mde": 0.0553,
-   "n_req_obs": 874
+   "mde": 0.0552,
+   "n_req_obs": 872
   },
   {
    "pair": "cacheblend-full",
@@ -109,7 +109,7 @@
    "mean": 0.0073,
    "se": 0.0224,
    "mde": 0.0628,
-   "n_req_obs": 11200
+   "n_req_obs": 11086
   },
   {
    "pair": "prophetkv-full",

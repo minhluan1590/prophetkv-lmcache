@@ -2,6 +2,8 @@
 
 import io
 import json
+import math
+import os
 import pathlib
 import tempfile
 import unittest
@@ -39,15 +41,26 @@ class TestMde(unittest.TestCase):
         self.assertIsNone(min_detectable_effect(None))
         self.assertEqual(min_detectable_effect(0.0), 0.0)  # from the formula; _row treats SE 0 as degenerate
 
+    def test_negative_se_raises(self):
+        with self.assertRaises(ValueError):
+            min_detectable_effect(-0.01)
+
 
 class TestRequiredN(unittest.TestCase):
     def test_known_value(self):
         # 150 * (2.801585 * 0.02 / 0.04)^2 = 294.33 -> 295
         self.assertEqual(required_n(0.02, 150, 0.04), 295)
 
-    def test_target_equal_to_mde_is_exactly_n(self):
-        se = 0.0234
-        self.assertEqual(required_n(se, 150, min_detectable_effect(se)), 150)
+    def test_matches_the_formula_computed_independently(self):
+        z = NormalDist()
+        factor = z.inv_cdf(0.975) + z.inv_cdf(0.8)
+        for se, n, target in [(0.02, 150, 0.05), (0.0333, 150, 0.04), (0.01, 80, 0.03)]:
+            want = math.ceil(n * (factor * se / target) ** 2)
+            self.assertEqual(required_n(se, n, target), want, (se, n, target))
+
+    def test_pinned_values(self):
+        self.assertEqual(required_n(0.02, 150, 0.05), 189)
+        self.assertEqual(required_n(0.02, 150, 0.04), 295)
 
     def test_larger_target_needs_fewer_examples(self):
         a = required_n(0.02, 150, 0.03)
@@ -105,11 +118,30 @@ class TestPowerRows(unittest.TestCase):
         rows = power_rows(self.table, self.files)
         pc = rows[2]
         self.assertEqual(pc["n"], 4)
-        # diffs: +0.2, +0.2, 0.0, +0.2 -> mean 0.15
-        self.assertAlmostEqual(pc["mean"], 0.15)
-        self.assertIsNotNone(pc["se"])
-        self.assertIsNotNone(pc["mde"])
-        self.assertIsNotNone(pc["n_req_obs"])
+        # diffs: +0.2, +0.2, 0.0, +0.2 -> mean 0.15; sd = sqrt(0.03/3) = 0.1;
+        # SE = 0.1/2 = 0.05; MDE = 2.801585 * 0.05 = 0.1401;
+        # n = 4 * (2.801585 * 0.05 / 0.15)^2 = 3.49 -> 4
+        self.assertEqual(pc["mean"], 0.15)
+        self.assertEqual(pc["se"], 0.05)
+        self.assertEqual(pc["mde"], 0.1401)
+        self.assertEqual(pc["n_req_obs"], 4)
+
+    def test_vs_full_rows_use_the_paired_n(self):
+        # n in a vs-full row is n - vs_full_unpaired (the SE was computed on
+        # the paired examples only)
+        table = {"rows": [{"p": 0.2, "mode": "prophetkv", "n": 4,
+                           "vs_full_df1": 0.03, "vs_full_se": 0.02,
+                           "vs_full_t": 1.5, "vs_full_unpaired": 2}]}
+        rows = power_rows(table, [])
+        self.assertEqual(rows[0]["n"], 2)
+        self.assertEqual(rows[0]["n_req_obs"], required_n(0.02, 2, 0.03))
+
+    def test_each_row_is_reproducible_from_its_own_fields(self):
+        for r in power_rows(self.table, self.files):
+            if r["mde"] is not None:
+                self.assertEqual(r["mde"], round(min_detectable_effect(r["se"]), 4))
+            if r["n_req_obs"] is not None:
+                self.assertEqual(r["n_req_obs"], required_n(r["se"], r["n"], abs(r["mean"])))
 
     def test_identity_row_is_degenerate(self):
         rows = power_rows(self.table, self.files)
@@ -162,6 +194,19 @@ class TestPrintAndCli(unittest.TestCase):
             self.assertEqual(t["power"], 0.8)
             self.assertEqual(len(t["rows"]), 2)
             self.assertEqual(t["rows"][1]["pair"], "prophetkv-cacheblend")
+
+    def test_cli_resolves_a_repo_relative_table_from_another_cwd(self):
+        old = os.getcwd()
+        with tempfile.TemporaryDirectory() as d:
+            os.chdir(d)
+            try:
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    rc = main(["bench/results/sweep_1.5b_table.json"])
+            finally:
+                os.chdir(old)
+        self.assertEqual(rc, 0)
+        self.assertIn("| 0.1 | cacheblend-full | 150 |", buf.getvalue())
 
 
 if __name__ == "__main__":
