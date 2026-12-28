@@ -1,0 +1,124 @@
+{
+ "table": "bench/results/sweep_wikimqa_1.5b_table.json",
+ "alpha": 0.05,
+ "power": 0.8,
+ "rows": [
+  {
+   "pair": "cacheblend-full",
+   "p": 0.1,
+   "n": 150,
+   "mean": -0.021,
+   "se": 0.0296,
+   "mde": 0.0829,
+   "n_req_obs": 2340
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 0.1,
+   "n": 150,
+   "mean": -0.0519,
+   "se": 0.0333,
+   "mde": 0.0933,
+   "n_req_obs": 485
+  },
+  {
+   "pair": "prophetkv-cacheblend",
+   "p": 0.1,
+   "n": 150,
+   "mean": -0.0308,
+   "se": 0.0292,
+   "mde": 0.0818,
+   "n_req_obs": 1058
+  },
+  {
+   "pair": "cacheblend-full",
+   "p": 0.2,
+   "n": 150,
+   "mean": -0.0166,
+   "se": 0.0265,
+   "mde": 0.0742,
+   "n_req_obs": 3001
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 0.2,
+   "n": 150,
+   "mean": -0.0448,
+   "se": 0.0304,
+   "mde": 0.0852,
+   "n_req_obs": 543
+  },
+  {
+   "pair": "prophetkv-cacheblend",
+   "p": 0.2,
+   "n": 150,
+   "mean": -0.0281,
+   "se": 0.0257,
+   "mde": 0.072,
+   "n_req_obs": 982
+  },
+  {
+   "pair": "cacheblend-full",
+   "p": 0.3,
+   "n": 150,
+   "mean": -0.0017,
+   "se": 0.0278,
+   "mde": 0.0779,
+   "n_req_obs": 314841
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 0.3,
+   "n": 150,
+   "mean": -0.0419,
+   "se": 0.0271,
+   "mde": 0.0759,
+   "n_req_obs": 493
+  },
+  {
+   "pair": "prophetkv-cacheblend",
+   "p": 0.3,
+   "n": 150,
+   "mean": -0.0402,
+   "se": 0.0233,
+   "mde": 0.0654,
+   "n_req_obs": 398
+  },
+  {
+   "pair": "cacheblend-full",
+   "p": 0.5,
+   "n": 150,
+   "mean": -0.006,
+   "se": 0.0214,
+   "mde": 0.06,
+   "n_req_obs": 14977
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 0.5,
+   "n": 150,
+   "mean": 0.0074,
+   "se": 0.0192,
+   "mde": 0.0538,
+   "n_req_obs": 7926
+  },
+  {
+   "pair": "prophetkv-cacheblend",
+   "p": 0.5,
+   "n": 150,
+   "mean": 0.0134,
+   "se": 0.02,
+   "mde": 0.0561,
+   "n_req_obs": 2628
+  },
+  {
+   "pair": "prophetkv-full",
+   "p": 1.0,
+   "n": 150,
+   "mean": 0.0,
+   "se": 0.0,
+   "mde": null,
+   "n_req_obs": null
+  }
+ ]
+}
