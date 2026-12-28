@@ -184,6 +184,24 @@ class TestStoredEvidence(unittest.TestCase):
                    if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"])
         self.assertEqual(same, 150)
 
+    def test_findings_sweep_tables_show_ci_from_json(self):
+        """Each sweep row in FINDINGS ends with the 95% CI stored in the table JSON."""
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        for name in ("sweep_1.5b_table.json", "sweep_wikimqa_1.5b_table.json"):
+            rows = _load(name)["rows"]
+            i = text.index(name)
+            block = text[i:].splitlines()
+            hdr = next(k for k, l in enumerate(block) if l.startswith("| p | mode |"))
+            self.assertTrue(block[hdr].rstrip().endswith("| 95% CI |"))
+            seen = 0
+            for line, r in zip(block[hdr + 2:], rows):
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                self.assertEqual(cells[0], str(r["p"]))
+                want = "[%+.4f, %+.4f]" % (r["vs_full_ci_low"], r["vs_full_ci_high"])
+                self.assertEqual(cells[-1].replace("\u2212", "-"), want, f"{name} p={r['p']} {r['mode']}")
+                seen += 1
+            self.assertEqual(seen, len(rows))
+
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
         b = _load("musique_1.5b_n150_p02_cudnn.json")["examples"]
