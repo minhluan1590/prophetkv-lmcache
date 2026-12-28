@@ -1801,18 +1801,35 @@ Reading:
 | ProphetKV | 117.1 | 206.3 | 206.2 |
 | chunk prefill | 677.8 | 703.4 | 703.3 |
 
+  and the same example (C = 6,005, Q = 45, 5 repeats, 2 warm-ups) timed
+  again at the two smaller sizes (`bench/results/timing_0.5b_sync_check.json`,
+  `bench/results/timing_1.5b_sync_check.json`):
+
+| mode | 0.5B call only | 0.5B event | 1.5B call only | 1.5B event | 3B call only | 3B event |
+|---|---:|---:|---:|---:|---:|---:|
+| full prefill | 7.4 | 114.1 | 24.9 | 323.7 | 184.1 | 654.5 |
+| naive reuse | 8.6 | 11.3 | 10.2 | 21.9 | 20.1 | 37.6 |
+| CacheBlend | 9.8 | 36.7 | 34.8 | 87.0 | 96.4 | 186.9 |
+| ProphetKV | 17.8 | 43.9 | 50.9 | 108.5 | 117.1 | 206.2 |
+| chunk prefill | 132.3 | 142.2 | 337.2 | 357.8 | 677.8 | 703.3 |
+
   `run_eval.py` reads `time.perf_counter()` around the mode call with no
   `torch.cuda.synchronize()`; CUDA launches are asynchronous, so the clock
   stops when Python returns while the GPU is still running the forward.
-  The call-only clock is 43–72 % short of the GPU time for the four modes
-  (full 184 vs 654 ms; naive 20 vs 38; CacheBlend 96 vs 187; ProphetKV 117
-  vs 206), and close to it for the chunk prefill (678 vs 703 ms), whose
+  The call-only clock is 24–94 % short of the GPU time for the four modes
+  at every size (24.5–93.5 % at 0.5B, 53.1–92.3 % at 1.5B, 43.2–71.9 % at
+  3B); the full prefill is the most under-counted at 0.5B and 1.5B (7.4
+  vs 114.1 ms; 24.9 vs 323.7 ms).  It is close to the GPU time only for
+  the chunk prefill (7.0 / 5.8 / 3.6 % short at 0.5B / 1.5B / 3B), whose
   CPU launch cadence is about the GPU time.  `call + synchronize` matches
-  the event time to 0.06 ms, so the event clock is the GPU time.  This is
-  why the call-clock ratios in the latency-accounting table (ProphetKV
-  2.03x / 1.38x / 0.55x of full at 0.5B / 1.5B / 3B) differ from the event
-  ratios above (0.41x / 0.32x / 0.31x): the call-only clock measures how
-  long the Python path takes to return, not the GPU work.
+  the event time to 0.06 ms at every size (largest gap 0.03, 0.05 and
+  0.06 ms at 0.5B, 1.5B, 3B), so the event clock is the GPU time.  The
+  event column agrees with the example-0 rows of the timing run above
+  within 8 % for every mode except the 0.5B naive call (11.3 vs 13.8 ms).
+  This is why the call-clock ratios in the latency-accounting table
+  (ProphetKV 2.03x / 1.38x / 0.55x of full at 0.5B / 1.5B / 3B) differ
+  from the event ratios above (0.41x / 0.32x / 0.31x): the call-only clock
+  measures how long the Python path takes to return, not the GPU work.
 * The 0.5B repeat-20 numbers agree with the single-sample cuDNN table
   above (full 110.81, naive 12.68, CacheBlend 39.21, ProphetKV 47.70 ms)
   within 1–6 % (mean −1 %, −5 %, −5 %, −6 %); the 3B numbers are stable

@@ -1258,27 +1258,68 @@ class TestStoredEvidence(unittest.TestCase):
         cseq = " / ".join(f"{chunks[s] / mu[s]['full']:.2f}x" for s in rev)
         self.assertEqual(cseq, "1.11x / 1.13x / 1.29x")
         self.assertIn(f"the chunk prefill is {cseq} a single full prefill at 3B / 1.5B / 0.5B", norm)
-        # the three-clock check
+        # the three-clock check at 0.5B, 1.5B and 3B
         sc = _load("timing_3b_sync_check.json")
-        self.assertEqual((sc["warmups"], sc["repeat"], sc["C"], sc["Q"]), (2, 5, 6005, 45))
+        sync = {"0.5B": _load("timing_0.5b_sync_check.json"),
+                "1.5B": _load("timing_1.5b_sync_check.json"), "3B": sc}
+        for tag, d in sync.items():
+            self.assertEqual((d["warmups"], d["repeat"], d["C"], d["Q"], d["index"],
+                              d["p"], d["check_layer"]), (2, 5, 6005, 45, 0, 0.2, 1), tag)
+            for m in d["summary"]:
+                mc = mean_clocks(d["examples"][m])
+                for k in ("event_ms", "call_only_ms", "call_plus_sync_ms"):
+                    self.assertLessEqual(abs(mc[k] - d["summary"][m][k]), 0.02, (tag, m, k))
         for m, lab in (("full", "full prefill"), ("naive", "naive reuse"),
                        ("cacheblend", "CacheBlend"), ("prophetkv", "ProphetKV"),
                        ("chunks", "chunk prefill")):
             s = sc["summary"][m]
-            mc = mean_clocks(sc["examples"][m])
-            for k in ("event_ms", "call_only_ms", "call_plus_sync_ms"):
-                self.assertLessEqual(abs(mc[k] - s[k]), 0.02, (m, k))
             row = (f"| {lab} | {s['call_only_ms']:.1f} | {s['call_plus_sync_ms']:.1f} | "
                    f"{s['event_ms']:.1f} |")
             self.assertEqual(text.count(row + "\n"), 1, row)
-        short_pct = [100 * (1 - sc["summary"][m]["call_only_ms"] / sc["summary"][m]["event_ms"])
-                     for m in ("full", "naive", "cacheblend", "prophetkv")]
-        self.assertEqual((round(min(short_pct)), round(max(short_pct))), (43, 72))
-        self.assertIn("The call-only clock is 43–72 % short of the GPU time", norm)
-        mx = max(abs(sc["summary"][m]["call_plus_sync_ms"] - sc["summary"][m]["event_ms"])
-                 for m in sc["summary"])
-        self.assertEqual(f"{mx:.2f}", "0.06")
-        self.assertIn(f"matches the event time to {mx:.2f} ms", norm)
+            cells = []
+            for tag in ("0.5B", "1.5B", "3B"):
+                ss = sync[tag]["summary"][m]
+                cells += [f"{ss['call_only_ms']:.1f}", f"{ss['event_ms']:.1f}"]
+            row3 = f"| {lab} | " + " | ".join(cells) + " |"
+            self.assertEqual(text.count(row3 + "\n"), 1, row3)
+        short = {tag: [100 * (1 - d["summary"][m]["call_only_ms"] / d["summary"][m]["event_ms"])
+                       for m in ("full", "naive", "cacheblend", "prophetkv")]
+                 for tag, d in sync.items()}
+        all_short = [x for v in short.values() for x in v]
+        self.assertEqual((round(min(all_short)), round(max(all_short))), (24, 94))
+        self.assertIn("The call-only clock is 24–94 % short of the GPU time", norm)
+        for tag in ("0.5B", "1.5B", "3B"):
+            self.assertIn(f"{min(short[tag]):.1f}–{max(short[tag]):.1f} % at {tag}", norm)
+        self.assertEqual([round(short[t][0], 1) for t in ("0.5B", "1.5B")], [93.5, 92.3])
+        self.assertIn("(7.4 vs 114.1 ms; 24.9 vs 323.7 ms)", norm)
+        ch_short = [100 * (1 - sync[t]["summary"]["chunks"]["call_only_ms"] /
+                           sync[t]["summary"]["chunks"]["event_ms"]) for t in ("0.5B", "1.5B", "3B")]
+        self.assertEqual([f"{x:.1f}" for x in ch_short], ["7.0", "5.8", "3.6"])
+        self.assertIn("(7.0 / 5.8 / 3.6 % short at 0.5B / 1.5B / 3B)", norm)
+        gaps = [max(abs(d["summary"][m]["call_plus_sync_ms"] - d["summary"][m]["event_ms"])
+                    for m in d["summary"]) for d in sync.values()]
+        self.assertEqual([f"{g:.2f}" for g in gaps], ["0.03", "0.05", "0.06"])
+        self.assertIn("to 0.06 ms at every size (largest gap 0.03, 0.05 and 0.06 ms at 0.5B, 1.5B, 3B)",
+                      norm)
+        # the event column vs the example-0 rows of the timing run
+        t0 = {tag: _load(fn) for tag, fn in (("0.5B", "timing_0.5b_n3_cudnn_r20.json"),
+              ("1.5B", "timing_1.5b_n3_cudnn.json"), ("3B", "timing_3b_n3_cudnn.json"))}
+        dev = {}
+        for tag in ("0.5B", "1.5B", "3B"):
+            ex0 = t0[tag]["examples"][0]
+            dev[tag] = {m: 100 * (sync[tag]["summary"][m]["event_ms"] / ex0["modes"][m]["ms"] - 1)
+                        for m in ("full", "naive", "cacheblend", "prophetkv")}
+            dev[tag]["chunks"] = 100 * (sync[tag]["summary"]["chunks"]["event_ms"] /
+                                        ex0["chunks_ms"] - 1)
+        over = sorted(f"{t}/{k}" for t in dev for k, x in dev[t].items() if abs(x) > 8)
+        self.assertEqual(over, ["0.5B/naive"])
+        self.assertLess(abs(dev["0.5B"]["naive"]), 20)
+        self.assertIn("within 8 % for every mode except the 0.5B naive call (11.3 vs 13.8 ms)", norm)
+        self.assertEqual(f"{sync['0.5B']['summary']['naive']['event_ms']:.1f}", "11.3")
+        self.assertEqual(f"{t0['0.5B']['examples'][0]['modes']['naive']['ms']:.1f}", "13.8")
+        self.assertIn("reads 7.4 of 114.1 ms and 24.9 of 323.7 ms", readme)
+        self.assertIn("24–94 % short of GPU time for the four modes at every size", readme)
+        self.assertIn("bench/results/timing_{0.5b,1.5b,3b}_sync_check.json", readme)
         # 0.5B repeat-20 vs single-sample cuDNN table
         old = _load("timing_0.5b_n3_cudnn.json")["summary"]
         new = _load("timing_0.5b_n3_cudnn_r20.json")["summary"]
