@@ -12,6 +12,15 @@ For each example it records the CUDA-event time of the chunk prefill
 only (not the greedy decode) plus ``torch.cuda.max_memory_allocated`` during
 that call.
 
+``--warmups`` (default 1) untimed calls per mode on each example's own shapes
+precede the timed calls: cuDNN attention builds a plan per (R, S) shape on
+first use and the allocator is cold before the first call, so a single cold
+call is not a steady-state number.  ``--repeats`` (default 1) timed calls per
+mode and for the chunk prefill give a distribution: each mode stores every
+sample (``samples_ms``) with mean (``ms``), median and p90, and the summary
+pools all timed calls of a mode across the examples.  With the defaults the
+output is the single-sample format the earlier ``timing_*.json`` files use.
+
 Scope: these are relative numbers inside this HuggingFace reference engine on
 one GPU; they are not latency predictions for a vLLM/LMCache serving stack
 (kernels, batching and page management are different there).
@@ -22,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import statistics
 import sys
 
 import torch
@@ -32,6 +42,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from bench.common import build_example_tokens  # noqa: E402
+from bench.latency import percentile  # noqa: E402
 from prophetkv.hf_engine import BlendEngine  # noqa: E402
 
 MODES = ("full", "naive", "cacheblend", "prophetkv")
@@ -47,8 +58,17 @@ def parse_args(argv=None):
     ap.add_argument("--p", type=float, default=0.2)
     ap.add_argument("--check-layer", type=int, default=1)
     ap.add_argument("--modes", default=",".join(MODES))
+    ap.add_argument("--warmups", type=int, default=1,
+                    help="untimed calls per mode on each example's shapes before timing")
+    ap.add_argument("--repeats", type=int, default=1,
+                    help="timed calls per mode (and per chunk prefill)")
     ap.add_argument("--out", default="")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    if args.repeats < 1:
+        ap.error("--repeats must be >= 1")
+    if args.warmups < 0:
+        ap.error("--warmups must be >= 0")
+    return args
 
 
 def _event_time(fn, device) -> tuple[float, int]:
@@ -62,6 +82,27 @@ def _event_time(fn, device) -> tuple[float, int]:
     end.record()
     torch.cuda.synchronize(device)
     return float(start.elapsed_time(end)), int(torch.cuda.max_memory_allocated(device))
+
+
+def sample_stats(samples: list[float]) -> dict:
+    """Mean, median and p90 (linear-interpolated) of timed call samples, ms."""
+    if not samples:
+        raise ValueError("no timing samples")
+    return {
+        "mean": statistics.fmean(samples),
+        "median": percentile(samples, 0.5),
+        "p90": percentile(samples, 0.9),
+    }
+
+
+def _time_repeated(fn, device, repeats: int) -> tuple[list[float], int]:
+    """Time ``fn()`` ``repeats`` times; return ([ms, ...], worst peak bytes)."""
+    samples, peak = [], 0
+    for _ in range(repeats):
+        ms, alloc = _event_time(fn, device)
+        samples.append(ms)
+        peak = max(peak, alloc)
+    return samples, peak
 
 
 def run(args) -> dict:
@@ -92,18 +133,19 @@ def run(args) -> dict:
             states = [engine.chunk_kv(prefix_ids)] + [engine.chunk_kv(ch) for ch in chunk_ids]
             return engine.assemble_context(states)
 
-        # one warm-up of the chunk prefill + full path (allocator, kernels)
-        ctx_k, ctx_v = chunk_prefill()
-        engine.full(ctx_ids, query_ids)
+        # untimed warm-ups of the chunk prefill + full path (allocator, kernels)
+        for _ in range(args.warmups):
+            chunk_prefill()
+            engine.full(ctx_ids, query_ids)
         torch.cuda.synchronize(device)
         torch.cuda.empty_cache()
 
-        chunks_ms, chunks_peak = _event_time(chunk_prefill, device)
+        chunk_samples, chunks_peak = _time_repeated(chunk_prefill, device, args.repeats)
+        chunk_stats = sample_stats(chunk_samples)
         ctx_k, ctx_v = chunk_prefill()
         torch.cuda.empty_cache()
 
         out = {}
-        warmed = set()  # per example: cuDNN attention builds a plan per shape
         for mode in modes:
             if mode == "full":
                 fn = lambda: engine.full(ctx_ids, query_ids)
@@ -118,21 +160,32 @@ def run(args) -> dict:
                 fn = lambda: engine.prophetkv(ctx_k, ctx_v, ctx_ids, query_ids, p=args.p)
             else:
                 raise ValueError(mode)
-            if mode not in warmed:
-                # First call of a mode on THIS example's shapes pays one-time
-                # kernel/allocator setup (the un-warmed 0.5B naive call showed
-                # 678 ms vs 12 ms; the cuDNN attention path builds a plan per
-                # (R, S) shape: ~20-230 ms once, ~1 ms after).  Warm it once
-                # on the example's own shapes and discard before timing.
+            # First call of a mode on THIS example's shapes pays one-time
+            # kernel/allocator setup (the un-warmed 0.5B naive call showed
+            # 678 ms vs 12 ms; the cuDNN attention path builds a plan per
+            # (R, S) shape: ~20-230 ms once, ~1 ms after).  Warm it on the
+            # example's own shapes and discard before timing.
+            for _ in range(args.warmups):
                 fn()
-                torch.cuda.synchronize(device)
+            torch.cuda.synchronize(device)
+            if args.warmups:
                 torch.cuda.empty_cache()
-                warmed.add(mode)
-            ms, peak = _event_time(fn, device)
-            out[mode] = {"ms": round(ms, 2), "peak_mb": round(peak / MB, 1)}
+            samples, peak = _time_repeated(fn, device, args.repeats)
+            st = sample_stats(samples)
+            out[mode] = {
+                "ms": round(st["mean"], 2),
+                "median_ms": round(st["median"], 2),
+                "p90_ms": round(st["p90"], 2),
+                "samples_ms": [round(x, 2) for x in samples],
+                "peak_mb": round(peak / MB, 1),
+            }
         rec = {
             "index": args.start + i, "C": c, "Q": q,
-            "chunks_ms": round(chunks_ms, 2), "chunks_peak_mb": round(chunks_peak / MB, 1),
+            "chunks_ms": round(chunk_stats["mean"], 2),
+            "chunks_median_ms": round(chunk_stats["median"], 2),
+            "chunks_p90_ms": round(chunk_stats["p90"], 2),
+            "chunks_samples_ms": [round(x, 2) for x in chunk_samples],
+            "chunks_peak_mb": round(chunks_peak / MB, 1),
             "modes": out,
         }
         records.append(rec)
@@ -141,17 +194,32 @@ def run(args) -> dict:
 
     summary = {}
     for m in modes:
+        pooled = [x for r in records for x in r["modes"][m]["samples_ms"]]
+        st = sample_stats(pooled)
         summary[m] = {
-            "mean_ms": round(sum(r["modes"][m]["ms"] for r in records) / len(records), 2),
+            "mean_ms": round(st["mean"], 2),
+            "median_ms": round(st["median"], 2),
+            "p90_ms": round(st["p90"], 2),
+            "n_samples": len(pooled),
             "mean_peak_mb": round(sum(r["modes"][m]["peak_mb"] for r in records) / len(records), 1),
         }
+    pooled_chunks = [x for r in records for x in r["chunks_samples_ms"]]
+    cst = sample_stats(pooled_chunks)
     summary["chunks"] = {
-        "mean_ms": round(sum(r["chunks_ms"] for r in records) / len(records), 2),
+        "mean_ms": round(cst["mean"], 2),
+        "median_ms": round(cst["median"], 2),
+        "p90_ms": round(cst["p90"], 2),
+        "n_samples": len(pooled_chunks),
     }
     result = {
         "model": args.model, "dataset": str(args.dataset), "n": len(records),
         "start": args.start, "p": args.p, "check_layer": args.check_layer,
-        "timing": "torch.cuda.Event around the mode call only (no greedy decode)",
+        "warmups": args.warmups, "repeats": args.repeats,
+        "layout": "raw", "softmax_domain": engine.softmax_domain,
+        "masked_attention": engine.masked_attention,
+        "torch": torch.__version__, "gpu": torch.cuda.get_device_name(device),
+        "timing": "torch.cuda.Event around the mode call only (no greedy decode); "
+                   "median/p90 pooled over all timed calls of a mode across the examples",
         "summary": summary, "examples": records,
     }
     if args.out:
