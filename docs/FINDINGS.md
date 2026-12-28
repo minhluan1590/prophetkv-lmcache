@@ -1824,7 +1824,49 @@ Reading:
   totals (46.28 / 104.14 / 204.70 ms) down by about −3.2 / −4.3 / −4.1 %.
   Since the selection itself moves by up to 53 of 1,201 tokens, adopting it
   would need an end-to-end eval (F1, first-token agreement) first; the
-  engine default is unchanged.
+  engine default stays `stage1_attention="dense"`.
+
+**Does the bf16 Stage I attention cost accuracy?  3B Musique, n = 150**
+(`bench/run_eval.py --model Qwen/Qwen2.5-3B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 150 --p 0.2 --layout raw
+--modes prophetkv --stage1-attention bf16`;
+`bench/results/musique_3b_n150_p02_cudnn_bf16stage1.json` against the dense
+Stage I baseline `musique_3b_n150_p02_cudnn.json` — same 150 examples, same
+settings; the engine option is `BlendEngine(stage1_attention="bf16")`, the
+default stays "dense").
+
+| ProphetKV mode | dense Stage I | bf16 Stage I |
+|---|---:|---:|
+| F1 mean | 0.315 | 0.3124 |
+| EM | 0.18 | 0.1733 |
+| EM count | 27 / 150 | 26 / 150 |
+| mean selected | 1,201 | 1,201 |
+| first token equal to dense | — | 143 / 150 |
+| decoded text equal to dense | — | 96 / 150 |
+
+Reading:
+
+* Per example F1: 1 win for bf16, 3 losses, 146 ties (exact two-sided sign
+  test p = 0.625); EM: one example lost, none gained (27 → 26, sign test
+  p = 1.0).  The F1 discordant examples are 12 (0.333 → 0), 39 (0.667 →
+  0.444), 102 (0 → 0.5) and 142 (1.0 → 0.667, the lost EM); 39 and 102 also
+  flip the first token, 12 and 142 do not.
+* The first generated token differs from the dense run on 7 of 150 examples
+  (17, 27, 39, 59, 102, 121, 146); the decoded text differs on 54 of 150.
+  Of the 7 first-token flips, three change only a leading space or
+  capitalisation (17, 27, 59; same F1), two change a wrong answer for
+  another wrong answer (121, 146; F1 0 both) and two change the answer
+  (39, 102).
+* `mean_mode_sec` of `run_eval` is a call-only `perf_counter` wall time
+  without a synchronize (0.1268 vs 0.1567 s here); the three-clock check
+  showed call-only is far short of the GPU time, so it is not a speed
+  comparison.  The GPU-time evidence stays the CUDA-event probe above
+  (1.29x at 3B example 0).
+* Verdict: within sampling noise on this eval (p = 0.625; one EM lost, none
+  gained) — no evidence of an accuracy loss and no evidence of equality
+  either.  The option stays opt-in (default "dense"); flipping the default
+  would need more evals (other datasets and sizes, the first-token probe)
+  first.
 
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =

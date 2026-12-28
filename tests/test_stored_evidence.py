@@ -2151,7 +2151,7 @@ class TestStoredEvidence(unittest.TestCase):
                       f"`dense_bf16` / dense sample-mean ratio and leaving the rest unchanged would take "
                       f"the stage-profile ProphetKV totals ({' / '.join(pkvs)} ms) down by about "
                       f"{' / '.join(vals)} %", text)
-        self.assertIn("the engine default is unchanged", text)
+        self.assertIn("the engine default stays `stage1_attention=\"dense\"`", text)
         # README sentence
         sl = [f"{statistics.fmean(data[t]['dense_samples_ms']) / statistics.fmean(data[t]['results']['sdpa_split']['samples_ms']):.2f}" for t in tags]
         bf = [f"{statistics.fmean(data[t]['dense_samples_ms']) / statistics.fmean(data[t]['results']['dense_bf16']['samples_ms']):.2f}" for t in tags]
@@ -2160,6 +2160,93 @@ class TestStoredEvidence(unittest.TestCase):
                       f"({' / '.join(sl)}x), while the all-bf16 dense path is {' / '.join(bf)}x faster "
                       f"and swaps 6 / 53 / 8 of the 1,201 p = 0.2 selected tokens", readme)
         self.assertIn("`bench/stage1_alt_attention.py`", readme)
+
+    def test_bf16_stage1_eval_evidence(self):
+        """bf16 Stage I attention option: 3B Musique n=150 eval against the
+        dense baseline (F1, EM, first-token agreement) and the docs."""
+        import statistics
+        from bench.stats import sign_test
+        text = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        base = _load("musique_3b_n150_p02_cudnn.json")
+        new = _load("musique_3b_n150_p02_cudnn_bf16stage1.json")
+        self.assertEqual((new["model"], new["n"], new["p"], new["layout"]),
+                         ("Qwen/Qwen2.5-3B-Instruct", 150, 0.2, "raw"))
+        self.assertEqual((new["softmax_domain"], new["stage1_attention"]), ("context", "bf16"))
+        self.assertEqual(new["modes"], ["prophetkv"])
+        self.assertEqual((new["check_layer"], new["max_new_tokens"], new["store_indices"]),
+                         (1, 16, False))
+        self.assertNotIn("stage1_attention", base)
+        self.assertEqual(base["modes"], ["full", "naive", "cacheblend", "prophetkv"])
+        for d in (base, new):
+            self.assertEqual((d["model"], d["n"], d["p"], d["layout"]),
+                             ("Qwen/Qwen2.5-3B-Instruct", 150, 0.2, "raw"))
+            self.assertEqual([e["index"] for e in d["examples"]], list(range(150)))
+        self.assertTrue(all(a["C"] == b["C"] and a["Q"] == b["Q"]
+                            for a, b in zip(base["examples"], new["examples"])))
+        bx = [e["modes"]["prophetkv"] for e in base["examples"]]
+        nx = [e["modes"]["prophetkv"] for e in new["examples"]]
+        for xs, d in ((bx, base), (nx, new)):
+            s = d["summary"]["prophetkv"]
+            self.assertEqual(s["f1"], round(statistics.fmean(x["f1"] for x in xs), 4))
+            self.assertEqual(s["em"], round(statistics.fmean(x["em"] for x in xs), 4))
+            self.assertEqual(s["mean_selected"], round(statistics.fmean(x["selected"] for x in xs)))
+            self.assertEqual(s["mean_mode_sec"], round(statistics.fmean(x["sec_mode"] for x in xs), 4))
+        self.assertEqual((base["summary"]["prophetkv"]["f1"], base["summary"]["prophetkv"]["em"],
+                          sum(x["em"] for x in bx)), (0.315, 0.18, 27))
+        self.assertEqual((new["summary"]["prophetkv"]["f1"], new["summary"]["prophetkv"]["em"],
+                          sum(x["em"] for x in nx)), (0.3124, 0.1733, 26))
+        ft_equal = sum(1 for a, b in zip(bx, nx) if a["first_token_id"] == b["first_token_id"])
+        txt_equal = sum(1 for a, b in zip(bx, nx) if a["text"] == b["text"])
+        self.assertEqual((ft_equal, txt_equal), (143, 96))
+        flips = [i for i, (a, b) in enumerate(zip(bx, nx))
+                 if a["first_token_id"] != b["first_token_id"]]
+        self.assertEqual(flips, [17, 27, 39, 59, 102, 121, 146])
+        f1w = sum(1 for a, b in zip(bx, nx) if b["f1"] > a["f1"])
+        f1l = sum(1 for a, b in zip(bx, nx) if b["f1"] < a["f1"])
+        f1t = 150 - f1w - f1l
+        self.assertEqual((f1w, f1l, f1t), (1, 3, 146))
+        self.assertEqual(sign_test(f1w, f1l), 0.625)
+        emw = sum(1 for a, b in zip(bx, nx) if b["em"] and not a["em"])
+        eml = sum(1 for a, b in zip(bx, nx) if a["em"] and not b["em"])
+        self.assertEqual((emw, eml), (0, 1))
+        self.assertEqual(sign_test(emw, eml), 1.0)
+        disc = [i for i, (a, b) in enumerate(zip(bx, nx)) if a["f1"] != b["f1"]]
+        self.assertEqual(disc, [12, 39, 102, 142])
+        for i in (17, 27, 59, 121, 146):
+            self.assertEqual(bx[i]["f1"], nx[i]["f1"], i)
+        self.assertEqual((bx[121]["f1"], bx[146]["f1"]), (0.0, 0.0))
+        self.assertIn("| F1 mean | 0.315 | 0.3124 |", text)
+        self.assertIn("| EM | 0.18 | 0.1733 |", text)
+        self.assertIn("| EM count | 27 / 150 | 26 / 150 |", text)
+        self.assertIn("| mean selected | 1,201 | 1,201 |", text)
+        self.assertIn("| first token equal to dense | — | 143 / 150 |", text)
+        self.assertIn("| decoded text equal to dense | — | 96 / 150 |", text)
+        self.assertIn(f"Per example F1: {f1w} win for bf16, {f1l} losses, {f1t} ties (exact two-sided "
+                      f"sign test p = {sign_test(f1w, f1l):.3f}); EM: one example lost, none gained "
+                      f"(27 → 26, sign test p = {sign_test(emw, eml):.1f})", text)
+        self.assertIn("The F1 discordant examples are 12 (0.333 → 0), 39 (0.667 → 0.444), 102 (0 → 0.5) "
+                      "and 142 (1.0 → 0.667, the lost EM); 39 and 102 also flip the first token, 12 and "
+                      "142 do not", text)
+        self.assertIn("The first generated token differs from the dense run on 7 of 150 examples "
+                      "(17, 27, 39, 59, 102, 121, 146); the decoded text differs on 54 of 150", text)
+        self.assertEqual(150 - txt_equal, 54)
+        self.assertIn("three change only a leading space or capitalisation (17, 27, 59; same F1), two "
+                      "change a wrong answer for another wrong answer (121, 146; F1 0 both) and two "
+                      "change the answer (39, 102)", text)
+        self.assertIn("mean_mode_sec` of `run_eval` is a call-only `perf_counter` wall time without a "
+                      "synchronize (0.1268 vs 0.1567 s here)", text)
+        self.assertEqual((base["summary"]["prophetkv"]["mean_mode_sec"],
+                          new["summary"]["prophetkv"]["mean_mode_sec"]), (0.1268, 0.1567))
+        self.assertIn("The option stays opt-in (default \"dense\")", text)
+        self.assertIn("An opt-in `BlendEngine(stage1_attention=\"bf16\")` option (`bench/run_eval.py "
+                      "--stage1-attention bf16`) implements that path; on 3B Musique n = 150 its "
+                      "ProphetKV F1 is 0.3124 against 0.3150 for the dense Stage I (EM 26 vs 27 of "
+                      "150, 1 F1 win / 3 losses, sign test p = 0.625; first token equal on 143 / 150 "
+                      "examples), so the default stays dense", readme)
+        dec = " ".join((ROOT / "docs" / "DECISIONS.md").read_text().split())
+        self.assertIn("| 12 | precision of the Stage I attention |", dec)
+        self.assertIn("stage1_attention=\"dense\"`", dec)
 
 if __name__ == "__main__":
     unittest.main()

@@ -428,7 +428,11 @@ cheaper Stage I attention probes (`bench/stage1_alt_attention.py`,
 example 0): masked-SDPA output plus context-only float32 alpha is slower
 than the engine (0.56 / 0.75 / 0.78x), while the all-bf16 dense path is
 1.13 / 1.27 / 1.29x faster and swaps 6 / 53 / 8 of the 1,201 p = 0.2
-selected tokens; the engine default is unchanged. On 3B
+selected tokens. An opt-in `BlendEngine(stage1_attention="bf16")` option
+(`bench/run_eval.py --stage1-attention bf16`) implements that path; on 3B
+Musique n = 150 its ProphetKV F1 is 0.3124 against 0.3150 for the dense
+Stage I (EM 26 vs 27 of 150, 1 F1 win / 3 losses, sign test p = 0.625;
+first token equal on 143 / 150 examples), so the default stays dense. On 3B
 example 0 a GPU-time `p` sweep (`timing_3b_n1_p{0.1,0.2,0.3,0.5}.json`) puts
 CacheBlend at 0.18 / 0.28 / 0.38 / 0.60x of full prefill and ProphetKV at
 0.21 / 0.31 / 0.41 / 0.64x (600 / 1,201 / 1,801 / 3,002 selected tokens);
