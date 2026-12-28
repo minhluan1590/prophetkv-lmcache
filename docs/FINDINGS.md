@@ -863,15 +863,19 @@ Reading:
   stays inside noise of full at every ratio (−0.021 to −0.002, t −0.71 to
   −0.06), while ProphetKV is 0.04–0.05 below full at p = 0.1–0.3 (t −1.56
   to −1.47, not significant) and at full level at p = 0.5 (+0.007, t 0.38).
-  Neither method shows a monotone accuracy-vs-ratio trend at n = 150 (F1
-  means: CacheBlend 0.285–0.304, ProphetKV 0.254–0.313 across p = 0.1–0.5).
+* The F1 means do not fall as fewer tokens are recomputed: CacheBlend runs
+  0.285, 0.289, 0.304, 0.300 and ProphetKV 0.254, 0.261, 0.264, 0.313
+  across p = 0.1–0.5.  ProphetKV's sequence rises monotonically with the
+  ratio (+0.059 from p = 0.1 to 0.5, t 1.86, p 0.062) — not significant,
+  and the only monotone column of this sweep.
 * ProphetKV − CacheBlend is negative at p = 0.1–0.3 (largest at p = 0.3:
   −0.040, t −1.72, p 0.085) and near zero at p = 0.5 (+0.013, t 0.67); no
   comparison in this sweep reaches p < 0.05 (smallest p 0.085).
-* Together with the Musique sweep above: at n = 150 with this model the
-  paired standard error (~0.02–0.03 F1) is about as large as the effect of
-  the recompute ratio between 0.1 and 0.5, so neither sweep resolves the
-  paper's accuracy-vs-recompute curve.
+* Together with the Musique sweep above: in three of these four rule
+  columns the F1 gain from p = 0.1 to p = 0.5 is smaller than one paired
+  standard error, and in the fourth (ProphetKV here) it is 1.86 standard
+  errors — so neither sweep resolves the paper's accuracy-vs-recompute
+  curve.
 
 **Recompute-ratio sweep, Qwen2.5-1.5B-Instruct, WikiMQA n=150, chat layout**
 (`bench/results/wikimqa_1.5b_n150_sweep_chat_p{0.1,0.2,0.3,0.5,1.0}.json`,
@@ -909,15 +913,18 @@ Reading:
   CacheBlend at p = 0.1 −0.0435, t −1.66, p 0.096; CacheBlend at
   p = 0.5 +0.0280, t 1.19, p 0.233).
 * ProphetKV − CacheBlend is not significant at any p (|t| ≤ 1.88;
-  smallest p 0.060 at p = 0.5, −0.040).  No monotone accuracy-vs-ratio
-  trend appears at n = 150 (F1 means: CacheBlend 0.232–0.304, ProphetKV
-  0.224–0.269 across p = 0.1–0.5).
+  smallest p 0.060 at p = 0.5, −0.040).
+* CacheBlend's F1 rises monotonically with the recompute ratio — 0.232,
+  0.248, 0.265, 0.304 across p = 0.1–0.5, a gain of +0.072 from p = 0.1 to
+  0.5 (t 3.31, p 0.001) — the only one of the ten rule columns in the five
+  sweeps whose gain exceeds three paired standard errors.  ProphetKV's
+  sequence does not (0.242, 0.224, 0.269, 0.264; +0.021, t 0.82).
 * Compared with the raw-layout WikiMQA sweep above (full 0.3060): the
-  chat template lowers full-prefill F1 (0.2758) but leaves the picture
-  the same — reuse inside noise of full, neither rule separated from
-  the other, and the p = 1.0 identity exact.  As with the raw sweep,
-  the paired SE (~0.02–0.03 F1) is as large as the effect of the ratio,
-  so this n does not resolve the accuracy-vs-recompute curve.
+  chat template lowers full-prefill F1 (0.2758); reuse stays inside noise
+  of full at every ratio, neither rule is separated from the other, and
+  the p = 1.0 identity is exact — while CacheBlend's F1 tracks the ratio
+  (the bullet above), the one place in the five sweeps where mean F1
+  follows the recompute ratio beyond doubt.
 
 **Recompute-ratio sweep, Qwen2.5-0.5B-Instruct, Musique n=150**
 (`bench/results/musique_0.5b_n150_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
@@ -1136,12 +1143,15 @@ Reading:
   8 → 15 → 16 → 22; WikiMQA raw at 0.5B 25 → 30 → 39 → 62 and
   18 → 28 → 30 → 44.  At p = 1.0 ProphetKV reproduces the full answer on
   150/150 in every setting (the identity).
-* The ratio therefore does move the outputs towards full prefill, although
-  mean F1 shows no trend at n = 150 (the sweep sections above).  From
-  p = 0.1 to p = 0.5 the agreement-with-full counts rise by several times
-  their sampling error in all ten columns (for example 8 → 34 and 31 → 71
-  on Musique raw), while the F1 means of the same runs move by less than
-  the paired standard error.  At 0.5B the rise starts from a low level:
+* The ratio therefore moves the outputs towards full prefill; mean F1
+  follows in only some of the columns.  From p = 0.1 to p = 0.5 the
+  agreement-with-full counts rise by several times their sampling error
+  in all ten columns (for example 8 → 34 and 31 → 71 on Musique raw).  The
+  F1 means of the same runs rise monotonically in two of the ten columns
+  (1.5B WikiMQA raw, ProphetKV: 0.254 → 0.313, +0.059, t 1.86; 1.5B
+  WikiMQA chat, CacheBlend: 0.232 → 0.304, +0.072, t 3.31, p 0.001) and
+  in six columns the gain from p = 0.1 to 0.5 is smaller than one paired
+  standard error.  At 0.5B the agreement rise starts from a low level:
   even at p = 0.5 only 38/150 and 22/150 answers equal full's on Musique
   (ProphetKV and CacheBlend), 62/150 and 44/150 on WikiMQA.
 * ProphetKV agrees with full more often than CacheBlend at every ratio in

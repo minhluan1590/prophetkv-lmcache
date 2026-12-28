@@ -610,8 +610,8 @@ class TestStoredEvidence(unittest.TestCase):
         hw = [r["holm_p"] for r in _load("holm_wikimqa_0.5b.json")["settings"][0]["rows"]
               if r["holm_p"] is not None]
         self.assertEqual(len(hw), 8)
-        if max(hw) == min(hw) == 1.0:
-            self.assertIn("after the Holm adjustment every p is 1.000", prose)
+        self.assertEqual((min(hw), max(hw)), (1.0, 1.0))
+        self.assertIn("after the Holm adjustment every p is 1.000", prose)
         # power: quoted ranges; every |mean| below its MDE
         pw = [r for r in _load("power_wikimqa_0.5b.json")["rows"] if r["mde"] is not None]
         self.assertEqual(len(pw), 12)
@@ -626,6 +626,54 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{ag[0.5]['full-cacheblend']['same']}/150 (CacheBlend) at p = 0.5, against "
                       f"{b[0.5]['full-prophetkv']['same']} and "
                       f"{b[0.5]['full-cacheblend']['same']} at 1.5B", prose)
+
+    def test_f1_trend_claims(self):
+        """Mean F1 across the recompute ratio: which of the ten rule columns rise
+        monotonically, and how large the p = 0.1 to 0.5 gain is in paired SEs."""
+        from bench.stats import compare
+        settings = [("1.5B Musique", "musique_1.5b_n150_sweep_p{}.json"),
+                    ("1.5B WikiMQA", "wikimqa_1.5b_n150_sweep_p{}.json"),
+                    ("1.5B WikiMQA chat", "wikimqa_1.5b_n150_sweep_chat_p{}.json"),
+                    ("0.5B Musique", "musique_0.5b_n150_sweep_p{}.json"),
+                    ("0.5B WikiMQA", "wikimqa_0.5b_n150_sweep_p{}.json")]
+        gains, monotone = {}, []
+        for label, pat in settings:
+            runs = [_load(pat.format(q))["examples"] for q in ("0.1", "0.2", "0.3", "0.5")]
+            for m in ("cacheblend", "prophetkv"):
+                seq = [sum(e["modes"][m]["f1"] for e in ex) / len(ex) for ex in runs]
+                if [round(x, 4) for x in seq] == sorted(round(x, 4) for x in seq):
+                    monotone.append((label, m))
+                c = compare([e["modes"][m]["f1"] for e in runs[-1]],
+                            [e["modes"][m]["f1"] for e in runs[0]])
+                gains[(label, m)] = c
+        self.assertEqual(monotone, [("1.5B WikiMQA", "prophetkv"),
+                                    ("1.5B WikiMQA chat", "cacheblend")])
+        self.assertEqual(sum(1 for c in gains.values() if abs(c["mean"]) < c["se"]), 6)
+        big = [k for k, c in gains.items() if abs(c["mean"]) / c["se"] > 3]
+        self.assertEqual(big, [("1.5B WikiMQA chat", "cacheblend")])
+        chat, wiki = gains[("1.5B WikiMQA chat", "cacheblend")], gains[("1.5B WikiMQA", "prophetkv")]
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("**Recompute-ratio sweep, Qwen2.5-1.5B-Instruct, WikiMQA n=150**")
+        prose = " ".join(text[i:text.index("**Recompute-ratio sweep, Qwen2.5-0.5B-Instruct", i)].split())
+        self.assertIn(f"ratio (+{wiki['mean']:.3f} from p = 0.1 to 0.5, t {wiki['t']:.2f}, "
+                      f"p {wiki['p']:.3f}) — not significant", prose)
+        self.assertIn(f"a gain of +{chat['mean']:.3f} from p = 0.1 to 0.5 (t {chat['t']:.2f}, "
+                      f"p {chat['p']:.3f}) — the only one of the ten rule columns in the five "
+                      "sweeps whose gain exceeds three paired standard errors", prose)
+        # the four rule columns of the two raw-layout 1.5B sweeps
+        four = [gains[(setting, m)] for setting in ("1.5B Musique", "1.5B WikiMQA")
+                for m in ("cacheblend", "prophetkv")]
+        self.assertEqual(sum(1 for c in four if abs(c["mean"]) < c["se"]), 3)
+        self.assertIn(f"it is {abs(wiki['mean']) / wiki['se']:.2f} standard", prose)
+        # the agreement section quotes the same two columns
+        k = text.index("Agreement with full prefill across recompute ratios")
+        prose2 = " ".join(text[k:text.index("**Multiplicity across", k)].split())
+        self.assertIn("rise monotonically in two of the ten columns", prose2)
+        self.assertIn(f"0.254 \u2192 0.313, +{wiki['mean']:.3f}, t {wiki['t']:.2f}", prose2)
+        self.assertIn(f"0.232 \u2192 0.304, +{chat['mean']:.3f}, t {chat['t']:.2f}, "
+                      f"p {chat['p']:.3f}", prose2)
+        self.assertIn("in six columns the gain from p = 0.1 to 0.5 is smaller than one paired", prose2)
+        self.assertNotIn("shows no trend", text[k:text.index("**Multiplicity across", k)])
 
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]
