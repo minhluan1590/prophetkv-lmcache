@@ -7,6 +7,17 @@ listed yet.
 
 ## 2026-12-28
 
+- `59d3663` docs: test count 330
+- `ad43d60` docs: FINDINGS — agreement-vs-ratio reading states effect sizes (no 'scoring noise' claim); 'ProphetKV 71 vs CacheBlend 75' order fixed and pinned with the sampling-error check
+- `1bcb5b9` bench: agreement CLI errors when --reference attaches no 'full' answers (non-overlapping indices), instead of silently dropping the mode
+- `c1ded25` docs: test count 329
+- `94fc841` docs: FINDINGS — agreement with full prefill rises with the recompute ratio in all three 1.5B sweeps; stored-evidence test (recompute, monotonicity, table cells)
+- `d26bbbf` results: exact-text agreement with full prefill across recompute ratios for the three 1.5B sweeps (agreement_1.5b.json regenerated with p and reference)
+- `970c634` bench: agreement.py --reference attaches the full answer to sweep files (index pairing like sweep_table); records p and the reference
+- `996811a` tests: FINDINGS Holm table pinned cell by cell, with the table list and the 24-comparison count
+- `71187b4` bench: multiplicity rounds the raw p like holm_p (holm_p can never round below its raw p); tie and rounding tests
+- `2ae99fc` tests: holm — tied p-values keep a tied block together; drop a duplicate constant-sample test
+- `9f7752d` docs: refresh CHANGELOG snapshot (182 commits, through 690def9)
 - `690def9` docs: test count 319
 - `8351514` docs: FINDINGS — multiplicity across the sweep comparisons (Holm); stored-evidence test
 - `ce04a32` results: Holm-adjusted vs-full p-values for the three 1.5B sweep tables
