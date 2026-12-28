@@ -80,6 +80,10 @@ SETTINGS: tuple[Setting, ...] = (
             "wikimqa_0.5b_n150_sweep_chat_p{}.json", "wikimqa_0.5b_n150_p02_chat.json",
             "sweep_wikimqa_0.5b_chat_table.json", "power_wikimqa_0.5b_chat.json",
             "holm_wikimqa_0.5b_chat.json", "agreement_sweep_wikimqa_0.5b_chat.json"),
+    Setting("musique_3b", "Musique raw 3B", "3b", "musique", "raw",
+            "musique_3b_n150_sweep_p{}.json", "musique_3b_n150_p02_cudnn.json",
+            "sweep_musique_3b_table.json", "power_musique_3b.json",
+            "holm_musique_3b.json", "agreement_sweep_musique_3b.json"),
 )
 
 BY_KEY = {s.key: s for s in SETTINGS}

@@ -1,0 +1,66 @@
+{
+ "tables": [
+  "bench/results/sweep_musique_3b_table.json"
+ ],
+ "settings": [
+  {
+   "table": "bench/results/sweep_musique_3b_table.json",
+   "rows": [
+    {
+     "p": 0.1,
+     "mode": "cacheblend",
+     "vs_full_p": 0.705,
+     "holm_p": 0.705
+    },
+    {
+     "p": 0.1,
+     "mode": "prophetkv",
+     "vs_full_p": 0.06,
+     "holm_p": 0.36
+    },
+    {
+     "p": 0.2,
+     "mode": "cacheblend",
+     "vs_full_p": 0.097,
+     "holm_p": 0.485
+    },
+    {
+     "p": 0.2,
+     "mode": "prophetkv",
+     "vs_full_p": 0.017,
+     "holm_p": 0.136
+    },
+    {
+     "p": 0.3,
+     "mode": "cacheblend",
+     "vs_full_p": 0.104,
+     "holm_p": 0.485
+    },
+    {
+     "p": 0.3,
+     "mode": "prophetkv",
+     "vs_full_p": 0.247,
+     "holm_p": 0.531
+    },
+    {
+     "p": 0.5,
+     "mode": "cacheblend",
+     "vs_full_p": 0.023,
+     "holm_p": 0.161
+    },
+    {
+     "p": 0.5,
+     "mode": "prophetkv",
+     "vs_full_p": 0.177,
+     "holm_p": 0.531
+    },
+    {
+     "p": 1.0,
+     "mode": "prophetkv",
+     "vs_full_p": null,
+     "holm_p": null
+    }
+   ]
+  }
+ ]
+}
