@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `a704f0c` docs: test count 402
+- `654deb0` docs: 3B GPU-time p-sweep (p = 0.1..0.5) in FINDINGS, README + stored test
+- `12b8037` docs: round-20 review fixes (1 agent, 7 findings)
+- `42f1cb4` bench: 3B GPU-time p-sweep on example 0 (timing_3b_n1_p{0.1,0.2,0.3,0.5}.json)
+- `bb90dbc` docs: refresh CHANGELOG snapshot (256 commits, through 12c2e8c)
 - `12c2e8c` docs: test count 401
 - `2ae89cf` docs: Stage II breakdown (attention vs MLP vs projections) at 0.5B, 1.5B and 3B
 - `9eab179` bench: Stage II breakdown at 0.5B, 1.5B and 3B (example 0, stage2_breakdown_*_example0_cudnn.json)
