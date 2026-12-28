@@ -614,7 +614,7 @@ Reading:
 | 0.5B WikiMQA raw | weak same-direction split: ProphetKV ≈ full; CacheBlend slightly flatter than full; ProphetKV slightly sharper than CacheBlend (nominal only) |
 | 1.5B WikiMQA chat | same ordering but weaker: ProphetKV ≈ full; CacheBlend flatter than full (entropy p 0.001); ProphetKV slightly sharper than CacheBlend (n.s.) |
 | 3B Musique raw | reversed: ProphetKV flatter than full (top-1 prob −0.066, p 0.002; entropy +0.222, p 0.001) and flatter than CacheBlend (entropy +0.244, p < 0.001); CacheBlend ≈ full |
-| 3B WikiMQA raw | no split: ProphetKV ≈ full, CacheBlend ≈ full, ProphetKV ≈ CacheBlend (all nine paired differences n.s.) |
+| 3B WikiMQA raw | no significant split: ProphetKV ≈ full, CacheBlend ≈ full, ProphetKV ≈ CacheBlend (all nine paired differences n.s.; wide CIs) |
 
 **Anomaly study — first-token logit probe on WikiMQA, Qwen2.5-0.5B-Instruct,
 n=150, p=0.2, raw layout** (`bench/results/first_token_0.5b_wikimqa_n150_p02.json`;
@@ -1238,8 +1238,8 @@ Reading:
 | 0.5 | ProphetKV | 3,004 | 0.2754 | 0.1400 | +0.0245 (1.35, 0.177) | [−0.0099, +0.0621] |
 | 1.0 | ProphetKV | 6,008 | 0.2509 | 0.1333 | 0.0000 (identical) | [+0.0000, +0.0000] |
 ProphetKV − CacheBlend paired at each p (mean, t, p, W/L/T): 0.1: +0.0453
-(t 2.11, p 0.03; 19/10/121); 0.2: +0.0168 (t 0.79, p 0.43; 18/12/120);
-0.3: −0.0165 (t −0.77, p 0.44; 12/16/122); 0.5: −0.0234 (t −1.28, p 0.20;
+(t 2.11, p 0.035; 19/10/121); 0.2: +0.0168 (t 0.79, p 0.428; 18/12/120);
+0.3: −0.0165 (t −0.77, p 0.440; 12/16/122); 0.5: −0.0234 (t −1.28, p 0.200;
 8/19/123).
 
 Reading:
@@ -1256,7 +1256,7 @@ Reading:
   adjustment over the eight comparisons (0.136 and 0.161;
   `bench/results/holm_musique_3b.json`).
 * The sign of ProphetKV − CacheBlend flips with the ratio: +0.0453 at
-  p = 0.1 (t 2.11, p 0.03; 19/10/121) and +0.0168 at p = 0.2, then
+  p = 0.1 (t 2.11, p 0.035; 19/10/121) and +0.0168 at p = 0.2, then
   −0.0165 at p = 0.3 and −0.0234 at p = 0.5.  The one nominal hit does
   not survive a Bonferroni-style 0.05/4 = 0.0125 threshold over the four
   ratios.
@@ -1304,7 +1304,7 @@ Reading:
   (every row compared one by one).  The two exceptions are the ProphetKV
   losses at p = 0.1 in the two 0.5B chat-layout settings (−0.0664 against
   MDE 0.0622 in Musique chat, −0.0692 against 0.0588 in WikiMQA chat) —
-  the comparisons the Holm adjustment keeps (below).  So the sweep "not
+  two of the comparisons the Holm adjustment keeps (below).  So the sweep "not
   significant" readings are what n = 150 had to say; almost none of them
   is evidence that the true difference is zero.
 * To resolve a 0.04 F1 difference at 80 % power with these SDs the data
@@ -1814,8 +1814,10 @@ Reading:
   −0.042, t −0.72), ProphetKV ≈ CacheBlend (top-1 prob −0.003, t −0.18;
   entropy +0.040, t 0.79).  The 3B Musique raw reversal (ProphetKV flatter
   than full) is therefore not a property of the 3B model alone: on WikiMQA
-  at 3B all three modes sit at full's sharpness.  Naive is flatter than
-  full on entropy (1.279 vs 1.119) while its median gold rank is 1.0.
+  at 3B no mode separates significantly from full on sharpness (though the
+  intervals are wide: CacheBlend − full entropy 95 % CI [−0.159, +0.071],
+  ProphetKV − full [−0.125, +0.114]).  Naive is flatter than full on
+  entropy (1.279 vs 1.119) while its median gold rank is 1.0.
 * Top-1 agreement with full is 57 % (ProphetKV) and 49 % (CacheBlend),
   higher than in the 3B Musique raw probe (47/44 %) and lower than in the
   0.5B WikiMQA raw probe (73/69 %).

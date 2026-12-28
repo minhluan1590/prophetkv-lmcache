@@ -288,7 +288,7 @@ class TestReadmeAtAGlance(unittest.TestCase):
         self.assertIn("Mean F1 follows in only six of the eighteen rule columns (both rules in the "
                       "two 0.5B chat-layout sweeps, plus two 1.5B columns); in eight the change "
                       "from p = 0.1 to 0.5 is smaller than its standard error.", self.block)
-        # the strongest column survives Bonferroni over the sixteen columns
+        # the strongest column survives Bonferroni over the eighteen columns
         strongest = max(gains.values(), key=lambda c: abs(c["mean"]) / c["se"])
         self.assertLess(strongest["p"] * 18, 0.05)
         self.assertNotIn("shows no trend", self.block)
@@ -334,6 +334,38 @@ class TestReadmeAtAGlance(unittest.TestCase):
                        for q in ("0.1", "0.2", "0.3", "0.5")]
                 self.assertEqual([round(x, 4) for x in seq], sorted(round(x, 4) for x in seq), (pat, m))
 
+    def test_3b_sweep_bullet_quoted_from_files(self):
+        """README 3B / Musique sweep bullet: every figure from the stored table,
+        Holm and sweep files."""
+        rows = {(r["p"], r["mode"]): r
+                for r in json.loads((RES / "sweep_musique_3b_table.json").read_text())["rows"]}
+        real = [r for r in rows.values() if r.get("vs_full_t") is not None]
+        self.assertEqual(len(real), 8)
+        self.assertTrue(all(r["vs_full_df1"] > 0 for r in real))
+        self.assertIn(f"from +{min(r['vs_full_df1'] for r in real):.3f} to "
+                      f"+{max(r['vs_full_df1'] for r in real):.3f}", self.block)
+        for m, lab in (("prophetkv", "ProphetKV"), ("cacheblend", "CacheBlend")):
+            seq = ", ".join(f"{rows[(p, m)]['vs_full_df1']:+.3f}".replace("-", "\u2212")
+                            for p in (0.1, 0.2, 0.3, 0.5))
+            self.assertIn(f"{lab} {seq}", self.block)
+        self.assertIn(f"raw p {rows[(0.2, 'prophetkv')]['vs_full_p']:.3f}", self.block)
+        self.assertIn(f"CacheBlend at p = 0.5, {rows[(0.5, 'cacheblend')]['vs_full_p']:.3f}",
+                      self.block)
+        fam = {(r["p"], r["mode"]): r["holm_p"]
+               for r in json.loads((RES / "holm_musique_3b.json").read_text())["settings"][0]["rows"]
+               if r["holm_p"] is not None}
+        self.assertIn(f"neither survives Holm ({fam[(0.2, 'prophetkv')]:.3f}, "
+                      f"{fam[(0.5, 'cacheblend')]:.3f})", self.block)
+        pairs = {}
+        for p in (0.1, 0.2, 0.3, 0.5):
+            ex = json.loads((RES / f"musique_3b_n150_sweep_p{p}.json").read_text())["examples"]
+            pairs[p] = self.stats.compare([e["modes"]["prophetkv"]["f1"] for e in ex],
+                                          [e["modes"]["cacheblend"]["f1"] for e in ex])
+        frag = (f"flips sign: {pairs[0.1]['mean']:+.3f} at p = 0.1 (t {pairs[0.1]['t']:.2f}, "
+                f"p {pairs[0.1]['p']:.3f}), {pairs[0.2]['mean']:+.3f} at 0.2, "
+                f"{pairs[0.3]['mean']:+.3f} at 0.3, {pairs[0.5]['mean']:+.3f} at 0.5")
+        self.assertIn(frag.replace("-", "\u2212"), self.block)
+
     def test_first_token_settings_count(self):
         probes = sorted(p.name for p in RES.glob("first_token_1.5b*_n150_p02*.json"))
         self.assertEqual(len(probes), 4)
@@ -355,9 +387,10 @@ class TestReadmeAtAGlance(unittest.TestCase):
             for f in ("gold_prob", "top1_prob", "entropy"):
                 self.assertGreaterEqual(self.stats.compare(vals(a, f), vals(b, f))["p"], 0.05,
                                         (a, b, f))
-        self.assertIn("On the second dataset at 3B (WikiMQA raw) there is no split: all nine "
-                      "paired differences are non-significant and ProphetKV, CacheBlend and "
-                      "full sit at the same sharpness", self.block)
+        self.assertIn("On the second dataset at 3B (WikiMQA raw) there is no significant "
+                      "split: all nine paired differences are non-significant (the confidence "
+                      "intervals are wide), so ProphetKV, CacheBlend and full are statistically "
+                      "indistinguishable in first-token sharpness", self.block)
 
 
 if __name__ == "__main__":

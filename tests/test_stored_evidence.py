@@ -274,7 +274,8 @@ class TestStoredEvidence(unittest.TestCase):
                      "sweep_wikimqa_1.5b_chat_table.json", "sweep_0.5b_table.json",
                      "sweep_wikimqa_0.5b_table.json", "sweep_musique_1.5b_chat_table.json",
                      "sweep_musique_0.5b_chat_table.json",
-                     "sweep_wikimqa_0.5b_chat_table.json"):
+                     "sweep_wikimqa_0.5b_chat_table.json",
+                     "sweep_musique_3b_table.json"):
             rows = _load(name)["rows"]
             block = text[text.index(name):].splitlines()
             hdr = next(k for k, l in enumerate(block) if l.startswith("| p | mode |"))
@@ -365,7 +366,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(len(allrows), 108)
         ses = [r["se"] for r in allrows]
         self.assertIn(f"{min(ses):.3f}\u2013{max(ses):.3f}", prose)
-        # "in 94 of the 96 comparisons |mean| is below its own MDE"
+        # "in 106 of the 108 comparisons |mean| is below its own MDE"
         over = [(st.label, r) for st in reg.SETTINGS for r in _load(st.power)["rows"]
                 if r["mde"] is not None and abs(r["mean"]) >= r["mde"]]
         self.assertEqual(len(over), 2)
@@ -736,13 +737,37 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("one nominal hit does not survive a Bonferroni-style 0.05/4 = 0.0125 "
                       "threshold", prose)
         self.assertEqual(sum(1 for c in pairs if c["p"] < 0.05 / 4), 0)
-        self.assertIn(f"t {pairs[0]['t']:.2f}, p 0.03", prose)
-        # neither rule's F1 is monotone in p
+        # the paired line quotes mean, t, p (3 dp), W/L/T at each p
+        for c, (mt, tp, pp) in zip(pairs, (("+0.0453", "2.11", "0.035"),
+                                           ("+0.0168", "0.79", "0.428"),
+                                           ("\u22120.0165", "\u22120.77", "0.440"),
+                                           ("\u22120.0234", "\u22121.28", "0.200"))):
+            self.assertEqual(f"{c['mean']:+.4f}".replace("-", "\u2212"), mt)
+            self.assertEqual(f"{c['t']:.2f}".replace("-", "\u2212"), tp)
+            self.assertEqual(f"{c['p']:.3f}", pp)
+            self.assertIn(f"(t {tp}, p {pp};", prose)
+        # the p = 0.2 sweep file reproduces the reference run for both reuse modes
+        for m, want in (("cacheblend", "0.2982"), ("prophetkv", "0.3150")):
+            mean = sum(e["modes"][m]["f1"] for e in files[1]["examples"]) / 150
+            self.assertEqual(f"{mean:.4f}", want)
+            self.assertIn(f"{'CacheBlend' if m == 'cacheblend' else 'ProphetKV'} {want}", prose)
+        # neither rule's F1 is monotone in p; the p = 0.1 -> 0.5 gains are quoted
+        gains = {}
         for m, seq in (("cacheblend", "0.2622 \u2192 0.2982 \u2192 0.2932 \u2192 0.2988"),
                        ("prophetkv", "0.3075 \u2192 0.3150 \u2192 0.2767 \u2192 0.2754")):
             vals = [sum(e["modes"][m]["f1"] for e in f["examples"]) / 150 for f in files[:4]]
             self.assertEqual(" \u2192 ".join(f"{v:.4f}" for v in vals), seq)
             self.assertIn(seq, prose)
+            gains[m] = compare([e["modes"][m]["f1"] for e in files[3]["examples"]],
+                               [e["modes"][m]["f1"] for e in files[0]["examples"]])
+        def sg(x):
+            return f"{x:+.4f}".replace("-", "\u2212")
+        def td(x):
+            return f"{x:.2f}".replace("-", "\u2212")
+        gcb, gpv = gains["cacheblend"], gains["prophetkv"]
+        self.assertIn(f"({sg(gcb['mean'])} from p = 0.1 to 0.5, t {td(gcb['t'])}, "
+                      f"p {gcb['p']:.3f})", prose)
+        self.assertIn(f"({sg(gpv['mean'])}, t {td(gpv['t'])}, p {gpv['p']:.3f})", prose)
         # power: quoted SE and MDE ranges; every |mean| below its MDE
         pw = [r for r in _load("power_musique_3b.json")["rows"] if r["mde"] is not None]
         self.assertEqual(len(pw), 12)
@@ -753,7 +778,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("In all 12 non-degenerate rows |mean| is below its own MDE", prose)
 
     def test_f1_trend_claims(self):
-        """Mean F1 across the recompute ratio in all sixteen rule columns."""
+        """Mean F1 across the recompute ratio in all eighteen rule columns."""
         from bench import sweep_settings as reg
         from bench.stats import compare
         gains, monotone = {}, []
@@ -907,6 +932,13 @@ class TestStoredEvidence(unittest.TestCase):
         readme = (ROOT / "README.md").read_text()
         self.assertIn("**Qwen2.5-3B-Instruct, second dataset \u2014 WikiMQA**", readme)
         self.assertIn("ProphetKV \u2212 CacheBlend +0.051 (SE 0.019, t 2.75, p 0.006)", readme)
+        # the 0.05/5 = 0.01 threshold keeps exactly three of the five pairs
+        surv = sorted(f"{a}-{b}" for a, b in (("prophetkv", "naive"), ("cacheblend", "naive"),
+                                               ("prophetkv", "cacheblend"), ("prophetkv", "full"),
+                                               ("cacheblend", "full"))
+                      if compare(f(a), f(b))["p"] < 0.05 / 5)
+        self.assertEqual(surv, ["cacheblend-full", "prophetkv-cacheblend", "prophetkv-naive"])
+        self.assertIn("three of the five pass 0.05/5 = 0.01", " ".join(readme.split()))
 
     def test_first_token_probe_summary_tables_and_agreement_in_findings(self):
         """Every probe's summary-table rows and Top-1 agreement line in
@@ -1046,9 +1078,10 @@ class TestStoredEvidence(unittest.TestCase):
 
     def test_3b_wikimqa_probe_pair_rows_and_reading(self):
         """The 3B WikiMQA first-token section: summary + paired rows match the
-        stored probe, all nine paired differences are n.s. (no sharpness
-        split), crosscheck 150/150 x4, and the sharpness summary table names
-        the probe."""
+        stored probe, all nine paired differences are n.s. (no significant
+        sharpness split), the quoted gold-prob, sharpness, rank and agreement
+        numbers recompute, crosscheck 150/150 x4, and the sharpness summary
+        table names the probe."""
         from bench.first_token_probe import summarize
         from bench.first_token_analyze import findings_rows
         d = _load("first_token_3b_wikimqa_n150_p02.json")
@@ -1070,14 +1103,14 @@ class TestStoredEvidence(unittest.TestCase):
         window = " ".join(text[k:text.index("## 5.", k)].split())
         self.assertIn("No sharpness split at all: all nine paired differences are "
                       "non-significant", window)
-        # recompute every quoted sharpness pair from the probe examples
+        # recompute the quoted gold-prob, sharpness, rank and agreement numbers
         from bench.stats import compare
         ex = d["examples"]
         def vals(m, field):
             return [e["modes"][m][field] for e in ex]
-        self.assertTrue(all(compare(vals(a, f), vals(b, f))["p"] >= 0.05 for a, b in
-                        (("prophetkv", "full"), ("cacheblend", "full"), ("prophetkv", "cacheblend"))
-                        for f in ("gold_prob", "top1_prob", "entropy")))
+        pairs = (("prophetkv", "full"), ("cacheblend", "full"), ("prophetkv", "cacheblend"))
+        self.assertTrue(all(compare(vals(a, f), vals(b, f))["p"] >= 0.05
+                            for a, b in pairs for f in ("gold_prob", "top1_prob", "entropy")))
         def sgn(x):
             return f"{x:+.3f}".replace("-", "\u2212")
         def td(x):
@@ -1091,10 +1124,41 @@ class TestStoredEvidence(unittest.TestCase):
         r = compare(vals("prophetkv", "gold_prob"), vals("cacheblend", "gold_prob"))
         self.assertIn(f"ProphetKV \u2212 CacheBlend {sgn(r['mean'])} "
                       f"(t {td(r['t'])}, p {r['p']:.3f})", window)
-        pkv_e = compare(vals("prophetkv", "entropy"), vals("full", "entropy"))
-        self.assertIn(f"entropy {pkv_e['mean']:+.3f}".replace("-", "\u2212"), window)
-        self.assertIn("| 3B WikiMQA raw | no split: ProphetKV ≈ full, CacheBlend ≈ full, "
-                      "ProphetKV ≈ CacheBlend (all nine paired differences n.s.) |", text)
+        names = {"prophetkv": "ProphetKV", "cacheblend": "CacheBlend"}
+        for a, b in pairs:
+            frags = []
+            for f in ("top1_prob", "entropy"):
+                r = compare(vals(a, f), vals(b, f))
+                label = "top-1 prob" if f == "top1_prob" else "entropy"
+                frags.append(f"{label} {sgn(r['mean'])}, t {td(r['t'])}")
+            self.assertIn(f"{names[a]} \u2248 {names.get(b, 'full')} ({'; '.join(frags)})",
+                          window, (a, b))
+        sm = d["summary"]["modes"]
+        self.assertIn("Median gold rank: " + ", ".join(
+            f"{lab} {sm[m]['median_gold_rank']:.1f}" for m, lab in
+            (("full", "full"), ("naive", "naive"), ("cacheblend", "CacheBlend"),
+             ("prophetkv", "ProphetKV"))), window)
+        self.assertIn("top-1 = gold on " + ", ".join(
+            f"{round(100 * sm[m]['top1_gold_hit_rate'])} % ({lab})" for m, lab in
+            (("full", "full"), ("naive", "naive"), ("cacheblend", "CacheBlend"),
+             ("prophetkv", "ProphetKV"))) + ".", window)
+        self.assertIn(f"Naive is flatter than full on entropy "
+                      f"({sm['naive']['mean_entropy']:.3f} vs {sm['full']['mean_entropy']:.3f})",
+                      window)
+        pr = d["summary"]["pairs"]
+        m3 = _load("first_token_3b_n150_p02.json")["summary"]["pairs"]
+        w05 = _load("first_token_0.5b_wikimqa_n150_p02.json")["summary"]["pairs"]
+        pct = lambda x: round(100 * x)
+        self.assertIn(f"Top-1 agreement with full is {pct(pr['prophetkv vs full']['top1_agreement'])} % "
+                      f"(ProphetKV) and {pct(pr['cacheblend vs full']['top1_agreement'])} % "
+                      f"(CacheBlend), higher than in the 3B Musique raw probe "
+                      f"({pct(m3['prophetkv vs full']['top1_agreement'])}/"
+                      f"{pct(m3['cacheblend vs full']['top1_agreement'])} %) and lower than in the "
+                      f"0.5B WikiMQA raw probe ({pct(w05['prophetkv vs full']['top1_agreement'])}/"
+                      f"{pct(w05['cacheblend vs full']['top1_agreement'])} %)", window)
+        self.assertIn("| 3B WikiMQA raw | no significant split: ProphetKV ≈ full, CacheBlend ≈ "
+                      "full, ProphetKV ≈ CacheBlend (all nine paired differences n.s.; wide "
+                      "CIs) |", text)
         self.assertIn("Summary of the sharpness ordering across the nine probes so far", text)
         self.assertIn("not a property of the 3B model alone", window)
 
