@@ -1,0 +1,3932 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/wikimqa_s.json",
+ "n": 150,
+ "start": 0,
+ "p": 0.2,
+ "check_layer": 1,
+ "max_new_tokens": 16,
+ "softmax_domain": "context",
+ "layout": "raw",
+ "store_indices": false,
+ "modes": [
+  "cacheblend",
+  "prophetkv"
+ ],
+ "summary": {
+  "cacheblend": {
+   "f1": 0.2893,
+   "em": 0.2333,
+   "mean_mode_sec": 0.0955,
+   "mean_selected": 1222
+  },
+  "prophetkv": {
+   "f1": 0.2612,
+   "em": 0.2133,
+   "mean_mode_sec": 0.0561,
+   "mean_selected": 1222
+  }
+ },
+ "examples": [
+  {
+   "C": 6748,
+   "Q": 44,
+   "chunks_sec": 2.0352,
+   "modes": {
+    "cacheblend": {
+     "text": " in 1667, gyorgy ( 1667",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.8377,
+     "sec_gen": 0.8191,
+     "selected": 1349
+    },
+    "prophetkv": {
+     "text": " gedern, 1667 - gedern, 169",
+     "first_token_id": 52193,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1883,
+     "sec_gen": 0.2151,
+     "selected": 1349
+    }
+   },
+   "index": 0
+  },
+  {
+   "C": 6004,
+   "Q": 46,
+   "chunks_sec": 0.3423,
+   "modes": {
+    "cacheblend": {
+     "text": " Anne Catherine Emmerich.",
+     "first_token_id": 27926,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1321,
+     "sec_gen": 0.1406,
+     "selected": 1200
+    },
+    "prophetkv": {
+     "text": " Anne Catherine Emmerich.",
+     "first_token_id": 27926,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0497,
+     "sec_gen": 0.1408,
+     "selected": 1200
+    }
+   },
+   "index": 1
+  },
+  {
+   "C": 6538,
+   "Q": 43,
+   "chunks_sec": 0.3652,
+   "modes": {
+    "cacheblend": {
+     "text": " los angeles\nQuestion:What is the name of the film that director Ian",
+     "first_token_id": 2478,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0925,
+     "sec_gen": 0.2291,
+     "selected": 1307
+    },
+    "prophetkv": {
+     "text": " los angeles.",
+     "first_token_id": 2478,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0622,
+     "sec_gen": 0.1169,
+     "selected": 1307
+    }
+   },
+   "index": 2
+  },
+  {
+   "C": 5940,
+   "Q": 53,
+   "chunks_sec": 0.335,
+   "modes": {
+    "cacheblend": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0843,
+     "sec_gen": 0.0817,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.054,
+     "sec_gen": 0.0829,
+     "selected": 1188
+    }
+   },
+   "index": 3
+  },
+  {
+   "C": 6711,
+   "Q": 54,
+   "chunks_sec": 0.3969,
+   "modes": {
+    "cacheblend": {
+     "text": "1483 / 1485\n\nQuestion:What is the",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0924,
+     "sec_gen": 0.2402,
+     "selected": 1342
+    },
+    "prophetkv": {
+     "text": "1483 / 1485\nQuestion:What is the",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0654,
+     "sec_gen": 0.2392,
+     "selected": 1342
+    }
+   },
+   "index": 4
+  },
+  {
+   "C": 6339,
+   "Q": 45,
+   "chunks_sec": 0.3589,
+   "modes": {
+    "cacheblend": {
+     "text": " Suleiman Ghazi.",
+     "first_token_id": 328,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.086,
+     "sec_gen": 0.1313,
+     "selected": 1267
+    },
+    "prophetkv": {
+     "text": " Elizabeth Herschel Watson.",
+     "first_token_id": 20731,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0561,
+     "sec_gen": 0.1305,
+     "selected": 1267
+    }
+   },
+   "index": 5
+  },
+  {
+   "C": 6480,
+   "Q": 54,
+   "chunks_sec": 0.3687,
+   "modes": {
+    "cacheblend": {
+     "text": " 16 september 1360\nYou are an AI assistant that",
+     "first_token_id": 220,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.09,
+     "sec_gen": 0.2237,
+     "selected": 1296
+    },
+    "prophetkv": {
+     "text": " 1275",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0586,
+     "sec_gen": 0.1226,
+     "selected": 1296
+    }
+   },
+   "index": 6
+  },
+  {
+   "C": 5662,
+   "Q": 41,
+   "chunks_sec": 0.337,
+   "modes": {
+    "cacheblend": {
+     "text": " longinus.",
+     "first_token_id": 1293,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0801,
+     "sec_gen": 0.0912,
+     "selected": 1132
+    },
+    "prophetkv": {
+     "text": " longinus.",
+     "first_token_id": 1293,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0525,
+     "sec_gen": 0.0914,
+     "selected": 1132
+    }
+   },
+   "index": 7
+  },
+  {
+   "C": 6064,
+   "Q": 39,
+   "chunks_sec": 0.3578,
+   "modes": {
+    "cacheblend": {
+     "text": " law before changing to audiovisual media production.",
+     "first_token_id": 2329,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0807,
+     "sec_gen": 0.1559,
+     "selected": 1212
+    },
+    "prophetkv": {
+     "text": " law\nYou are an AI assistant that helps people find information. User will you",
+     "first_token_id": 2329,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0538,
+     "sec_gen": 0.2248,
+     "selected": 1212
+    }
+   },
+   "index": 8
+  },
+  {
+   "C": 6031,
+   "Q": 43,
+   "chunks_sec": 0.3426,
+   "modes": {
+    "cacheblend": {
+     "text": " bob jones university\n\nQuestion:who is the director of the film wine of",
+     "first_token_id": 35192,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0826,
+     "sec_gen": 0.2087,
+     "selected": 1206
+    },
+    "prophetkv": {
+     "text": " Toledo museum of art. Toledo museum of art. Toledo museum of art. Toledo",
+     "first_token_id": 72277,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0492,
+     "sec_gen": 0.212,
+     "selected": 1206
+    }
+   },
+   "index": 9
+  },
+  {
+   "C": 6191,
+   "Q": 52,
+   "chunks_sec": 0.3567,
+   "modes": {
+    "cacheblend": {
+     "text": " The House Of The Seven Hawks\n\nQuestion:who directed the film \"the house",
+     "first_token_id": 576,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0939,
+     "sec_gen": 0.2259,
+     "selected": 1238
+    },
+    "prophetkv": {
+     "text": " The House Of The Seven Hawks.",
+     "first_token_id": 576,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0609,
+     "sec_gen": 0.1454,
+     "selected": 1238
+    }
+   },
+   "index": 10
+  },
+  {
+   "C": 6163,
+   "Q": 46,
+   "chunks_sec": 0.3583,
+   "modes": {
+    "cacheblend": {
+     "text": " margaret of flanders\nQuestion:What was the title of Marie of Br",
+     "first_token_id": 18687,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0869,
+     "sec_gen": 0.2161,
+     "selected": 1232
+    },
+    "prophetkv": {
+     "text": " margaret of flanders\nQuestion:who is the paternal grandmother of Marie Of",
+     "first_token_id": 18687,
+     "f1": 0.3333333333333333,
+     "em": false,
+     "sec_mode": 0.0547,
+     "sec_gen": 0.2233,
+     "selected": 1232
+    }
+   },
+   "index": 11
+  },
+  {
+   "C": 5844,
+   "Q": 46,
+   "chunks_sec": 0.3359,
+   "modes": {
+    "cacheblend": {
+     "text": "charles the bald and louis the german.",
+     "first_token_id": 1762,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.085,
+     "sec_gen": 0.1529,
+     "selected": 1168
+    },
+    "prophetkv": {
+     "text": "charles the bald and louis the german.",
+     "first_token_id": 1762,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0489,
+     "sec_gen": 0.1479,
+     "selected": 1168
+    }
+   },
+   "index": 12
+  },
+  {
+   "C": 6354,
+   "Q": 43,
+   "chunks_sec": 0.367,
+   "modes": {
+    "cacheblend": {
+     "text": "1803\nQuestion:What was the name of the book that William",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0928,
+     "sec_gen": 0.2252,
+     "selected": 1270
+    },
+    "prophetkv": {
+     "text": "1700",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0611,
+     "sec_gen": 0.1141,
+     "selected": 1270
+    }
+   },
+   "index": 13
+  },
+  {
+   "C": 5925,
+   "Q": 43,
+   "chunks_sec": 0.334,
+   "modes": {
+    "cacheblend": {
+     "text": " american\n\nQuestion:who is the director of the film \"The Doctor Blakes",
+     "first_token_id": 38442,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0835,
+     "sec_gen": 0.2032,
+     "selected": 1185
+    },
+    "prophetkv": {
+     "text": " american.",
+     "first_token_id": 38442,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0495,
+     "sec_gen": 0.0783,
+     "selected": 1185
+    }
+   },
+   "index": 14
+  },
+  {
+   "C": 6371,
+   "Q": 43,
+   "chunks_sec": 0.3772,
+   "modes": {
+    "cacheblend": {
+     "text": " marion byron\nQuestion:who is the wife of the director of film",
+     "first_token_id": 3594,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0875,
+     "sec_gen": 0.2161,
+     "selected": 1274
+    },
+    "prophetkv": {
+     "text": " maria teresa mestre y batista.",
+     "first_token_id": 3594,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0568,
+     "sec_gen": 0.1689,
+     "selected": 1274
+    }
+   },
+   "index": 15
+  },
+  {
+   "C": 6040,
+   "Q": 50,
+   "chunks_sec": 0.3498,
+   "modes": {
+    "cacheblend": {
+     "text": " Indradhanura Chhai",
+     "first_token_id": 2263,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0869,
+     "sec_gen": 0.1209,
+     "selected": 1208
+    },
+    "prophetkv": {
+     "text": " Indradhanura Chhai",
+     "first_token_id": 2263,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0505,
+     "sec_gen": 0.122,
+     "selected": 1208
+    }
+   },
+   "index": 16
+  },
+  {
+   "C": 5972,
+   "Q": 58,
+   "chunks_sec": 0.3596,
+   "modes": {
+    "cacheblend": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.085,
+     "sec_gen": 0.0808,
+     "selected": 1194
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0551,
+     "sec_gen": 0.0802,
+     "selected": 1194
+    }
+   },
+   "index": 17
+  },
+  {
+   "C": 5445,
+   "Q": 54,
+   "chunks_sec": 0.359,
+   "modes": {
+    "cacheblend": {
+     "text": "yes.",
+     "first_token_id": 9693,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0794,
+     "sec_gen": 0.0792,
+     "selected": 1089
+    },
+    "prophetkv": {
+     "text": " yes.",
+     "first_token_id": 9834,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0523,
+     "sec_gen": 0.0795,
+     "selected": 1089
+    }
+   },
+   "index": 18
+  },
+  {
+   "C": 5909,
+   "Q": 45,
+   "chunks_sec": 0.3562,
+   "modes": {
+    "cacheblend": {
+     "text": "delhi, whose father's name is mukesh kumar saxena.",
+     "first_token_id": 9588,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.081,
+     "sec_gen": 0.2023,
+     "selected": 1181
+    },
+    "prophetkv": {
+     "text": "delhi, whose father's name is mukesh kumar saxena.",
+     "first_token_id": 9588,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0488,
+     "sec_gen": 0.2032,
+     "selected": 1181
+    }
+   },
+   "index": 19
+  },
+  {
+   "C": 5869,
+   "Q": 45,
+   "chunks_sec": 0.3458,
+   "modes": {
+    "cacheblend": {
+     "text": "passau, italy. \n\nThis answer is derived from the information provided in",
+     "first_token_id": 6385,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0791,
+     "sec_gen": 0.2063,
+     "selected": 1173
+    },
+    "prophetkv": {
+     "text": " hamar.",
+     "first_token_id": 13515,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0487,
+     "sec_gen": 0.0862,
+     "selected": 1173
+    }
+   },
+   "index": 20
+  },
+  {
+   "C": 6037,
+   "Q": 45,
+   "chunks_sec": 0.3546,
+   "modes": {
+    "cacheblend": {
+     "text": " houston, texas\nQuestion:what is the name of the song that was",
+     "first_token_id": 305,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0852,
+     "sec_gen": 0.2067,
+     "selected": 1207
+    },
+    "prophetkv": {
+     "text": " houston, texas.",
+     "first_token_id": 305,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0493,
+     "sec_gen": 0.1065,
+     "selected": 1207
+    }
+   },
+   "index": 21
+  },
+  {
+   "C": 6124,
+   "Q": 50,
+   "chunks_sec": 0.3697,
+   "modes": {
+    "cacheblend": {
+     "text": " Hell Up In Harlem.",
+     "first_token_id": 23887,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0881,
+     "sec_gen": 0.1107,
+     "selected": 1224
+    },
+    "prophetkv": {
+     "text": " Hell Up In Harlem.",
+     "first_token_id": 23887,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0511,
+     "sec_gen": 0.1079,
+     "selected": 1224
+    }
+   },
+   "index": 22
+  },
+  {
+   "C": 6423,
+   "Q": 48,
+   "chunks_sec": 0.3764,
+   "modes": {
+    "cacheblend": {
+     "text": " Cipriano Castro\nQuestion:What is the name of the grand d",
+     "first_token_id": 356,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.097,
+     "sec_gen": 0.2277,
+     "selected": 1284
+    },
+    "prophetkv": {
+     "text": " Cipriano Castro\nDamir Nik\u0161i\u0107 was born first.",
+     "first_token_id": 356,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0615,
+     "sec_gen": 0.2275,
+     "selected": 1284
+    }
+   },
+   "index": 23
+  },
+  {
+   "C": 6201,
+   "Q": 51,
+   "chunks_sec": 0.3718,
+   "modes": {
+    "cacheblend": {
+     "text": " Monster On The Campus.",
+     "first_token_id": 27973,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0952,
+     "sec_gen": 0.1171,
+     "selected": 1240
+    },
+    "prophetkv": {
+     "text": " The Year Of The Rabbit.",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0556,
+     "sec_gen": 0.1293,
+     "selected": 1240
+    }
+   },
+   "index": 24
+  },
+  {
+   "C": 6061,
+   "Q": 52,
+   "chunks_sec": 0.3457,
+   "modes": {
+    "cacheblend": {
+     "text": " Guy Arvely Dolsin is younger than Altu\u011f \u00c7elikb",
+     "first_token_id": 25273,
+     "f1": 0.2,
+     "em": false,
+     "sec_mode": 0.0845,
+     "sec_gen": 0.2195,
+     "selected": 1212
+    },
+    "prophetkv": {
+     "text": " Guy Arvely Dolsin is younger than Altu\u011f \u00c7elikb",
+     "first_token_id": 25273,
+     "f1": 0.2,
+     "em": false,
+     "sec_mode": 0.0561,
+     "sec_gen": 0.2202,
+     "selected": 1212
+    }
+   },
+   "index": 25
+  },
+  {
+   "C": 6056,
+   "Q": 47,
+   "chunks_sec": 0.3546,
+   "modes": {
+    "cacheblend": {
+     "text": "Jugband Blues\n\nQuestion:Which song was released first, \"Magnet",
+     "first_token_id": 41,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0903,
+     "sec_gen": 0.2126,
+     "selected": 1211
+    },
+    "prophetkv": {
+     "text": "Joel The Lump Of Coal.",
+     "first_token_id": 22493,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0543,
+     "sec_gen": 0.1318,
+     "selected": 1211
+    }
+   },
+   "index": 26
+  },
+  {
+   "C": 5642,
+   "Q": 45,
+   "chunks_sec": 0.343,
+   "modes": {
+    "cacheblend": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0828,
+     "sec_gen": 0.0837,
+     "selected": 1128
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0534,
+     "sec_gen": 0.0808,
+     "selected": 1128
+    }
+   },
+   "index": 27
+  },
+  {
+   "C": 6326,
+   "Q": 43,
+   "chunks_sec": 0.3765,
+   "modes": {
+    "cacheblend": {
+     "text": " humphrey de trafford, 3rd baronet\nQuestion:What",
+     "first_token_id": 2784,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0912,
+     "sec_gen": 0.2273,
+     "selected": 1265
+    },
+    "prophetkv": {
+     "text": " frederick ii eugene, duke of york.",
+     "first_token_id": 3457,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0604,
+     "sec_gen": 0.1994,
+     "selected": 1265
+    }
+   },
+   "index": 28
+  },
+  {
+   "C": 5762,
+   "Q": 45,
+   "chunks_sec": 0.3535,
+   "modes": {
+    "cacheblend": {
+     "text": " paris. \nQuestion: what is the name of the film that is directed by",
+     "first_token_id": 40858,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0826,
+     "sec_gen": 0.2109,
+     "selected": 1152
+    },
+    "prophetkv": {
+     "text": " madrid,",
+     "first_token_id": 64787,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0514,
+     "sec_gen": 0.0792,
+     "selected": 1152
+    }
+   },
+   "index": 29
+  },
+  {
+   "C": 7020,
+   "Q": 51,
+   "chunks_sec": 0.4142,
+   "modes": {
+    "cacheblend": {
+     "text": "Arthur Acheson, 1st Earl of Gosford\nQuestion:Who",
+     "first_token_id": 59662,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0955,
+     "sec_gen": 0.2448,
+     "selected": 1404
+    },
+    "prophetkv": {
+     "text": " arthur acheson, 1st earl of gosford and",
+     "first_token_id": 796,
+     "f1": 0.6153846153846153,
+     "em": false,
+     "sec_mode": 0.0637,
+     "sec_gen": 0.2449,
+     "selected": 1404
+    }
+   },
+   "index": 30
+  },
+  {
+   "C": 5982,
+   "Q": 40,
+   "chunks_sec": 0.3525,
+   "modes": {
+    "cacheblend": {
+     "text": " Sir Archibald Acheson. \n\nThis answer is derived from the passage",
+     "first_token_id": 16759,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0867,
+     "sec_gen": 0.2151,
+     "selected": 1196
+    },
+    "prophetkv": {
+     "text": " sir john bernard, 4th baronet.",
+     "first_token_id": 27048,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0485,
+     "sec_gen": 0.1755,
+     "selected": 1196
+    }
+   },
+   "index": 31
+  },
+  {
+   "C": 5985,
+   "Q": 45,
+   "chunks_sec": 0.3584,
+   "modes": {
+    "cacheblend": {
+     "text": " goring - on - thames, at the age of 53.",
+     "first_token_id": 342,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.087,
+     "sec_gen": 0.2152,
+     "selected": 1197
+    },
+    "prophetkv": {
+     "text": " goring - on - thames,",
+     "first_token_id": 342,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0504,
+     "sec_gen": 0.1438,
+     "selected": 1197
+    }
+   },
+   "index": 32
+  },
+  {
+   "C": 6211,
+   "Q": 60,
+   "chunks_sec": 0.3689,
+   "modes": {
+    "cacheblend": {
+     "text": " No. Betrayal (1932 Film) was directed by Peter",
+     "first_token_id": 2308,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0935,
+     "sec_gen": 0.2306,
+     "selected": 1242
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0613,
+     "sec_gen": 0.0958,
+     "selected": 1242
+    }
+   },
+   "index": 33
+  },
+  {
+   "C": 6414,
+   "Q": 48,
+   "chunks_sec": 0.3713,
+   "modes": {
+    "cacheblend": {
+     "text": " Wooden Crosses\n\nQuestion:who is the director of the film 'the deal",
+     "first_token_id": 62492,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0946,
+     "sec_gen": 0.2508,
+     "selected": 1282
+    },
+    "prophetkv": {
+     "text": " Wooden Crosses.",
+     "first_token_id": 62492,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0572,
+     "sec_gen": 0.1172,
+     "selected": 1282
+    }
+   },
+   "index": 34
+  },
+  {
+   "C": 6119,
+   "Q": 45,
+   "chunks_sec": 0.3689,
+   "modes": {
+    "cacheblend": {
+     "text": " Above Rubies\nQuestion:Which of the two films, Above Rubies or",
+     "first_token_id": 43610,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0858,
+     "sec_gen": 0.2356,
+     "selected": 1223
+    },
+    "prophetkv": {
+     "text": " Above Rubies.",
+     "first_token_id": 43610,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0504,
+     "sec_gen": 0.1046,
+     "selected": 1223
+    }
+   },
+   "index": 35
+  },
+  {
+   "C": 6147,
+   "Q": 53,
+   "chunks_sec": 0.4285,
+   "modes": {
+    "cacheblend": {
+     "text": " The Longshot.",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1043,
+     "sec_gen": 0.127,
+     "selected": 1229
+    },
+    "prophetkv": {
+     "text": " The Longshot.",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0589,
+     "sec_gen": 0.1314,
+     "selected": 1229
+    }
+   },
+   "index": 36
+  },
+  {
+   "C": 5869,
+   "Q": 46,
+   "chunks_sec": 0.3784,
+   "modes": {
+    "cacheblend": {
+     "text": " chakwal, pakistan.",
+     "first_token_id": 521,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0878,
+     "sec_gen": 0.127,
+     "selected": 1173
+    },
+    "prophetkv": {
+     "text": " chakwal, pakistan.",
+     "first_token_id": 521,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0549,
+     "sec_gen": 0.1281,
+     "selected": 1173
+    }
+   },
+   "index": 37
+  },
+  {
+   "C": 6197,
+   "Q": 53,
+   "chunks_sec": 0.3784,
+   "modes": {
+    "cacheblend": {
+     "text": " Lyudmyla Olyanovska\n\nQuestion: who was born",
+     "first_token_id": 15953,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0903,
+     "sec_gen": 0.2296,
+     "selected": 1239
+    },
+    "prophetkv": {
+     "text": " Lyudmyla Olyanovska\nQuestion:who was born",
+     "first_token_id": 15953,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0572,
+     "sec_gen": 0.2289,
+     "selected": 1239
+    }
+   },
+   "index": 38
+  },
+  {
+   "C": 5973,
+   "Q": 45,
+   "chunks_sec": 0.3535,
+   "modes": {
+    "cacheblend": {
+     "text": " taparghai, pakistan.",
+     "first_token_id": 15239,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.086,
+     "sec_gen": 0.1249,
+     "selected": 1194
+    },
+    "prophetkv": {
+     "text": " eyup cemetery, istanbul.",
+     "first_token_id": 3912,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0499,
+     "sec_gen": 0.1404,
+     "selected": 1194
+    }
+   },
+   "index": 39
+  },
+  {
+   "C": 5835,
+   "Q": 49,
+   "chunks_sec": 0.3474,
+   "modes": {
+    "cacheblend": {
+     "text": " louis the german",
+     "first_token_id": 96130,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0898,
+     "sec_gen": 0.0894,
+     "selected": 1167
+    },
+    "prophetkv": {
+     "text": "carloman ii of west francia.",
+     "first_token_id": 6918,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0489,
+     "sec_gen": 0.1561,
+     "selected": 1167
+    }
+   },
+   "index": 40
+  },
+  {
+   "C": 6060,
+   "Q": 52,
+   "chunks_sec": 0.3744,
+   "modes": {
+    "cacheblend": {
+     "text": " Henry Goes Arizona.",
+     "first_token_id": 17599,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0825,
+     "sec_gen": 0.1043,
+     "selected": 1212
+    },
+    "prophetkv": {
+     "text": " Tex And The Lord Of The Deep.",
+     "first_token_id": 31468,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0515,
+     "sec_gen": 0.1487,
+     "selected": 1212
+    }
+   },
+   "index": 41
+  },
+  {
+   "C": 6062,
+   "Q": 46,
+   "chunks_sec": 0.3722,
+   "modes": {
+    "cacheblend": {
+     "text": "united states.",
+     "first_token_id": 359,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0844,
+     "sec_gen": 0.1032,
+     "selected": 1212
+    },
+    "prophetkv": {
+     "text": "united states.",
+     "first_token_id": 359,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0514,
+     "sec_gen": 0.1038,
+     "selected": 1212
+    }
+   },
+   "index": 42
+  },
+  {
+   "C": 6112,
+   "Q": 50,
+   "chunks_sec": 0.3583,
+   "modes": {
+    "cacheblend": {
+     "text": "lagu kenangan\nQuestion:who directed the film \"the team\"?\n",
+     "first_token_id": 13363,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0855,
+     "sec_gen": 0.2112,
+     "selected": 1222
+    },
+    "prophetkv": {
+     "text": "lagu kenangan",
+     "first_token_id": 13363,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0505,
+     "sec_gen": 0.1,
+     "selected": 1222
+    }
+   },
+   "index": 43
+  },
+  {
+   "C": 6021,
+   "Q": 56,
+   "chunks_sec": 0.3679,
+   "modes": {
+    "cacheblend": {
+     "text": "switzerland\nQuestion:what is the place of birth of the director of film",
+     "first_token_id": 2280,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.088,
+     "sec_gen": 0.2229,
+     "selected": 1204
+    },
+    "prophetkv": {
+     "text": " barcelona, spain.",
+     "first_token_id": 81414,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0549,
+     "sec_gen": 0.1141,
+     "selected": 1204
+    }
+   },
+   "index": 44
+  },
+  {
+   "C": 6952,
+   "Q": 48,
+   "chunks_sec": 0.4731,
+   "modes": {
+    "cacheblend": {
+     "text": "marie of prussia\nQuestion:What is the name of the first wife",
+     "first_token_id": 5612,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0997,
+     "sec_gen": 0.2452,
+     "selected": 1390
+    },
+    "prophetkv": {
+     "text": "marianne of the netherlands.",
+     "first_token_id": 5612,
+     "f1": 0.28571428571428575,
+     "em": false,
+     "sec_mode": 0.0567,
+     "sec_gen": 0.1528,
+     "selected": 1390
+    }
+   },
+   "index": 45
+  },
+  {
+   "C": 6334,
+   "Q": 48,
+   "chunks_sec": 0.4197,
+   "modes": {
+    "cacheblend": {
+     "text": " in 1270 and was buried there. today her mortal remains rest",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0927,
+     "sec_gen": 0.237,
+     "selected": 1266
+    },
+    "prophetkv": {
+     "text": " vienna.",
+     "first_token_id": 3275,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0562,
+     "sec_gen": 0.1008,
+     "selected": 1266
+    }
+   },
+   "index": 46
+  },
+  {
+   "C": 5866,
+   "Q": 42,
+   "chunks_sec": 0.3483,
+   "modes": {
+    "cacheblend": {
+     "text": "faustina the elder ( wife of emperor antoninus pius and mother",
+     "first_token_id": 3632,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0866,
+     "sec_gen": 0.2222,
+     "selected": 1173
+    },
+    "prophetkv": {
+     "text": "faustina the elder.",
+     "first_token_id": 3632,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0483,
+     "sec_gen": 0.1204,
+     "selected": 1173
+    }
+   },
+   "index": 47
+  },
+  {
+   "C": 5987,
+   "Q": 49,
+   "chunks_sec": 0.3516,
+   "modes": {
+    "cacheblend": {
+     "text": " Riding The California Trail.",
+     "first_token_id": 76319,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0863,
+     "sec_gen": 0.1082,
+     "selected": 1197
+    },
+    "prophetkv": {
+     "text": " Bajo Otro Sol.",
+     "first_token_id": 425,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0498,
+     "sec_gen": 0.1198,
+     "selected": 1197
+    }
+   },
+   "index": 48
+  },
+  {
+   "C": 6048,
+   "Q": 49,
+   "chunks_sec": 0.3635,
+   "modes": {
+    "cacheblend": {
+     "text": " gurpreet kaur saxena\nQuestion:who is the father of",
+     "first_token_id": 342,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0942,
+     "sec_gen": 0.2204,
+     "selected": 1209
+    },
+    "prophetkv": {
+     "text": " gurpreet kaur saxena.",
+     "first_token_id": 342,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.057,
+     "sec_gen": 0.1612,
+     "selected": 1209
+    }
+   },
+   "index": 49
+  },
+  {
+   "C": 6386,
+   "Q": 44,
+   "chunks_sec": 0.3803,
+   "modes": {
+    "cacheblend": {
+     "text": " jessica smith\nQuestion:who is the spouse of the director of film",
+     "first_token_id": 502,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0955,
+     "sec_gen": 0.2339,
+     "selected": 1277
+    },
+    "prophetkv": {
+     "text": " joshua leal.",
+     "first_token_id": 502,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0562,
+     "sec_gen": 0.1317,
+     "selected": 1277
+    }
+   },
+   "index": 50
+  },
+  {
+   "C": 6901,
+   "Q": 48,
+   "chunks_sec": 0.4249,
+   "modes": {
+    "cacheblend": {
+     "text": " 7 october 1471\nQuestion:What is the name",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0954,
+     "sec_gen": 0.2479,
+     "selected": 1380
+    },
+    "prophetkv": {
+     "text": " 7 july 1694",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0632,
+     "sec_gen": 0.186,
+     "selected": 1380
+    }
+   },
+   "index": 51
+  },
+  {
+   "C": 6235,
+   "Q": 53,
+   "chunks_sec": 0.3821,
+   "modes": {
+    "cacheblend": {
+     "text": "leon\nQuestion:What was the name of the castle where Joan of Nav",
+     "first_token_id": 273,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0952,
+     "sec_gen": 0.2306,
+     "selected": 1247
+    },
+    "prophetkv": {
+     "text": " paris\nYou are an AI assistant that helps people find information. User will you",
+     "first_token_id": 40858,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0559,
+     "sec_gen": 0.228,
+     "selected": 1247
+    }
+   },
+   "index": 52
+  },
+  {
+   "C": 5872,
+   "Q": 51,
+   "chunks_sec": 0.3476,
+   "modes": {
+    "cacheblend": {
+     "text": " Miley Naa Miley Hum.",
+     "first_token_id": 386,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0843,
+     "sec_gen": 0.1507,
+     "selected": 1174
+    },
+    "prophetkv": {
+     "text": " Dance With A Stranger.",
+     "first_token_id": 29604,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0546,
+     "sec_gen": 0.1197,
+     "selected": 1174
+    }
+   },
+   "index": 53
+  },
+  {
+   "C": 6282,
+   "Q": 50,
+   "chunks_sec": 0.3899,
+   "modes": {
+    "cacheblend": {
+     "text": " Tom Mix In Arabia.",
+     "first_token_id": 8364,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0905,
+     "sec_gen": 0.1259,
+     "selected": 1256
+    },
+    "prophetkv": {
+     "text": " Tom Mix In Arabia.",
+     "first_token_id": 8364,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0572,
+     "sec_gen": 0.1362,
+     "selected": 1256
+    }
+   },
+   "index": 54
+  },
+  {
+   "C": 5887,
+   "Q": 49,
+   "chunks_sec": 0.3543,
+   "modes": {
+    "cacheblend": {
+     "text": " Daughter Of The Jungle.",
+     "first_token_id": 63294,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0854,
+     "sec_gen": 0.1231,
+     "selected": 1177
+    },
+    "prophetkv": {
+     "text": " Daughter Of The Jungle.",
+     "first_token_id": 63294,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0495,
+     "sec_gen": 0.1184,
+     "selected": 1177
+    }
+   },
+   "index": 55
+  },
+  {
+   "C": 5966,
+   "Q": 48,
+   "chunks_sec": 0.4141,
+   "modes": {
+    "cacheblend": {
+     "text": " Dr. Socrates.",
+     "first_token_id": 2926,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.081,
+     "sec_gen": 0.1112,
+     "selected": 1193
+    },
+    "prophetkv": {
+     "text": " Dr. Socrates.",
+     "first_token_id": 2926,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0509,
+     "sec_gen": 0.112,
+     "selected": 1193
+    }
+   },
+   "index": 56
+  },
+  {
+   "C": 5981,
+   "Q": 48,
+   "chunks_sec": 0.3526,
+   "modes": {
+    "cacheblend": {
+     "text": " Woman In The Moon\n\nQuestion:Which film has the director born later, Woman",
+     "first_token_id": 24511,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0878,
+     "sec_gen": 0.2473,
+     "selected": 1196
+    },
+    "prophetkv": {
+     "text": " Woman In The Moon.",
+     "first_token_id": 24511,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0543,
+     "sec_gen": 0.1214,
+     "selected": 1196
+    }
+   },
+   "index": 57
+  },
+  {
+   "C": 5879,
+   "Q": 44,
+   "chunks_sec": 0.3621,
+   "modes": {
+    "cacheblend": {
+     "text": " Peter Rosegger is younger than Ruel Redinger. \n\nThis answer is derived",
+     "first_token_id": 11044,
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.0913,
+     "sec_gen": 0.2352,
+     "selected": 1175
+    },
+    "prophetkv": {
+     "text": " Peter Rosegger is younger than Ruel Redinger.",
+     "first_token_id": 11044,
+     "f1": 0.4444444444444445,
+     "em": false,
+     "sec_mode": 0.053,
+     "sec_gen": 0.1937,
+     "selected": 1175
+    }
+   },
+   "index": 58
+  },
+  {
+   "C": 5676,
+   "Q": 43,
+   "chunks_sec": 0.3461,
+   "modes": {
+    "cacheblend": {
+     "text": " Princess Alexandra Kolosova. \n\nThis answer is derived from the passage which states",
+     "first_token_id": 29289,
+     "f1": 0.8,
+     "em": false,
+     "sec_mode": 0.087,
+     "sec_gen": 0.2209,
+     "selected": 1135
+    },
+    "prophetkv": {
+     "text": " Alexandra Kolokhova.",
+     "first_token_id": 74016,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0565,
+     "sec_gen": 0.1206,
+     "selected": 1135
+    }
+   },
+   "index": 59
+  },
+  {
+   "C": 6030,
+   "Q": 48,
+   "chunks_sec": 0.3612,
+   "modes": {
+    "cacheblend": {
+     "text": " barbara elizabeth rood the same year. he married country singer jess",
+     "first_token_id": 3619,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0875,
+     "sec_gen": 0.2167,
+     "selected": 1206
+    },
+    "prophetkv": {
+     "text": "barbara elizabeth rood the same year. he married country singer jess",
+     "first_token_id": 2257,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0515,
+     "sec_gen": 0.2186,
+     "selected": 1206
+    }
+   },
+   "index": 60
+  },
+  {
+   "C": 5866,
+   "Q": 48,
+   "chunks_sec": 0.3583,
+   "modes": {
+    "cacheblend": {
+     "text": "No, Twin Cairns Island and Nova Zembla Island are not located in",
+     "first_token_id": 2753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0834,
+     "sec_gen": 0.2161,
+     "selected": 1173
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0499,
+     "sec_gen": 0.0809,
+     "selected": 1173
+    }
+   },
+   "index": 61
+  },
+  {
+   "C": 5950,
+   "Q": 45,
+   "chunks_sec": 0.3691,
+   "modes": {
+    "cacheblend": {
+     "text": " Erich Haenisch died first.",
+     "first_token_id": 9740,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0884,
+     "sec_gen": 0.1484,
+     "selected": 1190
+    },
+    "prophetkv": {
+     "text": " Erich Haenisch died first. William Pooley died in 16",
+     "first_token_id": 9740,
+     "f1": 0.3636363636363636,
+     "em": false,
+     "sec_mode": 0.0549,
+     "sec_gen": 0.2216,
+     "selected": 1190
+    }
+   },
+   "index": 62
+  },
+  {
+   "C": 5917,
+   "Q": 41,
+   "chunks_sec": 0.3596,
+   "modes": {
+    "cacheblend": {
+     "text": " british\n\nQuestion:what nationality is the performer of song You Can?\nAnswer:",
+     "first_token_id": 93927,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0872,
+     "sec_gen": 0.2232,
+     "selected": 1183
+    },
+    "prophetkv": {
+     "text": " french\nQuestion:what nationality is the performer of song You Can?\nAnswer:",
+     "first_token_id": 41193,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0506,
+     "sec_gen": 0.2216,
+     "selected": 1183
+    }
+   },
+   "index": 63
+  },
+  {
+   "C": 6173,
+   "Q": 44,
+   "chunks_sec": 0.3636,
+   "modes": {
+    "cacheblend": {
+     "text": " no\n\nQuestion:do Nick Varner and Carl Duser share the same nationality",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.091,
+     "sec_gen": 0.2225,
+     "selected": 1234
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0588,
+     "sec_gen": 0.0974,
+     "selected": 1234
+    }
+   },
+   "index": 64
+  },
+  {
+   "C": 5984,
+   "Q": 50,
+   "chunks_sec": 0.4136,
+   "modes": {
+    "cacheblend": {
+     "text": "Melody Of The World.",
+     "first_token_id": 39149,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0947,
+     "sec_gen": 0.1191,
+     "selected": 1196
+    },
+    "prophetkv": {
+     "text": "Melody Of The World.",
+     "first_token_id": 39149,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0501,
+     "sec_gen": 0.1205,
+     "selected": 1196
+    }
+   },
+   "index": 65
+  },
+  {
+   "C": 6086,
+   "Q": 47,
+   "chunks_sec": 0.3641,
+   "modes": {
+    "cacheblend": {
+     "text": " paris.",
+     "first_token_id": 40858,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0865,
+     "sec_gen": 0.0853,
+     "selected": 1217
+    },
+    "prophetkv": {
+     "text": " paris.",
+     "first_token_id": 40858,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0562,
+     "sec_gen": 0.0861,
+     "selected": 1217
+    }
+   },
+   "index": 66
+  },
+  {
+   "C": 6197,
+   "Q": 45,
+   "chunks_sec": 0.3801,
+   "modes": {
+    "cacheblend": {
+     "text": " unknown\nQuestion:who is the mother of the director of film Atomised (",
+     "first_token_id": 9788,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0978,
+     "sec_gen": 0.2317,
+     "selected": 1239
+    },
+    "prophetkv": {
+     "text": " marion byron\nYou are an AI assistant that helps people find information.",
+     "first_token_id": 3594,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0554,
+     "sec_gen": 0.2237,
+     "selected": 1239
+    }
+   },
+   "index": 67
+  },
+  {
+   "C": 6245,
+   "Q": 52,
+   "chunks_sec": 0.3808,
+   "modes": {
+    "cacheblend": {
+     "text": " La Belle Am\u00e9ricaine.",
+     "first_token_id": 4929,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0947,
+     "sec_gen": 0.1419,
+     "selected": 1249
+    },
+    "prophetkv": {
+     "text": " La Belle Am\u00e9ricaine.",
+     "first_token_id": 4929,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0607,
+     "sec_gen": 0.1345,
+     "selected": 1249
+    }
+   },
+   "index": 68
+  },
+  {
+   "C": 6145,
+   "Q": 47,
+   "chunks_sec": 0.3743,
+   "modes": {
+    "cacheblend": {
+     "text": " switzerland\nQuestion:what is the place of birth of the director of film",
+     "first_token_id": 2021,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0972,
+     "sec_gen": 0.2226,
+     "selected": 1229
+    },
+    "prophetkv": {
+     "text": " switzerland\nYou are an AI assistant that helps people find information. User will",
+     "first_token_id": 2021,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.2143,
+     "selected": 1229
+    }
+   },
+   "index": 69
+  },
+  {
+   "C": 5699,
+   "Q": 47,
+   "chunks_sec": 0.3471,
+   "modes": {
+    "cacheblend": {
+     "text": "karachi, pakistan\n\nQuestion:What was the name of the street named after",
+     "first_token_id": 28134,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0826,
+     "sec_gen": 0.2153,
+     "selected": 1139
+    },
+    "prophetkv": {
+     "text": "karachi, lahaina, lahaina, lahaina, lahaina, lah",
+     "first_token_id": 28134,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0479,
+     "sec_gen": 0.2132,
+     "selected": 1139
+    }
+   },
+   "index": 70
+  },
+  {
+   "C": 6086,
+   "Q": 45,
+   "chunks_sec": 0.3779,
+   "modes": {
+    "cacheblend": {
+     "text": " paris\nQuestion:What is the name of the album that was nominated for a",
+     "first_token_id": 40858,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0889,
+     "sec_gen": 0.2212,
+     "selected": 1217
+    },
+    "prophetkv": {
+     "text": " nekfeu.",
+     "first_token_id": 834,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0541,
+     "sec_gen": 0.1127,
+     "selected": 1217
+    }
+   },
+   "index": 71
+  },
+  {
+   "C": 6713,
+   "Q": 50,
+   "chunks_sec": 0.4111,
+   "modes": {
+    "cacheblend": {
+     "text": " prince frederick of saxe-Meiningen\n\nQuestion:What is the",
+     "first_token_id": 41726,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.1008,
+     "sec_gen": 0.2441,
+     "selected": 1342
+    },
+    "prophetkv": {
+     "text": " prince frederick iii of mecklenburg - schwerin",
+     "first_token_id": 41726,
+     "f1": 0.4,
+     "em": false,
+     "sec_mode": 0.0668,
+     "sec_gen": 0.2131,
+     "selected": 1342
+    }
+   },
+   "index": 72
+  },
+  {
+   "C": 5403,
+   "Q": 51,
+   "chunks_sec": 0.3337,
+   "modes": {
+    "cacheblend": {
+     "text": "yes.",
+     "first_token_id": 9693,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0813,
+     "sec_gen": 0.0767,
+     "selected": 1080
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0531,
+     "sec_gen": 0.0801,
+     "selected": 1080
+    }
+   },
+   "index": 73
+  },
+  {
+   "C": 6353,
+   "Q": 45,
+   "chunks_sec": 0.4029,
+   "modes": {
+    "cacheblend": {
+     "text": " london\nQuestion:What is the name of the person who was the first to",
+     "first_token_id": 62046,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0881,
+     "sec_gen": 0.2237,
+     "selected": 1270
+    },
+    "prophetkv": {
+     "text": " august 25, 1607.",
+     "first_token_id": 70619,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0561,
+     "sec_gen": 0.183,
+     "selected": 1270
+    }
+   },
+   "index": 74
+  },
+  {
+   "C": 6895,
+   "Q": 47,
+   "chunks_sec": 0.4274,
+   "modes": {
+    "cacheblend": {
+     "text": " Sir Paul Gore, 1st Baronet\n\nQuestion:who is Sir William",
+     "first_token_id": 16759,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0989,
+     "sec_gen": 0.2381,
+     "selected": 1379
+    },
+    "prophetkv": {
+     "text": " Sir Paul Gore, 1st Baronet.",
+     "first_token_id": 16759,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0588,
+     "sec_gen": 0.1864,
+     "selected": 1379
+    }
+   },
+   "index": 75
+  },
+  {
+   "C": 5734,
+   "Q": 44,
+   "chunks_sec": 0.3936,
+   "modes": {
+    "cacheblend": {
+     "text": " arabia\nQuestion:What is the name of the person who was born in",
+     "first_token_id": 51312,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.087,
+     "sec_gen": 0.2179,
+     "selected": 1146
+    },
+    "prophetkv": {
+     "text": " ottoman turkish",
+     "first_token_id": 52922,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0482,
+     "sec_gen": 0.097,
+     "selected": 1146
+    }
+   },
+   "index": 76
+  },
+  {
+   "C": 6714,
+   "Q": 42,
+   "chunks_sec": 0.4261,
+   "modes": {
+    "cacheblend": {
+     "text": " los angeles\nQuestion:What is the name of the first wife of Lou",
+     "first_token_id": 2478,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0983,
+     "sec_gen": 0.2355,
+     "selected": 1342
+    },
+    "prophetkv": {
+     "text": "cap - haitien.",
+     "first_token_id": 11346,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0581,
+     "sec_gen": 0.1335,
+     "selected": 1342
+    }
+   },
+   "index": 77
+  },
+  {
+   "C": 6126,
+   "Q": 46,
+   "chunks_sec": 0.3809,
+   "modes": {
+    "cacheblend": {
+     "text": " john carter\nYou are an AI assistant that helps people find information. User",
+     "first_token_id": 39642,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0864,
+     "sec_gen": 0.2119,
+     "selected": 1225
+    },
+    "prophetkv": {
+     "text": " ann carver's profession is the spouse of the director of film Ann Carver",
+     "first_token_id": 2935,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0529,
+     "sec_gen": 0.2124,
+     "selected": 1225
+    }
+   },
+   "index": 78
+  },
+  {
+   "C": 6225,
+   "Q": 49,
+   "chunks_sec": 0.374,
+   "modes": {
+    "cacheblend": {
+     "text": " The Drover's Sweetheart came out earlier. \n\nThis answer is derived from",
+     "first_token_id": 576,
+     "f1": 0.5714285714285715,
+     "em": false,
+     "sec_mode": 0.0865,
+     "sec_gen": 0.2233,
+     "selected": 1245
+    },
+    "prophetkv": {
+     "text": " The Drover's Sweetheart.",
+     "first_token_id": 576,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0557,
+     "sec_gen": 0.1372,
+     "selected": 1245
+    }
+   },
+   "index": 79
+  },
+  {
+   "C": 5908,
+   "Q": 49,
+   "chunks_sec": 0.3657,
+   "modes": {
+    "cacheblend": {
+     "text": "delhi\n\nQuestion:What is the name of the director of the film Bh",
+     "first_token_id": 9588,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0865,
+     "sec_gen": 0.2178,
+     "selected": 1181
+    },
+    "prophetkv": {
+     "text": "delhi.",
+     "first_token_id": 9588,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0548,
+     "sec_gen": 0.0977,
+     "selected": 1181
+    }
+   },
+   "index": 80
+  },
+  {
+   "C": 6174,
+   "Q": 51,
+   "chunks_sec": 0.3933,
+   "modes": {
+    "cacheblend": {
+     "text": " Closely Watched Trains came out earlier. \n\nQuestion:Which film",
+     "first_token_id": 356,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0989,
+     "sec_gen": 0.2327,
+     "selected": 1234
+    },
+    "prophetkv": {
+     "text": " Closely Watched Trains came out earlier.",
+     "first_token_id": 356,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0612,
+     "sec_gen": 0.1926,
+     "selected": 1234
+    }
+   },
+   "index": 81
+  },
+  {
+   "C": 6335,
+   "Q": 48,
+   "chunks_sec": 0.3862,
+   "modes": {
+    "cacheblend": {
+     "text": " Il Gaucho. \n\nThis answer is derived from the information provided in the",
+     "first_token_id": 7543,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0923,
+     "sec_gen": 0.2275,
+     "selected": 1267
+    },
+    "prophetkv": {
+     "text": " Il Gaucho.",
+     "first_token_id": 7543,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0603,
+     "sec_gen": 0.1245,
+     "selected": 1267
+    }
+   },
+   "index": 82
+  },
+  {
+   "C": 6184,
+   "Q": 51,
+   "chunks_sec": 0.3934,
+   "modes": {
+    "cacheblend": {
+     "text": " konigsfelden\nQuestion:What was the name of the place where Maria",
+     "first_token_id": 16540,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0964,
+     "sec_gen": 0.2394,
+     "selected": 1236
+    },
+    "prophetkv": {
+     "text": "donauworth\nQuestion:What was the name of the person who was executed",
+     "first_token_id": 15007,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0601,
+     "sec_gen": 0.23,
+     "selected": 1236
+    }
+   },
+   "index": 83
+  },
+  {
+   "C": 5822,
+   "Q": 52,
+   "chunks_sec": 0.3694,
+   "modes": {
+    "cacheblend": {
+     "text": " Revolt Of The Praetorians.",
+     "first_token_id": 10107,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.087,
+     "sec_gen": 0.1495,
+     "selected": 1164
+    },
+    "prophetkv": {
+     "text": " Revolt Of The Praetorians.",
+     "first_token_id": 10107,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0491,
+     "sec_gen": 0.1514,
+     "selected": 1164
+    }
+   },
+   "index": 84
+  },
+  {
+   "C": 5768,
+   "Q": 51,
+   "chunks_sec": 0.3619,
+   "modes": {
+    "cacheblend": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.086,
+     "sec_gen": 0.0812,
+     "selected": 1153
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0538,
+     "sec_gen": 0.0817,
+     "selected": 1153
+    }
+   },
+   "index": 85
+  },
+  {
+   "C": 5733,
+   "Q": 48,
+   "chunks_sec": 0.3618,
+   "modes": {
+    "cacheblend": {
+     "text": " heart attack\nQuestion:What is the cause of death of Constantia Eri",
+     "first_token_id": 4746,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0876,
+     "sec_gen": 0.2252,
+     "selected": 1146
+    },
+    "prophetkv": {
+     "text": " Constantia Eriksdotter's father died in 1624",
+     "first_token_id": 19305,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0522,
+     "sec_gen": 0.2206,
+     "selected": 1146
+    }
+   },
+   "index": 86
+  },
+  {
+   "C": 6055,
+   "Q": 48,
+   "chunks_sec": 0.3771,
+   "modes": {
+    "cacheblend": {
+     "text": "british\nQuestion:what nationality is the director of film Postmortem (",
+     "first_token_id": 31314,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0959,
+     "sec_gen": 0.2285,
+     "selected": 1211
+    },
+    "prophetkv": {
+     "text": "british.",
+     "first_token_id": 31314,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0544,
+     "sec_gen": 0.0939,
+     "selected": 1211
+    }
+   },
+   "index": 87
+  },
+  {
+   "C": 5628,
+   "Q": 44,
+   "chunks_sec": 0.3588,
+   "modes": {
+    "cacheblend": {
+     "text": "usa\nQuestion:What was the name of the statue that was given to the",
+     "first_token_id": 30753,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0901,
+     "sec_gen": 0.2224,
+     "selected": 1125
+    },
+    "prophetkv": {
+     "text": " pakistan and afghanistan.",
+     "first_token_id": 85998,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0472,
+     "sec_gen": 0.1191,
+     "selected": 1125
+    }
+   },
+   "index": 88
+  },
+  {
+   "C": 6025,
+   "Q": 50,
+   "chunks_sec": 0.362,
+   "modes": {
+    "cacheblend": {
+     "text": " X-Paroni\n\nQuestion:which film came out earlier, X-Par",
+     "first_token_id": 1599,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0903,
+     "sec_gen": 0.2283,
+     "selected": 1205
+    },
+    "prophetkv": {
+     "text": " X-Paroni.",
+     "first_token_id": 1599,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0563,
+     "sec_gen": 0.1178,
+     "selected": 1205
+    }
+   },
+   "index": 89
+  },
+  {
+   "C": 5637,
+   "Q": 50,
+   "chunks_sec": 0.3501,
+   "modes": {
+    "cacheblend": {
+     "text": "August Underground's Penance\nYou are an AI assistant that helps people find information",
+     "first_token_id": 31459,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0919,
+     "sec_gen": 0.2216,
+     "selected": 1127
+    },
+    "prophetkv": {
+     "text": " August Underground's Penance",
+     "first_token_id": 6156,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0539,
+     "sec_gen": 0.1196,
+     "selected": 1127
+    }
+   },
+   "index": 90
+  },
+  {
+   "C": 5539,
+   "Q": 44,
+   "chunks_sec": 0.3527,
+   "modes": {
+    "cacheblend": {
+     "text": " Hong Jin-Ki\nQuestion:What is the name of the person who",
+     "first_token_id": 19180,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0842,
+     "sec_gen": 0.2146,
+     "selected": 1107
+    },
+    "prophetkv": {
+     "text": " Hong Jeongdo.",
+     "first_token_id": 19180,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0502,
+     "sec_gen": 0.1115,
+     "selected": 1107
+    }
+   },
+   "index": 91
+  },
+  {
+   "C": 6212,
+   "Q": 41,
+   "chunks_sec": 0.3796,
+   "modes": {
+    "cacheblend": {
+     "text": " john i, duke of bourbon\nQuestion:What was the name of the book",
+     "first_token_id": 39642,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0904,
+     "sec_gen": 0.2335,
+     "selected": 1242
+    },
+    "prophetkv": {
+     "text": " john i, duke of bourbon.",
+     "first_token_id": 39642,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0603,
+     "sec_gen": 0.1515,
+     "selected": 1242
+    }
+   },
+   "index": 92
+  },
+  {
+   "C": 6041,
+   "Q": 45,
+   "chunks_sec": 0.373,
+   "modes": {
+    "cacheblend": {
+     "text": " 23 october 1893\nQuestion:What is the",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.087,
+     "sec_gen": 0.2227,
+     "selected": 1208
+    },
+    "prophetkv": {
+     "text": " 23 october 1893\nQuestion:what is the",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0512,
+     "sec_gen": 0.2205,
+     "selected": 1208
+    }
+   },
+   "index": 93
+  },
+  {
+   "C": 6143,
+   "Q": 48,
+   "chunks_sec": 0.3828,
+   "modes": {
+    "cacheblend": {
+     "text": "switzerland\nQuestion:who is the director of the film \"The Guns of",
+     "first_token_id": 2280,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0887,
+     "sec_gen": 0.221,
+     "selected": 1228
+    },
+    "prophetkv": {
+     "text": "switzerland\nYou are an AI assistant that helps people find information. User will",
+     "first_token_id": 2280,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0546,
+     "sec_gen": 0.2213,
+     "selected": 1228
+    }
+   },
+   "index": 94
+  },
+  {
+   "C": 5909,
+   "Q": 52,
+   "chunks_sec": 0.3619,
+   "modes": {
+    "cacheblend": {
+     "text": " frederick iv, duke of swabia, and queen of denmark as",
+     "first_token_id": 84076,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0855,
+     "sec_gen": 0.2189,
+     "selected": 1181
+    },
+    "prophetkv": {
+     "text": " jacques dutronc\nYou are an AI assistant that helps people find information",
+     "first_token_id": 59843,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0535,
+     "sec_gen": 0.2189,
+     "selected": 1181
+    }
+   },
+   "index": 95
+  },
+  {
+   "C": 6155,
+   "Q": 46,
+   "chunks_sec": 0.3795,
+   "modes": {
+    "cacheblend": {
+     "text": " Jean-Claude Lauzon\n\nQuestion: who was the father of Charles Wheat",
+     "first_token_id": 19685,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0921,
+     "sec_gen": 0.2174,
+     "selected": 1231
+    },
+    "prophetkv": {
+     "text": " Charles Wheatstone.",
+     "first_token_id": 14927,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.056,
+     "sec_gen": 0.1074,
+     "selected": 1231
+    }
+   },
+   "index": 96
+  },
+  {
+   "C": 6139,
+   "Q": 46,
+   "chunks_sec": 0.3929,
+   "modes": {
+    "cacheblend": {
+     "text": " perryville, missouri.",
+     "first_token_id": 281,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0909,
+     "sec_gen": 0.1371,
+     "selected": 1227
+    },
+    "prophetkv": {
+     "text": " perryville, missouri.",
+     "first_token_id": 281,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0552,
+     "sec_gen": 0.1324,
+     "selected": 1227
+    }
+   },
+   "index": 97
+  },
+  {
+   "C": 6256,
+   "Q": 47,
+   "chunks_sec": 0.3988,
+   "modes": {
+    "cacheblend": {
+     "text": " Our Agent Tiger.",
+     "first_token_id": 5633,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1022,
+     "sec_gen": 0.1261,
+     "selected": 1251
+    },
+    "prophetkv": {
+     "text": " Our Agent Tiger.",
+     "first_token_id": 5633,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0625,
+     "sec_gen": 0.1124,
+     "selected": 1251
+    }
+   },
+   "index": 98
+  },
+  {
+   "C": 6130,
+   "Q": 45,
+   "chunks_sec": 0.3572,
+   "modes": {
+    "cacheblend": {
+     "text": " Fernando Fern\u00e1ndez de Oviedo\nQuestion:What is the name of the",
+     "first_token_id": 50385,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0906,
+     "sec_gen": 0.2133,
+     "selected": 1226
+    },
+    "prophetkv": {
+     "text": " fernando fernandez de la cueva.",
+     "first_token_id": 87024,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0541,
+     "sec_gen": 0.1516,
+     "selected": 1226
+    }
+   },
+   "index": 99
+  },
+  {
+   "C": 6212,
+   "Q": 46,
+   "chunks_sec": 0.3809,
+   "modes": {
+    "cacheblend": {
+     "text": " john wayne\nQuestion:who is the director of the film \"The Trouble",
+     "first_token_id": 39642,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.092,
+     "sec_gen": 0.2335,
+     "selected": 1242
+    },
+    "prophetkv": {
+     "text": " john wayne.",
+     "first_token_id": 39642,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0556,
+     "sec_gen": 0.113,
+     "selected": 1242
+    }
+   },
+   "index": 100
+  },
+  {
+   "C": 6599,
+   "Q": 47,
+   "chunks_sec": 0.4025,
+   "modes": {
+    "cacheblend": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0924,
+     "sec_gen": 0.0994,
+     "selected": 1319
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0609,
+     "sec_gen": 0.0988,
+     "selected": 1319
+    }
+   },
+   "index": 101
+  },
+  {
+   "C": 6887,
+   "Q": 51,
+   "chunks_sec": 0.4445,
+   "modes": {
+    "cacheblend": {
+     "text": "Denmark\n\nQuestion:What was the name of the monument that was erected over",
+     "first_token_id": 23619,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0924,
+     "sec_gen": 0.2324,
+     "selected": 1377
+    },
+    "prophetkv": {
+     "text": "denmark and norway.",
+     "first_token_id": 5183,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0592,
+     "sec_gen": 0.1441,
+     "selected": 1377
+    }
+   },
+   "index": 102
+  },
+  {
+   "C": 5964,
+   "Q": 48,
+   "chunks_sec": 0.376,
+   "modes": {
+    "cacheblend": {
+     "text": " philip the good, he betrothed isabella to charles the bold",
+     "first_token_id": 10664,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0874,
+     "sec_gen": 0.2182,
+     "selected": 1192
+    },
+    "prophetkv": {
+     "text": " assassination",
+     "first_token_id": 48317,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0493,
+     "sec_gen": 0.0687,
+     "selected": 1192
+    }
+   },
+   "index": 103
+  },
+  {
+   "C": 5984,
+   "Q": 41,
+   "chunks_sec": 0.3722,
+   "modes": {
+    "cacheblend": {
+     "text": "1332, daughter of edward i of england\n\nQuestion:",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0916,
+     "sec_gen": 0.2236,
+     "selected": 1196
+    },
+    "prophetkv": {
+     "text": " mary of woodstock ( 1279 \u2013 1332",
+     "first_token_id": 84630,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0532,
+     "sec_gen": 0.219,
+     "selected": 1196
+    }
+   },
+   "index": 104
+  },
+  {
+   "C": 5953,
+   "Q": 49,
+   "chunks_sec": 0.376,
+   "modes": {
+    "cacheblend": {
+     "text": " national film award for best film \u2013 kannada for \" bara \" 19",
+     "first_token_id": 5313,
+     "f1": 0.4444444444444444,
+     "em": false,
+     "sec_mode": 0.09,
+     "sec_gen": 0.2214,
+     "selected": 1190
+    },
+    "prophetkv": {
+     "text": " national film award for best screenplay.",
+     "first_token_id": 5313,
+     "f1": 0.6153846153846153,
+     "em": false,
+     "sec_mode": 0.0492,
+     "sec_gen": 0.1309,
+     "selected": 1190
+    }
+   },
+   "index": 105
+  },
+  {
+   "C": 5999,
+   "Q": 50,
+   "chunks_sec": 0.3733,
+   "modes": {
+    "cacheblend": {
+     "text": " 30 november 2015",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0958,
+     "sec_gen": 0.1625,
+     "selected": 1199
+    },
+    "prophetkv": {
+     "text": " 30 november 2015",
+     "first_token_id": 220,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0569,
+     "sec_gen": 0.1668,
+     "selected": 1199
+    }
+   },
+   "index": 106
+  },
+  {
+   "C": 6263,
+   "Q": 46,
+   "chunks_sec": 0.4002,
+   "modes": {
+    "cacheblend": {
+     "text": "Frederick Cleveland Morgan died first.",
+     "first_token_id": 36731,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0974,
+     "sec_gen": 0.1663,
+     "selected": 1252
+    },
+    "prophetkv": {
+     "text": "Frederick Cleveland Morgan died first.",
+     "first_token_id": 36731,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0615,
+     "sec_gen": 0.1617,
+     "selected": 1252
+    }
+   },
+   "index": 107
+  },
+  {
+   "C": 6503,
+   "Q": 49,
+   "chunks_sec": 0.4008,
+   "modes": {
+    "cacheblend": {
+     "text": " university college - dublin\nQuestion:What is the name of the director of",
+     "first_token_id": 12103,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0928,
+     "sec_gen": 0.2371,
+     "selected": 1300
+    },
+    "prophetkv": {
+     "text": " university college - dublin.",
+     "first_token_id": 12103,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0581,
+     "sec_gen": 0.1361,
+     "selected": 1300
+    }
+   },
+   "index": 108
+  },
+  {
+   "C": 6099,
+   "Q": 50,
+   "chunks_sec": 0.3701,
+   "modes": {
+    "cacheblend": {
+     "text": " Cuchillos De Fuego\n\nQuestion:which film whose director is younger,",
+     "first_token_id": 356,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0881,
+     "sec_gen": 0.2255,
+     "selected": 1219
+    },
+    "prophetkv": {
+     "text": " Cuchillos De Fuego.",
+     "first_token_id": 356,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0561,
+     "sec_gen": 0.1401,
+     "selected": 1219
+    }
+   },
+   "index": 109
+  },
+  {
+   "C": 6022,
+   "Q": 48,
+   "chunks_sec": 0.3677,
+   "modes": {
+    "cacheblend": {
+     "text": " Moment Of Danger\n\nQuestion:which film was released earlier, The Ballad Of",
+     "first_token_id": 38996,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0951,
+     "sec_gen": 0.2185,
+     "selected": 1204
+    },
+    "prophetkv": {
+     "text": " Moment Of Danger.",
+     "first_token_id": 38996,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0497,
+     "sec_gen": 0.0996,
+     "selected": 1204
+    }
+   },
+   "index": 110
+  },
+  {
+   "C": 5945,
+   "Q": 44,
+   "chunks_sec": 0.3819,
+   "modes": {
+    "cacheblend": {
+     "text": " Rock Street Journal\n\nQuestion:What was the name of the magazine that was established",
+     "first_token_id": 9127,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0915,
+     "sec_gen": 0.2272,
+     "selected": 1189
+    },
+    "prophetkv": {
+     "text": " Rock Street Journal.",
+     "first_token_id": 9127,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.053,
+     "sec_gen": 0.1046,
+     "selected": 1189
+    }
+   },
+   "index": 111
+  },
+  {
+   "C": 6440,
+   "Q": 50,
+   "chunks_sec": 0.4151,
+   "modes": {
+    "cacheblend": {
+     "text": " The Piper'S Price.",
+     "first_token_id": 576,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0946,
+     "sec_gen": 0.1262,
+     "selected": 1288
+    },
+    "prophetkv": {
+     "text": " The Blonde From Singapore.",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0575,
+     "sec_gen": 0.1322,
+     "selected": 1288
+    }
+   },
+   "index": 112
+  },
+  {
+   "C": 6026,
+   "Q": 53,
+   "chunks_sec": 0.3928,
+   "modes": {
+    "cacheblend": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0873,
+     "sec_gen": 0.0866,
+     "selected": 1205
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0623,
+     "sec_gen": 0.0865,
+     "selected": 1205
+    }
+   },
+   "index": 113
+  },
+  {
+   "C": 6083,
+   "Q": 46,
+   "chunks_sec": 0.3859,
+   "modes": {
+    "cacheblend": {
+     "text": "1747\nQuestion:What was the name of the painting that depicted",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0851,
+     "sec_gen": 0.2183,
+     "selected": 1216
+    },
+    "prophetkv": {
+     "text": "1 january 1761\nQuestion:who was the mother of",
+     "first_token_id": 16,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0559,
+     "sec_gen": 0.2212,
+     "selected": 1216
+    }
+   },
+   "index": 114
+  },
+  {
+   "C": 6025,
+   "Q": 51,
+   "chunks_sec": 0.3736,
+   "modes": {
+    "cacheblend": {
+     "text": " No Trees In The Street.",
+     "first_token_id": 2308,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.084,
+     "sec_gen": 0.1164,
+     "selected": 1205
+    },
+    "prophetkv": {
+     "text": " No Trees In The Street.",
+     "first_token_id": 2308,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0504,
+     "sec_gen": 0.1187,
+     "selected": 1205
+    }
+   },
+   "index": 115
+  },
+  {
+   "C": 6130,
+   "Q": 50,
+   "chunks_sec": 0.3734,
+   "modes": {
+    "cacheblend": {
+     "text": " tel aviv\nQuestion:what is the place of birth of the director of",
+     "first_token_id": 18708,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0879,
+     "sec_gen": 0.2127,
+     "selected": 1226
+    },
+    "prophetkv": {
+     "text": " switzerland.",
+     "first_token_id": 2021,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0533,
+     "sec_gen": 0.0918,
+     "selected": 1226
+    }
+   },
+   "index": 116
+  },
+  {
+   "C": 5926,
+   "Q": 47,
+   "chunks_sec": 0.3613,
+   "modes": {
+    "cacheblend": {
+     "text": " Night Of Dark Shadows came out earlier.",
+     "first_token_id": 12826,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0875,
+     "sec_gen": 0.147,
+     "selected": 1185
+    },
+    "prophetkv": {
+     "text": " Night Of Dark Shadows.",
+     "first_token_id": 12826,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0548,
+     "sec_gen": 0.1173,
+     "selected": 1185
+    }
+   },
+   "index": 117
+  },
+  {
+   "C": 6618,
+   "Q": 49,
+   "chunks_sec": 0.451,
+   "modes": {
+    "cacheblend": {
+     "text": "Many Tanks Mr. Atkins.",
+     "first_token_id": 8441,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1015,
+     "sec_gen": 0.141,
+     "selected": 1323
+    },
+    "prophetkv": {
+     "text": " Do Musafir.",
+     "first_token_id": 3155,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0638,
+     "sec_gen": 0.1516,
+     "selected": 1323
+    }
+   },
+   "index": 118
+  },
+  {
+   "C": 6116,
+   "Q": 55,
+   "chunks_sec": 0.3838,
+   "modes": {
+    "cacheblend": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0908,
+     "sec_gen": 0.0904,
+     "selected": 1223
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0605,
+     "sec_gen": 0.0919,
+     "selected": 1223
+    }
+   },
+   "index": 119
+  },
+  {
+   "C": 6316,
+   "Q": 49,
+   "chunks_sec": 0.4166,
+   "modes": {
+    "cacheblend": {
+     "text": "marshall, indiana\nQuestion:What is the name of the director of the",
+     "first_token_id": 84161,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1021,
+     "sec_gen": 0.2366,
+     "selected": 1263
+    },
+    "prophetkv": {
+     "text": " paris, france.",
+     "first_token_id": 40858,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0612,
+     "sec_gen": 0.1173,
+     "selected": 1263
+    }
+   },
+   "index": 120
+  },
+  {
+   "C": 6131,
+   "Q": 50,
+   "chunks_sec": 0.4114,
+   "modes": {
+    "cacheblend": {
+     "text": " Contragolpe.",
+     "first_token_id": 34241,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0891,
+     "sec_gen": 0.1205,
+     "selected": 1226
+    },
+    "prophetkv": {
+     "text": " Contragolpe.",
+     "first_token_id": 34241,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0583,
+     "sec_gen": 0.1208,
+     "selected": 1226
+    }
+   },
+   "index": 121
+  },
+  {
+   "C": 6011,
+   "Q": 46,
+   "chunks_sec": 0.3873,
+   "modes": {
+    "cacheblend": {
+     "text": "rome, italy.",
+     "first_token_id": 6648,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0902,
+     "sec_gen": 0.1194,
+     "selected": 1202
+    },
+    "prophetkv": {
+     "text": "rome.",
+     "first_token_id": 6648,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0559,
+     "sec_gen": 0.0888,
+     "selected": 1202
+    }
+   },
+   "index": 122
+  },
+  {
+   "C": 5942,
+   "Q": 48,
+   "chunks_sec": 0.3858,
+   "modes": {
+    "cacheblend": {
+     "text": " The Comedians Of Comedy came out first. \n\nThis answer is derived directly",
+     "first_token_id": 576,
+     "f1": 0.6666666666666666,
+     "em": false,
+     "sec_mode": 0.0899,
+     "sec_gen": 0.2157,
+     "selected": 1188
+    },
+    "prophetkv": {
+     "text": " The Comedians Of Comedy.",
+     "first_token_id": 576,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0496,
+     "sec_gen": 0.1296,
+     "selected": 1188
+    }
+   },
+   "index": 123
+  },
+  {
+   "C": 5935,
+   "Q": 52,
+   "chunks_sec": 0.3683,
+   "modes": {
+    "cacheblend": {
+     "text": "Waiting For The Clouds.",
+     "first_token_id": 42104,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.093,
+     "sec_gen": 0.1277,
+     "selected": 1187
+    },
+    "prophetkv": {
+     "text": "Waiting For The Clouds.",
+     "first_token_id": 42104,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0564,
+     "sec_gen": 0.1273,
+     "selected": 1187
+    }
+   },
+   "index": 124
+  },
+  {
+   "C": 6119,
+   "Q": 52,
+   "chunks_sec": 0.3902,
+   "modes": {
+    "cacheblend": {
+     "text": " Dhuen Ki Lakeer\n\nQuestion:Which film has the director who was born",
+     "first_token_id": 43227,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0888,
+     "sec_gen": 0.2215,
+     "selected": 1223
+    },
+    "prophetkv": {
+     "text": " Dhuen Ki Lakeer.",
+     "first_token_id": 43227,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0551,
+     "sec_gen": 0.1231,
+     "selected": 1223
+    }
+   },
+   "index": 125
+  },
+  {
+   "C": 5925,
+   "Q": 57,
+   "chunks_sec": 0.374,
+   "modes": {
+    "cacheblend": {
+     "text": " Perd\u00f3n, Viejita.",
+     "first_token_id": 3616,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0926,
+     "sec_gen": 0.1462,
+     "selected": 1185
+    },
+    "prophetkv": {
+     "text": " Perd\u00f3n, Viejita.",
+     "first_token_id": 3616,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0549,
+     "sec_gen": 0.1508,
+     "selected": 1185
+    }
+   },
+   "index": 126
+  },
+  {
+   "C": 6304,
+   "Q": 49,
+   "chunks_sec": 0.4247,
+   "modes": {
+    "cacheblend": {
+     "text": " university of wisconsin - madison\nQuestion:who was the director of the",
+     "first_token_id": 12103,
+     "f1": 0.8571428571428571,
+     "em": false,
+     "sec_mode": 0.0942,
+     "sec_gen": 0.2237,
+     "selected": 1260
+    },
+    "prophetkv": {
+     "text": " university of wisconsin - madison.",
+     "first_token_id": 12103,
+     "f1": 0.8571428571428571,
+     "em": false,
+     "sec_mode": 0.0608,
+     "sec_gen": 0.156,
+     "selected": 1260
+    }
+   },
+   "index": 127
+  },
+  {
+   "C": 6421,
+   "Q": 44,
+   "chunks_sec": 0.3806,
+   "modes": {
+    "cacheblend": {
+     "text": " Juan Ren\u00e9 Serrano was born first.",
+     "first_token_id": 28504,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1086,
+     "sec_gen": 0.1913,
+     "selected": 1284
+    },
+    "prophetkv": {
+     "text": " Juan Ren\u00e9 Serrano was born first.",
+     "first_token_id": 28504,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0648,
+     "sec_gen": 0.1956,
+     "selected": 1284
+    }
+   },
+   "index": 128
+  },
+  {
+   "C": 6399,
+   "Q": 51,
+   "chunks_sec": 0.3867,
+   "modes": {
+    "cacheblend": {
+     "text": " Vytautas Strai\u017eys",
+     "first_token_id": 95000,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.093,
+     "sec_gen": 0.154,
+     "selected": 1279
+    },
+    "prophetkv": {
+     "text": " Vytautas Strai\u017eys",
+     "first_token_id": 95000,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0584,
+     "sec_gen": 0.1543,
+     "selected": 1279
+    }
+   },
+   "index": 129
+  },
+  {
+   "C": 6395,
+   "Q": 47,
+   "chunks_sec": 0.3911,
+   "modes": {
+    "cacheblend": {
+     "text": " in paris.",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.1023,
+     "sec_gen": 0.1113,
+     "selected": 1279
+    },
+    "prophetkv": {
+     "text": " saint petersburg\nQuestion:What was the name of the grand duke who",
+     "first_token_id": 35859,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0621,
+     "sec_gen": 0.2381,
+     "selected": 1279
+    }
+   },
+   "index": 130
+  },
+  {
+   "C": 6077,
+   "Q": 48,
+   "chunks_sec": 0.3727,
+   "modes": {
+    "cacheblend": {
+     "text": " in dublin.",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0878,
+     "sec_gen": 0.1082,
+     "selected": 1215
+    },
+    "prophetkv": {
+     "text": " in dublin.",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0561,
+     "sec_gen": 0.1084,
+     "selected": 1215
+    }
+   },
+   "index": 131
+  },
+  {
+   "C": 5911,
+   "Q": 49,
+   "chunks_sec": 0.3878,
+   "modes": {
+    "cacheblend": {
+     "text": " Women'S Suffrage Journal\n\nQuestion:who was the founder of the Northern Men",
+     "first_token_id": 10973,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0902,
+     "sec_gen": 0.2243,
+     "selected": 1182
+    },
+    "prophetkv": {
+     "text": " Women'S Suffrage Journal.",
+     "first_token_id": 10973,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0518,
+     "sec_gen": 0.1237,
+     "selected": 1182
+    }
+   },
+   "index": 132
+  },
+  {
+   "C": 6459,
+   "Q": 44,
+   "chunks_sec": 0.3965,
+   "modes": {
+    "cacheblend": {
+     "text": " london, england\nQuestion:What is the name of the book that Anne",
+     "first_token_id": 62046,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0942,
+     "sec_gen": 0.2386,
+     "selected": 1291
+    },
+    "prophetkv": {
+     "text": " munich, bavaria.",
+     "first_token_id": 49979,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0621,
+     "sec_gen": 0.157,
+     "selected": 1291
+    }
+   },
+   "index": 133
+  },
+  {
+   "C": 6172,
+   "Q": 50,
+   "chunks_sec": 0.411,
+   "modes": {
+    "cacheblend": {
+     "text": " The Market Of Souls.",
+     "first_token_id": 576,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0914,
+     "sec_gen": 0.1253,
+     "selected": 1234
+    },
+    "prophetkv": {
+     "text": " The Market Of Souls.",
+     "first_token_id": 576,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0556,
+     "sec_gen": 0.123,
+     "selected": 1234
+    }
+   },
+   "index": 134
+  },
+  {
+   "C": 6570,
+   "Q": 62,
+   "chunks_sec": 0.4185,
+   "modes": {
+    "cacheblend": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0983,
+     "sec_gen": 0.1024,
+     "selected": 1314
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0644,
+     "sec_gen": 0.1041,
+     "selected": 1314
+    }
+   },
+   "index": 135
+  },
+  {
+   "C": 5966,
+   "Q": 43,
+   "chunks_sec": 0.3984,
+   "modes": {
+    "cacheblend": {
+     "text": " in gaza, before abd al-mutallib was born. :",
+     "first_token_id": 304,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0892,
+     "sec_gen": 0.2284,
+     "selected": 1193
+    },
+    "prophetkv": {
+     "text": "rome\nYou are an AI assistant that helps people find information. User will you",
+     "first_token_id": 6648,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0535,
+     "sec_gen": 0.2261,
+     "selected": 1193
+    }
+   },
+   "index": 136
+  },
+  {
+   "C": 5501,
+   "Q": 44,
+   "chunks_sec": 0.356,
+   "modes": {
+    "cacheblend": {
+     "text": " ur\nQuestion:What was the name of the person who was appointed to the",
+     "first_token_id": 4335,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0893,
+     "sec_gen": 0.235,
+     "selected": 1100
+    },
+    "prophetkv": {
+     "text": " kish.",
+     "first_token_id": 595,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0501,
+     "sec_gen": 0.0944,
+     "selected": 1100
+    }
+   },
+   "index": 137
+  },
+  {
+   "C": 5827,
+   "Q": 49,
+   "chunks_sec": 0.3674,
+   "modes": {
+    "cacheblend": {
+     "text": "tarzan the magnificent.",
+     "first_token_id": 26737,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0864,
+     "sec_gen": 0.1198,
+     "selected": 1165
+    },
+    "prophetkv": {
+     "text": " Solemn Promise.",
+     "first_token_id": 64515,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0539,
+     "sec_gen": 0.1131,
+     "selected": 1165
+    }
+   },
+   "index": 138
+  },
+  {
+   "C": 6036,
+   "Q": 49,
+   "chunks_sec": 0.41,
+   "modes": {
+    "cacheblend": {
+     "text": " The Man Is Armed.",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0969,
+     "sec_gen": 0.1259,
+     "selected": 1207
+    },
+    "prophetkv": {
+     "text": " The Man Is Armed.",
+     "first_token_id": 576,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0582,
+     "sec_gen": 0.1253,
+     "selected": 1207
+    }
+   },
+   "index": 139
+  },
+  {
+   "C": 5968,
+   "Q": 42,
+   "chunks_sec": 0.4058,
+   "modes": {
+    "cacheblend": {
+     "text": " Tr\u1ecbnh Can\nYou are an AI assistant that helps people find information. User",
+     "first_token_id": 1163,
+     "f1": 0.5,
+     "em": false,
+     "sec_mode": 0.0877,
+     "sec_gen": 0.2178,
+     "selected": 1193
+    },
+    "prophetkv": {
+     "text": " trinh cuong\nYou are an AI assistant that helps people find information by",
+     "first_token_id": 489,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0522,
+     "sec_gen": 0.2186,
+     "selected": 1193
+    }
+   },
+   "index": 140
+  },
+  {
+   "C": 6183,
+   "Q": 44,
+   "chunks_sec": 0.3729,
+   "modes": {
+    "cacheblend": {
+     "text": "grand forks, british columbia, canada.",
+     "first_token_id": 52666,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0898,
+     "sec_gen": 0.1614,
+     "selected": 1236
+    },
+    "prophetkv": {
+     "text": "grand forks, british columbia, canada.",
+     "first_token_id": 52666,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0568,
+     "sec_gen": 0.164,
+     "selected": 1236
+    }
+   },
+   "index": 141
+  },
+  {
+   "C": 5923,
+   "Q": 52,
+   "chunks_sec": 0.3847,
+   "modes": {
+    "cacheblend": {
+     "text": "west berlin, west germany\nQuestion:What was the name of the album that",
+     "first_token_id": 11039,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0981,
+     "sec_gen": 0.221,
+     "selected": 1184
+    },
+    "prophetkv": {
+     "text": " west berlin, west germany to sondria north and wolf - dieter radmann",
+     "first_token_id": 9710,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0569,
+     "sec_gen": 0.2189,
+     "selected": 1184
+    }
+   },
+   "index": 142
+  },
+  {
+   "C": 6046,
+   "Q": 49,
+   "chunks_sec": 0.3878,
+   "modes": {
+    "cacheblend": {
+     "text": " Winter Sleepers.",
+     "first_token_id": 20101,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0894,
+     "sec_gen": 0.1087,
+     "selected": 1209
+    },
+    "prophetkv": {
+     "text": " Winter Sleepers.",
+     "first_token_id": 20101,
+     "f1": 1.0,
+     "em": true,
+     "sec_mode": 0.0575,
+     "sec_gen": 0.1102,
+     "selected": 1209
+    }
+   },
+   "index": 143
+  },
+  {
+   "C": 6211,
+   "Q": 43,
+   "chunks_sec": 0.4001,
+   "modes": {
+    "cacheblend": {
+     "text": "Adolf III of Berg\nQuestion:What is the name of the person who",
+     "first_token_id": 2589,
+     "f1": 0.75,
+     "em": false,
+     "sec_mode": 0.0974,
+     "sec_gen": 0.2382,
+     "selected": 1242
+    },
+    "prophetkv": {
+     "text": " boyer - westphalen\nYou are an AI assistant that helps people find",
+     "first_token_id": 8171,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0549,
+     "sec_gen": 0.2322,
+     "selected": 1242
+    }
+   },
+   "index": 144
+  },
+  {
+   "C": 5805,
+   "Q": 58,
+   "chunks_sec": 0.3671,
+   "modes": {
+    "cacheblend": {
+     "text": " yes.",
+     "first_token_id": 9834,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.096,
+     "sec_gen": 0.0964,
+     "selected": 1161
+    },
+    "prophetkv": {
+     "text": " yes.",
+     "first_token_id": 9834,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0581,
+     "sec_gen": 0.0811,
+     "selected": 1161
+    }
+   },
+   "index": 145
+  },
+  {
+   "C": 6309,
+   "Q": 50,
+   "chunks_sec": 0.3858,
+   "modes": {
+    "cacheblend": {
+     "text": "berlin, germany\nQuestion:who is the director of the film 0",
+     "first_token_id": 652,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0969,
+     "sec_gen": 0.2409,
+     "selected": 1261
+    },
+    "prophetkv": {
+     "text": " switzerland\nYou are an AI assistant that helps people find information. User will",
+     "first_token_id": 2021,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0632,
+     "sec_gen": 0.2411,
+     "selected": 1261
+    }
+   },
+   "index": 146
+  },
+  {
+   "C": 5978,
+   "Q": 64,
+   "chunks_sec": 0.3517,
+   "modes": {
+    "cacheblend": {
+     "text": "Una Prostituta Al Servizio Del Pubblico E In Regola Con Le",
+     "first_token_id": 64094,
+     "f1": 0.88,
+     "em": false,
+     "sec_mode": 0.0906,
+     "sec_gen": 0.217,
+     "selected": 1195
+    },
+    "prophetkv": {
+     "text": " Una Prostituta Al Servizio Del Pubblico E In Regola Con Le",
+     "first_token_id": 42971,
+     "f1": 0.88,
+     "em": false,
+     "sec_mode": 0.0515,
+     "sec_gen": 0.2156,
+     "selected": 1195
+    }
+   },
+   "index": 147
+  },
+  {
+   "C": 6442,
+   "Q": 50,
+   "chunks_sec": 0.4168,
+   "modes": {
+    "cacheblend": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0931,
+     "sec_gen": 0.0989,
+     "selected": 1288
+    },
+    "prophetkv": {
+     "text": " no.",
+     "first_token_id": 902,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0618,
+     "sec_gen": 0.1005,
+     "selected": 1288
+    }
+   },
+   "index": 148
+  },
+  {
+   "C": 6027,
+   "Q": 44,
+   "chunks_sec": 0.3973,
+   "modes": {
+    "cacheblend": {
+     "text": " muhammad ibn abdullah ibn abdullah ibn abd",
+     "first_token_id": 11834,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0875,
+     "sec_gen": 0.2294,
+     "selected": 1205
+    },
+    "prophetkv": {
+     "text": " king chulalongkorn.",
+     "first_token_id": 11477,
+     "f1": 0.0,
+     "em": false,
+     "sec_mode": 0.0549,
+     "sec_gen": 0.1382,
+     "selected": 1205
+    }
+   },
+   "index": 149
+  }
+ ]
+}
