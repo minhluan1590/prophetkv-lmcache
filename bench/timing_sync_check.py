@@ -112,7 +112,8 @@ def run(args) -> dict:
     for _ in range(args.warmups):
         chunk_prefill()
     torch.cuda.synchronize(device)
-    torch.cuda.empty_cache()
+    if args.warmups:
+        torch.cuda.empty_cache()
     ctx_k, ctx_v = chunk_prefill()
     samples = {"chunks": [three_clocks(chunk_prefill, device) for _ in range(args.repeat)]}
     fns["naive"] = lambda: engine.naive(ctx_k, ctx_v, query_ids)
@@ -125,7 +126,8 @@ def run(args) -> dict:
         for _ in range(args.warmups):
             fn()
         torch.cuda.synchronize(device)
-        torch.cuda.empty_cache()
+        if args.warmups:
+            torch.cuda.empty_cache()
         samples[mode] = [three_clocks(fn, device) for _ in range(args.repeat)]
 
     summary = {mode: mean_clocks(s) for mode, s in samples.items()}

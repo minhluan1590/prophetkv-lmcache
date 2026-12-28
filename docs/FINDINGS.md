@@ -1629,9 +1629,9 @@ calls; mean / median / p90 in ms):
 
 | model | Stage I (query_pass) | select | Stage II | ProphetKV (whole) | CacheBlend (whole) |
 |---|---:|---:|---:|---:|---:|
-| Qwen2.5-0.5B | 12.9 / 11.8 / 17.4 | 0.18 | 35.0 / 33.6 / 39.3 | 46.3 / 43.9 / 52.3 | 38.8 / 37.3 / 43.0 |
-| Qwen2.5-1.5B | 21.4 / 21.0 / 22.3 | 0.18 | 83.1 / 81.7 / 88.0 | 104.1 / 101.0 / 113.7 | 92.0 / 91.0 / 97.4 |
-| Qwen2.5-3B | 36.8 / 36.6 / 37.9 | 0.19 | 168.2 / 167.2 / 176.6 | 204.7 / 204.1 / 210.4 | 183.3 / 183.3 / 189.8 |
+| Qwen2.5-0.5B | 12.9 / 11.8 / 17.4 | 0.18 / 0.18 / 0.18 | 35.0 / 33.6 / 39.3 | 46.3 / 43.9 / 52.3 | 38.8 / 37.3 / 43.0 |
+| Qwen2.5-1.5B | 21.4 / 21.0 / 22.3 | 0.18 / 0.18 / 0.19 | 83.1 / 81.7 / 88.0 | 104.1 / 101.0 / 113.7 | 92.0 / 91.0 / 97.4 |
+| Qwen2.5-3B | 36.8 / 36.6 / 37.9 | 0.19 / 0.19 / 0.20 | 168.2 / 167.2 / 176.6 | 204.7 / 204.1 / 210.4 | 183.3 / 183.3 / 189.8 |
 
 Reading:
 
@@ -1642,11 +1642,12 @@ Reading:
   against the cached KV) is 12.9 / 21.4 / 36.8 ms, 27 % / 20 % / 18 %; the
   selection (Eq. 7 fusion + select_top_p) is 0.18–0.19 ms at every size.
 * The three separately timed parts sum to the whole ProphetKV call within
-  1.7 ms (−1.7 / −0.5 / −0.5 ms: the separate timed calls add one
-  synchronize each), and the whole calls agree with the example-0 row of
-  the repeat-20 timing table (ProphetKV 45.8 / 105.1 / 207.9 ms, CacheBlend
-  37.2 / 94.0 / 188.1 ms) within 4 % (stage profile +1.0 / −0.9 / −1.6 %
-  for ProphetKV, +4.2 / −2.2 / −2.5 % for CacheBlend).
+  1.8 ms (−1.72 / −0.52 / −0.51 ms: the extra is launch latency — each
+  separately timed call pays its own event-to-first-kernel gap), and the
+  whole calls agree with the example-0 row of the repeat-20 timing table
+  (ProphetKV 45.8 / 105.1 / 207.9 ms, CacheBlend 37.2 / 94.0 / 188.1 ms)
+  within 5 % (stage profile +1.0 / −0.9 / −1.6 % for ProphetKV, +4.2 /
+  −2.2 / −2.5 % for CacheBlend).
 * On this example the same 1,201-token budget costs ProphetKV 1.19x /
   1.13x / 1.12x the CacheBlend time at 0.5B / 1.5B / 3B: CacheBlend runs the
   full prompt through layer 0 and the check layer and the partial forward
@@ -1656,10 +1657,11 @@ Reading:
   repeats, pre-lmhead, pre-cuDNN) has Stage I 11.6–14.9 ms and Stage II
   49.6–58.5 ms; the Stage II drop to 35.0 ms here is consistent with the
   two later changes (the last-row lm_head and the cuDNN masked-attention
-  kernel, below), which cut the whole 0.5B ProphetKV call from 63.4 to
-  47.7 ms.  That file came from a script that was not kept in the
-  repository; `bench/stage_profile.py` is its replacement and records its
-  warm-ups, repeats and engine metadata.
+  kernel, below), which in the single-sample timing runs cut the whole
+  0.5B ProphetKV call from 63.4 ms (`timing_0.5b_n3.json`) to 47.7 ms
+  (`timing_0.5b_n3_cudnn.json`).  That file came from a script that was
+  not kept in the repository; `bench/stage_profile.py` is its replacement
+  and records its warm-ups, repeats and engine metadata.
 
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =

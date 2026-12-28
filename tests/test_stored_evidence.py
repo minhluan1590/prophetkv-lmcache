@@ -1399,7 +1399,9 @@ class TestStoredEvidence(unittest.TestCase):
             sm = d["summary"]
             def t(k):
                 return f"{sm[k]['mean_ms']:.1f} / {sm[k]['median_ms']:.1f} / {sm[k]['p90_ms']:.1f}"
-            row = (f"| {short} | {t('query_pass')} | {sm['select']['mean_ms']:.2f} | {t('stage2')} | "
+            sel = sm["select"]
+            sel_txt = (f"{sel['mean_ms']:.2f} / {sel['median_ms']:.2f} / {sel['p90_ms']:.2f}")
+            row = (f"| {short} | {t('query_pass')} | {sel_txt} | {t('stage2')} | "
                    f"{t('prophetkv')} | {t('cacheblend')} |")
             self.assertEqual(text.count(row + "\n"), 1, row)
         sums, s2, s1, gaps, ratios, cls = [], [], [], [], [], []
@@ -1409,7 +1411,7 @@ class TestStoredEvidence(unittest.TestCase):
             sums.append(f"{tot:.1f}")
             s2.append(f"{100 * sm['stage2']['mean_ms'] / tot:.0f}")
             s1.append(f"{100 * sm['query_pass']['mean_ms'] / tot:.0f}")
-            gaps.append(round(sm["prophetkv"]["mean_ms"] - tot, 1))
+            gaps.append(f"{sm['prophetkv']['mean_ms'] - tot:.2f}")
             ratios.append(f"{sm['prophetkv']['mean_ms'] / sm['cacheblend']['mean_ms']:.2f}x")
             cls.append(f"{sm['select']['mean_ms']:.2f}")
         self.assertEqual(" / ".join(sums), "48.0 / 104.7 / 205.2")
@@ -1418,8 +1420,9 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("= 73 % / 79 % / 82 % of Stage I + select + Stage II (48.0 / 104.7 / "
                       "205.2 ms at 0.5B / 1.5B / 3B)", norm)
         self.assertIn("is 12.9 / 21.4 / 36.8 ms, 27 % / 20 % / 18 %", norm)
-        self.assertEqual(gaps, [-1.7, -0.5, -0.5])
-        self.assertIn("within 1.7 ms (−1.7 / −0.5 / −0.5 ms", norm)
+        self.assertEqual(gaps, ["-1.72", "-0.52", "-0.51"])
+        gap_txt = " / ".join(g.replace("-", "\u2212") for g in gaps)
+        self.assertIn(f"within 1.8 ms ({gap_txt} ms: the extra is launch latency", norm)
         self.assertEqual(cls, ["0.18", "0.18", "0.19"])
         self.assertIn("is 0.18–0.19 ms at every size", norm)
         self.assertEqual(" / ".join(ratios), "1.19x / 1.13x / 1.12x")
@@ -1435,13 +1438,29 @@ class TestStoredEvidence(unittest.TestCase):
         minus = lambda x: x.replace("-", "\u2212")
         self.assertEqual(minus(" / ".join(tp)), "+1.0 / \u22120.9 / \u22121.6")
         self.assertEqual(minus(" / ".join(tc)), "+4.2 / \u22122.2 / \u22122.5")
+        # the largest disagreement is CacheBlend 0.5B, +4.17 %, inside "within 5 %"
+        worst = max(abs(float(x)) for x in tp + tc)
+        self.assertLess(worst, 5.0)
+        self.assertGreater(worst, 4.0)
         self.assertIn("(ProphetKV " + " / ".join(pk) + " ms, CacheBlend " + " / ".join(cb) +
-                      " ms) within 4 % (stage profile " + minus(" / ".join(tp)) +
+                      " ms) within 5 % (stage profile " + minus(" / ".join(tp)) +
                       " % for ProphetKV, " + minus(" / ".join(tc)) + " % for CacheBlend)", norm)
         old = _load("stage_profile_0.5b_example0.json")
         qp, st2 = old["query_pass_ms"], old["stage2_ms"]
+        self.assertEqual(old["repeats"], 3)
+        self.assertIn("(`stage_profile_0.5b_example0.json`, 3 repeats, pre-lmhead, pre-cuDNN)",
+                      norm)
         self.assertIn(f"Stage I {min(qp):.1f}\u2013{max(qp):.1f} ms and Stage II "
                       f"{min(st2):.1f}\u2013{max(st2):.1f} ms", norm)
+        # 63.4 -> 47.7 ms come from the two timing files, not the stage profile
+        p_old = _load("timing_0.5b_n3.json")["summary"]["prophetkv"]["mean_ms"]
+        p_new = _load("timing_0.5b_n3_cudnn.json")["summary"]["prophetkv"]["mean_ms"]
+        self.assertEqual((f"{p_old:.1f}", f"{p_new:.1f}"), ("63.4", "47.7"))
+        # the old stage-profile file itself gives a different whole-call mean (64.8 ms)
+        self.assertNotEqual(f"{statistics.fmean(old['prophetkv_ms']):.1f}", f"{p_old:.1f}")
+        self.assertIn(f"which in the single-sample timing runs cut the whole 0.5B ProphetKV call "
+                      f"from {p_old:.1f} ms (`timing_0.5b_n3.json`) to {p_new:.1f} ms "
+                      f"(`timing_0.5b_n3_cudnn.json`)", norm)
         self.assertIn(f"the Stage II drop to {data['Qwen2.5-0.5B']['summary']['stage2']['mean_ms']:.1f} ms",
                       norm)
         self.assertIn("ProphetKV's Stage II is 35.0 / 83.1 / 168.2 ms (73 / 79 / 82 % of Stage I + "
