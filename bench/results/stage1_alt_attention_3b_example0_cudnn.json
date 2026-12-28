@@ -1,0 +1,235 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "index": 0,
+ "C": 6005,
+ "Q": 45,
+ "warmups": 2,
+ "repeats": 10,
+ "softmax_domain": "context",
+ "masked_attention": "auto",
+ "torch": "2.12.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "n_layers": 36,
+ "timing": "torch.cuda.Event pair around each full query_pass call (dense: engine.query_pass; variants: query_pass_variant); one call per repeat; speedup_vs_dense_mean = dense mean / variant mean (above 1 = faster than the dense path)",
+ "variants": [
+  "sdpa_split",
+  "dense_bf16",
+  "dense_bf16_mm"
+ ],
+ "checks": {
+  "sdpa_split_no_alpha_logits_equal": true,
+  "layer0_k_q_equal": {
+   "sdpa_split": true,
+   "dense_bf16": true,
+   "dense_bf16_mm": true
+  },
+  "layer0_v_q_equal": {
+   "sdpa_split": true,
+   "dense_bf16": true,
+   "dense_bf16_mm": true
+  }
+ },
+ "dense_query_pass": {
+  "mean_ms": 34.16,
+  "median_ms": 34.01,
+  "p90_ms": 35.08
+ },
+ "dense_samples_ms": [
+  33.33,
+  33.78,
+  34.26,
+  34.02,
+  35.11,
+  33.8,
+  34.45,
+  33.74,
+  35.07,
+  34.0
+ ],
+ "results": {
+  "sdpa_split": {
+   "query_pass": {
+    "mean_ms": 43.83,
+    "median_ms": 43.85,
+    "p90_ms": 44.39
+   },
+   "samples_ms": [
+    43.37,
+    43.62,
+    43.92,
+    44.07,
+    44.09,
+    43.78,
+    43.71,
+    44.44,
+    42.87,
+    44.39
+   ],
+   "numerics": {
+    "alpha_max_abs_diff": 0.00023773,
+    "alpha_mean_abs_diff": 3e-07,
+    "logits_max_abs_diff": 1.203125,
+    "logits_mean_abs_diff": 0.09791198,
+    "logits_rows": 45,
+    "logits_argmax_agree_rows": 44,
+    "last_row_argmax_equal": true,
+    "top_p": {
+     "0.1": {
+      "selected": 600,
+      "overlap": 598,
+      "swapped": 2,
+      "jaccard": 0.9934
+     },
+     "0.2": {
+      "selected": 1201,
+      "overlap": 1200,
+      "swapped": 1,
+      "jaccard": 0.9983
+     },
+     "0.3": {
+      "selected": 1801,
+      "overlap": 1800,
+      "swapped": 1,
+      "jaccard": 0.9989
+     },
+     "0.5": {
+      "selected": 3002,
+      "overlap": 2999,
+      "swapped": 3,
+      "jaccard": 0.998
+     }
+    }
+   },
+   "speedup_vs_dense_mean": 0.779,
+   "no_alpha_query_pass": {
+    "mean_ms": 30.9,
+    "median_ms": 30.84,
+    "p90_ms": 31.28
+   },
+   "no_alpha_samples_ms": [
+    31.15,
+    31.37,
+    30.46,
+    30.88,
+    30.78,
+    31.27,
+    30.8,
+    31.01,
+    30.55,
+    30.68
+   ],
+   "alpha_cost_ms_mean": 12.93
+  },
+  "dense_bf16": {
+   "query_pass": {
+    "mean_ms": 26.46,
+    "median_ms": 26.42,
+    "p90_ms": 26.69
+   },
+   "samples_ms": [
+    26.39,
+    26.48,
+    26.43,
+    26.4,
+    26.37,
+    26.69,
+    26.41,
+    26.51,
+    26.24,
+    26.7
+   ],
+   "numerics": {
+    "alpha_max_abs_diff": 0.00110125,
+    "alpha_mean_abs_diff": 1.12e-06,
+    "logits_max_abs_diff": 2.4375,
+    "logits_mean_abs_diff": 0.17229503,
+    "logits_rows": 45,
+    "logits_argmax_agree_rows": 43,
+    "last_row_argmax_equal": true,
+    "top_p": {
+     "0.1": {
+      "selected": 600,
+      "overlap": 595,
+      "swapped": 5,
+      "jaccard": 0.9835
+     },
+     "0.2": {
+      "selected": 1201,
+      "overlap": 1193,
+      "swapped": 8,
+      "jaccard": 0.9868
+     },
+     "0.3": {
+      "selected": 1801,
+      "overlap": 1798,
+      "swapped": 3,
+      "jaccard": 0.9967
+     },
+     "0.5": {
+      "selected": 3002,
+      "overlap": 2988,
+      "swapped": 14,
+      "jaccard": 0.9907
+     }
+    }
+   },
+   "speedup_vs_dense_mean": 1.291
+  },
+  "dense_bf16_mm": {
+   "query_pass": {
+    "mean_ms": 27.75,
+    "median_ms": 27.73,
+    "p90_ms": 28.03
+   },
+   "samples_ms": [
+    27.68,
+    27.42,
+    27.79,
+    28.01,
+    28.24,
+    27.43,
+    28.01,
+    27.45,
+    27.76,
+    27.71
+   ],
+   "numerics": {
+    "alpha_max_abs_diff": 0.00077477,
+    "alpha_mean_abs_diff": 6.7e-07,
+    "logits_max_abs_diff": 2.0625,
+    "logits_mean_abs_diff": 0.12709101,
+    "logits_rows": 45,
+    "logits_argmax_agree_rows": 42,
+    "last_row_argmax_equal": true,
+    "top_p": {
+     "0.1": {
+      "selected": 600,
+      "overlap": 597,
+      "swapped": 3,
+      "jaccard": 0.99
+     },
+     "0.2": {
+      "selected": 1201,
+      "overlap": 1196,
+      "swapped": 5,
+      "jaccard": 0.9917
+     },
+     "0.3": {
+      "selected": 1801,
+      "overlap": 1795,
+      "swapped": 6,
+      "jaccard": 0.9934
+     },
+     "0.5": {
+      "selected": 3002,
+      "overlap": 2992,
+      "swapped": 10,
+      "jaccard": 0.9934
+     }
+    }
+   },
+   "speedup_vs_dense_mean": 1.231
+  }
+ }
+}
