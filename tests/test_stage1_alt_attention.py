@@ -1,0 +1,128 @@
+"""CPU tests for bench/stage1_alt_attention.py (parser, comparison, variants)."""
+
+import contextlib
+import io
+import unittest
+
+import torch
+
+from bench.stage1_alt_attention import (
+    P_VALUES,
+    VARIANTS,
+    compare_outputs,
+    parse_args,
+    query_pass_variant,
+)
+from prophetkv.hf_engine import BlendEngine
+from tests.test_engine_small import make_model
+
+
+class TestAltAttentionCli(unittest.TestCase):
+    def test_defaults(self):
+        a = parse_args(["--dataset", "d.json"])
+        self.assertEqual((a.index, a.warmups, a.repeats), (0, 2, 10))
+        self.assertEqual(a.model, "Qwen/Qwen2.5-3B-Instruct")
+        self.assertEqual(P_VALUES, (0.1, 0.2, 0.3, 0.5))
+        self.assertEqual(VARIANTS, ("sdpa_split", "dense_bf16", "dense_bf16_mm"))
+
+    def test_invalid_repeats_or_warmups_exit(self):
+        for bad in (["--repeats", "0"], ["--warmups", "-1"]):
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as cm:
+                    parse_args(["--dataset", "d.json", *bad])
+            self.assertEqual(cm.exception.code, 2, bad)
+
+
+class TestCompareOutputs(unittest.TestCase):
+    def test_identical_outputs(self):
+        alpha = torch.full((2, 10), 0.1)
+        logits = torch.tensor([[1.0, 2.0, 3.0], [3.0, 1.0, 2.0]])
+        out = compare_outputs(
+            {"alpha": alpha, "logits": logits},
+            {"alpha": alpha.clone(), "logits": logits.clone()},
+            p_values=(0.2,),
+        )
+        self.assertEqual(out["alpha_max_abs_diff"], 0.0)
+        self.assertEqual(out["alpha_mean_abs_diff"], 0.0)
+        self.assertEqual(out["logits_max_abs_diff"], 0.0)
+        self.assertEqual(out["logits_rows"], 2)
+        self.assertEqual(out["logits_argmax_agree_rows"], 2)
+        self.assertTrue(out["last_row_argmax_equal"])
+        self.assertEqual(out["top_p"]["0.2"],
+                         {"selected": 2, "overlap": 2, "swapped": 0, "jaccard": 1.0})
+
+    def test_perturbed_selection_and_argmax(self):
+        # C = 10, p = 0.2 -> 2 selected tokens; dense top: 0, 1; split top: 0, 2
+        d_alpha = torch.tensor([[5.0, 4.0] + [0.0] * 8] * 2)
+        s_alpha = torch.tensor([[5.0, 0.0, 4.0] + [0.0] * 7] * 2)
+        d_logits = torch.tensor([[1.0, 2.0, 3.0], [3.0, 1.0, 2.0]])
+        s_logits = torch.tensor([[1.0, 2.0, 4.0], [1.0, 5.0, 2.0]])
+        out = compare_outputs(
+            {"alpha": d_alpha, "logits": d_logits},
+            {"alpha": s_alpha, "logits": s_logits},
+            p_values=(0.2,),
+        )
+        self.assertEqual(out["top_p"]["0.2"],
+                         {"selected": 2, "overlap": 1, "swapped": 1, "jaccard": 0.3333})
+        self.assertEqual(out["logits_argmax_agree_rows"], 1)
+        self.assertFalse(out["last_row_argmax_equal"])
+        self.assertAlmostEqual(out["alpha_max_abs_diff"], 4.0)
+        self.assertAlmostEqual(out["alpha_mean_abs_diff"], 16.0 / 20.0)
+        self.assertAlmostEqual(out["logits_max_abs_diff"], 4.0)
+        self.assertAlmostEqual(out["logits_mean_abs_diff"], 7.0 / 6.0)
+
+
+class TestVariantsOnTinyModel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = make_model()
+        cls.engine = BlendEngine(cls.model)
+        cls.query_ids = torch.arange(20, 25)
+        states = [cls.engine.chunk_kv(c) for c in (torch.arange(1, 9), torch.arange(9, 17))]
+        cls.ctx_k, cls.ctx_v = cls.engine.assemble_context(states)
+        cls.dense = cls.engine.query_pass(cls.ctx_k, cls.ctx_v, cls.query_ids)
+
+    def variant(self, mode, with_alpha=True, engine=None):
+        return query_pass_variant(engine or self.engine, self.ctx_k, self.ctx_v,
+                                  self.query_ids, mode, with_alpha=with_alpha)
+
+    def test_variants_match_dense_outputs(self):
+        for mode in VARIANTS:
+            with self.subTest(mode=mode):
+                v = self.variant(mode)
+                self.assertTrue(torch.allclose(self.dense["alpha"], v["alpha"], atol=1e-6))
+                self.assertTrue(torch.allclose(self.dense["logits"], v["logits"], atol=1e-5))
+                # layer 0 sees the same hidden state in every path; deeper
+                # layers see the slightly different attention outputs
+                self.assertTrue(torch.equal(self.dense["k_q"][0], v["k_q"][0]))
+                self.assertTrue(torch.equal(self.dense["v_q"][0], v["v_q"][0]))
+                self.assertTrue(torch.allclose(self.dense["k_q"][-1], v["k_q"][-1], atol=1e-5))
+
+    def test_without_alpha_same_logits(self):
+        for mode in VARIANTS:
+            with self.subTest(mode=mode):
+                v = self.variant(mode)
+                na = self.variant(mode, with_alpha=False)
+                self.assertIsNone(na["alpha"])
+                self.assertTrue(torch.equal(v["logits"], na["logits"]))
+
+    def test_sdpa_split_alpha_requires_context_domain(self):
+        full = BlendEngine(self.model, softmax_domain="full")
+        with self.assertRaises(ValueError):
+            self.variant("sdpa_split", engine=full)
+        # the attention output does not depend on the domain: no alpha, same logits
+        a = self.variant("sdpa_split", with_alpha=False)
+        b = self.variant("sdpa_split", with_alpha=False, engine=full)
+        self.assertTrue(torch.equal(a["logits"], b["logits"]))
+        # the dense variants can produce the full-domain alpha
+        self.assertTrue(torch.allclose(self.dense["logits"],
+                                       self.variant("dense_bf16", engine=full)["logits"],
+                                       atol=1e-5))
+
+    def test_unknown_mode_raises(self):
+        with self.assertRaises(ValueError):
+            self.variant("nope")
+
+
+if __name__ == "__main__":
+    unittest.main()
