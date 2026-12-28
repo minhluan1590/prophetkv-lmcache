@@ -124,6 +124,21 @@ class TestAgreement(unittest.TestCase):
             self.assertEqual(s["pairs"]["cacheblend-prophetkv"]["same"], 0)
 
 
+    def test_cli_reference_without_overlap_is_an_error(self):
+        # a reference for another dataset / start must not silently drop 'full'
+        with tempfile.TemporaryDirectory() as d:
+            ref = pathlib.Path(d) / "ref.json"
+            sweep = pathlib.Path(d) / "sweep.json"
+            ref.write_text(json.dumps({"examples": [
+                {"index": 900, "modes": {"full": {"text": "a"}}}]}))
+            sweep.write_text(json.dumps({"p": 0.2, "examples": [
+                {"index": 0, "modes": {"cacheblend": {"text": "b"},
+                                       "prophetkv": {"text": "b"}}}]}))
+            with self.assertRaises(SystemExit) as cm:
+                main([str(sweep), "--reference", str(ref)])
+            self.assertIn("attached no 'full'", str(cm.exception))
+
+
 class TestAttachReference(unittest.TestCase):
     def test_pairs_by_index_with_a_shuffled_reference(self):
         ex = [{"index": 0, "modes": {"prophetkv": {"text": "a"}}},

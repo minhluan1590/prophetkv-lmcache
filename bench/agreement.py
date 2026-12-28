@@ -136,6 +136,10 @@ def main(argv=None) -> int:
         if ref_examples is not None:
             examples = attach_reference(examples, ref_examples)
         r = agreement(examples)
+        if ref_examples is not None and "full" not in r["modes"]:
+            raise SystemExit(
+                f"{path}: the reference attached no 'full' answers "
+                f"(its indices do not overlap this file's)")
         r = {"file": path, "p": data.get("p"), **r}
         results.append(r)
     print_markdown(results)
