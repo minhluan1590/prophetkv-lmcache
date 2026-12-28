@@ -1,6 +1,9 @@
 # Changelog
 
-One line per commit on `main` (newest first; dates are commit dates).
+A snapshot of the commits on `main`, one line each (newest first; dates are
+commit dates).  The list is refreshed periodically: the newest entry is the
+commit at the time of the last refresh, and commits made after it are not
+listed yet.
 
 ## 2026-12-28
 

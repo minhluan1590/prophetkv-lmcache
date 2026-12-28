@@ -132,7 +132,7 @@ class TestChangelogMatchesHistory(unittest.TestCase):
         self.entries, problems = parse_entries(CHANGELOG.read_text(encoding="utf-8"))
         self.assertEqual(problems, [])
         self.history = {}  # sha -> (parents, subject, date)
-        for line in _git("log", "--format=%H%x09%P%x09%ad%x09%s", "--date=short").splitlines():
+        for line in _git("log", "--all", "--format=%H%x09%P%x09%cd%x09%s", "--date=short").splitlines():
             sha, parents, date, subject = line.split("\t", 3)
             self.history[sha] = (parents.split(), subject, date)
         # a depth-1 / shallow clone has almost no history: nothing to compare against
