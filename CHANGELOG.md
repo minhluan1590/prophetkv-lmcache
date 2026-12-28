@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-29
 
+- `6be30e5` docs: test count 409
+- `4dc36f3` docs: Stage I breakdown (dense-probs attention vs MLP vs projections) at 0.5B, 1.5B and 3B
+- `821ae49` bench: Stage I breakdown at 0.5B, 1.5B and 3B (example 0, stage1_breakdown_*_example0_cudnn.json)
+- `85e59c5` bench: stage1_breakdown.py — labelled CUDA-event timeline inside a replica of query_pass
+- `064ea4e` docs: round-23 review fixes (1 agent, 3 nit/gap findings)
+- `c72e08c` docs: refresh CHANGELOG snapshot (265 commits, through b7c75e2)
 - `b7c75e2` docs: round-22 review fixes (1 agent: sync prose from raw clocks, fit from samples, scope)
 - `359880a` docs: refresh CHANGELOG snapshot (263 commits, through ab0ba85)
 - `ab0ba85` docs: round-21 review fixes (1 agent: sample-based half-up, p-sweep wording, 4 cells)
