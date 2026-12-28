@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `997d370` docs: Stage I / selection / Stage II profile at 0.5B, 1.5B and 3B in FINDINGS and README
+- `17ae882` bench: Stage I / selection / Stage II / total profiles at 0.5B, 1.5B and 3B (example 0)
+- `5d8ec8a` docs: round-17 review fixes (1 agent, 6 findings) — baseline scoping, timing.py guards, more pins
+- `fa18a8b` bench: stage_profile.py — Stage I, selection, Stage II, ProphetKV and CacheBlend on one example
+- `2485eef` docs: refresh CHANGELOG snapshot (237 commits, through a48183a)
 - `a48183a` docs: current-engine CUDA-event timing at 0.5B/1.5B/3B and the three-clock check; sec_mode ratios corrected
 
 ## 2026-12-28
