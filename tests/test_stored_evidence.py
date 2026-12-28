@@ -206,7 +206,8 @@ class TestStoredEvidence(unittest.TestCase):
 
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         for name in ("sweep_1.5b_table.json", "sweep_wikimqa_1.5b_table.json",
-                     "sweep_wikimqa_1.5b_chat_table.json", "sweep_0.5b_table.json"):
+                     "sweep_wikimqa_1.5b_chat_table.json", "sweep_0.5b_table.json",
+                     "sweep_wikimqa_0.5b_table.json"):
             rows = _load(name)["rows"]
             block = text[text.index(name):].splitlines()
             hdr = next(k for k, l in enumerate(block) if l.startswith("| p | mode |"))
@@ -245,7 +246,8 @@ class TestStoredEvidence(unittest.TestCase):
         for pf, sf in [("power_1.5b.json", "sweep_1.5b_table.json"),
                        ("power_wikimqa_1.5b.json", "sweep_wikimqa_1.5b_table.json"),
                        ("power_wikimqa_1.5b_chat.json", "sweep_wikimqa_1.5b_chat_table.json"),
-                       ("power_0.5b.json", "sweep_0.5b_table.json")]:
+                       ("power_0.5b.json", "sweep_0.5b_table.json"),
+                       ("power_wikimqa_0.5b.json", "sweep_wikimqa_0.5b_table.json")]:
             p = _load(pf)
             s = _load(sf)
             files = [_load(pathlib.Path(x).name) for x in s["files"]]
@@ -401,9 +403,24 @@ class TestStoredEvidence(unittest.TestCase):
                          [f"{smallest['vs_full_p']:.3f} ({mode} p {smallest['p']})",
                           f"{smallest['holm_p']:.3f}", "no"])
         total += len(real5)
-        self.assertEqual(total, 32)
+        # and the 0.5B WikiMQA sweep (holm_wikimqa_0.5b.json)
+        dw = _load("holm_wikimqa_0.5b.json")
+        self.assertEqual(len(dw["settings"]), 1)
+        sw = dw["settings"][0]
+        self.assertEqual(adjust_rows(_load("sweep_wikimqa_0.5b_table.json")["rows"]), sw["rows"])
+        realw = [r for r in sw["rows"] if r["holm_p"] is not None]
+        self.assertEqual(len(realw), 8)
+        smallest = min(realw, key=lambda r: r["vs_full_p"])
+        mode = {"cacheblend": "CacheBlend", "prophetkv": "ProphetKV"}[smallest["mode"]]
+        self.assertEqual(got.get("WikiMQA raw 0.5B"),
+                         [f"{smallest['vs_full_p']:.3f} ({mode} p {smallest['p']})",
+                          f"{smallest['holm_p']:.3f}", "no"])
+        total += len(realw)
+        self.assertEqual(total, 40)
         prose = " ".join(text[i:text.index("**Softmax domain switch", i)].split())
-        self.assertIn("none of the 32 vs-full sweep", prose)
+        self.assertIn("none of the 40 vs-full sweep", prose)
+        self.assertIn("the 0.5B WikiMQA sweep has none (smallest raw p "
+                      f"{smallest['vs_full_p']:.3f})", prose)
 
     def test_agreement_sweeps_recompute_and_rise_with_p(self):
         from bench.agreement import agreement, attach_reference
@@ -420,7 +437,8 @@ class TestStoredEvidence(unittest.TestCase):
         labels = {"agreement_sweep_1.5b.json": "Musique raw",
                   "agreement_sweep_wikimqa_1.5b.json": "WikiMQA raw",
                   "agreement_sweep_wikimqa_1.5b_chat.json": "WikiMQA chat",
-                  "agreement_sweep_0.5b.json": "Musique raw 0.5B"}
+                  "agreement_sweep_0.5b.json": "Musique raw 0.5B",
+                  "agreement_sweep_0.5b_wikimqa.json": "WikiMQA raw 0.5B"}
         dash = "\u2013"
         for name, label in labels.items():
             d = _load(name)
@@ -439,7 +457,7 @@ class TestStoredEvidence(unittest.TestCase):
                 for key, v in pr.items():
                     # monotone for agreement with full everywhere; for the
                     # two rules' mutual agreement only at 1.5B
-                    if key in prev and (key.startswith("full-") or label != "Musique raw 0.5B"):
+                    if key in prev and (key.startswith("full-") or "0.5B" not in label):
                         self.assertGreaterEqual(v["same"], prev[key], (label, key, s["p"]))
                     prev[key] = v["same"]
                 want = [str(pr["full-cacheblend"]["same"]) if "full-cacheblend" in pr else dash,
@@ -464,19 +482,21 @@ class TestStoredEvidence(unittest.TestCase):
                 p1, p2 = first[key]["same"] / 150, last[key]["same"] / 150
                 se = ((p1 * (1 - p1) + p2 * (1 - p2)) / 150) ** 0.5
                 self.assertGreaterEqual((p2 - p1) / se, 2, (label, key))
-            if label == "Musique raw 0.5B":
-                # at 0.5B the two rules agree most at the lowest ratios (not monotone)
+            window = " ".join(text[i:text.index("**Multiplicity across", i)].split())
+            if "0.5B" in label:
+                # at 0.5B the two rules' mutual agreement does not rise with p
                 seq = [x["pairs"]["cacheblend-prophetkv"]["same"] for x in d["settings"][:4]]
-                self.assertEqual(seq, [42, 43, 30, 36])
-                self.assertIn("(42 \u2192 43 \u2192 30 \u2192 36)",
-                              text[i:text.index("**Multiplicity across", i)])
+                want = {"Musique raw 0.5B": [42, 43, 30, 36],
+                        "WikiMQA raw 0.5B": [52, 49, 55, 50]}[label]
+                self.assertEqual(seq, want, label)
+                self.assertNotEqual(seq, sorted(seq), label)
+                self.assertIn(" ".join(map(str, want)).replace(" ", " \u2192 "), window, label)
             else:
                 # "at 1.5B the two rules agree with each other more as p grows"
                 seq = [x["pairs"]["cacheblend-prophetkv"]["same"] for x in d["settings"][:4]]
                 self.assertEqual(seq, sorted(seq), label)
                 short = {"Musique raw": "Musique", "WikiMQA raw": "WikiMQA raw",
                          "WikiMQA chat": "chat"}[label]
-                window = " ".join(text[i:text.index("**Multiplicity across", i)].split())
                 self.assertIn(f"{short} {seq[0]} \u2192 {seq[-1]}", window, label)
 
     def test_sweep_0p5b_table_recomputes_identity_and_reading(self):
@@ -550,6 +570,62 @@ class TestStoredEvidence(unittest.TestCase):
         ag = {x["p"]: x["pairs"] for x in _load("agreement_sweep_0.5b.json")["settings"]}
         self.assertIn(f"{ag[0.5]['full-prophetkv']['same']}/150 (ProphetKV) and "
                       f"{ag[0.5]['full-cacheblend']['same']}/150 (CacheBlend) at p = 0.5", prose)
+
+    def test_sweep_0p5b_wikimqa_table_recomputes_identity_and_reading(self):
+        from bench.stats import compare
+        from bench.sweep_table import build_table
+        names = ["0.1", "0.2", "0.3", "0.5", "1.0"]
+        files = [_load(f"wikimqa_0.5b_n150_sweep_p{n}.json") for n in names]
+        ref = _load("wikimqa_0.5b_n150_p02.json")
+        t = _load("sweep_wikimqa_0.5b_table.json")
+        self.assertEqual(build_table(files, ref), t["rows"])
+        a = ref["examples"]
+        ref_full = round(sum(e["modes"]["full"]["f1"] for e in a) / len(a), 4)
+        self.assertEqual(ref_full, 0.1633)
+        self.assertEqual(sum(1 for x, y in zip(a, files[-1]["examples"])
+                             if x["modes"]["full"]["text"] == y["modes"]["prophetkv"]["text"]), 150)
+        for m in ("cacheblend", "prophetkv"):
+            self.assertEqual(sum(1 for x, y in zip(a, files[1]["examples"])
+                                 if x["modes"][m]["text"] == y["modes"][m]["text"]
+                                 and x["modes"][m]["f1"] == y["modes"][m]["f1"]), 150, m)
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        i = text.index("Recompute-ratio sweep, Qwen2.5-0.5B-Instruct, WikiMQA n=150")
+        prose = " ".join(text[i:text.index("**Statistical power", i)].split())
+        pairs = [compare([e["modes"]["prophetkv"]["f1"] for e in f["examples"]],
+                         [e["modes"]["cacheblend"]["f1"] for e in f["examples"]])
+                 for f in files[:4]]
+        for c, wlt in zip(pairs, ("11/11/128", "12/15/123", "10/13/127", "8/11/131")):
+            self.assertEqual(f"{c['wins']}/{c['losses']}/{c['ties']}", wlt)
+            self.assertIn(wlt, prose)
+            self.assertGreaterEqual(c["p"], 0.05)
+        self.assertIn(f"|t| \u2264 {max(abs(c['t']) for c in pairs):.2f}", prose)
+        self.assertEqual(len({c["mean"] > 0 for c in pairs}), 2)
+        # "no vs-full comparison is significant": smallest raw p and Holm value
+        real = [r for r in t["rows"] if r.get("vs_full_t") is not None]
+        self.assertTrue(all(r["vs_full_p"] >= 0.05 for r in real))
+        self.assertIn(f"the smallest raw p is {min(r['vs_full_p'] for r in real):.3f}", prose)
+        span = (f"from {min(r['vs_full_df1'] for r in real):+.4f} to "
+                f"{max(r['vs_full_df1'] for r in real):+.4f} around full {ref_full:.4f}")
+        self.assertIn(span.replace("-", "\u2212"), prose)
+        hw = [r["holm_p"] for r in _load("holm_wikimqa_0.5b.json")["settings"][0]["rows"]
+              if r["holm_p"] is not None]
+        self.assertEqual(len(hw), 8)
+        if max(hw) == min(hw) == 1.0:
+            self.assertIn("after the Holm adjustment every p is 1.000", prose)
+        # power: quoted ranges; every |mean| below its MDE
+        pw = [r for r in _load("power_wikimqa_0.5b.json")["rows"] if r["mde"] is not None]
+        self.assertEqual(len(pw), 12)
+        self.assertTrue(all(abs(r["mean"]) < r["mde"] for r in pw))
+        self.assertIn(f"paired SE {min(r['se'] for r in pw):.3f}\u2013{max(r['se'] for r in pw):.3f}", prose)
+        self.assertIn(f"{min(r['mde'] for r in pw):.3f}\u2013{max(r['mde'] for r in pw):.3f}", prose)
+        self.assertIn("12 non-degenerate rows", prose)
+        # agreement counts at p = 0.5 quoted in the prose, with the 1.5B comparison
+        ag = {x["p"]: x["pairs"] for x in _load("agreement_sweep_0.5b_wikimqa.json")["settings"]}
+        b = {x["p"]: x["pairs"] for x in _load("agreement_sweep_wikimqa_1.5b.json")["settings"]}
+        self.assertIn(f"{ag[0.5]['full-prophetkv']['same']}/150 (ProphetKV) and "
+                      f"{ag[0.5]['full-cacheblend']['same']}/150 (CacheBlend) at p = 0.5, against "
+                      f"{b[0.5]['full-prophetkv']['same']} and "
+                      f"{b[0.5]['full-cacheblend']['same']} at 1.5B", prose)
 
     def test_1p5b_cudnn_rerun_identity_counts(self):
         a = _load("musique_1.5b_n150_p02.json")["examples"]

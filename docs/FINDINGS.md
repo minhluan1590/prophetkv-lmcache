@@ -966,6 +966,49 @@ Reading:
   level: 38/150 (ProphetKV) and 22/150 (CacheBlend) at p = 0.5, against
   71 and 34 at 1.5B (the agreement section below).
 
+**Recompute-ratio sweep, Qwen2.5-0.5B-Instruct, WikiMQA n=150**
+(`bench/results/wikimqa_0.5b_n150_sweep_p{0.1,0.2,0.3,0.5,1.0}.json`,
+`bench/results/sweep_wikimqa_0.5b_table.json` built with `bench/sweep_table.py`;
+CacheBlend and ProphetKV at p = 0.1–0.5, ProphetKV alone at p = 1.0;
+reference full prefill 0.1633 from `wikimqa_0.5b_n150_p02.json`, the
+current-engine run):
+
+| p | mode | mean selected | F1 | EM | ΔF1 vs full (t, p) | 95% CI |
+|---:|---|---:|---:|---:|---:|---|
+| 0.1 | CacheBlend | 611 | 0.1660 | 0.0800 | +0.0027 (0.16, 0.874) | [−0.0291, +0.0366] |
+| 0.1 | ProphetKV | 611 | 0.1797 | 0.1000 | +0.0164 (0.89, 0.376) | [−0.0184, +0.0517] |
+| 0.2 | CacheBlend | 1,222 | 0.1757 | 0.0867 | +0.0124 (0.64, 0.520) | [−0.0249, +0.0518] |
+| 0.2 | ProphetKV | 1,222 | 0.1519 | 0.0733 | −0.0114 (−0.63, 0.527) | [−0.0456, +0.0240] |
+| 0.3 | CacheBlend | 1,833 | 0.1570 | 0.0800 | −0.0063 (−0.37, 0.714) | [−0.0394, +0.0289] |
+| 0.3 | ProphetKV | 1,833 | 0.1495 | 0.0667 | −0.0138 (−1.09, 0.277) | [−0.0392, +0.0108] |
+| 0.5 | CacheBlend | 3,056 | 0.1715 | 0.0867 | +0.0082 (0.57, 0.570) | [−0.0198, +0.0376] |
+| 0.5 | ProphetKV | 3,056 | 0.1525 | 0.0600 | −0.0109 (−0.94, 0.348) | [−0.0351, +0.0124] |
+| 1.0 | ProphetKV | 6,113 | 0.1633 | 0.0600 | 0.0000 (identical) | [+0.0000, +0.0000] |
+
+ProphetKV − CacheBlend paired at each p (mean, t, p, W/L/T): 0.1: +0.0137
+(t 1.12, p 0.26; 11/11/128); 0.2: −0.0238 (t −1.33, p 0.18; 12/15/123);
+0.3: −0.0075 (t −0.42, p 0.68; 10/13/127); 0.5: −0.0190 (t −1.20, p 0.23;
+8/11/131).
+
+Reading:
+
+* The p = 1.0 identity holds at n = 150 (150/150 texts equal, F1 0.1633
+  both), and the p = 0.2 sweep file reproduces the reference run for both
+  reuse modes (CacheBlend 0.1757, ProphetKV 0.1519).
+* No vs-full comparison is significant: the eight estimates run from
+  −0.0138 to +0.0164 around full 0.1633 and the smallest raw p is 0.277
+  (ProphetKV at p = 0.3); after the Holm adjustment every p is 1.000
+  (`bench/results/holm_wikimqa_0.5b.json`).
+* ProphetKV − CacheBlend is not significant at any p (|t| ≤ 1.33) and its
+  sign is not consistent (+0.0137, −0.0238, −0.0075, −0.0190).
+* No monotone accuracy-vs-ratio trend appears.  Power
+  (`bench/results/power_wikimqa_0.5b.json`): paired SE 0.012–0.019 and
+  MDE at 80 % power 0.033–0.054 over the 12 non-degenerate rows, and in
+  every one of them |mean| is below its own MDE.
+* Agreement with full prefill rises with p here too, from a low level:
+  62/150 (ProphetKV) and 44/150 (CacheBlend) at p = 0.5, against 91 and 64
+  at 1.5B on the same dataset (the agreement section below).
+
 **Statistical power of the three 1.5B sweeps (n = 150)**
 (`bench/power.py` reads each sweep table and the sweep files it lists;
 outputs `bench/results/power_1.5b.json`, `bench/results/power_wikimqa_1.5b.json`,
@@ -1045,11 +1088,13 @@ Reading:
 **Agreement with full prefill across recompute ratios (n = 150)**
 (`bench/agreement.py --reference`; `bench/results/agreement_sweep_1.5b.json`,
 `agreement_sweep_wikimqa_1.5b.json`, `agreement_sweep_wikimqa_1.5b_chat.json`,
-`agreement_sweep_0.5b.json`; the sweep files paired with their four-mode
-reference — `musique_1.5b_n150_p02_cudnn.json`, `wikimqa_1.5b_n150_p02.json`,
-`wikimqa_1.5b_n150_p02_chat.json`, `musique_0.5b_n150_p02_cudnn.json`.  The
-first three settings are Qwen2.5-1.5B-Instruct, the last is 0.5B.  Cells
-are counts out of 150 whose
+`agreement_sweep_0.5b.json`, `agreement_sweep_0.5b_wikimqa.json`; the
+sweep files paired with their four-mode reference —
+`musique_1.5b_n150_p02_cudnn.json`, `wikimqa_1.5b_n150_p02.json`,
+`wikimqa_1.5b_n150_p02_chat.json`, `musique_0.5b_n150_p02_cudnn.json`,
+`wikimqa_0.5b_n150_p02.json`.  The first three settings are
+Qwen2.5-1.5B-Instruct, the last two are 0.5B.  Cells are counts out of 150
+whose
 answer text equals the full-prefill answer; the p = 1.0 files hold
 ProphetKV only):
 
@@ -1075,37 +1120,43 @@ ProphetKV only):
 | Musique raw 0.5B | 0.3 | 16 | 18 | 30 |
 | Musique raw 0.5B | 0.5 | 22 | 38 | 36 |
 | Musique raw 0.5B | 1.0 | – | 150 | – |
+| WikiMQA raw 0.5B | 0.1 | 18 | 25 | 52 |
+| WikiMQA raw 0.5B | 0.2 | 28 | 30 | 49 |
+| WikiMQA raw 0.5B | 0.3 | 30 | 39 | 55 |
+| WikiMQA raw 0.5B | 0.5 | 44 | 62 | 50 |
+| WikiMQA raw 0.5B | 1.0 | – | 150 | – |
 
 Reading:
 
-* Agreement with full rises with the recompute ratio in all four settings
+* Agreement with full rises with the recompute ratio in all five settings
   and for both rules.  From p = 0.1 to 0.5: Musique raw ProphetKV
   31 → 38 → 50 → 71 of 150 and CacheBlend 8 → 9 → 18 → 34; WikiMQA raw
   45 → 55 → 72 → 91 and 15 → 34 → 51 → 64; WikiMQA chat 71 → 86 → 88 → 112
   and 75 → 81 → 87 → 97; Musique raw at 0.5B 14 → 16 → 18 → 38 and
-  8 → 15 → 16 → 22.  At p = 1.0 ProphetKV reproduces the full answer on
+  8 → 15 → 16 → 22; WikiMQA raw at 0.5B 25 → 30 → 39 → 62 and
+  18 → 28 → 30 → 44.  At p = 1.0 ProphetKV reproduces the full answer on
   150/150 in every setting (the identity).
 * The ratio therefore does move the outputs towards full prefill, although
   mean F1 shows no trend at n = 150 (the sweep sections above).  From
   p = 0.1 to p = 0.5 the agreement-with-full counts rise by several times
-  their sampling error in all eight columns (for example 8 → 34 and 31 → 71
+  their sampling error in all ten columns (for example 8 → 34 and 31 → 71
   on Musique raw), while the F1 means of the same runs move by less than
   the paired standard error.  At 0.5B the rise starts from a low level:
-  even at p = 0.5 only 38/150 (ProphetKV) and 22/150 (CacheBlend) answers
-  equal full's.
+  even at p = 0.5 only 38/150 and 22/150 answers equal full's on Musique
+  (ProphetKV and CacheBlend), 62/150 and 44/150 on WikiMQA.
 * ProphetKV agrees with full more often than CacheBlend at every ratio in
-  the three raw-layout settings (1.5B Musique, 1.5B WikiMQA, 0.5B Musique),
-  and in the chat layout from p = 0.2 up; there it trails at p = 0.1
-  (ProphetKV 71 vs CacheBlend 75).  At 1.5B the two rules agree with each
-  other more as p grows (Musique 20 → 47, WikiMQA raw 21 → 70, chat
-  86 → 93); at 0.5B they agree most at the lowest ratios
-  (42 → 43 → 30 → 36).
+  the four raw-layout settings (1.5B Musique, 1.5B WikiMQA, 0.5B Musique,
+  0.5B WikiMQA), and in the chat layout from p = 0.2 up; there it trails
+  at p = 0.1 (ProphetKV 71 vs CacheBlend 75).  At 1.5B the two rules agree
+  with each other more as p grows (Musique 20 → 47, WikiMQA raw 21 → 70,
+  chat 86 → 93); at 0.5B their mutual agreement does not rise with p
+  (Musique 42 → 43 → 30 → 36, WikiMQA 52 → 49 → 55 → 50).
 
 **Multiplicity across the sweep comparisons**
-(`bench/multiplicity.py`; `bench/results/holm_sweeps_1.5b.json` and
-`holm_0.5b.json`: Holm–Bonferroni adjustment, one family per sweep table =
-its eight vs-full p-values; the p = 1.0 identity row has no p-value and is
-not counted):
+(`bench/multiplicity.py`; `bench/results/holm_sweeps_1.5b.json`,
+`holm_0.5b.json` and `holm_wikimqa_0.5b.json`: Holm–Bonferroni adjustment,
+one family per sweep table = its eight vs-full p-values; the p = 1.0
+identity row has no p-value and is not counted):
 
 | sweep table | smallest raw p (row) | Holm-adjusted | any Holm p < 0.05 |
 |---|---:|---:|---|
@@ -1113,13 +1164,15 @@ not counted):
 | WikiMQA raw | 0.119 (ProphetKV p 0.1) | 0.952 | no |
 | WikiMQA chat | 0.052 (ProphetKV p 0.2) | 0.416 | no |
 | Musique raw 0.5B | 0.016 (ProphetKV p 0.3) | 0.128 | no |
+| WikiMQA raw 0.5B | 0.277 (ProphetKV p 0.3) | 1.000 | no |
 
-Reading: after the family-wise adjustment none of the 32 vs-full sweep
+Reading: after the family-wise adjustment none of the 40 vs-full sweep
 comparisons is significant.  The 1.5B Musique sweep's single nominal hit
 (raw p 0.018) becomes 0.144; the 0.5B Musique sweep has two, both at
 p = 0.3 (ProphetKV raw p 0.016, CacheBlend 0.040), which become 0.128 and
-0.280.  This agrees with the power reading above: at n = 150 the sweeps
-were not going to resolve effects of this size.
+0.280; the 0.5B WikiMQA sweep has none (smallest raw p 0.277).  This
+agrees with the power reading above: at n = 150 the sweeps were not going
+to resolve effects of this size.
 
 **Softmax domain switch (`--softmax-domain`), Qwen2.5-0.5B, Musique first 30
 examples, p = 0.2** (`bench/results/musique_0.5b_n30_p02_sdfull.json` vs the
