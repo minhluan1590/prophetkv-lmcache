@@ -7,6 +7,13 @@ listed yet.
 
 ## 2026-12-28
 
+- `ed75652` docs: test count 360
+- `7698c10` docs: README - at-a-glance for eight sweeps and nine evaluations (reuse-below-full bullet; sixteen 1.5B pairs; nine naive comparisons), WikiMQA 0.5B chat evaluation table; tests updated
+- `7ee8618` docs: FINDINGS - three chat-layout sweep sections (0.5B chat: reuse below full at p=0.1, ProphetKV -0.066/-0.069 surviving Holm 0.024/0.008, F1 rising monotonically; 3 of 64 comparisons significant); power, agreement and multiplicity sections cover all eight settings; registry-driven stored tests
+- `d31999e` results: three chat-layout sweeps complete the 8-setting grid (1.5B Musique chat, 0.5B Musique chat, 0.5B WikiMQA chat + new four-mode reference wikimqa_0.5b_n150_p02_chat.json) with sweep tables, power, Holm and agreement files; three settings registered
+- `bcc996a` bench: sweep_report.py - build one setting's four artifacts through the tools' own main() and print every number a FINDINGS sweep section quotes (table, paired line, identity and reproduction counts, F1 sequences and gains, power, Holm, agreement); tests check the tables and agreement rows are verbatim in FINDINGS
+- `81fa353` bench: sweep_settings.py - one registry of the recompute-ratio sweep settings and the files each is stored in (sweep files, reference, table, power, Holm, agreement); tests tie it to the stored metadata
+- `fa2b681` docs: refresh CHANGELOG snapshot (205 commits, through 880d1c6)
 - `880d1c6` docs: test count 340
 - `bc924f3` docs: README - at-a-glance block corrected per review (F1 follows in two of ten columns; CacheBlend above naive reuse in all eight evaluations, ProphetKV in seven; MDE 0.049-0.082 for the twelve pairs; four first-token settings); sentences pinned
 - `faf1af5` docs: FINDINGS - correct the 'mean F1 shows no trend' statements: two of the ten rule columns rise monotonically with the recompute ratio (1.5B WikiMQA chat CacheBlend +0.072, t 3.31, p 0.001; 1.5B WikiMQA raw ProphetKV +0.059, t 1.86, p 0.062), six move by less than one paired SE; trend claims pinned, Holm pin made unconditional
