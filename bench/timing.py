@@ -25,6 +25,11 @@ that sample, so the numbers and the earlier keys match the single-sample
 ``p90_ms``, ``samples_ms``) and record the engine (``warmups``, ``repeats``,
 ``layout``, ``softmax_domain``, ``masked_attention``, ``torch``, ``gpu``).
 
+``--masked-attention {auto,default}`` (default ``auto``) chooses the Stage II
+masked-attention path: ``auto`` uses the cuDNN kernel when it applies (the
+engine default), ``default`` forces the default SDPA kernel; the JSON records
+the value the engine reports under ``masked_attention``.
+
 Scope: these are relative numbers inside this HuggingFace reference engine on
 one GPU; they are not latency predictions for a vLLM/LMCache serving stack
 (kernels, batching and page management are different there).
@@ -66,6 +71,9 @@ def parse_args(argv=None):
                     help="untimed calls per mode on each example's shapes before timing")
     ap.add_argument("--repeats", type=int, default=1,
                     help="timed calls per mode (and per chunk prefill)")
+    ap.add_argument("--masked-attention", choices=("auto", "default"), default="auto",
+                    help="Stage II masked-attention kernel: auto = cuDNN when it "
+                         "applies (engine default), default = the default SDPA kernel")
     ap.add_argument("--out", default="")
     args = ap.parse_args(argv)
     if args.repeats < 1:
@@ -117,7 +125,7 @@ def run(args) -> dict:
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
     model.eval()
-    engine = BlendEngine(model)
+    engine = BlendEngine(model, masked_attention=args.masked_attention)
 
     with open(args.dataset) as f:
         data = json.load(f)

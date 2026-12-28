@@ -18,6 +18,7 @@ class TestTimingCli(unittest.TestCase):
         self.assertEqual(a.n, 3)
         self.assertEqual(a.warmups, 1)
         self.assertEqual(a.repeats, 1)
+        self.assertEqual(a.masked_attention, "auto")
 
     def test_overrides(self):
         a = parse_args(["--dataset", "d.json", "--n", "5", "--p", "0.3",
@@ -39,6 +40,16 @@ class TestTimingCli(unittest.TestCase):
                 with self.assertRaises(SystemExit) as cm:
                     parse_args(["--dataset", "d.json", *bad])
             self.assertEqual(cm.exception.code, 2, bad)
+
+    def test_masked_attention_override_and_invalid(self):
+        a = parse_args(["--dataset", "d.json", "--masked-attention", "default"])
+        self.assertEqual(a.masked_attention, "default")
+        a = parse_args(["--dataset", "d.json", "--masked-attention", "auto"])
+        self.assertEqual(a.masked_attention, "auto")
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm:
+                parse_args(["--dataset", "d.json", "--masked-attention", "cudnn"])
+        self.assertEqual(cm.exception.code, 2)
 
 
 class TestSampleStats(unittest.TestCase):
