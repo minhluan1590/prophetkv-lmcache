@@ -1,0 +1,63 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "n": 149,
+ "warmup_skipped": 1,
+ "modes": [
+  {
+   "mode": "full",
+   "n": 149,
+   "sec_mode_mean": 0.2326543624161074,
+   "sec_mode_median": 0.2312,
+   "sec_mode_p90": 0.25314,
+   "sec_gen_mean": 0.7238114093959731,
+   "sec_total_mean": 0.9564657718120805,
+   "ratio_to_full": 1.0,
+   "mode_share_of_total": 0.24324379321523454
+  },
+  {
+   "mode": "naive",
+   "n": 149,
+   "sec_mode_mean": 0.026313422818791947,
+   "sec_mode_median": 0.0261,
+   "sec_mode_p90": 0.030940000000000002,
+   "sec_gen_mean": 0.22345973154362414,
+   "sec_total_mean": 0.2497731543624161,
+   "ratio_to_full": 0.11310092166563297,
+   "mode_share_of_total": 0.10534928337659408
+  },
+  {
+   "mode": "cacheblend",
+   "n": 149,
+   "sec_mode_mean": 0.12066241610738256,
+   "sec_mode_median": 0.12,
+   "sec_mode_p90": 0.13122,
+   "sec_gen_mean": 0.28570604026845636,
+   "sec_total_mean": 0.4063684563758389,
+   "ratio_to_full": 0.5186338001759674,
+   "mode_share_of_total": 0.29692859820739936
+  },
+  {
+   "mode": "prophetkv",
+   "n": 149,
+   "sec_mode_mean": 0.1268020134228188,
+   "sec_mode_median": 0.1254,
+   "sec_mode_p90": 0.13746000000000003,
+   "sec_gen_mean": 0.2727375838926175,
+   "sec_total_mean": 0.3995395973154363,
+   "ratio_to_full": 0.545023149817542,
+   "mode_share_of_total": 0.3173703289356541
+  }
+ ],
+ "chunks": {
+  "n": 149,
+  "mean": 0.7506127516778524,
+  "median": 0.7423,
+  "p90": 0.8092400000000001,
+  "ratio_to_full_sec_mode": 3.2262999235551195
+ },
+ "breakeven_queries": {
+  "naive": 3.6377306081028333,
+  "cacheblend": 6.70238152312007,
+  "prophetkv": 7.091129850367739
+ }
+}
