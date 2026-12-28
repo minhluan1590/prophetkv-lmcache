@@ -41,8 +41,8 @@ def json_means(json_name: str) -> dict:
 
 class TestReadmeNumbers(unittest.TestCase):
     def test_3b_table_matches_result_json(self):
-        tab = readme_table("bench/results/musique_3b_n150_p02.json")
-        means = json_means("musique_3b_n150_p02.json")
+        tab = readme_table("bench/results/musique_3b_n150_p02_cudnn.json")
+        means = json_means("musique_3b_n150_p02_cudnn.json")
         self.assertEqual(len(tab), 4)
         labels = list(tab)
         self.assertEqual(tab[labels[0]], means["full"])
@@ -136,7 +136,7 @@ class TestReadmeNumbers(unittest.TestCase):
 class TestReadmeAtAGlance(unittest.TestCase):
     """The summary block at the top of the Evaluation section quotes stored files."""
 
-    EVALS = ["musique_3b_n150_p02.json", "musique_0.5b_n150_p02_cudnn.json",
+    EVALS = ["musique_3b_n150_p02_cudnn.json", "musique_0.5b_n150_p02_cudnn.json",
              "musique_1.5b_n150_p02_cudnn.json", "wikimqa_1.5b_n150_p02.json",
              "wikimqa_0.5b_n150_p02.json", "wikimqa_0.5b_n150_p02_chat.json",
              "wikimqa_1.5b_n150_p02_chat.json", "musique_1.5b_n150_p02_chat.json",
@@ -266,8 +266,8 @@ class TestReadmeAtAGlance(unittest.TestCase):
         self.assertNotIn("shows no trend", self.block)
 
     def test_reuse_below_full_at_small_ratios_bullet(self):
-        """'at p = 0.1 reuse is below full by 0.06–0.07 F1 ... (ProphetKV −0.066 Musique, −0.069 WikiMQA; adjusted p 0.024, 0.008)'"""
-        import pathlib as pl
+        """ProphetKV 0.066–0.069 below full and survives Holm in both sweeps;
+        CacheBlend 0.058–0.064 below, surviving Holm only in Musique chat."""
         loss, holm = {}, {}
         for key, name in (("Musique chat 0.5B", "sweep_musique_0.5b_chat_table.json"),
                           ("WikiMQA chat 0.5B", "sweep_wikimqa_0.5b_chat_table.json")):
@@ -277,18 +277,29 @@ class TestReadmeAtAGlance(unittest.TestCase):
                     loss[(key, r["mode"])] = r["vs_full_df1"]
             h = json.loads((RES / ("holm_" + name.replace("sweep_", "").replace("_table", ""))).read_text())
             for r in h["settings"][0]["rows"]:
-                if r["p"] == 0.1 and r["mode"] == "prophetkv":
-                    holm[key] = r["holm_p"]
-        vals = [abs(v) for v in loss.values()]
+                if r["p"] == 0.1:
+                    holm[(key, r["mode"])] = r["holm_p"]
         self.assertEqual(len(loss), 4)
         self.assertTrue(all(v < 0 for v in loss.values()))
-        self.assertEqual(f"{min(vals):.2f}\u2013{max(vals):.2f}", "0.06\u20130.07")
-        self.assertIn(f"ProphetKV \u2212{abs(loss[('Musique chat 0.5B', 'prophetkv')]):.3f} Musique, "
-                      f"\u2212{abs(loss[('WikiMQA chat 0.5B', 'prophetkv')]):.3f} WikiMQA; adjusted p "
-                      f"{holm['Musique chat 0.5B']:.3f}, {holm['WikiMQA chat 0.5B']:.3f}", self.block)
-        self.assertLess(holm["Musique chat 0.5B"], 0.05)
-        self.assertLess(holm["WikiMQA chat 0.5B"], 0.05)
-        # both those rules rise monotonically with the ratio
+        keys = ("Musique chat 0.5B", "WikiMQA chat 0.5B")
+        pkv = [abs(loss[(k, "prophetkv")]) for k in keys]
+        cb = [abs(loss[(k, "cacheblend")]) for k in keys]
+        self.assertEqual(f"{min(pkv):.3f}\u2013{max(pkv):.3f}", "0.066\u20130.069")
+        self.assertEqual(f"{min(cb):.3f}\u2013{max(cb):.3f}", "0.058\u20130.064")
+        self.assertIn(f"ProphetKV is {min(pkv):.3f}\u2013{max(pkv):.3f} F1 below full and "
+                      "survives the Holm adjustment in both settings", self.block)
+        self.assertIn(f"(Musique \u2212{pkv[0]:.3f}, WikiMQA \u2212{pkv[1]:.3f}; adjusted p "
+                      f"{holm[(keys[0], 'prophetkv')]:.3f}, {holm[(keys[1], 'prophetkv')]:.3f})",
+                      self.block)
+        self.assertIn(f"CacheBlend is {min(cb):.3f}\u2013{max(cb):.3f} below full and survives Holm "
+                      "only in Musique chat", self.block)
+        self.assertIn(f"(\u2212{cb[0]:.3f}, adjusted p {holm[(keys[0], 'cacheblend')]:.3f}; "
+                      f"WikiMQA \u2212{cb[1]:.3f}, {holm[(keys[1], 'cacheblend')]:.3f})", self.block)
+        self.assertLess(holm[(keys[0], "prophetkv")], 0.05)
+        self.assertLess(holm[(keys[1], "prophetkv")], 0.05)
+        self.assertLess(holm[(keys[0], "cacheblend")], 0.05)
+        self.assertGreaterEqual(holm[(keys[1], "cacheblend")], 0.05)
+        # both rules in both sweeps rise monotonically with the ratio
         for pat in ("musique_0.5b_n150_sweep_chat_p{}.json", "wikimqa_0.5b_n150_sweep_chat_p{}.json"):
             for m in ("cacheblend", "prophetkv"):
                 seq = [sum(e["modes"][m]["f1"] for e in json.loads((RES / pat.format(q)).read_text())["examples"]) / 150
@@ -298,7 +309,14 @@ class TestReadmeAtAGlance(unittest.TestCase):
     def test_first_token_settings_count(self):
         probes = sorted(p.name for p in RES.glob("first_token_1.5b*_n150_p02*.json"))
         self.assertEqual(len(probes), 4)
-        self.assertIn("in the four settings probed", self.block)
+        self.assertIn("in the four 1.5B settings probed", self.block)
+        # the 3B probe reverses the sharpness order: ProphetKV entropy > full
+        d = json.loads((RES / "first_token_3b_n150_p02.json").read_text())
+        s = d["summary"]["modes"]
+        self.assertGreater(s["prophetkv"]["mean_entropy"], s["full"]["mean_entropy"])
+        self.assertAlmostEqual(s["prophetkv"]["mean_entropy"] - s["full"]["mean_entropy"],
+                               0.2221, places=3)
+        self.assertIn("At 3B the order reverses: ProphetKV is the flattest mode", self.block)
 
 
 if __name__ == "__main__":

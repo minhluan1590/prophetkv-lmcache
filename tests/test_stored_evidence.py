@@ -158,6 +158,38 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
                          {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
 
+    def test_first_token_probe_3b_summary_and_crosscheck(self):
+        from bench.first_token_probe import summarize
+        d = _load("first_token_3b_n150_p02.json")
+        self.assertEqual(d["n"], 150)
+        self.assertEqual(d["model"], "Qwen/Qwen2.5-3B-Instruct")
+        self.assertEqual(summarize(d["examples"]), d["summary"])
+        c = _load("first_token_3b_crosscheck.json")
+        self.assertEqual({m: v["matched"] for m, v in c["modes"].items()},
+                         {"full": 150, "naive": 150, "cacheblend": 150, "prophetkv": 150})
+        for v in c["modes"].values():
+            self.assertEqual(v["total"], 150)
+            self.assertEqual((v["decode_boundary"], v["tie"], v["other"]), (0, 0, 0))
+
+    def test_findings_first_token_paired_tables_match_stored_probes(self):
+        """Every one of the nine paired rows per probe in FINDINGS equals the
+        row recomputed from the stored probe JSON (4 dp, rounded once)."""
+        from bench.first_token_analyze import findings_rows
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        probes = ["first_token_1.5b_n150_p02.json",
+                  "first_token_1.5b_n150_p02_chat.json",
+                  "first_token_0.5b_n150_p02.json",
+                  "first_token_1.5b_wikimqa_n150_p02.json",
+                  "first_token_0.5b_wikimqa_n150_p02.json",
+                  "first_token_1.5b_wikimqa_n150_p02_chat.json",
+                  "first_token_0.5b_n150_p02_chat.json",
+                  "first_token_3b_n150_p02.json"]
+        for name in probes:
+            rows = findings_rows(_load(name)["examples"])
+            self.assertEqual(len(rows), 9, name)
+            for row in rows:
+                self.assertEqual(text.count(row + "\n"), 1, (name, row))
+
     def test_sweep_1p5b_table_recomputes_and_identity(self):
         from bench.sweep_table import build_table
         names = ["0.1", "0.2", "0.3", "0.5", "1.0"]
@@ -672,6 +704,55 @@ class TestStoredEvidence(unittest.TestCase):
                        if x["modes"][m]["text"] == y["modes"][m]["text"])
                 for m in ("full", "naive", "cacheblend", "prophetkv")}
         self.assertEqual(same, {"full": 150, "naive": 150, "cacheblend": 121, "prophetkv": 129})
+
+    def test_3b_current_engine_run_matches_findings_and_readme(self):
+        """The 3B n=150 table in FINDINGS (and README) equals the
+        current-engine run, and the pre-fix agreement counts hold."""
+        from bench.stats import compare
+        new = _load("musique_3b_n150_p02_cudnn.json")
+        old = _load("musique_3b_n150_p02.json")
+        self.assertEqual(new["model"], "Qwen/Qwen2.5-3B-Instruct")
+        self.assertEqual(new["n"], 150)
+        def norm(s):
+            return " ".join(str(s).split())
+        same = {m: sum(1 for x, y in zip(old["examples"], new["examples"])
+                       if norm(x["modes"][m]["text"]) == norm(y["modes"][m]["text"]))
+                for m in ("full", "naive", "cacheblend", "prophetkv")}
+        self.assertEqual(same, {"full": 150, "naive": 105, "cacheblend": 90, "prophetkv": 96})
+        f = lambda m: [e["modes"][m]["f1"] for e in new["examples"]]
+        r = compare(f("prophetkv"), f("full"))
+        self.assertAlmostEqual(r["mean"], 0.064112, places=5)
+        self.assertEqual((r["wins"], r["losses"], r["ties"]), (32, 11, 107))
+        r2 = compare(f("cacheblend"), f("full"))
+        self.assertAlmostEqual(r2["mean"], 0.047292, places=5)
+        self.assertEqual((r2["wins"], r2["losses"], r2["ties"]), (31, 15, 104))
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        for cell in ("| full prefill | 0.251 | 0.133 |", "| naive reuse | 0.168 | 0.027 |",
+                     "| CacheBlend HKVD | 0.298 | 0.153 |", "| ProphetKV | 0.315 | 0.180 |",
+                     "| ProphetKV \u2212 full | +0.064 | 0.027 | 2.38 | 0.017 |",
+                     "| CacheBlend \u2212 full | +0.047 | 0.029 | 1.66 | 0.097 |"):
+            self.assertIn(cell, text)
+        self.assertNotIn("3B n = 150 result has not been re-run", text)
+        self.assertNotIn("stored n = 150 results were produced with the default kernel", text)
+        self.assertIn("bench/results/full_vs_hf_example0.json", text)
+
+    def test_3b_probe_pair_rows_match_the_probe_json(self):
+        """The 3B first-token section: summary + paired rows match the stored
+        probe, and the sharpness reversal (ProphetKV flatter than full) is
+        recorded rather than smoothed over."""
+        from bench.first_token_probe import summarize
+        from bench.first_token_analyze import findings_rows
+        d = _load("first_token_3b_n150_p02.json")
+        self.assertEqual(summarize(d["examples"]), d["summary"])
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        for row in findings_rows(d["examples"]):
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        k = text.index("**Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct")
+        window = " ".join(text[k:text.index("## 5.", k)].split())
+        self.assertIn("ProphetKV is the flattest mode here, not full", window)
+        self.assertIn("+0.222 (t 3.22, p 0.001", window)
+        self.assertIn("\u22120.066 (t \u22123.05, p 0.002", window)
+        self.assertIn("does not extend to 3B", window)
 
 
 if __name__ == "__main__":

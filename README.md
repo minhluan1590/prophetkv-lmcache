@@ -132,10 +132,12 @@ figures, confidence intervals and caveats are in `docs/FINDINGS.md` §4):
   1.5B columns); in eight the change from p = 0.1 to 0.5 is smaller than
   its standard error.
 - *Reuse below full at small ratios (0.5B, chat layout).* With the chat
-  template at 0.5B the paper's pattern appears: at p = 0.1 reuse is below
-  full by 0.06–0.07 F1 and the deficit survives the Holm adjustment
-  (ProphetKV −0.066 Musique, −0.069 WikiMQA; adjusted p 0.024, 0.008),
-  and F1 rises monotonically with the ratio for both rules.
+  template at 0.5B the paper's pattern appears: at p = 0.1 ProphetKV is
+  0.066–0.069 F1 below full and survives the Holm adjustment in both
+  settings (Musique −0.066, WikiMQA −0.069; adjusted p 0.024, 0.008).
+  CacheBlend is 0.058–0.064 below full and survives Holm only in Musique
+  chat (−0.064, adjusted p 0.049; WikiMQA −0.058, 0.084). F1 rises
+  monotonically with the ratio for both rules in both sweeps.
 - *p = 1.0 is full prefill.* With every token selected, ProphetKV
   reproduces the full-prefill answer on 150/150 examples in every sweep.
 - *Against naive reuse.* With 20 % of the tokens recomputed, CacheBlend
@@ -147,23 +149,26 @@ figures, confidence intervals and caveats are in `docs/FINDINGS.md` §4):
   ratio pairs of the 1.5B sweeps |t| ≤ 1.88, and for those pairs the
   minimum detectable effect at 80 % power is 0.049–0.082 F1. Nothing here
   supports a claim that either rule is the more accurate one.
-- *First-token distribution (1.5B).* ProphetKV keeps full prefill's
-  sharpness (top-1 probability, entropy) in the four settings probed;
-  CacheBlend is flatter.
+- *First-token distribution.* ProphetKV keeps full prefill's sharpness
+  (top-1 probability, entropy) in the four 1.5B settings probed; CacheBlend
+  is flatter. At 3B the order reverses: ProphetKV is the flattest mode
+  (entropy +0.222 vs full, p 0.001) and CacheBlend is level with full — the
+  1.5B sharpness ordering does not extend to 3B (FINDINGS §4).
 
-**Qwen2.5-3B-Instruct** (`bench/results/musique_3b_n150_p02.json`):
+**Qwen2.5-3B-Instruct** (`bench/results/musique_3b_n150_p02_cudnn.json`, current engine):
 
 | mode | F1 | EM |
 |---|---:|---:|
 | full prefill | 0.251 | 0.133 |
-| naive reuse (no recompute) | 0.180 | 0.033 |
-| CacheBlend (HKVD) | 0.300 | 0.160 |
-| ProphetKV | 0.315 | 0.173 |
+| naive reuse (no recompute) | 0.168 | 0.027 |
+| CacheBlend (HKVD) | 0.298 | 0.153 |
+| ProphetKV | 0.315 | 0.180 |
 
-*Provenance note (28 Dec 2026): this 3B table was produced before the engine
-review fixes (float32 alpha scores; query-position-aware Stage II mask). The
-0.5B and 1.5B tables below are post-fix runs; the 3B re-run is queued for
-when the GPU has room (`docs/FINDINGS.md` §4).*
+*Provenance note (28 Dec 2026): this is the current-engine re-run (post-review
+engine, cuDNN masked attention, last-row `lm_head`). It reproduces the earlier
+pre-fix run's `full` outputs 150/150 and agrees with it on 105/150 naive,
+90/150 CacheBlend and 96/150 ProphetKV outputs; the earlier table was full
+0.251, naive 0.180, CacheBlend 0.300, ProphetKV 0.315 (`docs/FINDINGS.md` §4).*
 
 **Qwen2.5-0.5B-Instruct** (`bench/results/musique_0.5b_n150_p02.json`, post-review engine):
 
@@ -209,7 +214,7 @@ identical 150/150, the reuse paths differ on 29/150 (CacheBlend) and 21/150
 On WikiMQA the reuse methods are **below** the full-prefill reference, as in
 the paper (ProphetKV − full −0.045, SE 0.030, t −1.5; CacheBlend − full
 −0.017, t −0.6), and ProphetKV − CacheBlend is −0.028 (SE 0.026, t −1.1) —
-neither difference significant at n = 150. Both beat naive reuse (CacheBlend
+none of the three differences is significant at n = 150. Both beat naive reuse (CacheBlend
 +0.083, t 2.7; ProphetKV +0.055, t 1.8). The Musique anomaly (reuse ≥ full)
 does not replicate here.
 
@@ -249,9 +254,10 @@ t −2.23) and above naive reuse (CacheBlend +0.043, t 1.42; ProphetKV
 | CacheBlend (HKVD) | 0.248 | 0.213 |
 | ProphetKV | 0.224 | 0.193 |
 
-Under the chat template on WikiMQA the chat layout lowers every mode relative
-to the raw layout; full stays on top, ProphetKV − full −0.051 (t −1.94,
-p 0.052), ProphetKV − CacheBlend −0.024 (t −0.88).
+Under the chat template on WikiMQA every mode except naive lands lower than
+in the raw layout (naive rises 0.206 → 0.230; EM 0.100 → 0.180); full stays
+on top, ProphetKV − full −0.051 (t −1.94, p 0.052), ProphetKV − CacheBlend
+−0.024 (t −0.88).
 
 **Qwen2.5-1.5B-Instruct, Musique with the chat-template layout** (`bench/results/musique_1.5b_n150_p02_chat.json`, `--layout chat`, current engine):
 
@@ -282,7 +288,7 @@ CacheBlend +0.004, t 0.23); naive drops to 0.055.
 
 Reproduce any table (per-mode means, paired differences, standard errors, t and a
 95% percentile bootstrap CI) with
-`python bench/analyze.py bench/results/musique_3b_n150_p02.json`.
+`python bench/analyze.py bench/results/musique_3b_n150_p02_cudnn.json`.
 Selection-set overlap between the two rules is reported by `bench/overlap.py`
 on a result written with `--store-indices` (0.5B, 30 examples: mean Jaccard
 0.266, containment 0.419; FINDINGS §4).
@@ -290,12 +296,13 @@ on a result written with `--store-indices` (0.5B, 30 examples: mean Jaccard
 How to read the 3B row (paired over the same 150 examples):
 
 * Point estimate of ProphetKV is the highest F1 and EM. Against naive reuse
-  the gain is clear: +0.134 F1 (paired SE 0.030, t 4.5). Against CacheBlend
-  the difference is +0.014 (SE 0.021, t 0.7) — **not significant at n=150**;
+  the gain is clear: +0.147 F1 (paired SE 0.030, t 4.8). Against CacheBlend
+  the difference is +0.017 (SE 0.021, t 0.79) — **not significant at n=150**;
   the run does not establish ProphetKV > CacheBlend.
 * **Anomaly, reported as measured**: both reuse methods score at/above the
-  full-prefill reference (ProphetKV − full = +0.064, SE 0.027, t 2.4;
-  CacheBlend − full = +0.050, t 1.8). In the paper full prefill is the
+  full-prefill reference (ProphetKV − full = +0.064, SE 0.027, t 2.4, p 0.017;
+  CacheBlend − full = +0.047, SE 0.029, t 1.7, p 0.097) on the current engine.
+  In the paper full prefill is the
   ceiling. The full path itself checks out: `p = 1.0` (every token recomputed
   through the same engine) reproduces `full` exactly (F1 0.2918 both on the
   first 50; `bench/results/musique_3b_n50_p1.0.json`), and the unit tests

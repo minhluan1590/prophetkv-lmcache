@@ -68,6 +68,47 @@ def _fmt(x, nd=4) -> str:
     return f"{x:.{nd}f}"
 
 
+MINUS = "\u2212"
+_LABEL = {"full": "full", "naive": "naive",
+          "prophetkv": "ProphetKV", "cacheblend": "CacheBlend"}
+_METRIC_LABEL = {"gold_prob": "gold prob", "top1_prob": "top-1 prob",
+                 "entropy": "entropy"}
+
+
+def _signed(x, nd) -> str:
+    """Number with an explicit sign (+ or U+2212), rounded once from the float."""
+    s = f"{abs(x):.{nd}f}"
+    return (MINUS + s) if x < 0 else ("+" + s)
+
+
+def _p(x) -> str:
+    return "<0.001" if x < 0.0005 else f"{x:.3f}"
+
+
+def findings_row(a: str, b: str, field: str, res: dict) -> list[str]:
+    """Cells of one paired row as written in docs/FINDINGS.md (4 dp, rounded
+    once from the float; a positive t has no explicit + sign, matching the
+    earlier 5-dp printout).  ``field`` is the metric key, ``res`` one row of
+    ``table()['metrics'][field]``."""
+    return [
+        f"{_LABEL[a]} {MINUS} {_LABEL[b]}", _METRIC_LABEL[field],
+        _signed(res["mean"], 4), f"{res['se']:.4f}",
+        f"{res['t']:.2f}".replace("-", MINUS), _p(res["p"]),
+        f"[{_signed(res['ci_low'], 4)}, {_signed(res['ci_high'], 4)}]",
+        f"{res['wins']}/{res['losses']}/{res['ties']}", _p(res["sign_p"]),
+    ]
+
+
+def findings_rows(records: list[dict], n_boot: int = 2000) -> list[str]:
+    """The nine paired markdown table rows ('| a | b | ... |') of one probe."""
+    t = table(records, n_boot=n_boot)
+    out = []
+    for field in METRICS:
+        for row in t["metrics"][field]:
+            out.append("| " + " | ".join(findings_row(row["a"], row["b"], field, row)) + " |")
+    return out
+
+
 def print_report(records: list[dict], n_boot: int = 2000) -> dict:
     t = table(records, n_boot=n_boot)
     s = t["summary"]

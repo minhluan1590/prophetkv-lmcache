@@ -78,5 +78,30 @@ class TestTableAndMain(unittest.TestCase):
             self.assertEqual(t["summary"]["n"], 4)
 
 
+class TestFindingsRow(unittest.TestCase):
+    def test_signs_rounding_and_labels(self):
+        from bench.first_token_analyze import findings_row
+        res = {"mean": -0.031345666, "se": 0.0086215, "t": 3.2982, "p": 0.0009728,
+               "ci_low": -0.047838, "ci_high": 0.015319, "wins": 58, "losses": 92,
+               "ties": 0, "sign_p": 0.000277}
+        cells = findings_row("cacheblend", "full", "gold_prob", res)
+        self.assertEqual(cells, ["CacheBlend \u2212 full", "gold prob", "\u22120.0313",
+                                 "0.0086", "3.30", "0.001",
+                                 "[\u22120.0478, +0.0153]", "58/92/0", "<0.001"])
+
+    def test_negative_t_uses_minus_sign(self):
+        from bench.first_token_analyze import findings_row
+        res = {"mean": 0.005, "se": 0.004, "t": -1.234, "p": 0.5,
+               "ci_low": -0.001, "ci_high": 0.011, "wins": 1, "losses": 2,
+               "ties": 3, "sign_p": 0.75}
+        cells = findings_row("prophetkv", "cacheblend", "entropy", res)
+        self.assertEqual(cells[0], "ProphetKV \u2212 CacheBlend")
+        self.assertEqual(cells[1], "entropy")
+        self.assertEqual(cells[2], "+0.0050")
+        self.assertEqual(cells[4], "\u22121.23")
+        self.assertEqual(cells[6], "[\u22120.0010, +0.0110]")
+        self.assertEqual(cells[7], "1/2/3")
+
+
 if __name__ == "__main__":
     unittest.main()
