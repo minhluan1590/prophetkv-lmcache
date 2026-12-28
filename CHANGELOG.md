@@ -7,6 +7,8 @@ listed yet.
 
 ## 2026-12-29
 
+- `ab0ba85` docs: round-21 review fixes (1 agent: sample-based half-up, p-sweep wording, 4 cells)
+- `90a1b4c` docs: refresh CHANGELOG snapshot (261 commits, through a704f0c)
 - `a704f0c` docs: test count 402
 - `654deb0` docs: 3B GPU-time p-sweep (p = 0.1..0.5) in FINDINGS, README + stored test
 - `12b8037` docs: round-20 review fixes (1 agent, 7 findings)
