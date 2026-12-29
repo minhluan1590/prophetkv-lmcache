@@ -153,16 +153,16 @@
   }
  },
  "two_point_slopes_ms_per_1000": {
-  "cudnn_cacheblend": 19.476,
+  "cudnn_cacheblend": 18.75,
   "cudnn_prophetkv": 34.833,
-  "default_cacheblend": 40.066,
-  "default_prophetkv": 43.738,
+  "default_cacheblend": 39.854,
+  "default_prophetkv": 43.875,
   "difference_cacheblend": 21.104,
   "difference_prophetkv": 9.042
  },
  "auto_reference_slopes_ms_per_1000": {
-  "cacheblend": 13.946,
-  "prophetkv": 14.92
+  "cacheblend": 14.083,
+  "prophetkv": 15.021
  },
  "probe_prediction": {
   "per_layer_slope_ms_per_1000": {

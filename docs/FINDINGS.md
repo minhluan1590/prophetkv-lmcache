@@ -2893,8 +2893,8 @@ full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.02,0.05,0.1}
 24 layers; stored 1-minute load average at run start 4.49–8.13, full
 prefill 153.39–155.42 ms against the normal-speed 114.35 ms (1.34–1.36×,
 still the loaded profile).  Paired default-minus-cuDNN difference per p
-(means; per-repeat median difference in parentheses) and the cuDNN /
-default ratio:
+(means; difference of the two runs' stored sample medians in parentheses)
+and the cuDNN / default ratio:
 
 | p | selected | cuDNN CB / PKV ms | default CB / PKV ms | difference CB / PKV ms | median diff CB / PKV | ratio CB / PKV |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -2921,11 +2921,13 @@ Reading:
   +0.71 ms — a same-session noise floor, not a kernel comparison.  This
   session's stored 1-minute load average at the six run starts is
   4.49–8.13.
-* Two-point slopes over p = 0.02 → 0.1 (120 → 600 selected): cuDNN
-  19.48 / 34.83 ms/1k (CB / PKV), default 40.07 / 43.74, difference
-  +21.10 / +9.04 ms/1k.  The kernel probe's low rows (165 → 600 rows,
-  120 → 555 selected) predict a default-minus-cuDNN slope of +12.69 ms/1k
-  (cuDNN 2.21, default 14.90), between the two rules' measured values.
+* Two-point slopes over the endpoints p = 0.02 → 0.1 (120 → 600
+  selected): cuDNN 18.75 / 34.83 ms/1k (CB / PKV), default 39.85 / 43.88,
+  difference +21.10 / +9.04 ms/1k (the difference of the two kernel
+  slopes; the p = 0.05 point is not in the slope).  The kernel probe's
+  low rows (165 → 600 rows, 120 → 555 selected) predict a
+  default-minus-cuDNN slope of +12.69 ms/1k (cuDNN 2.21, default 14.90),
+  between the two rules' measured values.
 * Spikes.  In the p = 0.05 and p = 0.1 runs the last samples are elevated
   in both kernels (p = 0.05 ProphetKV: cuDNN 40.46, 45.95, 49.95 ms and
   default 38.84, 43.99, 49.81; p = 0.1 CacheBlend: cuDNN 38.03, 42.72,
@@ -2935,7 +2937,7 @@ Reading:
 * Limits.  Still the loaded profile (full 1.34–1.36× normal; no
   normal-speed session of this pair); one run per (p, kernel) of 20 timed
   calls after 2 warm-ups; the load rose during the session (1-minute
-  load average 4.49 at the first start to 8.13 at the last); the probe is
+  load average 4.64 at the first start to 8.13 at the last); the probe is
   a separate stored session; same HF reference engine, not a serving
   stack.
 

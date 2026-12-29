@@ -101,6 +101,33 @@ class TestLowpKernelPairsValidation(unittest.TestCase):
         self.assertIn("missing input file", str(cm.exception))
         self.assertIn("timing_0.5b_n1_p0.05_lowp_default.json", str(cm.exception))
 
+    def test_example_index_and_dataset(self):
+        fn = "timing_0.5b_n1_p0.02_lowp_cudnn.json"
+        self._value_error([(fn, lambda d: d["examples"][0].__setitem__("index", 1))],
+                          contains="example index 1 != 0")
+        fn2 = "timing_0.5b_n1_p0.05.json"
+        self._value_error([(fn2, lambda d: d["examples"][0].__setitem__("index", None))],
+                          contains="example index None != 0")
+        self._value_error([(fn, lambda d: d.__setitem__("dataset", "../other.json"))],
+                          contains="timing files differ in dataset")
+        self._value_error([("masked_attn_scaling.json", lambda d: d.__setitem__("dataset", "../other.json"))],
+                          contains="probe dataset '../other.json' != timing dataset")
+
+    def test_cli_prints_selected_count_per_p(self):
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            _copy_inputs(td)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = lkp.main(["--res-dir", str(td), "--probe", str(td / "masked_attn_scaling.json")])
+        self.assertEqual(rc, 0)
+        out = buf.getvalue()
+        self.assertIn("p=0.02 n=120 ", out)
+        self.assertIn("p=0.05 n=300 ", out)
+        self.assertIn("p=0.1 n=600 ", out)
+
 
 if __name__ == "__main__":
     unittest.main()

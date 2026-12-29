@@ -14,22 +14,25 @@ default kernel; 2 warm-ups, 20 repeats; each pair run back to back) and
 reports, per p:
 
 * the paired default-minus-cuDNN difference in CacheBlend and ProphetKV ms,
-  its median-of-samples difference (median of the default samples minus
-  median of the cuDNN samples), the cuDNN/default mean ratio, and the two
-  runs' own full prefill;
-* the two-point (0.02 -> 0.1) slope of that difference per rule and of each
-  kernel's own mean_ms, against the same quantities of the stored normal-speed
-  p-sweep (``timing_0.5b_n1_p{0.02,0.05,0.1}.json``, ``--masked-attention
-  auto``) for reference;
+  the difference of the two runs' stored medians (the default run's median
+  minus the cuDNN run's), the cuDNN/default mean ratio, and the two runs' own
+  full prefill;
+* the two-point slope over the p = 0.02 -> 0.1 endpoints only (selected
+  120 -> 600 tokens, so 0.48 per 1000; the p = 0.05 point is not in it) of
+  that difference per rule and of each kernel's own mean_ms, against the same
+  quantities of the stored normal-speed p-sweep
+  (``timing_0.5b_n1_p{0.02,0.05,0.1}.json``, ``--masked-attention auto``)
+  for reference;
 * the kernel probe prediction for the difference at the low rows (per-layer
   lines through probe rows 165 and 600 at C = 6005, i.e. 120 and 555
   selected tokens, times the layer count), as an order check against the
   measured differences.
 
-The pair at p = 0.02 (120 rows) is below the engine's row-adaptive switch
-(R <= 400), the pair at p = 0.05 (300 rows) is below it too, and p = 0.1
-(600 rows) is above it: the interesting question is whether the default
-kernel's win below the switch reproduces outside a loaded session.
+The pair at p = 0.02 (120 selected tokens, R = 165 rows) is below the
+engine's row-adaptive switch (R <= 400), the pair at p = 0.05 (300 selected,
+R = 345 rows) is below it too, and p = 0.1 (600 selected, R = 645 rows) is
+above it: the interesting question is whether the default kernel's win below
+the switch reproduces outside a loaded session.
 No GPU and no timing: every number is arithmetic on the stored JSONs.
 """
 
@@ -38,7 +41,6 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
-import statistics
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -104,6 +106,8 @@ def _read(res_dir: pathlib.Path, suffix: str, p: float, kernel: str) -> dict:
                          f"!= {EXPECTED_CUDNN_MASKED[kernel]!r}")
     if len(d["examples"]) != 1:
         raise ValueError(f"{fn.name}: expected 1 example, got {len(d['examples'])}")
+    if d["examples"][0].get("index") != 0:
+        raise ValueError(f"{fn.name}: example index {d['examples'][0].get('index')!r} != 0")
     return d
 
 
@@ -113,15 +117,20 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path, check_layer: int) -> 
         runs[p] = {k: _read(res_dir, "lowp", p, k) for k in KERNELS}
     # Normal-speed auto reference runs (same example, same repeats).
     auto = {p: _read_auto(res_dir, p) for p in PS}
-    Cs = {d["examples"][0]["C"] for d in
-          [r for v in runs.values() for r in v.values()] + list(auto.values())}
-    Qs = {d["examples"][0]["Q"] for d in
-          [r for v in runs.values() for r in v.values()] + list(auto.values())}
+    all_runs = [r for v in runs.values() for r in v.values()] + list(auto.values())
+    Cs = {d["examples"][0]["C"] for d in all_runs}
+    Qs = {d["examples"][0]["Q"] for d in all_runs}
     if len(Cs) != 1 or len(Qs) != 1:
         raise ValueError(f"timing examples differ in C / Q: {sorted(Cs)} / {sorted(Qs)}")
     C, Q = Cs.pop(), Qs.pop()
+    Ds = {d.get("dataset") for d in all_runs}
+    if len(Ds) != 1 or None in Ds:
+        raise ValueError(f"timing files differ in dataset: {sorted(Ds, key=str)}")
+    dataset = Ds.pop()
 
     probe = _load(probe_path)
+    if probe.get("dataset") != dataset:
+        raise ValueError(f"probe dataset {probe.get('dataset')!r} != timing dataset {dataset!r}")
     entry = next((m for m in probe.get("models", {}).values()
                   if m.get("model") == MODEL), None)
     if entry is None:
@@ -171,20 +180,23 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path, check_layer: int) -> 
             }
         diffs[p] = d
 
-    def two_point_slope(ys):
-        xs = [cm.top_p_count(C, p) / 1000.0 for p in PS]
-        return fit_line(xs, ys)["slope"]
-
     dn = (cm.top_p_count(C, PS[-1]) - cm.top_p_count(C, PS[0])) / 1000.0
+
+    def two_point_slope(ys):
+        # The slope between the p = 0.02 and p = 0.1 endpoints only (a line
+        # through those two points); the p = 0.05 point is not in it.
+        return (ys[-1] - ys[0]) / dn
+
     slopes = {}
+    raw = {}
     for k in KERNELS:
         for r in RULES:
-            ys = [runs[p][k]["summary"][r]["mean_ms"] for p in PS]
-            slopes[f"{k}_{r}"] = round(two_point_slope(ys), 3)
+            v = two_point_slope([runs[p][k]["summary"][r]["mean_ms"] for p in PS])
+            raw[f"{k}_{r}"] = v
+            slopes[f"{k}_{r}"] = round(v, 3)
     for r in RULES:
-        slopes[f"difference_{r}"] = round(
-            (diffs[PS[-1]][r]["default_minus_cudnn_ms"]
-             - diffs[PS[0]][r]["default_minus_cudnn_ms"]) / dn, 3)
+        # Difference of the two kernel endpoint slopes.
+        slopes[f"difference_{r}"] = round(raw[f"default_{r}"] - raw[f"cudnn_{r}"], 3)
     auto_slopes = {}
     for r in RULES:
         auto_slopes[r] = round(two_point_slope(
@@ -192,13 +204,13 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path, check_layer: int) -> 
 
     return {
         "tool": "bench/lowp_kernel_pairs.py",
-        "model": MODEL, "dataset": runs[PS[0]]["cudnn"].get("dataset"),
+        "model": MODEL, "dataset": dataset,
         "num_layers": L, "check_layer": check_layer,
         "C": C, "Q": Q, "warmups": 2, "repeats": 20,
         "torch": runs[PS[0]]["cudnn"].get("torch"), "gpu": runs[PS[0]]["cudnn"].get("gpu"),
-        "files": [str(f"bench/results/timing_{TAG}_n1_p{p:g}_lowp_{k}.json")
+        "files": [_rel(res_dir / f"timing_{TAG}_n1_p{p:g}_lowp_{k}.json")
                   for p in PS for k in KERNELS],
-        "auto_files": [str(f"bench/results/timing_{TAG}_n1_p{p:g}.json") for p in PS],
+        "auto_files": [_rel(res_dir / f"timing_{TAG}_n1_p{p:g}.json") for p in PS],
         "probe": _rel(probe_path), "probe_rows": list(PROBE_ROWS),
         "points": points,
         "paired_differences": {f"{p:g}": diffs[p] for p in PS},
@@ -225,6 +237,8 @@ def _read_auto(res_dir: pathlib.Path, p: float) -> dict:
         raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
     if len(d["examples"]) != 1:
         raise ValueError(f"{fn.name}: expected 1 example, got {len(d['examples'])}")
+    if d["examples"][0].get("index") != 0:
+        raise ValueError(f"{fn.name}: example index {d['examples'][0].get('index')!r} != 0")
     return d
 
 
@@ -232,7 +246,7 @@ def main(argv=None) -> int:
     args = parse_args(argv)
     res = build(pathlib.Path(args.res_dir), pathlib.Path(args.probe), args.check_layer)
     for p in PS:
-        print(f"p={p:g} n={res['points'][0]['selected']} "
+        print(f"p={p:g} n={cm.top_p_count(res['C'], p)} "
               f"diff CB {res['paired_differences'][f'{p:g}']['cacheblend']['default_minus_cudnn_ms']} "
               f"PKV {res['paired_differences'][f'{p:g}']['prophetkv']['default_minus_cudnn_ms']} ms")
     print("slopes:", res["two_point_slopes_ms_per_1000"])

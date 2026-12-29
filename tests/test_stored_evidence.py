@@ -8182,20 +8182,36 @@ class TestStoredEvidence(unittest.TestCase):
 
         dn = (top_p_count(6005, 0.1) - top_p_count(6005, 0.02)) / 1000.0
         self.assertEqual(f"{dn:.3f}", "0.480")
+        xs = [top_p_count(6005, p) / 1000.0 for p in PS]
+
+        def endpoint(ys):
+            # Two-point slope: the p = 0.02 -> 0.1 endpoints only.
+            return (ys[-1] - ys[0]) / dn
+
         sl = res["two_point_slopes_ms_per_1000"]
+        n_endpoint_ne_ols = 0
         for k in ("cudnn", "default"):
             for r in ("cacheblend", "prophetkv"):
-                v = two_point([top_p_count(6005, p) / 1000.0 for p in PS],
-                              [runs[p, k]["summary"][r]["mean_ms"] for p in PS])
+                ys = [runs[p, k]["summary"][r]["mean_ms"] for p in PS]
+                v = endpoint(ys)
+                # The stored slope is the endpoint slope, not a 3-point OLS
+                # fit through p = 0.02, 0.05 and 0.1 (which differs in 3 of 4).
+                if f"{v:.3f}" != f"{two_point(xs, ys):.3f}":
+                    n_endpoint_ne_ols += 1
+                    self.assertNotEqual(f"{sl[f'{k}_{r}']:.3f}", f"{two_point(xs, ys):.3f}")
                 self.assertEqual(f"{sl[f'{k}_{r}']:.3f}", f"{v:.3f}")
+        self.assertEqual(n_endpoint_ne_ols, 3)
         for r in ("cacheblend", "prophetkv"):
-            dv = (diffs["0.1"][r]["default_minus_cudnn_ms"] - diffs["0.02"][r]["default_minus_cudnn_ms"]) / dn
+            dv = (endpoint([runs[p, "default"]["summary"][r]["mean_ms"] for p in PS])
+                  - endpoint([runs[p, "cudnn"]["summary"][r]["mean_ms"] for p in PS]))
             self.assertEqual(f"{sl[f'difference_{r}']:.3f}", f"{dv:.3f}")
-            av = two_point([top_p_count(6005, p) / 1000.0 for p in PS],
-                           [auto[p]["summary"][r]["mean_ms"] for p in PS])
+            av = endpoint([auto[p]["summary"][r]["mean_ms"] for p in PS])
             self.assertEqual(f"{res['auto_reference_slopes_ms_per_1000'][r]:.3f}", f"{av:.3f}")
         self.assertEqual((f"{sl['difference_cacheblend']:.2f}", f"{sl['difference_prophetkv']:.2f}"),
                          ("21.10", "9.04"))
+        self.assertEqual((f"{sl['cudnn_cacheblend']:.2f}", f"{sl['cudnn_prophetkv']:.2f}",
+                          f"{sl['default_cacheblend']:.2f}", f"{sl['default_prophetkv']:.2f}"),
+                         ("18.75", "34.83", "39.85", "43.88"))
 
         # Probe prediction over the low rows 165 -> 600 (times 24 layers).
         probe = _load("masked_attn_scaling.json")
@@ -8273,10 +8289,15 @@ class TestStoredEvidence(unittest.TestCase):
                       f"the default kernel at R = 165) differs by {sg(old[3][0])} / {sg(old[3][1])} ms — a "
                       f"same-session noise floor, not a kernel comparison.", norm)
         self.assertIn("This session's stored 1-minute load average at the six run starts is 4.49–8.13.", norm)
-        self.assertIn(f"Two-point slopes over p = 0.02 → 0.1 (120 → 600 selected): cuDNN "
+        self.assertIn("(means; difference of the two runs' stored sample medians in parentheses) and the cuDNN / "
+                      "default ratio:", norm)
+        self.assertIn(f"Two-point slopes over the endpoints p = 0.02 → 0.1 (120 → 600 selected): cuDNN "
                       f"{sl['cudnn_cacheblend']:.2f} / {sl['cudnn_prophetkv']:.2f} ms/1k (CB / PKV), default "
                       f"{sl['default_cacheblend']:.2f} / {sl['default_prophetkv']:.2f}, difference "
-                      f"{sg(sl['difference_cacheblend'])} / {sg(sl['difference_prophetkv'])} ms/1k.", norm)
+                      f"{sg(sl['difference_cacheblend'])} / {sg(sl['difference_prophetkv'])} ms/1k (the difference of "
+                      f"the two kernel slopes; the p = 0.05 point is not in the slope).", norm)
+        self.assertIn("Two-point slopes over the endpoints p = 0.02 → 0.1 (120 → 600 selected): cuDNN 18.75 / 34.83 "
+                      "ms/1k (CB / PKV), default 39.85 / 43.88, difference +21.10 / +9.04 ms/1k", norm)
         self.assertIn("The kernel probe's low rows (165 → 600 rows, 120 → 555 selected) predict a "
                       f"default-minus-cuDNN slope of {sg(res['probe_prediction']['predicted_difference_ms_per_1000'])} "
                       f"ms/1k (cuDNN {res['probe_prediction']['attention_slope_ms_per_1000']['cudnn']:.2f}, default "
@@ -8298,7 +8319,9 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("agree with the means in sign in all six cells (p = 0.02 within 0.06 ms of the means)", norm)
         self.assertIn("Still the loaded profile (full 1.34–1.36× normal; no normal-speed session of this pair); one "
                       "run per (p, kernel) of 20 timed calls after 2 warm-ups; the load rose during the session "
-                      "(1-minute load average 4.49 at the first start to 8.13 at the last)", norm)
+                      "(1-minute load average 4.64 at the first start to 8.13 at the last)", norm)
+        self.assertEqual((runs[0.02, "cudnn"]["loadavg"][0], runs[0.1, "default"]["loadavg"][0]), (4.64, 8.13))
+        self.assertEqual(min(d["loadavg"][0] for d in runs.values()), 4.49)
 
         self.assertIn("On a calmer-load session still at the loaded profile (full 1.34–1.36× normal), 0.5B low-p "
                       "kernel pairs (`bench/lowp_kernel_pairs.py`, `lowp_kernel_pairs_0.5b.json`) give "
