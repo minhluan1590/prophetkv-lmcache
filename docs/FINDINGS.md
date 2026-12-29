@@ -2914,6 +2914,107 @@ Reading:
   (0.500 at these C), not a measured baseline; rel_pos and allow_frac say
   nothing by themselves about answer quality.
 
+**Position bias vs recompute ratio p: ProphetKV's late lean peaks at p =
+0.05–0.1, while CacheBlend's rises monotonically with p and its 3B set is the
+latest at every p** (`bench/mask_position.py --models
+Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 30 --start 0 --p
+0.02,0.05,0.1,0.2 --layouts raw,chat --out
+bench/results/mask_position_musique_n30_p4.json` and the same with `--dataset
+../ref/cacheblend-ref/inputs/wikimqa_s.json --out
+bench/results/mask_position_wikimqa_n30_p4.json`; the same 30 consecutive
+examples as the n = 30 run above, with p = 0.05 and 0.1 added; the p = 0.02
+and 0.2 picks of every example equal the stored n = 30 JSONs exactly). Per
+cell the sign test compares rel_pos with the example's own `uniform_rel_pos`
+(exact two-sided, `bench.stats.sign_test`; no ties).
+
+ProphetKV mean relative selected position (uniform 0.500), 30 examples per
+cell:
+
+| model | dataset | layout | p = 0.02 | p = 0.05 | p = 0.1 | p = 0.2 |
+|---|---|---:|---:|---:|---:|---:|
+| 0.5B | Musique | raw | 0.727 | 0.750 | 0.731 | 0.682 |
+| 0.5B | Musique | chat | 0.746 | 0.748 | 0.715 | 0.663 |
+| 1.5B | Musique | raw | 0.587 | 0.637 | 0.657 | 0.641 |
+| 1.5B | Musique | chat | 0.626 | 0.650 | 0.642 | 0.620 |
+| 3B | Musique | raw | 0.550 | 0.611 | 0.626 | 0.625 |
+| 3B | Musique | chat | 0.571 | 0.609 | 0.609 | 0.602 |
+| 0.5B | WikiMQA | raw | 0.728 | 0.733 | 0.720 | 0.676 |
+| 0.5B | WikiMQA | chat | 0.722 | 0.718 | 0.691 | 0.651 |
+| 1.5B | WikiMQA | raw | 0.571 | 0.620 | 0.642 | 0.630 |
+| 1.5B | WikiMQA | chat | 0.601 | 0.629 | 0.621 | 0.607 |
+| 3B | WikiMQA | raw | 0.534 | 0.597 | 0.610 | 0.616 |
+| 3B | WikiMQA | chat | 0.556 | 0.599 | 0.597 | 0.594 |
+
+CacheBlend mean relative selected position (uniform 0.500), 30 examples per
+cell:
+
+| model | dataset | layout | p = 0.02 | p = 0.05 | p = 0.1 | p = 0.2 |
+|---|---|---:|---:|---:|---:|---:|
+| 0.5B | Musique | raw | 0.509 | 0.519 | 0.536 | 0.555 |
+| 0.5B | Musique | chat | 0.497 | 0.515 | 0.533 | 0.552 |
+| 1.5B | Musique | raw | 0.494 | 0.518 | 0.534 | 0.560 |
+| 1.5B | Musique | chat | 0.486 | 0.513 | 0.531 | 0.555 |
+| 3B | Musique | raw | 0.542 | 0.557 | 0.575 | 0.595 |
+| 3B | Musique | chat | 0.519 | 0.541 | 0.562 | 0.584 |
+| 0.5B | WikiMQA | raw | 0.510 | 0.520 | 0.533 | 0.550 |
+| 0.5B | WikiMQA | chat | 0.498 | 0.511 | 0.528 | 0.546 |
+| 1.5B | WikiMQA | raw | 0.505 | 0.527 | 0.549 | 0.571 |
+| 1.5B | WikiMQA | chat | 0.494 | 0.520 | 0.542 | 0.564 |
+| 3B | WikiMQA | raw | 0.533 | 0.554 | 0.570 | 0.583 |
+| 3B | WikiMQA | chat | 0.519 | 0.537 | 0.557 | 0.573 |
+
+Reading:
+
+* ProphetKV's lean is not monotone in p: from p = 0.02 to p = 0.05 rel_pos
+  rises in 11 of 12 cells (+0.002 to +0.062; the exception WikiMQA 0.5B chat,
+  −0.004), the cell maximum sits at p = 0.05 or 0.1 in 10 of 12 cells (p =
+  0.02 in WikiMQA 0.5B chat, which falls at every step; p = 0.2 in WikiMQA 3B
+  raw, which rises at every step), and rel_pos falls from that maximum to p =
+  0.2 in 11 of 12 cells (by 0.001 to 0.084). Per-model means at p = 0.02 /
+  0.05 / 0.1 / 0.2 (mean of the four cells): 0.5B 0.731 / 0.737 / 0.714 /
+  0.668; 1.5B 0.596 / 0.634 / 0.640 / 0.624; 3B 0.553 / 0.604 / 0.610 / 0.609:
+  the peak is at p = 0.05 for 0.5B and at p = 0.1 for 1.5B and 3B (at 3B p =
+  0.05–0.2 are nearly level).
+
+* ProphetKV is late in all 48 cells (12 cells × 4 p): rel_pos 0.534–0.750,
+  sign p ≤ 0.0162 in every cell (largest WikiMQA 3B raw at p = 0.02, p 0.0161;
+  Holm over the 48 cells leaves it at 0.0161). All 30 examples lie above the
+  expectation in 40 of the 48 cells (8 of 12 at p = 0.02, 10 of 12 at p =
+  0.05, 10 of 12 at p = 0.1, 12 of 12 at p = 0.2); the other 8 cells have
+  29/30 (4 cells: WikiMQA 1.5B chat and 3B chat at p = 0.05 and 0.1), 28/30,
+  27/30, 25/30 and 22/30 (the partial cells of the n = 30 section).
+
+* Model size at each p: the per-model mean order 0.5B > 1.5B > 3B holds at all
+  four p, the 0.5B range lies above the 1.5B range at every p (0.718–0.750
+  against 0.620–0.650 at p = 0.05 and 0.691–0.731 against 0.621–0.657 at p =
+  0.1), and the 1.5B and 3B ranges are disjoint at p = 0.02 and p = 0.05
+  (0.6197 against 0.6114) and overlap slightly at p = 0.1 (0.6212 against
+  0.6262) and p = 0.2 (0.6065 against 0.6254).
+
+* CacheBlend's rel_pos rises monotonically with p in all 12 cells.
+  Per-model means at p = 0.02 / 0.05 / 0.1 / 0.2 (0.5B / 1.5B / 3B): 0.503 /
+  0.495 / 0.528, 0.516 / 0.519 / 0.547, 0.532 / 0.539 / 0.566, 0.551 / 0.562 /
+  0.584. The 3B range lies above both others at every p (0.519–0.542 against
+  0.486–0.510 at p = 0.02; 0.537–0.557 against 0.511–0.520 and 0.513–0.527 at
+  p = 0.05; 0.573–0.595 against 0.546–0.555 and 0.555–0.571 at p = 0.2). The
+  sign test reaches p < 0.05 in 3 of 12 cells at p = 0.02 (all at 3B), 9 of 12
+  at p = 0.05 (largest p 0.36), and 12 of 12 at p = 0.1 (all p < 0.001; 25–30
+  of 30 examples above) and 12 of 12 at p = 0.2 (all 30/30).
+
+* ProphetKV's set is later than CacheBlend's in all 48 cells: the within-cell
+  gap is 0.001–0.249 at p = 0.02 (the two 3B raw cells are effectively tied,
+  0.007 and 0.001), 0.043–0.233 at p = 0.05, 0.040–0.196 at p = 0.1 and
+  0.018–0.127 at p = 0.2.
+
+* Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
+  WikiMQA 0–29; not a random sample), one GPU, deterministic selections (no
+  timing recorded); p = 0.05 and 0.1 are the new points and p = 0.02 and 0.2
+  reproduce the n = 30 JSONs exactly; the sign tests treat examples as
+  independent; C varies 5,579–6,283 (Musique) and 5,444–6,748 (WikiMQA), Q
+  16–50 and 15–58; the uniform expectation is each example's exact (C − 1) /
+  (2 C); rel_pos says nothing by itself about answer quality.
+
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,
 `bench/first_token_probe.py`; paired tables from
