@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `fbfc4af` docs: test count 491
+- `69c4e2c` docs: R* on the default kernel — break-even tables from the stored timing runs, README sentence, stored-evidence test
+- `a9791c2` docs: fold round-42 fresh-eyes review (bounds, peak wording, pins, README wording)
+- `d1576bb` bench: mask_position_paired robustness (start check, label vs dataset name, None p, clear errors)
+- `82e731f` docs: refresh CHANGELOG snapshot (378 commits, through ab64f69)
 - `ab64f69` docs: test count 488
 - `0f675c3` docs: paired p-curve steps over both samples — FINDINGS section, README sentence, stored-evidence test
 - `569a681` bench: paired-step results over examples 0–59 (mask_position_rise_paired.json)
