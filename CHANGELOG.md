@@ -7,6 +7,15 @@ listed yet.
 
 ## 2026-12-30
 
+- `885c31b` docs: test count 522 in README and CONTRIBUTING
+- `7351970` docs: fold round-52-fold review (loaded-session rescale, 70 % share, README split, validation tests)
+- `9853d2b` docs+test: 3B redo section in FINDINGS + README sentence + stored-evidence test
+- `9292330` bench: slope_3b_redo.py — 3B redo slopes, jumps, median view, drift diagnostics
+- `5f3c620` results: 3B Stage II breakdown redo — reverse p order (2x10) and longer series (4x20), cuDNN forced
+- `0600476` docs: test count 515 in README and CONTRIBUTING
+- `a3a5b75` docs: fold round-52 fresh-eyes review (engine_for test, input checks, base bullet, provenance)
+- `173da43` fix: jump SE counts the shared p = 0.2 run once (slope_decomp, FINDINGS, test)
+- `4d2c4f6` docs: refresh CHANGELOG snapshot (441 commits, through 945e105)
 - `945e105` docs: test count 514 in README and CONTRIBUTING
 - `c2ce677` docs+test: same-session Stage II breakdown sweep section + stored-evidence test
 - `21cb1cc` bench: slope_decomp.py and its result (where the p-sweep slope goes)
