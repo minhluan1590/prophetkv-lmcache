@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-29
 
+- `b10db1b` docs: test count 507
+- `01ae246` docs: same-session default / cuDNN pairs at p = 0.2, n = 3 — FINDINGS section, README sentence, stored-evidence test
+- `cf727ad` bench: same-session p = 0.2 n = 3 default / cuDNN kernel pairs at 0.5B, 1.5B and 3B
+- `ab587dc` docs: fold round-46 fresh-eyes review (heading overclaim for pairs, exact crossing bounds, scope caveat, heading pin)
+- `d459269` bench: cost_vs_timing validation — timing check_layer, probe dataset, torch/gpu consistency; docstring wording
+- `9b14aad` docs: refresh CHANGELOG snapshot (408 commits, through 52281ad)
 - `52281ad` docs: test count 506
 - `fcead6e` docs: analytic cost accounting vs the stored 3B GPU-time p sweep — FINDINGS section, README sentence, stored-evidence test
 - `9b64f49` bench: cost_vs_timing_3b.json — analytic cost counts vs the stored 3B GPU-time p sweep
