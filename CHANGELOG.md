@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `9eab353` docs: test count 493
+- `8e5f17b` docs: paired p-curve steps over all three samples (90 per cell) — FINDINGS section, README sentence, stored-evidence test
+- `56bb99c` bench: paired-step results over examples 0–89 (mask_position_rise_paired90.json)
+- `a4c0da8` bench: mask_position third sample (examples 60–89), both datasets, p = 0.02 / 0.05 / 0.1 / 0.2
+- `aad35d0` docs: refresh CHANGELOG snapshot (387 commits, through 8cea78d)
 - `8cea78d` docs: test count 492
 - `71590e7` docs: fold round-43 fresh-eyes review (pre-switch qualifier on the below-0.1 sweep, gain bound 0.075, rows per example, scoped claim, pins)
 - `de27dd5` bench: mask_position_paired validates the probe shape and reports malformed files without a traceback
