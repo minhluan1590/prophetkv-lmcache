@@ -2606,10 +2606,15 @@ attention and stay within 0.6 % (full 115.80 →
 116.43 ms +0.5 %, chunk prefill
 143.57 → 143.93 ms
 +0.3 %), so the runs are a controlled comparison.  The saving
-matches the scaling probe's op × layers extrapolation at this shape —
+is close to the scaling probe's op × layers extrapolation at this shape —
 3.6 ms from the real-mask op (0.52 vs 0.37 ms × 24 layers)
-and 3.8 ms from the uniform grid (0.52 vs 0.36 ms) — so the 1:1
-assumption held here.  At p = 0.2 the earlier n = 3 comparison found the
+and 3.8 ms from the uniform grid (0.52 vs 0.36 ms) — but the match is
+approximate: the controls drifted in the same direction (+0.63 ms full,
++0.36 ms chunk prefill, so the default run was slightly slower overall
+and a drift-adjusted saving would be a little larger than the raw
+3.46 / 3.70 ms), and CacheBlend runs 23 masked-attention layers (check
+layer 1 and layers 2–23; ProphetKV 24) with an HKVD mask rather than the
+probe's top-p mask.  At p = 0.2 the earlier n = 3 comparison found the
 opposite sign (ProphetKV 45.07 ms with cuDNN against 56.64 ms on the default
 kernel, the default 25.7 % slower), which matches the probe's crossover: at
 the 1,246-row shape cuDNN is 1.87x faster, at 165 rows the default kernel is

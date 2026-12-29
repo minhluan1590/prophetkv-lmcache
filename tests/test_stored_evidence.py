@@ -3641,8 +3641,9 @@ class TestStoredEvidence(unittest.TestCase):
               f"context (6,005 → 3,000) cuts the R = 165 op to "
               f"{j3([v(t, 3000, 165) / v(t, 6005, 165) for t in tags], '.2f')}x. The default SDPA "
               f"kernel is faster than cuDNN by more than 0.01 ms only at 0.5B for R ≤ 165 (0.36 vs "
-              f"0.52 ms on the grid at R = 165, 0.37 vs 0.52 on the real p = 0.02 mask → at most "
-              f"3.6 ms over 24 layers if the attention segment scales 1:1); at 1.5B and 3B cuDNN is "
+              f"0.52 ms on the grid at R = 165, 0.37 vs 0.52 on the real p = 0.02 mask → 3.6 ms "
+              f"over 24 layers on the real mask and 3.8 ms on the grid if the attention segment "
+              f"scales 1:1); at 1.5B and 3B cuDNN is "
               f"faster at every shape ({min(big_ratios):.2f}–{max(big_ratios):.2f}x slower). The "
               f"engine's real top-p masks are denser than the grid's uniform selection "
               f"({j3([p002[t]['allow_frac'] for t in tags], '.2f')} against 0.63 allowed at R = 165) "
@@ -3754,15 +3755,23 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual((f"{r165['cudnn']['mean_ms']:.2f}", f"{r165['default']['mean_ms']:.2f}"), ("0.52", "0.36"))
         rm = [r for r in sc["models"]["0.5B"]["real_masks"] if r["p"] == 0.02][0]
         self.assertEqual((f"{rm['cudnn']['mean_ms']:.2f}", f"{rm['default']['mean_ms']:.2f}"), ("0.52", "0.37"))
+        drift_fu = sb["full"]["mean_ms"] - sa["full"]["mean_ms"]
+        drift_ch = sb["chunks"]["mean_ms"] - sa["chunks"]["mean_ms"]
+        self.assertEqual((f"{drift_fu:+.2f}", f"{drift_ch:+.2f}"), ("+0.63", "+0.36"))
         sec = (f"Reading: at p = 0.02 the default SDPA kernel is faster on the whole call by "
                f"{abs(d_cb):.2f} ms for CacheBlend ({r_cb:.2f}x of the cuDNN time) and {abs(d_pk):.2f} ms "
                f"for ProphetKV ({r_pk:.2f}x; {pkv_full_b:.3f}x of full against {pkv_full_a:.3f}x with "
                f"cuDNN). The controls do not call the masked attention and stay within 0.6 % (full "
                f"{sa['full']['mean_ms']:.2f} → {sb['full']['mean_ms']:.2f} ms {fu_pct:+.1f} %, chunk prefill "
                f"{sa['chunks']['mean_ms']:.2f} → {sb['chunks']['mean_ms']:.2f} ms {ch_pct:+.1f} %), so the "
-               f"runs are a controlled comparison. The saving matches the scaling probe's op × layers "
+               f"runs are a controlled comparison. The saving is close to the scaling probe's op × layers "
                f"extrapolation at this shape — 3.6 ms from the real-mask op (0.52 vs 0.37 ms × 24 layers) "
-               f"and 3.8 ms from the uniform grid (0.52 vs 0.36 ms) — so the 1:1 assumption held here. At "
+               f"and 3.8 ms from the uniform grid (0.52 vs 0.36 ms) — but the match is approximate: the "
+               f"controls drifted in the same direction ({drift_fu:+.2f} ms full, {drift_ch:+.2f} ms chunk "
+               f"prefill, so the default run was slightly slower overall and a drift-adjusted saving would be "
+               f"a little larger than the raw {abs(d_cb):.2f} / {abs(d_pk):.2f} ms), and CacheBlend runs 23 "
+               f"masked-attention layers (check layer 1 and layers 2–23; ProphetKV 24) with an HKVD mask "
+               f"rather than the probe's top-p mask. At "
                f"p = 0.2 the earlier n = 3 comparison found the opposite sign (ProphetKV 45.07 ms with cuDNN "
                f"against 56.64 ms on the default kernel, the default 25.7 % slower), which matches the probe's "
                f"crossover: at the 1,246-row shape cuDNN is 1.87x faster, at 165 rows the default kernel is "
@@ -3782,7 +3791,7 @@ class TestStoredEvidence(unittest.TestCase):
               f"against `timing_0.5b_n1_p0.02_default_attn.json`) confirms the trade: the default kernel is "
               f"faster on the whole call by {abs(d_cb):.2f} ms on CacheBlend ({r_cb:.2f}x) and {abs(d_pk):.2f} ms "
               f"on ProphetKV ({r_pk:.2f}x) at p = 0.02, while at p = 0.2 cuDNN was faster on ProphetKV by "
-              f"11.57 ms on the default kernel's time (25.7 % slower).")
+              f"{n3d - n3c:.2f} ms (the default kernel {100 * (n3d / n3c - 1):.1f} % slower: {n3d:.2f} vs {n3c:.2f} ms).")
         self.assertIn(rp, readme)
 
     def test_masked_attn_engine_check_crossover_matches_json(self):
@@ -3805,6 +3814,9 @@ class TestStoredEvidence(unittest.TestCase):
                                   d["masked_attention"]),
                                  ("Qwen/Qwen2.5-0.5B-Instruct", 1, 0, float(p), 2, 20, mask), fname)
                 self.assertEqual(d["dataset"], "../ref/cacheblend-ref/inputs/musique_s.json")
+                self.assertEqual((d["layout"], d["softmax_domain"], d["check_layer"]), ("raw", "context", 1))
+                self.assertTrue(d["torch"].startswith("2.12.1"))
+                self.assertEqual(d["gpu"], "NVIDIA GeForce RTX 5080 Laptop GPU")
                 ex = d["examples"][0]
                 self.assertEqual((ex["index"], ex["C"], ex["Q"]), (0, 6005, 45))
                 for m in ("full", "cacheblend", "prophetkv"):

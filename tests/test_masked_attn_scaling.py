@@ -159,6 +159,22 @@ class TestQLayoutCli(unittest.TestCase):
         self.assertTrue(q.is_contiguous())
         self.assertTrue(torch.equal(qe, q))
 
+    def test_engine_transposed_q_keeps_strides_through_apply_rope(self):
+        """The probe's docstring claim: apply_rope keeps the transposed q
+        strides (d, H*d, 1) that _qkv's transpose gives, and the values match
+        the contiguous path."""
+        from bench.masked_attn_q_layout import engine_layout_q
+        from prophetkv.rope import apply_rope
+        torch.manual_seed(0)
+        h, r, d = 4, 5, 8
+        q = engine_layout_q(torch.randn(h, r, d))
+        cos = torch.randn(r, d)
+        sin = torch.randn(r, d)
+        out = apply_rope(q, cos[None], sin[None])
+        self.assertEqual(tuple(out.shape), (h, r, d))
+        self.assertEqual(out.stride(), (d, h * d, 1))
+        self.assertTrue(torch.equal(out, apply_rope(q.contiguous(), cos[None], sin[None])))
+
 
 if __name__ == "__main__":
     unittest.main()
