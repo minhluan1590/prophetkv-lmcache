@@ -7,6 +7,10 @@ listed yet.
 
 ## 2026-12-29
 
+- `ef81a63` docs: test count 473
+- `37c8016` bench: mask_position validation and docstring precision (empty models, duplicate layouts/p, colliding p keys, check-layer bound)
+- `dc1b1a6` docs: fold round-36/37 fresh-eyes review (crossover table header, drift scope, grid-claim scope, threshold wording, overlap and lean qualifications)
+- `f2dc31b` docs: refresh CHANGELOG snapshot (346 commits, through 4f18355)
 - `4f18355` docs: test count 472
 - `06476d9` docs: selection-position bias across settings — ProphetKV leans late everywhere, CacheBlend near uniform at p = 0.02
 - `e9d5abb` bench: selection-position results for Musique and WikiMQA (3 models, 10 examples, raw + chat, p = 0.02 / 0.2)
