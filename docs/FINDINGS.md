@@ -2504,6 +2504,114 @@ Reading:
   prefill (668.86 ms) or the run's own full; all of it is arithmetic, not
   a latency model.
 
+**Analytic cost accounting vs measured GPU time at 0.5B and 1.5B: the same
+picture as at 3B — the counts follow the slope to 5–17 %, miss the fixed
+part, and the rows count puts ProphetKV below CacheBlend at every p of the
+sweeps** (`bench/cost_vs_timing.py --model Qwen/Qwen2.5-0.5B-Instruct --out
+bench/results/cost_vs_timing_0.5b.json` and the same with
+`Qwen/Qwen2.5-1.5B-Instruct` and `--out bench/results/cost_vs_timing_1.5b.json`;
+reads the six stored p-sweep runs `timing_{0.5b,1.5b}_n1_p{0.02,0.05,0.1,0.2,0.3,0.5}.json`
+and the 0.5B / 1.5B raw example-0 picks of `mask_position_musique_n30_p4.json`).
+Analytic counts from `bench/cost_model.py` (L = 24 / 28, C = 6,005, Q = 45,
+check_layer = 1; selected 120 / 300 / 600 / 1,201 / 1,801 / 3,002 as at 3B);
+pairs are uniform-spread unless marked pos (the probe's mean selected index,
+`n × (mean_pos + 1)` pairs per selected row per layer); time fractions are
+the measured mean ms of the mode over full prefill of the same run.
+Fractions of full prefill:
+
+| model | p | selected | rows CB | rows PKV | pairs CB | pairs PKV | pairs pos CB | pairs pos PKV | time CB | time PKV |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-0.5B | 0.02 | 120 | 0.0678 | 0.0347 | 0.0747 | 0.0493 | 0.0735 | 0.0590 | 0.1974 | 0.2520 |
+| Qwen2.5-0.5B | 0.05 | 300 | 0.0963 | 0.0645 | 0.1030 | 0.0789 | 0.1022 | 0.1058 | 0.2213 | 0.2759 |
+| Qwen2.5-0.5B | 0.1 | 600 | 0.1438 | 0.1140 | 0.1502 | 0.1281 | 0.1504 | 0.1750 | 0.2581 | 0.3170 |
+| Qwen2.5-0.5B | 0.2 | 1,201 | 0.2390 | 0.2134 | 0.2447 | 0.2267 | 0.2544 | 0.3046 | 0.3255 | 0.4006 |
+| Qwen2.5-0.5B | 0.3 | 1,801 | 0.3341 | 0.3126 | 0.3390 | 0.3251 | – | – | 0.4492 | 0.5212 |
+| Qwen2.5-0.5B | 0.5 | 3,002 | 0.5243 | 0.5111 | 0.5279 | 0.5221 | – | – | 0.6734 | 0.7669 |
+| Qwen2.5-1.5B | 0.02 | 120 | 0.0620 | 0.0347 | 0.0690 | 0.0493 | 0.0692 | 0.0534 | 0.1063 | 0.1376 |
+| Qwen2.5-1.5B | 0.05 | 300 | 0.0907 | 0.0645 | 0.0975 | 0.0789 | 0.0986 | 0.0954 | 0.1372 | 0.1673 |
+| Qwen2.5-1.5B | 0.1 | 600 | 0.1385 | 0.1140 | 0.1449 | 0.1281 | 0.1519 | 0.1667 | 0.2058 | 0.2374 |
+| Qwen2.5-1.5B | 0.2 | 1,201 | 0.2343 | 0.2134 | 0.2400 | 0.2267 | 0.2661 | 0.2971 | 0.2863 | 0.3215 |
+| Qwen2.5-1.5B | 0.3 | 1,801 | 0.3299 | 0.3126 | 0.3349 | 0.3251 | – | – | 0.3993 | 0.4419 |
+| Qwen2.5-1.5B | 0.5 | 3,002 | 0.5214 | 0.5111 | 0.5249 | 0.5221 | – | – | 0.6263 | 0.6768 |
+
+Reading:
+
+* Slope.  Over the six points the measured slope is 19.049 ms per 1,000
+  selected tokens for CacheBlend and 20.628 for ProphetKV at 0.5B
+  (intercept 18.260 / 24.208 ms, R² 0.98755 / 0.99066) and 59.319 / 61.785
+  at 1.5B (27.360 / 36.612 ms, R² 0.99755 / 0.99762); the four points at
+  p ≥ 0.1 give 20.606 / 22.165 ms at 0.5B (14.845 / 20.841 ms, R² 0.99198
+  / 0.99496) and 59.392 / 62.137 ms at 1.5B (27.204 / 35.854 ms, R²
+  0.99541 / 0.99569), the fits quoted in the p-sweep sections above (at
+  0.5B the two cuDNN low-p points sit below the four-point line, so the
+  six-point slope is the smaller).  The analytic increment per 1,000
+  selected tokens is 23,000 rows for CacheBlend (15.84 % of the 145,200
+  full rows) and 24,000 for ProphetKV (16.53 %), and 69,069,000 /
+  72,072,000 pairs (15.72 % / 16.41 %) at 0.5B; 27,000 / 28,000 rows
+  (15.94 % / 16.53 % of 169,400) and 81,081,000 / 84,084,000 pairs
+  (15.82 % / 16.41 %) at 1.5B.  Priced at the mean full prefill (114.35 /
+  328.79 ms) the rows give 18.11 / 18.90 ms at 0.5B and 52.40 / 54.35 ms
+  at 1.5B: the four-point measured slope is 13.8 % / 17.3 % above them at
+  0.5B and 13.3 % / 14.3 % at 1.5B (six-point: 5.2 % / 9.1 % and 13.2 % /
+  13.7 %).
+* Level.  At every p the measured time fraction is above both analytic
+  fractions.  At 0.5B p = 0.02 the call is 0.1974 / 0.2520 of full (22.48
+  / 28.70 ms of 113.87 ms) against rows 0.0678 / 0.0347 (7.72 / 3.95 ms)
+  and pairs 0.0747 / 0.0493 (8.51 / 5.62 ms); at p = 0.5, 0.6734 / 0.7669
+  (77.53 / 88.30 ms of 115.14 ms) against rows 0.5243 / 0.5111.  At 1.5B
+  p = 0.02: 0.1063 / 0.1376 (34.67 / 44.89 ms of 326.27 ms) against rows
+  0.0620 / 0.0347 (20.23 / 11.33 ms) and pairs 0.0690 / 0.0493 (22.51 /
+  16.09 ms); at p = 0.5, 0.6263 / 0.6768
+  (207.75 / 224.50 ms of 331.69 ms) against rows 0.5214 / 0.5111.  The
+  six-point intercepts (18.260 / 24.208 ms at 0.5B, 27.360 / 36.612 ms at
+  1.5B; extrapolations to n = 0, not measured fixed costs) exceed the
+  analytic n = 0 intercepts: rows 5.58 / 1.70 and 14.10 / 4.89 ms, pairs
+  6.39 / 3.39 and 16.44 / 9.74 ms.  The ProphetKV excess over the rows
+  price (22.5 / 31.7 ms) exceeds CacheBlend's (12.7 / 13.3 ms) by 9.8 ms
+  at 0.5B and 18.5 ms at 1.5B, about the stage profile's measured Stage I
+  `query_pass` time (12.86 / 21.41 ms) less the rows price of the L × Q
+  Stage I rows (0.85 / 2.45 ms): 12.0 / 19.0 ms (at 3B: 30.6 against 31.8
+  ms).
+* Ranking.  The rows count puts ProphetKV below CacheBlend for n < 4,925
+  at 0.5B and n < 4,745 at 1.5B, the uniform pairs for n ≤ 3,837 and
+  n ≤ 3,475 — below at every p of both sweeps (the sweep's largest n is
+  3,002; at 3B the uniform pairs cross at n = 2,753).
+  Measured, ProphetKV is slower than CacheBlend at every p: at 0.5B from
+  +6.22 ms at p = 0.02 (1.28x) to +10.77 ms at p = 0.5 (1.14x), at 1.5B
+  from +9.88 ms at p = 0.05 (1.22x) to +16.75 ms at p = 0.5 (1.08x) (the
+  largest 1.5B ratio is 1.29x at p = 0.02, +10.22 ms).
+* Positions.  The probe's example-0 selections lean late for ProphetKV at
+  0.5B: mean selected index 4,477.6 / 4,645.7 / 4,434.3 / 4,189.7 of 6,005
+  at p = 0.02 / 0.05 / 0.1 / 0.2 (1.491x / 1.547x / 1.477x / 1.396x the
+  uniform pairs per row) against CacheBlend 2,799.5 / 2,946.8 / 3,009.6 /
+  3,155.8 (0.933x / 0.982x / 1.003x / 1.051x — slightly early at p = 0.02
+  / 0.05); at 1.5B 3,617.2 / 4,012.4 / 4,181.7 / 4,075.1 (1.205x / 1.336x
+  / 1.393x / 1.357x) against 3,039.9 / 3,073.6 / 3,223.5 / 3,414.1 (1.013x
+  / 1.024x / 1.074x / 1.137x) (uniform mean 3,002).  The pair fraction
+  becomes 0.0590 / 0.1058 / 0.1750 / 0.3046 for ProphetKV (+19.6 % /
+  +34.2 % / +36.7 % / +34.4 %) and 0.0735 / 0.1022 / 0.1504 / 0.2544 for
+  CacheBlend (−1.7 % / −0.8 % / +0.2 % / +4.0 %) at 0.5B, and 0.0534 /
+  0.0954 / 0.1667 / 0.2971 (+8.2 % / +21.0 % / +30.2 % / +31.1 %) and
+  0.0692 / 0.0986 / 0.1519 / 0.2661 (+0.3 % / +1.2 % / +4.8 % / +10.9 %)
+  at 1.5B.  With these positions the pair count puts ProphetKV above
+  CacheBlend at 0.5B p = 0.05 / 0.1 / 0.2 (0.1058 against 0.1022; 0.1750
+  against 0.1504; 0.3046 against 0.2544) but not at p = 0.02, and at 1.5B
+  p = 0.1 / 0.2 (0.1667 against 0.1519; 0.2971 against 0.2661) but not at
+  p = 0.02 / 0.05; it stays below the measured time fraction at all four
+  p at both sizes.
+* Scope: 0.5B and 1.5B Musique example 0 (C = 6,005, Q = 45), one GPU,
+  the six stored p-sweep runs per size (full prefill 113.29–115.14 ms at
+  0.5B and 326.27–331.69 ms at 1.5B) and the probe's example-0 positions
+  (`mask_position_musique_n30_p4.json`); the probe and the timing files
+  are separate stored runs.  The sweep rows are the cuDNN-path numbers: at
+  0.5B p = 0.02 / 0.05 the runs predate the row-adaptive switch (`auto`
+  was cuDNN then; on the current engine `auto` takes the default kernel
+  at those two shapes, R = 165 / 345 ≤ 400), while p ≥ 0.1 (R = 645–3,047
+  rows) and every 1.5B shape take cuDNN on the current engine too.
+  Pairs from the probe use the stored 1-decimal `mean_pos`; the analytic
+  ms figures price rows / pairs at the mean full prefill (114.35 / 328.79
+  ms) or the run's own full; all of it is arithmetic, not a latency model.
+
 **Inside Stage II at p = 0.02: masked attention over the full context is the
 largest stage (Musique example 0, current engine)**
 (`bench/stage2_breakdown.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct

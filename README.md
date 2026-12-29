@@ -384,7 +384,13 @@ analytic counts follow the slope of the reuse call with p (measured 120.24 /
 the rows and 106.68 / 109.73 ms from the pairs) but not its level (measured
 fit intercepts 43.75 / 60.85 ms against 23.42 / 9.95 ms rows and 28.22 /
 19.82 ms pairs), and the rows count ranks ProphetKV below CacheBlend at
-every p of the sweep where the measured GPU time ranks it above.
+every p of the sweep where the measured GPU time ranks it above. At 0.5B
+and 1.5B (`cost_vs_timing_0.5b.json`, `cost_vs_timing_1.5b.json`) the
+picture is the same: the four-point measured slopes are 13.8 % / 17.3 %
+(0.5B) and 13.3 % / 14.3 % (1.5B) above the rows price, the measured
+intercepts 18.26 / 24.21 and 27.36 / 36.61 ms against analytic 5.58 / 1.70
+and 14.10 / 4.89 ms (rows), and the rows count ranks ProphetKV below
+CacheBlend at every p of both sweeps where the GPU time ranks it above.
 
 `bench/timing.py` records `torch.cuda.Event` timings and peak allocated memory
 for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.json`,

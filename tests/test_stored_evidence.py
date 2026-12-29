@@ -6684,5 +6684,357 @@ class TestStoredEvidence(unittest.TestCase):
                 + " / ".join(f"{dR[t][0]:.3f} / {dR[t][1]:.3f}" for t in TAGS[2:]) + " (3B) queries (CacheBlend / ProphetKV) (FINDINGS \u00a74).")
         self.assertIn(rdme, readme)
 
+    def test_cost_vs_timing_0p5b_1p5b_match_json(self):
+        """Analytic cost accounting vs the stored 0.5B / 1.5B GPU-time p
+        sweeps: both stored result JSONs rebuilt from the timing files and
+        the probe, the tables, the bullets and README."""
+        from bench import cost_model as cm
+        from bench.cost_vs_timing import build, fit_line
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        res_dir = ROOT / "bench" / "results"
+        probe_path = res_dir / "mask_position_musique_n30_p4.json"
+        ids = {"0.5b": "Qwen/Qwen2.5-0.5B-Instruct", "1.5b": "Qwen/Qwen2.5-1.5B-Instruct"}
+        disp = {"0.5b": "Qwen2.5-0.5B", "1.5b": "Qwen2.5-1.5B"}
+        Ls = {"0.5b": 24, "1.5b": 28}
+        TAGS = ("0.5b", "1.5b")
+        ps = [0.02, 0.05, 0.1, 0.2, 0.3, 0.5]
+        NS = [120, 300, 600, 1201, 1801, 3002]
+        C, Q, cl = 6005, 45, 1
+        D = {tag: _load(f"cost_vs_timing_{tag}.json") for tag in TAGS}
+        for tag in TAGS:
+            self.assertEqual(build(ids[tag], res_dir, probe_path, 1), D[tag])
+        probe = _load("mask_position_musique_n30_p4.json")
+
+        def um(s):
+            return s.replace("-", "\u2212")
+
+        F, R = {}, {}
+        for tag in TAGS:
+            L = Ls[tag]
+            d = D[tag]
+            full = cm.full_cost(L, C, Q)
+            self.assertEqual(d["full"], full)
+            self.assertEqual((d["tool"], d["model"], d["dataset"], d["num_layers"], d["check_layer"],
+                              d["C"], d["Q"], d["warmups"], d["repeats"], d["probe"], d["probe_example"]),
+                             ("bench/cost_vs_timing.py", ids[tag],
+                              "../ref/cacheblend-ref/inputs/musique_s.json", L, 1, C, Q, 2, 20,
+                              "bench/results/mask_position_musique_n30_p4.json", 0))
+            self.assertEqual(d["files"], [f"bench/results/timing_{tag}_n1_p{p:g}.json" for p in ps])
+            T = [_load(f"timing_{tag}_n1_p{p:g}.json")["summary"] for p in ps]
+            ex0 = [e for e in probe["models"][tag.upper()]["examples"]
+                   if e["index"] == 0 and e["layout"] == "raw"][0]
+            pts = []
+            for i, p in enumerate(ps):
+                n = NS[i]
+                self.assertEqual(cm.top_p_count(C, p), n)
+                cb = cm.cacheblend_cost(L, C, Q, p, check_layer=cl)
+                pk = cm.prophetkv_cost(L, C, Q, p)
+                pt = {"p": p, "selected": n,
+                      "full_ms": T[i]["full"]["mean_ms"], "cacheblend_ms": T[i]["cacheblend"]["mean_ms"],
+                      "prophetkv_ms": T[i]["prophetkv"]["mean_ms"],
+                      "rows_frac": {"cacheblend": round(cb["rows"] / full["rows"], 4),
+                                    "prophetkv": round(pk["rows"] / full["rows"], 4)},
+                      "pairs_frac": {"cacheblend": round(cb["pairs"] / full["pairs"], 4),
+                                     "prophetkv": round(pk["pairs"] / full["pairs"], 4)},
+                      "time_frac": {"cacheblend": round(T[i]["cacheblend"]["mean_ms"] / T[i]["full"]["mean_ms"], 4),
+                                    "prophetkv": round(T[i]["prophetkv"]["mean_ms"] / T[i]["full"]["mean_ms"], 4)}}
+                rec_cb = ex0["picks"]["cacheblend"].get(f"{p:g}")
+                rec_pk = ex0["picks"]["prophetkv"].get(f"{p:g}")
+                if rec_cb is not None:
+                    self.assertEqual((rec_cb["selected"], rec_pk["selected"]), (n, n))
+                    mp = {"cacheblend": rec_cb["mean_pos"], "prophetkv": rec_pk["mean_pos"]}
+                    cbp = cm.cacheblend_cost(L, C, Q, p, check_layer=cl, mean_pos=mp["cacheblend"])
+                    pkp = cm.prophetkv_cost(L, C, Q, p, mean_pos=mp["prophetkv"])
+                    pt["mean_pos"] = mp
+                    pt["pairs_frac_pos"] = {"cacheblend": round(cbp["pairs"] / full["pairs"], 4),
+                                            "prophetkv": round(pkp["pairs"] / full["pairs"], 4)}
+                pts.append(pt)
+            self.assertEqual(pts, d["points"])
+            xs = [n / 1000.0 for n in NS]
+            F[tag] = {}
+            for r, k in (("cacheblend", "cacheblend_ms"), ("prophetkv", "prophetkv_ms")):
+                ys = [pt[k] for pt in pts]
+                f6, f4 = fit_line(xs, ys), fit_line(xs[2:], ys[2:])
+                got = d["fit"][r]
+                self.assertEqual((f"{f6['slope']:.3f}", f"{f6['intercept']:.3f}", f"{f6['r2']:.5f}",
+                                  f"{f4['slope']:.3f}", f"{f4['intercept']:.3f}", f"{f4['r2']:.5f}"),
+                                 (f"{got['slope_ms_per_1000']:.3f}", f"{got['intercept_ms']:.3f}", f"{got['r2']:.5f}",
+                                  f"{got['slope_ms_per_1000_p10_plus']:.3f}", f"{got['intercept_ms_p10_plus']:.3f}",
+                                  f"{got['r2_p10_plus']:.5f}"), (tag, r))
+                F[tag][r] = {"6": f6, "4": f4}
+            mean_full = sum(t["full"]["mean_ms"] for t in T) / 6
+            self.assertEqual(f"{mean_full:.2f}", f"{d['mean_full_ms']:.2f}")
+            rows_1k = {"cacheblend": (L - cl) * 1000 / full["rows"], "prophetkv": L * 1000 / full["rows"]}
+            pairs_1k = {"cacheblend": (L - cl) * 1000 * (C + 1) / 2.0 / full["pairs"],
+                        "prophetkv": L * 1000 * (C + 1) / 2.0 / full["pairs"]}
+            qp = cm._query_pairs(C, Q)
+            rows_n0 = {"cacheblend": cl * (C + Q) + (L - cl) * Q, "prophetkv": 2 * L * Q}
+            pairs_n0 = {"cacheblend": cl * ((C + Q) * (C + Q + 1) // 2) + (L - cl) * qp,
+                        "prophetkv": 2 * L * qp}
+            rows_ms = {r: rows_1k[r] * mean_full for r in rows_1k}
+            pairs_ms = {r: pairs_1k[r] * mean_full for r in pairs_1k}
+            ia_rows = {r: rows_n0[r] / full["rows"] * mean_full for r in rows_n0}
+            ia_pairs = {r: pairs_n0[r] / full["pairs"] * mean_full for r in pairs_n0}
+            M, IA = d["marginal"], d["intercept_analytic"]
+            self.assertEqual((M["rows_per_1000"], M["pairs_per_1000_uniform"]),
+                             ({"cacheblend": (L - cl) * 1000, "prophetkv": L * 1000},
+                              {"cacheblend": round((L - cl) * 1000 * (C + 1) / 2.0, 1),
+                               "prophetkv": round(L * 1000 * (C + 1) / 2.0, 1)}))
+            self.assertEqual((f"{rows_1k['cacheblend']:.5f}", f"{rows_1k['prophetkv']:.5f}",
+                              f"{pairs_1k['cacheblend']:.5f}", f"{pairs_1k['prophetkv']:.5f}"),
+                             (f"{M['rows_frac_per_1000']['cacheblend']:.5f}", f"{M['rows_frac_per_1000']['prophetkv']:.5f}",
+                              f"{M['pairs_frac_per_1000_uniform']['cacheblend']:.5f}", f"{M['pairs_frac_per_1000_uniform']['prophetkv']:.5f}"))
+            self.assertEqual((f"{rows_ms['cacheblend']:.2f}", f"{rows_ms['prophetkv']:.2f}",
+                              f"{pairs_ms['cacheblend']:.2f}", f"{pairs_ms['prophetkv']:.2f}"),
+                             (f"{M['rows_ms_per_1000']['cacheblend']:.2f}", f"{M['rows_ms_per_1000']['prophetkv']:.2f}",
+                              f"{M['pairs_ms_per_1000_uniform']['cacheblend']:.2f}", f"{M['pairs_ms_per_1000_uniform']['prophetkv']:.2f}"))
+            self.assertEqual((IA["rows"], IA["pairs"]), (rows_n0, pairs_n0))
+            self.assertEqual((f"{ia_rows['cacheblend']:.2f}", f"{ia_rows['prophetkv']:.2f}",
+                              f"{ia_pairs['cacheblend']:.2f}", f"{ia_pairs['prophetkv']:.2f}"),
+                             (f"{IA['rows_ms']['cacheblend']:.2f}", f"{IA['rows_ms']['prophetkv']:.2f}",
+                              f"{IA['pairs_ms']['cacheblend']:.2f}", f"{IA['pairs_ms']['prophetkv']:.2f}"))
+            R[tag] = {"pts": pts, "full": full, "mean_full": mean_full, "rows_1k": rows_1k, "pairs_1k": pairs_1k,
+                      "rows_ms": rows_ms, "pairs_ms": pairs_ms, "rows_n0": rows_n0, "pairs_n0": pairs_n0,
+                      "ia_rows": ia_rows, "ia_pairs": ia_pairs, "L": L,
+                      "rows_1k_n": {"cacheblend": (L - cl) * 1000, "prophetkv": L * 1000},
+                      "pairs_1k_n": {"cacheblend": (L - cl) * 1000 * (C + 1) / 2.0, "prophetkv": L * 1000 * (C + 1) / 2.0}}
+
+        for tag in TAGS:
+            for pt in D[tag]["points"]:
+                pos = pt.get("pairs_frac_pos")
+                pc = f"{pos['cacheblend']:.4f}" if pos else "\u2013"
+                pp = f"{pos['prophetkv']:.4f}" if pos else "\u2013"
+                row = (f"| {disp[tag]} | {pt['p']:g} | {pt['selected']:,} | {pt['rows_frac']['cacheblend']:.4f} | {pt['rows_frac']['prophetkv']:.4f} | "
+                       f"{pt['pairs_frac']['cacheblend']:.4f} | {pt['pairs_frac']['prophetkv']:.4f} | {pc} | {pp} | "
+                       f"{pt['time_frac']['cacheblend']:.4f} | {pt['time_frac']['prophetkv']:.4f} |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+        self.assertIn(
+            "Analytic cost accounting vs measured GPU time at 0.5B and 1.5B: the same picture as at 3B \u2014 the counts follow the slope to 5\u201317 %, "
+            "miss the fixed part, and the rows count puts ProphetKV below CacheBlend at every p of the sweeps**", norm)
+
+        a, b = R["0.5b"], R["1.5b"]
+        fa, fb = F["0.5b"], F["1.5b"]
+        b1 = (f"Slope. Over the six points the measured slope is {F['0.5b']['cacheblend']['6']['slope']:.3f} ms per 1,000 selected tokens for CacheBlend and "
+              f"{F['0.5b']['prophetkv']['6']['slope']:.3f} for ProphetKV at 0.5B (intercept {F['0.5b']['cacheblend']['6']['intercept']:.3f} / "
+              f"{F['0.5b']['prophetkv']['6']['intercept']:.3f} ms, R\u00b2 {F['0.5b']['cacheblend']['6']['r2']:.5f} / {F['0.5b']['prophetkv']['6']['r2']:.5f}) and "
+              f"{F['1.5b']['cacheblend']['6']['slope']:.3f} / {F['1.5b']['prophetkv']['6']['slope']:.3f} at 1.5B "
+              f"({F['1.5b']['cacheblend']['6']['intercept']:.3f} / {F['1.5b']['prophetkv']['6']['intercept']:.3f} ms, R\u00b2 "
+              f"{F['1.5b']['cacheblend']['6']['r2']:.5f} / {F['1.5b']['prophetkv']['6']['r2']:.5f}); the four points at p \u2265 0.1 give "
+              f"{F['0.5b']['cacheblend']['4']['slope']:.3f} / {F['0.5b']['prophetkv']['4']['slope']:.3f} ms at 0.5B "
+              f"({F['0.5b']['cacheblend']['4']['intercept']:.3f} / {F['0.5b']['prophetkv']['4']['intercept']:.3f} ms, R\u00b2 "
+              f"{F['0.5b']['cacheblend']['4']['r2']:.5f} / {F['0.5b']['prophetkv']['4']['r2']:.5f}) and "
+              f"{F['1.5b']['cacheblend']['4']['slope']:.3f} / {F['1.5b']['prophetkv']['4']['slope']:.3f} ms at 1.5B "
+              f"({F['1.5b']['cacheblend']['4']['intercept']:.3f} / {F['1.5b']['prophetkv']['4']['intercept']:.3f} ms, R\u00b2 "
+              f"{F['1.5b']['cacheblend']['4']['r2']:.5f} / {F['1.5b']['prophetkv']['4']['r2']:.5f}), the fits quoted in the p-sweep sections above "
+              f"(at 0.5B the two cuDNN low-p points sit below the four-point line, so the six-point slope is the smaller). The analytic increment per 1,000 "
+              f"selected tokens is {a['rows_1k_n']['cacheblend']:,} rows for CacheBlend ({a['rows_1k']['cacheblend'] * 100:.2f} % of the {a['full']['rows']:,} "
+              f"full rows) and {a['rows_1k_n']['prophetkv']:,} for ProphetKV ({a['rows_1k']['prophetkv'] * 100:.2f} %), and {a['pairs_1k_n']['cacheblend']:,.0f} / "
+              f"{a['pairs_1k_n']['prophetkv']:,.0f} pairs ({a['pairs_1k']['cacheblend'] * 100:.2f} % / {a['pairs_1k']['prophetkv'] * 100:.2f} %) at 0.5B; "
+              f"{b['rows_1k_n']['cacheblend']:,} / {b['rows_1k_n']['prophetkv']:,} rows ({b['rows_1k']['cacheblend'] * 100:.2f} % / "
+              f"{b['rows_1k']['prophetkv'] * 100:.2f} % of {b['full']['rows']:,}) and {b['pairs_1k_n']['cacheblend']:,.0f} / {b['pairs_1k_n']['prophetkv']:,.0f} "
+              f"pairs ({b['pairs_1k']['cacheblend'] * 100:.2f} % / {b['pairs_1k']['prophetkv'] * 100:.2f} %) at 1.5B. Priced at the mean full prefill "
+              f"({a['mean_full']:.2f} / {b['mean_full']:.2f} ms) the rows give {a['rows_ms']['cacheblend']:.2f} / {a['rows_ms']['prophetkv']:.2f} ms at 0.5B "
+              f"and {b['rows_ms']['cacheblend']:.2f} / {b['rows_ms']['prophetkv']:.2f} ms at 1.5B: the four-point measured slope is "
+              f"{(F['0.5b']['cacheblend']['4']['slope'] / a['rows_ms']['cacheblend'] - 1) * 100:.1f} % / {(F['0.5b']['prophetkv']['4']['slope'] / a['rows_ms']['prophetkv'] - 1) * 100:.1f} % "
+              f"above them at 0.5B and {(F['1.5b']['cacheblend']['4']['slope'] / b['rows_ms']['cacheblend'] - 1) * 100:.1f} % / "
+              f"{(F['1.5b']['prophetkv']['4']['slope'] / b['rows_ms']['prophetkv'] - 1) * 100:.1f} % at 1.5B (six-point: "
+              f"{(F['0.5b']['cacheblend']['6']['slope'] / a['rows_ms']['cacheblend'] - 1) * 100:.1f} % / {(F['0.5b']['prophetkv']['6']['slope'] / a['rows_ms']['prophetkv'] - 1) * 100:.1f} % and "
+              f"{(F['1.5b']['cacheblend']['6']['slope'] / b['rows_ms']['cacheblend'] - 1) * 100:.1f} % / {(F['1.5b']['prophetkv']['6']['slope'] / b['rows_ms']['prophetkv'] - 1) * 100:.1f} %).")
+        self.assertIn(b1, norm)
+
+        # Level
+        for tag in TAGS:
+            for pt in R[tag]["pts"]:
+                for rule in ("cacheblend", "prophetkv"):
+                    self.assertGreater(pt["time_frac"][rule], pt["rows_frac"][rule], (tag, pt["p"], rule))
+                    self.assertGreater(pt["time_frac"][rule], pt["pairs_frac"][rule], (tag, pt["p"], rule))
+        sp = {tag: _load(f"stage_profile_{tag}_example0_cudnn.json") for tag in TAGS}
+        for tag in TAGS:
+            self.assertEqual((sp[tag]["model"], sp[tag]["C"], sp[tag]["Q"], sp[tag]["p"], sp[tag]["n_selected"]),
+                             (ids[tag], C, Q, 0.2, 1201))
+        sp3 = _load("stage_profile_3b_example0_cudnn.json")
+        d3 = _load("cost_vs_timing_3b.json")
+        qp = {tag: sp[tag]["summary"]["query_pass"]["mean_ms"] for tag in TAGS}
+        qp3 = sp3["summary"]["query_pass"]["mean_ms"]
+        stage_rows = {tag: Ls[tag] * Q / R[tag]["full"]["rows"] * R[tag]["mean_full"] for tag in TAGS}
+        stage_rows3 = 36 * Q / d3["full"]["rows"] * d3["mean_full_ms"]
+        self.assertEqual((f"{qp['0.5b']:.2f}", f"{qp['1.5b']:.2f}", f"{qp3:.1f}"), ("12.86", "21.41", "36.8"))
+        self.assertEqual((f"{stage_rows['0.5b']:.2f}", f"{stage_rows['1.5b']:.2f}", f"{stage_rows3:.1f}"), ("0.85", "2.45", "5.0"))
+        ex = {tag: {r: D[tag]["fit"][r]["intercept_ms"] - R[tag]["ia_rows"][r] for r in ("cacheblend", "prophetkv")} for tag in TAGS}
+        exd = {tag: ex[tag]["prophetkv"] - ex[tag]["cacheblend"] for tag in TAGS}
+        ex3 = {r: d3["fit"][r]["intercept_ms"] - d3["intercept_analytic"]["rows_ms"][r] for r in ("cacheblend", "prophetkv")}
+        exd3 = ex3["prophetkv"] - ex3["cacheblend"]
+        self.assertEqual((f"{exd['0.5b']:.1f}", f"{exd['1.5b']:.1f}", f"{exd3:.1f}"), ("9.8", "18.5", "30.6"))
+        stage_net3 = float(f"{qp3:.1f}") - float(f"{stage_rows3:.1f}")
+        self.assertEqual(f"{stage_net3:.1f}", "31.8")
+        c0 = {tag: cm.cacheblend_cost(Ls[tag], C, Q, 0.02, check_layer=cl) for tag in TAGS}
+        p0 = {tag: cm.prophetkv_cost(Ls[tag], C, Q, 0.02) for tag in TAGS}
+
+        def lvl(tag):
+            r, P = R[tag], R[tag]["pts"]
+            full = r["full"]
+            f0, f5 = P[0]["full_ms"], P[5]["full_ms"]
+            c, p = c0[tag], p0[tag]
+            return (f"{P[0]['time_frac']['cacheblend']:.4f} / {P[0]['time_frac']['prophetkv']:.4f}"
+                    + (" of full " if tag == "0.5b" else " ")
+                    + f"({P[0]['cacheblend_ms']:.2f} / {P[0]['prophetkv_ms']:.2f} ms of {f0:.2f} ms) against rows "
+                    f"{c['rows'] / full['rows']:.4f} / {p['rows'] / full['rows']:.4f} ({c['rows'] / full['rows'] * f0:.2f} / "
+                    f"{p['rows'] / full['rows'] * f0:.2f} ms) and pairs {c['pairs'] / full['pairs']:.4f} / {p['pairs'] / full['pairs']:.4f} "
+                    f"({c['pairs'] / full['pairs'] * f0:.2f} / {p['pairs'] / full['pairs'] * f0:.2f} ms); at p = 0.5, "
+                    f"{P[5]['time_frac']['cacheblend']:.4f} / {P[5]['time_frac']['prophetkv']:.4f} "
+                    f"({P[5]['cacheblend_ms']:.2f} / {P[5]['prophetkv_ms']:.2f} ms of {f5:.2f} ms) against rows "
+                    f"{P[5]['rows_frac']['cacheblend']:.4f} / {P[5]['rows_frac']['prophetkv']:.4f}")
+
+        b2 = (f"Level. At every p the measured time fraction is above both analytic fractions. At 0.5B p = 0.02 the call is {lvl('0.5b')}. "
+              f"At 1.5B p = 0.02: {lvl('1.5b')}. The six-point intercepts ({fa['cacheblend']['6']['intercept']:.3f} / "
+              f"{fa['prophetkv']['6']['intercept']:.3f} ms at 0.5B, {fb['cacheblend']['6']['intercept']:.3f} / "
+              f"{fb['prophetkv']['6']['intercept']:.3f} ms at 1.5B; extrapolations to n = 0, not measured fixed costs) exceed the analytic "
+              f"n = 0 intercepts: rows {a['ia_rows']['cacheblend']:.2f} / {a['ia_rows']['prophetkv']:.2f} and "
+              f"{b['ia_rows']['cacheblend']:.2f} / {b['ia_rows']['prophetkv']:.2f} ms, pairs {a['ia_pairs']['cacheblend']:.2f} / "
+              f"{a['ia_pairs']['prophetkv']:.2f} and {b['ia_pairs']['cacheblend']:.2f} / {b['ia_pairs']['prophetkv']:.2f} ms. "
+              f"The ProphetKV excess over the rows price ({ex['0.5b']['prophetkv']:.1f} / {ex['1.5b']['prophetkv']:.1f} ms) exceeds "
+              f"CacheBlend's ({ex['0.5b']['cacheblend']:.1f} / {ex['1.5b']['cacheblend']:.1f} ms) by {exd['0.5b']:.1f} ms at 0.5B and "
+              f"{exd['1.5b']:.1f} ms at 1.5B, about the stage profile's measured Stage I `query_pass` time ({qp['0.5b']:.2f} / "
+              f"{qp['1.5b']:.2f} ms) less the rows price of the L \u00d7 Q Stage I rows ({stage_rows['0.5b']:.2f} / {stage_rows['1.5b']:.2f} ms): "
+              f"{qp['0.5b'] - stage_rows['0.5b']:.1f} / {qp['1.5b'] - stage_rows['1.5b']:.1f} ms (at 3B: {exd3:.1f} against {stage_net3:.1f} ms).")
+        self.assertIn(b2, norm)
+
+        cross_rows = {tag: R[tag]["rows_n0"]["cacheblend"] - R[tag]["rows_n0"]["prophetkv"] for tag in TAGS}
+        pslope = {tag: {"cacheblend": (Ls[tag] - cl) * (C + 1) / 2.0, "prophetkv": Ls[tag] * (C + 1) / 2.0} for tag in TAGS}
+        cross_pairs = {tag: (R[tag]["pairs_n0"]["cacheblend"] - R[tag]["pairs_n0"]["prophetkv"])
+                       / (pslope[tag]["prophetkv"] - pslope[tag]["cacheblend"]) for tag in TAGS}
+        pair_n_max = {tag: int(cross_pairs[tag]) for tag in TAGS}
+        self.assertEqual((cross_rows["0.5b"], cross_rows["1.5b"], pair_n_max["0.5b"], pair_n_max["1.5b"]),
+                         (4925, 4745, 3837, 3475))
+        self.assertGreater(float(cross_pairs["0.5b"]), pair_n_max["0.5b"])
+        self.assertGreater(float(cross_pairs["1.5b"]), pair_n_max["1.5b"])
+
+        def rows_at(tag, rule, n):
+            L = Ls[tag]
+            return R[tag]["rows_n0"][rule] + ((L - cl) if rule == "cacheblend" else L) * n
+
+        for tag in TAGS:
+            for pt in R[tag]["pts"]:
+                self.assertLess(pt["selected"], pair_n_max[tag])
+                self.assertLess(rows_at(tag, "prophetkv", pt["selected"]), rows_at(tag, "cacheblend", pt["selected"]))
+                self.assertLess(pt["pairs_frac"]["prophetkv"], pt["pairs_frac"]["cacheblend"])
+                self.assertGreater(pt["time_frac"]["prophetkv"], pt["time_frac"]["cacheblend"])
+        L3 = 36
+        qp3_ = cm._query_pairs(C, Q)
+        pn3 = {"cacheblend": (C + Q) * (C + Q + 1) // 2 + (L3 - 1) * qp3_, "prophetkv": 2 * L3 * qp3_}
+        cross_pairs3 = (pn3["cacheblend"] - pn3["prophetkv"]) / ((C + 1) / 2.0)
+        self.assertEqual(int(cross_pairs3), 2753)
+
+        def dif(tag, i):
+            P = R[tag]["pts"]
+            return P[i]["prophetkv_ms"] - P[i]["cacheblend_ms"]
+
+        def rat(tag, i):
+            P = R[tag]["pts"]
+            return P[i]["prophetkv_ms"] / P[i]["cacheblend_ms"]
+
+        self.assertEqual((min(range(6), key=lambda i: dif("0.5b", i)), max(range(6), key=lambda i: dif("0.5b", i))), (0, 5))
+        self.assertEqual((min(range(6), key=lambda i: dif("1.5b", i)), max(range(6), key=lambda i: dif("1.5b", i))), (1, 5))
+        self.assertEqual(max(range(6), key=lambda i: rat("1.5b", i)), 0)
+        b3 = (f"Ranking. The rows count puts ProphetKV below CacheBlend for n < {cross_rows['0.5b']:,} at 0.5B and n < {cross_rows['1.5b']:,} at 1.5B, "
+              f"the uniform pairs for n \u2264 {pair_n_max['0.5b']:,} and n \u2264 {pair_n_max['1.5b']:,} \u2014 below at every p of both sweeps "
+              f"(the sweep's largest n is {NS[5]:,}; at 3B the uniform pairs cross at n = {int(cross_pairs3):,}). Measured, ProphetKV is slower "
+              f"than CacheBlend at every p: at 0.5B from +{dif('0.5b', 0):.2f} ms at p = 0.02 ({rat('0.5b', 0):.2f}x) to +{dif('0.5b', 5):.2f} ms at "
+              f"p = 0.5 ({rat('0.5b', 5):.2f}x), at 1.5B from +{dif('1.5b', 1):.2f} ms at p = 0.05 ({rat('1.5b', 1):.2f}x) to +{dif('1.5b', 5):.2f} ms "
+              f"at p = 0.5 ({rat('1.5b', 5):.2f}x) (the largest 1.5B ratio is {rat('1.5b', 0):.2f}x at p = 0.02, +{dif('1.5b', 0):.2f} ms).")
+        self.assertIn(b3, norm)
+
+        pos = {}
+        for tag in TAGS:
+            L = Ls[tag]
+            ex0 = [e for e in probe["models"][tag.upper()]["examples"] if e["index"] == 0 and e["layout"] == "raw"][0]
+            pos[tag] = []
+            for i in range(4):
+                mp = {"cacheblend": ex0["picks"]["cacheblend"][f"{ps[i]:g}"]["mean_pos"],
+                      "prophetkv": ex0["picks"]["prophetkv"][f"{ps[i]:g}"]["mean_pos"]}
+                for rule in ("cacheblend", "prophetkv"):
+                    self.assertEqual(ex0["picks"][rule][f"{ps[i]:g}"]["selected"], NS[i])
+                cbx = cm.cacheblend_cost(L, C, Q, ps[i], check_layer=cl, mean_pos=mp["cacheblend"])
+                pkx = cm.prophetkv_cost(L, C, Q, ps[i], mean_pos=mp["prophetkv"])
+                cbu = cm.cacheblend_cost(L, C, Q, ps[i], check_layer=cl)
+                pku = cm.prophetkv_cost(L, C, Q, ps[i])
+                self.assertEqual(f"{pkx['pairs'] / R[tag]['full']['pairs']:.4f}", f"{D[tag]['points'][i]['pairs_frac_pos']['prophetkv']:.4f}")
+                self.assertEqual(f"{cbx['pairs'] / R[tag]['full']['pairs']:.4f}", f"{D[tag]['points'][i]['pairs_frac_pos']['cacheblend']:.4f}")
+                pos[tag].append({"mean_pos": mp, "cacheblend": cbx["pairs"] / R[tag]["full"]["pairs"],
+                                 "prophetkv": pkx["pairs"] / R[tag]["full"]["pairs"],
+                                 "uni_cacheblend": cbu["pairs"] / R[tag]["full"]["pairs"],
+                                 "uni_prophetkv": pku["pairs"] / R[tag]["full"]["pairs"]})
+        for tag in TAGS:
+            for i in range(4):
+                self.assertEqual(f"{pos[tag][i]['mean_pos']['prophetkv']:.1f}", f"{D[tag]['points'][i]['mean_pos']['prophetkv']:.1f}")
+                self.assertGreater(pos[tag][i]["mean_pos"]["prophetkv"], (C - 1) // 2)
+        for i in (0, 1):
+            self.assertLess(pos["0.5b"][i]["mean_pos"]["cacheblend"], (C - 1) // 2)
+        uni = (C + 1) / 2.0
+        ab = {tag: [i for i in range(4) if pos[tag][i]["prophetkv"] > pos[tag][i]["cacheblend"]] for tag in TAGS}
+        self.assertEqual((ab["0.5b"], ab["1.5b"]), ([1, 2, 3], [2, 3]))
+        for tag in TAGS:
+            for i in range(4):
+                self.assertLess(pos[tag][i]["prophetkv"], D[tag]["points"][i]["time_frac"]["prophetkv"])
+                self.assertLess(pos[tag][i]["cacheblend"], D[tag]["points"][i]["time_frac"]["cacheblend"])
+
+        def xpos(tag, key):
+            return " / ".join(f"{x['mean_pos'][key]:,.1f}" for x in pos[tag])
+
+        def xrat(tag, key):
+            return " / ".join(f"{(x['mean_pos'][key] + 1) / uni:.3f}x" for x in pos[tag])
+
+        def xfrac(tag, key):
+            return " / ".join(f"{x[key]:.4f}" for x in pos[tag])
+
+        def xpct(tag, rule):
+            return " / ".join(um(f"{(x[rule] / x['uni_' + rule] - 1) * 100:+.1f} %") for x in pos[tag])
+
+        b4 = ("Positions. The probe's example-0 selections lean late for ProphetKV at 0.5B: mean selected index "
+              + xpos("0.5b", "prophetkv") + f" of {C:,} at p = 0.02 / 0.05 / 0.1 / 0.2 (" + xrat("0.5b", "prophetkv")
+              + " the uniform pairs per row) against CacheBlend " + xpos("0.5b", "cacheblend") + " (" + xrat("0.5b", "cacheblend")
+              + " \u2014 slightly early at p = 0.02 / 0.05); at 1.5B " + xpos("1.5b", "prophetkv") + " (" + xrat("1.5b", "prophetkv")
+              + ") against " + xpos("1.5b", "cacheblend") + " (" + xrat("1.5b", "cacheblend") + f") (uniform mean {(C - 1) // 2:,}). "
+              + "The pair fraction becomes " + xfrac("0.5b", "prophetkv") + " for ProphetKV (" + xpct("0.5b", "prophetkv") + ") and "
+              + xfrac("0.5b", "cacheblend") + " for CacheBlend (" + xpct("0.5b", "cacheblend") + ") at 0.5B, and "
+              + xfrac("1.5b", "prophetkv") + " (" + xpct("1.5b", "prophetkv") + ") and " + xfrac("1.5b", "cacheblend")
+              + " (" + xpct("1.5b", "cacheblend") + ") at 1.5B. With these positions the pair count puts ProphetKV above CacheBlend at 0.5B p = "
+              + " / ".join(f"{ps[i]:g}" for i in ab["0.5b"]) + " ("
+              + "; ".join(f"{pos['0.5b'][i]['prophetkv']:.4f} against {pos['0.5b'][i]['cacheblend']:.4f}" for i in ab["0.5b"])
+              + ") but not at p = 0.02, and at 1.5B p = " + " / ".join(f"{ps[i]:g}" for i in ab["1.5b"]) + " ("
+              + "; ".join(f"{pos['1.5b'][i]['prophetkv']:.4f} against {pos['1.5b'][i]['cacheblend']:.4f}" for i in ab["1.5b"])
+              + ") but not at p = 0.02 / 0.05; it stays below the measured time fraction at all four p at both sizes.")
+        self.assertIn(b4, norm)
+
+        from prophetkv.hf_engine import DEFAULT_KERNEL_HEADS, DEFAULT_KERNEL_ROWS_MAX, prefer_default_kernel
+        Rq = [n + Q for n in NS]
+        self.assertEqual(Rq, [165, 345, 645, 1246, 1846, 3047])
+        self.assertEqual((DEFAULT_KERNEL_HEADS, DEFAULT_KERNEL_ROWS_MAX), ((14, 2, 64), 400))
+        self.assertEqual([prefer_default_kernel(*DEFAULT_KERNEL_HEADS, n) for n in Rq],
+                         [True, True, False, False, False, False])
+        self.assertEqual([prefer_default_kernel(12, 2, 128, n) for n in Rq], [False] * 6)  # 1.5B head shape
+        rng = {tag: (min(pt["full_ms"] for pt in R[tag]["pts"]), max(pt["full_ms"] for pt in R[tag]["pts"])) for tag in TAGS}
+        self.assertEqual((f"{rng['0.5b'][0]:.2f}", f"{rng['0.5b'][1]:.2f}", f"{rng['1.5b'][0]:.2f}", f"{rng['1.5b'][1]:.2f}"),
+                         ("113.29", "115.14", "326.27", "331.69"))
+        b5 = (f"Scope: 0.5B and 1.5B Musique example 0 (C = {C:,}, Q = {Q}), one GPU, the six stored p-sweep runs per size "
+              f"(full prefill {rng['0.5b'][0]:.2f}\u2013{rng['0.5b'][1]:.2f} ms at 0.5B and {rng['1.5b'][0]:.2f}\u2013{rng['1.5b'][1]:.2f} ms at 1.5B) "
+              f"and the probe's example-0 positions (`mask_position_musique_n30_p4.json`); the probe and the timing files are separate stored runs. "
+              f"The sweep rows are the cuDNN-path numbers: at 0.5B p = 0.02 / 0.05 the runs predate the row-adaptive switch (`auto` was cuDNN then; "
+              f"on the current engine `auto` takes the default kernel at those two shapes, R = {Rq[0]} / {Rq[1]} \u2264 {DEFAULT_KERNEL_ROWS_MAX}), "
+              f"while p \u2265 0.1 (R = {Rq[2]}\u2013{Rq[5]:,} rows) and every 1.5B shape take cuDNN on the current engine too. Pairs from the probe use "
+              f"the stored 1-decimal `mean_pos`; the analytic ms figures price rows / pairs at the mean full prefill ({a['mean_full']:.2f} / "
+              f"{b['mean_full']:.2f} ms) or the run's own full; all of it is arithmetic, not a latency model.")
+        self.assertIn(b5, norm)
+
+        rdme = (f"At 0.5B and 1.5B (`cost_vs_timing_0.5b.json`, `cost_vs_timing_1.5b.json`) the picture is the same: the four-point measured slopes are "
+                f"{(fa['cacheblend']['4']['slope'] / a['rows_ms']['cacheblend'] - 1) * 100:.1f} % / {(fa['prophetkv']['4']['slope'] / a['rows_ms']['prophetkv'] - 1) * 100:.1f} % (0.5B) and "
+                f"{(fb['cacheblend']['4']['slope'] / b['rows_ms']['cacheblend'] - 1) * 100:.1f} % / {(fb['prophetkv']['4']['slope'] / b['rows_ms']['prophetkv'] - 1) * 100:.1f} % (1.5B) above the rows price, "
+                f"the measured intercepts {fa['cacheblend']['6']['intercept']:.2f} / {fa['prophetkv']['6']['intercept']:.2f} and {fb['cacheblend']['6']['intercept']:.2f} / {fb['prophetkv']['6']['intercept']:.2f} ms "
+                f"against analytic {a['ia_rows']['cacheblend']:.2f} / {a['ia_rows']['prophetkv']:.2f} and {b['ia_rows']['cacheblend']:.2f} / {b['ia_rows']['prophetkv']:.2f} ms (rows), "
+                f"and the rows count ranks ProphetKV below CacheBlend at every p of both sweeps where the GPU time ranks it above.")
+        self.assertIn(rdme, readme)
+
 if __name__ == "__main__":
     unittest.main()
