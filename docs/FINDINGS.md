@@ -1869,8 +1869,9 @@ Reading:
   probe below first.
 
 First-token probe, same 150 examples (`bench/first_token_probe.py --model
-Qwen/Qwen2.5-3B-Instruct --n 150 --p 0.2 --layout raw --stage1-attention
-bf16`; `bench/results/first_token_3b_n150_p02_bf16stage1.json` against the
+Qwen/Qwen2.5-3B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 150 --p 0.2 --layout raw
+--stage1-attention bf16`; `bench/results/first_token_3b_n150_p02_bf16stage1.json` against the
 dense probe `first_token_3b_n150_p02.json`): `full` and `cacheblend` are
 identical to the dense probe on all 150 examples, while `naive` also calls
 `query_pass` and so moves with it (top-1 equal on 144 / 150).  ProphetKV's
@@ -1889,7 +1890,8 @@ entropy 1.2382, gold probability 0.1844.
 
 **Unmasked-flash + query-block LSE split for Stage I attention at 0.5B, 1.5B
 and 3B (Musique example 0, current engine)** (`bench/stage1_lse_split.py
---warmups 2 --repeats 10`;
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --warmups 2 --repeats
+10`;
 `bench/results/stage1_lse_split_{0.5b,1.5b,3b}_example0_cudnn.json`;
 C = 6,005, Q = 45, 24 / 28 / 36 layers).  The masked-SDPA split above is
 slower than the dense path because SDPA with the `[Q, C+Q]` boolean mask is
@@ -1921,16 +1923,17 @@ Reading:
 * `lse_split` is 0.86 / 1.229 / 1.242x the dense `query_pass` speed: slower
   than dense at 0.5B (the many small ops of the query block and combine
   cost more than the dense attention saves at Q = 45) and 1.23–1.24x faster
-  at 1.5B and 3B — but the all-bf16 dense path is slightly faster in the
-  same run at every size (dense / `dense_bf16` 1.128 / 1.242 / 1.280x;
-  16.34 vs 16.50 ms at 1.5B, 27.50 vs 28.34 ms at 3B).  The alpha step
-  costs 1.11 / 3.09 / 7.03 ms (`lse_split` minus `no_alpha`).
+  at 1.5B and 3B — but the all-bf16 dense path is faster in the same run
+  at every size (dense / `dense_bf16` 1.128 / 1.242 / 1.280x; 9.16 vs
+  12.02 ms at 0.5B, 16.34 vs 16.50 ms at 1.5B, 27.50 vs 28.34 ms at 3B).
+  The alpha step costs 1.11 / 3.09 / 7.03 ms (`lse_split` minus `no_alpha`).
 * Its logits stay closer to the dense ones than `dense_bf16`'s: max |Δ|
   1.16 / 1.44 / 1.84 (dense_bf16 2.37 / 12.30 / 2.44), argmax agrees on
   43 / 45 / 43 of 45 rows (dense_bf16 43 / 38 / 43), and the p = 0.2
   selection swaps 4 / 34 / 5 of 1,201 tokens (dense_bf16 6 / 53 / 8;
-  Jaccard 0.993 / 0.945 / 0.992 against 0.990 / 0.916 / 0.987; across
-  p = 0.1–0.5 at most 48 swapped, at 1.5B p = 0.5).
+  Jaccard 0.993 / 0.945 / 0.992 against 0.990 / 0.916 / 0.987).  For
+  `lse_split`, across p = 0.1–0.5 at most 48 swapped, at 1.5B p = 0.5
+  (`dense_bf16` reaches 64 at 1.5B p = 0.5).
 * Its alpha differs from the dense alpha by at most 0.00167 / 0.00825 /
   0.00077 — the same values as `dense_bf16_mm` in the other probe, since
   both use the bf16 score matmul for alpha.
@@ -2036,9 +2039,10 @@ the statistic recomputed on the stored per-call samples.  Two-decimal
 cells, the default-kernel difference column, the p-sweep ratio / R*
 columns and derived prose shares, diffs and percentages are computed from
 the stored summaries, except values from recomputed sample means (the
-p-sweep gap column and fit prose; the Stage I attention probes' speedup
-ratios and the bf16 scale-of-prize percentages; the README probe ratios)
-and the three-clock shortfall and gap prose (per-repeat clocks):
+p-sweep gap column and fit prose; the Stage I attention probes' stored
+speedup fields, from unrounded samples, and the bf16 scale-of-prize
+percentages; the README probe ratios) and the three-clock shortfall and
+gap prose (per-repeat clocks):
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|

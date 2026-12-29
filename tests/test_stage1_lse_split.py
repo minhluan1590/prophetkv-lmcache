@@ -13,6 +13,7 @@ from bench.stage1_lse_split import (
 )
 from prophetkv.hf_engine import BlendEngine
 from tests.test_engine_small import make_model
+from tests.test_engine_float64 import make_model_double
 
 
 class TestLseSplitCli(unittest.TestCase):
@@ -87,6 +88,32 @@ class TestLseSplitOnTinyModel(unittest.TestCase):
                                  query_positions=pos)
         self.assertTrue(torch.allclose(d["alpha"], v["alpha"], atol=1e-6))
         self.assertTrue(torch.allclose(d["logits"], v["logits"], atol=1e-5))
+
+
+
+class TestLseSplitOnFloat64Model(unittest.TestCase):
+    """The float64 accumulation branch (``acc = float64`` when q.dtype is
+    float64) and the alpha cast to float64, on the float64 CPU model."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.model = make_model_double()
+        cls.engine = BlendEngine(cls.model)
+        cls.query_ids = torch.arange(20, 25)
+        states = [cls.engine.chunk_kv(c) for c in (torch.arange(1, 9), torch.arange(9, 17))]
+        cls.ctx_k, cls.ctx_v = cls.engine.assemble_context(states)
+        cls.dense = cls.engine.query_pass(cls.ctx_k, cls.ctx_v, cls.query_ids)
+
+    def test_matches_dense_outputs(self):
+        v = query_pass_lse_split(self.engine, self.ctx_k, self.ctx_v, self.query_ids)
+        self.assertEqual(self.dense["alpha"].dtype, torch.float64)
+        self.assertEqual(v["alpha"].dtype, torch.float64)
+        self.assertEqual(v["logits"].dtype, torch.float64)
+        self.assertTrue(torch.allclose(self.dense["alpha"], v["alpha"], atol=1e-12))
+        self.assertTrue(torch.allclose(self.dense["logits"], v["logits"], atol=1e-9))
+        self.assertTrue(torch.equal(self.dense["k_q"][0], v["k_q"][0]))
+        self.assertTrue(torch.equal(self.dense["v_q"][0], v["v_q"][0]))
+        self.assertTrue(torch.allclose(self.dense["k_q"][-1], v["k_q"][-1], atol=1e-9))
 
 
 if __name__ == "__main__":

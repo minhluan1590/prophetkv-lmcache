@@ -2527,6 +2527,8 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual((new["model"], new["n"], new["start"], new["p"],
                           new["check_layer"], new["layout"], new["topk"]),
                          ("Qwen/Qwen2.5-3B-Instruct", 150, 0, 0.2, 1, "raw", 5))
+        self.assertIn(f"`bench/first_token_probe.py --model {new['model']} --dataset "
+                      f"{new['dataset']} --n 150 --p 0.2 --layout raw --stage1-attention bf16`", text)
         self.assertEqual(new["stage1_attention"], "bf16")
         self.assertNotIn("stage1_attention", dense)
         self.assertEqual(summarize(new["examples"]), new["summary"])
@@ -2660,7 +2662,10 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(bf, ["1.128", "1.242", "1.280"])
         self.assertIn("dense / `dense_bf16` 1.128 / 1.242 / 1.280x", text)
         b16, l15 = rows["`dense_bf16` (same run)"], rows["`lse_split`"]
-        self.assertIn(f"{b16[1]:.2f} vs {l15[1]:.2f} ms at 1.5B, {b16[2]:.2f} vs {l15[2]:.2f} ms at 3B", text)
+        self.assertIn(f"all-bf16 dense path is faster in the same run at every size", text)
+        self.assertNotIn("slightly faster in the same run", text)
+        self.assertIn(f"{b16[0]:.2f} vs {l15[0]:.2f} ms at 0.5B, {b16[1]:.2f} vs {l15[1]:.2f} ms at 1.5B, "
+                      f"{b16[2]:.2f} vs {l15[2]:.2f} ms at 3B", text)
         ac = " / ".join(f"{data[t]['results']['lse_split']['alpha_cost_ms_mean']:.2f}" for t in tags)
         self.assertEqual(ac, "1.11 / 3.09 / 7.03")
         self.assertIn(f"The alpha step costs {ac} ms (`lse_split` minus `no_alpha`)", text)
@@ -2684,10 +2689,13 @@ class TestStoredEvidence(unittest.TestCase):
         jc = " / ".join(h3(nu(t, "lse_split")["top_p"]["0.2"]["jaccard"]) for t in tags)
         jc_bf = " / ".join(h3(nu(t, "dense_bf16")["top_p"]["0.2"]["jaccard"]) for t in tags)
         self.assertEqual((jc, jc_bf), ("0.993 / 0.945 / 0.992", "0.990 / 0.916 / 0.987"))
-        self.assertIn(f"Jaccard {jc} against {jc_bf};", text)
+        self.assertIn(f"Jaccard {jc} against {jc_bf}). For `lse_split`", text)
         allsw = [(v["swapped"], t, p) for t in tags for p, v in nu(t, "lse_split")["top_p"].items()]
         self.assertEqual(max(allsw), (48, "1.5B", "0.5"))
-        self.assertIn("across p = 0.1–0.5 at most 48 swapped, at 1.5B p = 0.5", text)
+        allsw_bf = [(v["swapped"], t, p) for t in tags for p, v in nu(t, "dense_bf16")["top_p"].items()]
+        self.assertEqual(max(allsw_bf), (64, "1.5B", "0.5"))
+        self.assertIn("For `lse_split`, across p = 0.1–0.5 at most 48 swapped, at 1.5B p = 0.5 "
+                      "(`dense_bf16` reaches 64 at 1.5B p = 0.5)", text)
         am = " / ".join(f"{nu(t, 'lse_split')['alpha_max_abs_diff']:.5f}" for t in tags)
         self.assertEqual(am, "0.00167 / 0.00825 / 0.00077")
         alt_tags = ("0.5B", "1.5B", "3B")
@@ -2706,6 +2714,12 @@ class TestStoredEvidence(unittest.TestCase):
                       f"the all-bf16 path at 1.5B / 3B (slower than dense at 0.5B), with smaller logit "
                       f"drift (max |Δ| 1.16 / 1.44 / 1.84)", readme)
         self.assertIn("`bench/stage1_lse_split.py`", readme)
+        ds = data["0.5B"]["dataset"]
+        self.assertTrue(all(data[t]["dataset"] == ds for t in tags))
+        self.assertEqual(ds, "../ref/cacheblend-ref/inputs/musique_s.json")
+        self.assertIn(f"`bench/stage1_lse_split.py --dataset {ds} --warmups 2 --repeats 10`", text)
+        self.assertIn("speedup fields, from unrounded samples", text)
+        self.assertNotIn("probes' speedup ratios", text)
 
 if __name__ == "__main__":
     unittest.main()
