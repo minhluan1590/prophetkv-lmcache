@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `04b2f01` docs: test count 455
+- `1706c40` docs: Stage II masked-attention scaling — context-width floor, row slope, kernel and context levers
+- `bdabd1f` bench: masked-attention scaling results for 0.5B, 1.5B and 3B (grid + real masks)
+- `1563973` bench: masked-attention scaling probe over context width and row count
+- `ec43cad` docs: refresh CHANGELOG snapshot (318 commits, through c292a7f)
 - `c292a7f` docs: fold round-32 fresh-eyes review (bf16 LSE alpha tolerance, wording, 3B drop footnote, test pins)
 - `c9dd6f3` docs: refresh CHANGELOG snapshot (316 commits, through 6b023ae)
 - `6b023ae` docs: test count 443
