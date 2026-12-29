@@ -163,6 +163,48 @@ class TestEngineStage1AttentionOption(unittest.TestCase):
         self.assertTrue(torch.equal(dense["alpha"], opt["alpha"]))
         self.assertTrue(torch.equal(dense["logits"], opt["logits"]))
 
+    def test_bf16_path_on_a_bfloat16_model(self):
+        model_bf = make_model().to(torch.bfloat16)
+        eng_d = BlendEngine(model_bf)
+        eng_b = BlendEngine(model_bf, stage1_attention="bf16")
+        states = [eng_d.chunk_kv(c) for c in (torch.arange(1, 9), torch.arange(9, 17))]
+        ctx_k, ctx_v = eng_d.assemble_context(states)
+        q = torch.arange(20, 25)
+        d = eng_d.query_pass(ctx_k, ctx_v, q)
+        b = eng_b.query_pass(ctx_k, ctx_v, q)
+        var = query_pass_variant(eng_d, ctx_k, ctx_v, q, "dense_bf16")
+        self.assertTrue(torch.equal(b["alpha"], var["alpha"]))
+        self.assertTrue(torch.equal(b["logits"], var["logits"]))
+        self.assertEqual(b["alpha"].dtype, torch.float32)
+        self.assertFalse(torch.equal(d["alpha"], b["alpha"]))
+        self.assertFalse(torch.equal(d["logits"], b["logits"]))
+        # naive() goes through query_pass and so uses the bf16 path too
+        self.assertTrue(torch.equal(eng_b.naive(ctx_k, ctx_v, q)["logits"], b["logits"][-1]))
+
+    def test_bf16_option_full_domain_on_engine(self):
+        full_dense = BlendEngine(self.model, softmax_domain="full")
+        full_bf = BlendEngine(self.model, softmax_domain="full", stage1_attention="bf16")
+        d = full_dense.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        b = full_bf.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        var = query_pass_variant(full_dense, self.ctx_k, self.ctx_v, self.query_ids, "dense_bf16")
+        self.assertTrue(torch.equal(b["alpha"], var["alpha"]))
+        self.assertTrue(torch.equal(b["logits"], var["logits"]))
+        self.assertTrue(torch.allclose(d["alpha"], b["alpha"], atol=1e-6))
+
+    def test_bf16_option_on_a_float64_model(self):
+        from tests.test_engine_float64 import make_model_double
+        model64 = make_model_double()
+        e0 = BlendEngine(model64)
+        e1 = BlendEngine(model64, stage1_attention="bf16")
+        states = [e0.chunk_kv(c) for c in (torch.arange(1, 9), torch.arange(9, 17))]
+        ctx_k, ctx_v = e0.assemble_context(states)
+        q = torch.arange(20, 25)
+        d = e0.query_pass(ctx_k, ctx_v, q)
+        b = e1.query_pass(ctx_k, ctx_v, q)
+        self.assertEqual(b["alpha"].dtype, torch.float64)
+        self.assertTrue(torch.equal(d["alpha"], b["alpha"]))
+        self.assertTrue(torch.equal(d["logits"], b["logits"]))
+
     def test_prophetkv_works_with_bf16_stage1(self):
         ctx_ids = torch.arange(1, 17)
         out = self.bf16.prophetkv(self.ctx_k, self.ctx_v, ctx_ids, self.query_ids, p=0.2)

@@ -1853,8 +1853,8 @@ Reading:
   flip the first token, 12 and 142 do not.
 * The first generated token differs from the dense run on 7 of 150 examples
   (17, 27, 39, 59, 102, 121, 146); the decoded text differs on 54 of 150.
-  Of the 7 first-token flips, three change only a leading space or
-  capitalisation (17, 27, 59; same F1), two change a wrong answer for
+  Of the 7 first-token flips, three keep the same answer text with a
+  different leading space or token split (17, 27, 59; same F1), two change a wrong answer for
   another wrong answer (121, 146; F1 0 both) and two change the answer
   (39, 102).
 * `mean_mode_sec` of `run_eval` is a call-only `perf_counter` wall time
@@ -1981,8 +1981,10 @@ the timing, three-clock and stage-profile tables are rounded half-up from
 the statistic recomputed on the stored per-call samples.  Two-decimal
 cells, the default-kernel difference column, the p-sweep ratio / R*
 columns and derived prose shares, diffs and percentages are computed from
-the stored summaries, except the p-sweep gap column (recomputed sample
-means) and the three-clock shortfall and gap prose (per-repeat clocks):
+the stored summaries, except values from recomputed sample means (the
+p-sweep gap column and fit prose; the Stage I attention probes' speedup
+ratios and the bf16 scale-of-prize percentages; the README probe ratios)
+and the three-clock shortfall and gap prose (per-repeat clocks):
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|

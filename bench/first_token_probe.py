@@ -50,7 +50,10 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument("--p", type=float, default=0.2)
     ap.add_argument("--check-layer", type=int, default=1)
     ap.add_argument("--layout", default="raw", choices=["raw", "chat"])
-    ap.add_argument("--stage1-attention", default="dense", choices=["dense", "bf16"])
+    ap.add_argument("--stage1-attention", default="dense", choices=["dense", "bf16"],
+                    help="Stage I attention path of BlendEngine.query_pass: dense "
+                         "(default) or bf16 (opt-in; naive and prophetkv both go "
+                         "through query_pass)")
     ap.add_argument("--topk", type=int, default=5)
     ap.add_argument("--out", default="")
     return ap.parse_args(argv)

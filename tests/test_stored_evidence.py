@@ -2231,9 +2231,26 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("The first generated token differs from the dense run on 7 of 150 examples "
                       "(17, 27, 39, 59, 102, 121, 146); the decoded text differs on 54 of 150", text)
         self.assertEqual(150 - txt_equal, 54)
-        self.assertIn("three change only a leading space or capitalisation (17, 27, 59; same F1), two "
-                      "change a wrong answer for another wrong answer (121, 146; F1 0 both) and two "
-                      "change the answer (39, 102)", text)
+        self.assertIn("three keep the same answer text with a different leading space or token "
+                      "split (17, 27, 59; same F1), two change a wrong answer for another wrong "
+                      "answer (121, 146; F1 0 both) and two change the answer (39, 102)", text)
+        # the four F1-discordant values and the flip classification from the JSONs
+        def fl(x):
+            return "0" if x == 0 else str(round(x, 3))
+        self.assertEqual([f"{i} ({fl(bx[i]['f1'])} → {fl(nx[i]['f1'])}" for i in disc],
+                         ["12 (0.333 → 0", "39 (0.667 → 0.444", "102 (0 → 0.5",
+                          "142 (1.0 → 0.667"])
+        self.assertTrue(bx[142]["em"] and not nx[142]["em"])
+        self.assertEqual(disc, [12, 39, 102, 142])
+        first = lambda r: r["text"].split("\n")[0].strip()
+        for i in (17, 27, 59):
+            self.assertEqual(first(bx[i]), first(nx[i]), i)
+            self.assertNotEqual(bx[i]["text"], nx[i]["text"], i)
+        for i in (39, 102):
+            self.assertNotEqual(first(bx[i]), first(nx[i]), i)
+        for i in (121, 146):
+            self.assertEqual((bx[i]["f1"], nx[i]["f1"]), (0.0, 0.0), i)
+            self.assertNotEqual(first(bx[i]), first(nx[i]), i)
         self.assertIn("mean_mode_sec` of `run_eval` is a call-only `perf_counter` wall time without a "
                       "synchronize (0.1268 vs 0.1567 s here)", text)
         self.assertEqual((base["summary"]["prophetkv"]["mean_mode_sec"],
@@ -2244,9 +2261,28 @@ class TestStoredEvidence(unittest.TestCase):
                       "ProphetKV F1 is 0.3124 against 0.3150 for the dense Stage I (EM 26 vs 27 of "
                       "150, 1 F1 win / 3 losses, sign test p = 0.625; first token equal on 143 / 150 "
                       "examples), so the default stays dense", readme)
-        dec = " ".join((ROOT / "docs" / "DECISIONS.md").read_text().split())
-        self.assertIn("| 12 | precision of the Stage I attention |", dec)
+        dec_raw = (ROOT / "docs" / "DECISIONS.md").read_text()
+        dec = " ".join(dec_raw.split())
+        self.assertIn("| 21 | precision of the Stage I attention |", dec)
         self.assertIn("stage1_attention=\"dense\"`", dec)
+        # DECISIONS rows are numbered 1..N, each once
+        nums = [int(l.split("|")[1]) for l in dec_raw.splitlines()
+                if l.startswith("| ") and l.split("|")[1].strip().isdigit()]
+        self.assertEqual(nums, list(range(1, len(nums) + 1)))
+        self.assertEqual(len(nums), len(set(nums)))
+        # the DECISIONS row's numbers come from the stored JSONs
+        alts = {t: _load(f"stage1_alt_attention_{t.lower()}_example0_cudnn.json")
+                for t in ("0.5B", "1.5B", "3B")}
+        sp = [alts[t]["results"]["dense_bf16"]["speedup_vs_dense_mean"] for t in ("0.5B", "1.5B", "3B")]
+        sws = [alts[t]["results"]["dense_bf16"]["numerics"]["top_p"]["0.2"]["swapped"]
+               for t in ("0.5B", "1.5B", "3B")]
+        self.assertEqual((f"{min(sp):.2f}x", f"{max(sp):.2f}x"), ("1.13x", "1.29x"))
+        self.assertEqual((min(sws), max(sws)), (6, 53))
+        self.assertIn(f"{min(sp):.2f}–{max(sp):.2f}x faster in the probe but moves the top-p "
+                      f"selection ({min(sws)}–{max(sws)} of 1,201 tokens on example 0)", dec)
+        self.assertIn(f"3B Musique n=150 ProphetKV F1 {new['summary']['prophetkv']['f1']:.4f} vs "
+                      f"{base['summary']['prophetkv']['f1']:.4f} (sign p {sign_test(f1w, f1l):.3f}), "
+                      f"EM 26 vs 27 of 150", dec)
 
     def test_bf16_stage1_first_token_probe_evidence(self):
         """bf16 Stage I first-token probe vs the dense probe: summary,
