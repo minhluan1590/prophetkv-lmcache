@@ -8087,7 +8087,23 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(f"3B p = 0.02 the replica total itself moves {min(tr):.1f}–{max(tr):.1f} ms across repeats "
                       f"(max {max(tr):.2f}; the engine's own samples reach "
                       f"{max(sw002['engine_partial_samples_ms']):.2f})", norm)
-        self.assertIn("Across three series and two estimators the 3B same-session jumps change sign and size; "
+        # Replacing just the 87.96 ms repeat by the segment median moves the r20 qkv jump.
+        q2 = list(q)
+        q2[iq] = r20_02["summary"]["qkv_rope"]["median_ms"]
+        m0 = statistics.fmean(q2)
+        m02 = r20_002["summary"]["qkv_rope"]["mean_ms"]
+        m05 = r20_05["summary"]["qkv_rope"]["mean_ms"]
+        jr = (m05 - m0) / 1.801 - (m0 - m02) / 1.081
+        self.assertEqual(f"{jr:.2f}", "-4.16")
+        med_q = r20_02["summary"]["qkv_rope"]["median_ms"]
+        self.assertIn(f"replacing just the {max(q):.2f} ms repeat by the {med_q:.2f} ms median moves it to "
+                      f"{um(f'{jr:.2f}')}", norm)
+        tail = sorted(q)[-4:-1][::-1]
+        self.assertEqual([f"{x:.2f}" for x in tail], ["43.56", "29.88", "24.67"])
+        self.assertIn("(the samples also have a right tail: " + ", ".join(f"{x:.2f}" for x in tail)
+                      + f" ms), and the median-based value is {sg(S['r20']['median_jumps_high_minus_low']['qkv_rope'])}",
+                      norm)
+        self.assertIn("Across three series and two estimators the 3B replica-total jumps change sign and size; "
                       "the round-52 verdict stands — the 3B same-session breakdown does not resolve whether the "
                       "slope rises with p on this loaded machine.", norm)
         # Provenance pieces (launcher-log values, not in the JSONs).
@@ -8096,12 +8112,12 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("runs 03:45:28–03:46:57", norm)
         self.assertIn("runs 03:47:11–03:48:36", norm)
 
-        self.assertIn(f"A 3B redo (`bench/slope_3b_redo.py`, `slope_3b_redo.json`: the same settings with the p "
-                      f"order reversed, and a 20-repeat series under rising load) gives replica-total jumps "
-                      f"{sg(jt[0])} ± {et[0]:.2f}, {sg(jt[1])} ± {et[1]:.2f} and {sg(jt[2])} ± {et[2]:.2f} ms/1k "
-                      f"(per-repeat medians {sg(mt[0])}, {sg(mt[1])}, {sg(mt[2])}) and attention jumps {sg(ja[0])} ± "
-                      f"{ea[0]:.2f}, {sg(ja[1])} ± {ea[1]:.2f} and {sg(ja[2])} ± {ea[2]:.2f}, so 3B stays "
-                      f"unattributed.", readme)
+        self.assertIn(f"A 3B redo (`bench/slope_3b_redo.py`, `slope_3b_redo.json`: the round-52 sweep recomputed, "
+                      f"the same settings with the p order reversed, and a 20-repeat series under rising load) "
+                      f"gives replica-total jumps {sg(jt[0])} ± {et[0]:.2f}, {sg(jt[1])} ± {et[1]:.2f} and "
+                      f"{sg(jt[2])} ± {et[2]:.2f} ms/1k (sweep, redo, r20; per-repeat medians {sg(mt[0])}, "
+                      f"{sg(mt[1])}, {sg(mt[2])}) and attention jumps {sg(ja[0])} ± {ea[0]:.2f}, {sg(ja[1])} ± "
+                      f"{ea[1]:.2f} and {sg(ja[2])} ± {ea[2]:.2f}, so 3B stays unattributed.", readme)
 
 if __name__ == "__main__":
     unittest.main()

@@ -69,12 +69,26 @@ def parse_args(argv=None):
     return ap.parse_args(argv)
 
 
+def _rel(path: pathlib.Path) -> str:
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def _load(path: pathlib.Path) -> dict:
     try:
         with open(path) as f:
             return json.load(f)
     except FileNotFoundError as e:
-        raise FileNotFoundError(f"missing input file: {path}") from e
+        raise FileNotFoundError(f"missing input file: {_rel(path)}") from e
+
+
+def _same_p(value, p) -> bool:
+    """True when a stored p equals p; a missing or non-numeric value is not equal."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return abs(float(value) - p) <= 1e-12
 
 
 def _se(xs):
@@ -90,10 +104,11 @@ def series_points(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: int
     for p in PBREAK:
         fn = res_dir / f"stage2_breakdown_{TAG}_example0_p{p:g}_{suffix}.json"
         d = _load(fn)
-        meta = (d.get("model"), d.get("masked_attention"), d.get("warmups"), d.get("repeats"))
-        if meta != (MODEL, "cudnn", warmups, repeats):
+        meta = (d.get("model"), d.get("masked_attention"), d.get("warmups"), d.get("repeats"),
+                d.get("index"))
+        if meta != (MODEL, "cudnn", warmups, repeats, 0):
             raise ValueError(f"{fn.name}: unexpected metadata {meta}")
-        if abs(float(d.get("p", -1)) - p) > 1e-12:
+        if not _same_p(d.get("p"), p):
             raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
         if not d.get("replica_logits_equal") or d.get("replica_max_abs_diff") != 0.0:
             raise ValueError(f"{fn.name}: replica logits not equal to the engine")
@@ -104,6 +119,9 @@ def series_points(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: int
     Qs = {d["Q"] for _, _, d in pts}
     if len(Cs) != 1 or len(Qs) != 1:
         raise ValueError("breakdown runs differ in C/Q")
+    datasets = {d.get("dataset") for _, _, d in pts}
+    if len(datasets) != 1:
+        raise ValueError(f"breakdown runs name different datasets: {sorted(datasets)}")
     return pts
 
 
@@ -149,8 +167,8 @@ def analyze_series(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: in
     # repeat in r20 p = 0.2 against an 18.29 ms segment median).
     median_slopes = {k: {s: (median(b, s) - median(a, s)) / dn[k] for s in keys}
                      for k, (a, b) in RANGES.items()}
-    # slope SE: only for the per-repeat segments and replica_total (engine_partial
-    # has samples too; keep it for the jump SE only)
+    # Slope SE for every key that has per-repeat samples (replica_total, the
+    # segments, and engine_partial from its own samples).
     slope_se = {}
     for k, (a, b) in RANGES.items():
         slope_se[k] = {s: math.sqrt(_se(samples(a, s)) ** 2 + _se(samples(b, s)) ** 2) / dn[k]
@@ -177,7 +195,7 @@ def analyze_series(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: in
             }
 
     return {
-        "files": [str(fn.relative_to(ROOT)) for _, fn, _ in pts],
+        "files": [_rel(fn) for _, fn, _ in pts],
         "C": pts[0][2]["C"], "Q": pts[0][2]["Q"],
         "warmups": warmups, "repeats": repeats,
         "points": [{"p": p, "selected": d["n_selected"],

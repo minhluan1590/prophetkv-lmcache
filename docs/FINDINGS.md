@@ -2863,16 +2863,19 @@ median-based: −0.25, −0.56, −0.90 ms/1k):
   and +1.22 ± 2.72 (r20); from the medians +4.25, +1.68 and +2.60.  It is
   positive in sign in every cell but never larger than twice its SE except
   in the round-52 sweep.
-* Spikes.  The r20 runs (load 23–32) contain single-repeat GPU stalls: r20
-  p = 0.2 repeat 11 has qkv_rope 87.96 ms against its 18.29 ms median (total
-  304.04 against 237.02); r20 p = 0.02 repeat 8 has total 83.31 against
-  55.28; r20 p = 0.5 repeat 10 has setup 15.11 ms against 0.94 (repeat 1
-  total 579.25 against 526.80).  The r20 qkv_rope jump −9.32 ± 5.40 is
-  those spikes: its median-based value is −1.23.  In the round-52 sweep
-  3B p = 0.02 the replica total itself moves 48.0–66.8 ms across repeats
-  (max 66.81; the engine's own samples reach 78.74).
+* Spikes.  The r20 runs (load 23–32) contain single-repeat slow samples:
+  r20 p = 0.2 repeat 11 has qkv_rope 87.96 ms against its 18.29 ms median
+  (total 304.04 against 237.02); r20 p = 0.02 repeat 8 has total 83.31
+  against 55.28; r20 p = 0.5 repeat 10 has setup 15.11 ms against 0.94
+  (repeat 1 total 579.25 against 526.80).  The r20 qkv_rope jump
+  −9.32 ± 5.40 is dominated by those spikes: replacing just the 87.96 ms
+  repeat by the 18.29 ms median moves it to −4.16 (the samples also have
+  a right tail: 43.56, 29.88, 24.67 ms), and the median-based value is
+  −1.23.  In the round-52 sweep 3B p = 0.02 the replica total itself
+  moves 48.0–66.8 ms across repeats (max 66.81; the engine's own samples
+  reach 78.74).
 * No attribution at 3B.  Across three series and two estimators the 3B
-  same-session jumps change sign and size; the round-52 verdict stands —
+  replica-total jumps change sign and size; the round-52 verdict stands —
   the 3B same-session breakdown does not resolve whether the slope rises
   with p on this loaded machine.
 

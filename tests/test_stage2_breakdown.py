@@ -51,11 +51,16 @@ class TestStage2BreakdownCli(unittest.TestCase):
         self.assertEqual(calls, [("m", {"masked_attention": "auto"}),
                                  ("m", {"masked_attention": "cudnn"}),
                                  ("m", {"masked_attention": "default"})])
-        # run() builds the engine only through engine_for, so reverting the
-        # plumbing line to BlendEngine(model) fails here.  Check the call, not
-        # its spelling, so a keyword call or a line wrap still passes.
+        # run() builds the engine only through engine_for(model, args.masked_attention):
+        # parse the call so a keyword call or a line wrap still passes, while a
+        # revert to BlendEngine(...) or a call that drops the setting fails.
+        import ast
         src = inspect.getsource(s2b.run)
-        self.assertIn("engine_for(", src)
+        calls = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == "engine_for"]
+        self.assertEqual(len(calls), 1)
+        vals = [ast.unparse(a) for a in calls[0].args] + [ast.unparse(k.value) for k in calls[0].keywords]
+        self.assertIn("args.masked_attention", vals)
         self.assertNotIn("BlendEngine(", src)
 
     def test_invalid_repeats_or_warmups_exit(self):

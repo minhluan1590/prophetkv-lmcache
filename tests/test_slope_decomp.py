@@ -67,6 +67,8 @@ class TestSlopeDecompValidation(unittest.TestCase):
             self.assertEqual([pathlib.Path(x).name for x in b["session_timing"]["files"]],
                              [pathlib.Path(x).name for x in s["session_timing"]["files"]])
             b["session_timing"]["files"] = s["session_timing"]["files"]
+        self.assertEqual(pathlib.Path(built["probe"]).name, "masked_attn_scaling.json")
+        self.assertEqual(stored["probe"], "bench/results/masked_attn_scaling.json")
         built["probe"] = stored["probe"]
         self.assertEqual(built, stored)
 
