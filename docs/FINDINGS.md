@@ -2912,13 +2912,15 @@ Reading:
   p = 0.05 and p = 0.1, as the row-adaptive switch (default at R ≤ 400)
   assumes.
 * Against the earlier pair checks: the normal-speed p = 0.02 pair of
-  round 35 (auto then chose cuDNN below the switch) gave −3.46 / −3.70 ms;
-  the loaded round-35 pair gave +0.06 / +0.71; round 36 gave −0.85 / −0.96
-  at p = 0.05 and +4.32 / +3.49 at p = 0.1.  This session agrees with the
-  normal-speed p = 0.02 win and the loaded p = 0.05 / 0.1 signs; the
-  round-35 loaded p = 0.02 null is not reproduced (this session's stored
-  1-minute load average 4.49–8.13 at the six run starts against 10.4–15.3
-  then).
+  round 35 (auto then chose cuDNN below the switch) gave −3.46 / −3.70 ms
+  (full 115.80 / 116.43 ms); round 36, a loaded session too (full
+  155.62–156.64 ms), gave −0.85 / −0.96 at p = 0.05 and +4.32 / +3.49 at
+  p = 0.1.  This session agrees with those signs at all three p.  The
+  post-switch check of round 38 at p = 0.02 (`auto_rowswitch` against
+  `default_ref`, both the default kernel at R = 165) differs by +0.06 /
+  +0.71 ms — a same-session noise floor, not a kernel comparison.  This
+  session's stored 1-minute load average at the six run starts is
+  4.49–8.13.
 * Two-point slopes over p = 0.02 → 0.1 (120 → 600 selected): cuDNN
   19.48 / 34.83 ms/1k (CB / PKV), default 40.07 / 43.74, difference
   +21.10 / +9.04 ms/1k.  The kernel probe's low rows (165 → 600 rows,

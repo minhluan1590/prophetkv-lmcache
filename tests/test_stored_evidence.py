@@ -8243,24 +8243,33 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{c['prophetkv']['default_minus_cudnn_ms']:.2f} ms slower (medians "
                       f"{sg(c['cacheblend']['median_difference_ms'])} / {sg(c['prophetkv']['median_difference_ms'])}).",
                       norm)
-        # Earlier stored pairs (rounds 35-36): auto then = cuDNN below the switch.
+        # Earlier stored pairs: round 35 normal (auto = cuDNN then), round 36
+        # loaded (0.05, 0.1), and the round-38 post-switch control (both default).
         pairs = [("timing_0.5b_n1_p0.02_auto.json", "timing_0.5b_n1_p0.02_default_attn.json"),
-                 ("timing_0.5b_n1_p0.02_auto_rowswitch.json", "timing_0.5b_n1_p0.02_default_ref.json"),
                  ("timing_0.5b_n1_p0.05_auto.json", "timing_0.5b_n1_p0.05_default_attn.json"),
-                 ("timing_0.5b_n1_p0.1_auto.json", "timing_0.5b_n1_p0.1_default_attn.json")]
-        old = []
+                 ("timing_0.5b_n1_p0.1_auto.json", "timing_0.5b_n1_p0.1_default_attn.json"),
+                 ("timing_0.5b_n1_p0.02_auto_rowswitch.json", "timing_0.5b_n1_p0.02_default_ref.json")]
+        old, fulls = [], []
         for fa, fb in pairs:
             da, db = _load(fa)["summary"], _load(fb)["summary"]
             old.append((db["cacheblend"]["mean_ms"] - da["cacheblend"]["mean_ms"],
                         db["prophetkv"]["mean_ms"] - da["prophetkv"]["mean_ms"]))
+            fulls.append((da["full"]["mean_ms"], db["full"]["mean_ms"]))
         self.assertEqual([f"{x:.2f}" for pair in old for x in pair],
-                         ["-3.46", "-3.70", "0.06", "0.71", "-0.85", "-0.96", "4.32", "3.49"])
+                         ["-3.46", "-3.70", "-0.85", "-0.96", "4.32", "3.49", "0.06", "0.71"])
+        self.assertEqual([f"{x:.2f}" for pair in fulls for x in pair],
+                         ["115.80", "116.43", "155.62", "155.89", "156.27", "156.64", "157.16", "157.73"])
+        r36_full = fulls[1] + fulls[2]
+        self.assertEqual(f"full {min(r36_full):.2f}–{max(r36_full):.2f} ms", "full 155.62–156.64 ms")
         self.assertIn(f"the normal-speed p = 0.02 pair of round 35 (auto then chose cuDNN below the switch) gave "
-                      f"{um(f'{old[0][0]:.2f}')} / {um(f'{old[0][1]:.2f}')} ms; the loaded round-35 pair gave "
-                      f"{sg(old[1][0])} / {sg(old[1][1])}; round 36 gave {um(f'{old[2][0]:.2f}')} / "
-                      f"{um(f'{old[2][1]:.2f}')} at p = 0.05 and {sg(old[3][0])} / {sg(old[3][1])} at p = 0.1.", norm)
-        self.assertIn("this session's stored 1-minute load average 4.49–8.13 at the six run starts against "
-                      "10.4–15.3 then", norm)
+                      f"{um(f'{old[0][0]:.2f}')} / {um(f'{old[0][1]:.2f}')} ms (full {fulls[0][0]:.2f} / "
+                      f"{fulls[0][1]:.2f} ms); round 36, a loaded session too (full {min(r36_full):.2f}–"
+                      f"{max(r36_full):.2f} ms), gave {um(f'{old[1][0]:.2f}')} / {um(f'{old[1][1]:.2f}')} at p = 0.05 "
+                      f"and {sg(old[2][0])} / {sg(old[2][1])} at p = 0.1.", norm)
+        self.assertIn(f"The post-switch check of round 38 at p = 0.02 (`auto_rowswitch` against `default_ref`, both "
+                      f"the default kernel at R = 165) differs by {sg(old[3][0])} / {sg(old[3][1])} ms — a "
+                      f"same-session noise floor, not a kernel comparison.", norm)
+        self.assertIn("This session's stored 1-minute load average at the six run starts is 4.49–8.13.", norm)
         self.assertIn(f"Two-point slopes over p = 0.02 → 0.1 (120 → 600 selected): cuDNN "
                       f"{sl['cudnn_cacheblend']:.2f} / {sl['cudnn_prophetkv']:.2f} ms/1k (CB / PKV), default "
                       f"{sl['default_cacheblend']:.2f} / {sl['default_prophetkv']:.2f}, difference "
