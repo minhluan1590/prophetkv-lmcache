@@ -7,6 +7,13 @@ listed yet.
 
 ## 2026-12-29
 
+- `506abb7` docs: test count 478
+- `51d87c2` docs: position bias with 30 examples per cell — ProphetKV late in all 24 cells, CacheBlend's p = 0.2 lean grows with model size
+- `30844ef` bench: cell_tests keeps the plain float mean (round once from it)
+- `feb8d3f` bench: mask_position cell_tests (sign test, bootstrap CI over examples) and --models tag validation
+- `67a171b` docs: fold round-38 fresh-eyes review (stale kernel wording, n = 3 11.57 ms scope, derived rows R, run-order wording)
+- `21e4d69` bench: mask_position probe with 30 examples per cell (Musique and WikiMQA, 0.5B/1.5B/3B, raw/chat, p = 0.02 / 0.2)
+- `49c2aac` docs: refresh CHANGELOG snapshot (355 commits, through 7fc8966)
 - `7fc8966` docs: test count 476
 - `2a1b880` docs: row-adaptive masked-attention kernel — engine switch, same-session verification, DECISIONS row 22, README, test pins
 - `9c48389` bench: engine timing with the row-adaptive switch at 0.5B p = 0.02 / 0.05 / 0.1 and same-session default-kernel references
