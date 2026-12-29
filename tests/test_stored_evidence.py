@@ -5601,5 +5601,195 @@ class TestStoredEvidence(unittest.TestCase):
             f"(36 of 36 tests, Holm < 0.05 in all).")
         self.assertIn(rp3, readme)
 
+    def test_rstar_default_kernel_matches_json(self):
+        """Break-even query count R* on the default kernel: metadata of the
+        six same-session 0.5B pairs (n = 1) and the three n = 3 pairs, the
+        R* tables recomputed from the stored mean_ms summaries, the reading
+        bullets and the README sentence."""
+        from bench.timing import sample_stats
+        from prophetkv.scoring import top_p_count
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        ids = {"0.5b": "Qwen/Qwen2.5-0.5B-Instruct", "1.5b": "Qwen/Qwen2.5-1.5B-Instruct",
+               "3b": "Qwen/Qwen2.5-3B-Instruct"}
+        disp = {"0.5b": "Qwen2.5-0.5B", "1.5b": "Qwen2.5-1.5B", "3b": "Qwen2.5-3B"}
+        SHAPES = [(0, 6005, 45), (1, 5823, 41), (2, 5938, 42)]
+
+        def check(name, tag, n, p, mask):
+            d = _load(name)
+            self.assertEqual((d["model"], d["n"], d["start"], d["warmups"], d["repeats"], d["p"],
+                              d["masked_attention"], d["layout"], d["softmax_domain"]),
+                             (ids[tag], n, 0, 2, 20, p, mask, "raw", "context"), name)
+            self.assertEqual([(e["index"], e["C"], e["Q"]) for e in d["examples"]], SHAPES[:n], name)
+            pooled = {"full": [], "cacheblend": [], "prophetkv": [], "chunks": []}
+            for e in d["examples"]:
+                for m in ("full", "cacheblend", "prophetkv"):
+                    self.assertEqual(len(e["modes"][m]["samples_ms"]), 20, (name, m))
+                    pooled[m] += e["modes"][m]["samples_ms"]
+                self.assertEqual(len(e["chunks_samples_ms"]), 20, name)
+                pooled["chunks"] += e["chunks_samples_ms"]
+            for m, xs in pooled.items():
+                self.assertEqual(len(xs), 20 * n)
+                self.assertEqual(d["summary"][m]["mean_ms"], round(sample_stats(xs)["mean"], 2), (name, m))
+            return d
+
+        def rs(s, m):
+            return s["chunks"]["mean_ms"] / (s["full"]["mean_ms"] - s[m]["mean_ms"])
+
+        rows_n = {pk: top_p_count(6005, float(pk)) + 45 for pk in ("0.02", "0.05", "0.1")}
+        self.assertEqual(rows_n, {"0.02": 165, "0.05": 345, "0.1": 645})
+        self.assertEqual(top_p_count(6005, 0.2) + 45, 1246)
+        # set 1: 0.5B, n = 1, same-session pairs: auto (cuDNN, before the switch) then default
+        S1, S2, R = {}, {}, {}
+        for p in ("0.02", "0.05", "0.1"):
+            S1[p] = (check(f"timing_0.5b_n1_p{p}_auto.json", "0.5b", 1, float(p), "auto"),
+                     check(f"timing_0.5b_n1_p{p}_default_attn.json", "0.5b", 1, float(p), "default"))
+            for key, label, k in ((0, "cuDNN (`auto` before the switch)", "cuDNN"), (1, "default", "default")):
+                s = S1[p][key]["summary"]
+                for m in ("cacheblend", "prophetkv"):
+                    R[(p, k, m)] = rs(s, m)
+                row = (f"| {p} | {rows_n[p]} | {label} | {s['full']['mean_ms']:.2f} | "
+                       f"{s['cacheblend']['mean_ms']:.2f} | {s['prophetkv']['mean_ms']:.2f} | "
+                       f"{s['chunks']['mean_ms']:.2f} | {R[(p, k, 'cacheblend')]:.2f} | {R[(p, k, 'prophetkv')]:.2f} |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+        # set 2: p = 0.2, n = 3, cuDNN (auto) runs then default runs, separate sessions
+        for tag, cud in (("0.5b", "timing_0.5b_n3_cudnn_r20.json"), ("1.5b", "timing_1.5b_n3_cudnn.json"),
+                         ("3b", "timing_3b_n3_cudnn.json")):
+            S2[tag] = (check(cud, tag, 3, 0.2, "auto"), check(f"timing_{tag}_n3_default_attn.json", tag, 3, 0.2, "default"))
+            for key, label, k in ((0, "cuDNN", "cuDNN"), (1, "default", "default")):
+                s = S2[tag][key]["summary"]
+                for m in ("cacheblend", "prophetkv"):
+                    R[(tag, k, m)] = rs(s, m)
+                row = (f"| {disp[tag]} | {label} | {s['full']['mean_ms']:.2f} | {s['cacheblend']['mean_ms']:.2f} | "
+                       f"{s['prophetkv']['mean_ms']:.2f} | {s['chunks']['mean_ms']:.2f} | "
+                       f"{R[(tag, k, 'cacheblend')]:.2f} | {R[(tag, k, 'prophetkv')]:.2f} |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+        self.assertEqual(len(R), 24)
+
+        def d(k, m):
+            return R[(k, "default", m)] - R[(k, "cuDNN", m)]
+
+        def pct(k, m):
+            return (R[(k, "default", m)] / R[(k, "cuDNN", m)] - 1) * 100
+
+        # signs: lower inside the switch (0.5B, R <= 400: p = 0.02, 0.05), higher outside
+        for k in ("0.02", "0.05"):
+            for m in ("cacheblend", "prophetkv"):
+                self.assertLess(d(k, m), 0)
+        for k in ("0.1", "0.5b", "1.5b", "3b"):
+            for m in ("cacheblend", "prophetkv"):
+                self.assertGreater(d(k, m), 0)
+        # literal pins (rounded once from the recomputed R* floats)
+        self.assertEqual((f"{R[('0.02', 'cuDNN', 'cacheblend')]:.4f}", f"{R[('0.02', 'cuDNN', 'prophetkv')]:.4f}"),
+                         ("1.5406", "1.6512"))
+        self.assertEqual((f"{R[('0.05', 'cuDNN', 'prophetkv')]:.4f}", f"{R[('0.05', 'default', 'prophetkv')]:.4f}"),
+                         ("1.6606", "1.6552"))
+        self.assertEqual([f"{abs(d(k, m)):.3f}" for k in ("0.02", "0.05") for m in ("cacheblend", "prophetkv")],
+                         ["0.061", "0.074", "0.002", "0.005"])
+        self.assertEqual([f"{d(k, m):+.3f}" for k in ("0.1", "0.5b", "1.5b", "3b") for m in ("cacheblend", "prophetkv")],
+                         ["+0.056", "+0.055", "+0.373", "+0.469", "+0.200", "+0.236", "+0.196", "+0.219"])
+        self.assertEqual([f"{pct(k, m):+.1f}" for k in ("0.02", "0.1", "0.5b", "1.5b", "3b") for m in ("cacheblend", "prophetkv")],
+                         ["-4.0", "-4.5", "+3.5", "+3.0", "+19.0", "+21.4", "+12.6", "+14.2", "+12.7", "+13.6"])
+        self.assertEqual([f"{pct('0.05', m):+.2f}" for m in ("cacheblend", "prophetkv")], ["-0.15", "-0.32"])
+
+        def sg(x, nd=3):
+            return f"{x:+.{nd}f}".replace("-", "\u2212")
+
+        def pc(x, nd):
+            return f"{x:+.{nd}f} %".replace("-", "\u2212")
+
+        def r2(k, kk, m):
+            return f"{R[(k, kk, m)]:.2f}"
+
+        b1 = (f"Inside the switch's region (0.5B head shape, R ≤ 400: p = 0.02 at R = 165 and p = 0.05 at R = 345) the "
+              f"default kernel lowers the break-even by {abs(d('0.02', 'cacheblend')):.3f} queries for CacheBlend and "
+              f"{abs(d('0.02', 'prophetkv')):.3f} for ProphetKV at p = 0.02 ({r2('0.02', 'cuDNN', 'cacheblend')} → "
+              f"{r2('0.02', 'default', 'cacheblend')}, {r2('0.02', 'cuDNN', 'prophetkv')} → {r2('0.02', 'default', 'prophetkv')}; "
+              f"{pc(pct('0.02', 'cacheblend'), 1)} / {pc(pct('0.02', 'prophetkv'), 1)}), and by "
+              f"{abs(d('0.05', 'cacheblend')):.3f} / {abs(d('0.05', 'prophetkv')):.3f} at p = 0.05 "
+              f"({r2('0.05', 'cuDNN', 'cacheblend')} → {r2('0.05', 'default', 'cacheblend')}; "
+              f"{r2('0.05', 'cuDNN', 'prophetkv')} → {r2('0.05', 'default', 'prophetkv')} at two decimals, "
+              f"{R[('0.05', 'cuDNN', 'prophetkv')]:.4f} → {R[('0.05', 'default', 'prophetkv')]:.4f}; "
+              f"{pc(pct('0.05', 'cacheblend'), 2)} / {pc(pct('0.05', 'prophetkv'), 2)}). In break-even terms the switch's "
+              f"gain is at most {max(abs(d(k, m)) for k in ('0.02', '0.05') for m in ('cacheblend', 'prophetkv')):.2f} queries.")
+        self.assertIn(b1, norm)
+        lo = min(d(t, m) for t in ("0.5b", "1.5b", "3b") for m in ("cacheblend", "prophetkv"))
+        hi = max(d(t, m) for t in ("0.5b", "1.5b", "3b") for m in ("cacheblend", "prophetkv"))
+        b2 = (f"Outside the switch the default kernel raises R*. At 0.5B p = 0.1 (R = 645, above the 400-row threshold, where "
+              f"`auto` keeps cuDNN) by {abs(d('0.1', 'cacheblend')):.3f} / {abs(d('0.1', 'prophetkv')):.3f} queries "
+              f"({r2('0.1', 'cuDNN', 'cacheblend')} → {r2('0.1', 'default', 'cacheblend')}, {r2('0.1', 'cuDNN', 'prophetkv')} → "
+              f"{r2('0.1', 'default', 'prophetkv')}; {pc(pct('0.1', 'cacheblend'), 1)} / {pc(pct('0.1', 'prophetkv'), 1)}). At "
+              f"p = 0.2 (n = 3, R = 1,246 rows) at every size: 0.5B {sg(d('0.5b', 'cacheblend'))} / {sg(d('0.5b', 'prophetkv'))} "
+              f"({r2('0.5b', 'cuDNN', 'cacheblend')} → {r2('0.5b', 'default', 'cacheblend')}, {r2('0.5b', 'cuDNN', 'prophetkv')} → "
+              f"{r2('0.5b', 'default', 'prophetkv')}; {pc(pct('0.5b', 'cacheblend'), 1)} / {pc(pct('0.5b', 'prophetkv'), 1)}), "
+              f"1.5B {sg(d('1.5b', 'cacheblend'))} / {sg(d('1.5b', 'prophetkv'))} ({r2('1.5b', 'cuDNN', 'cacheblend')} → "
+              f"{r2('1.5b', 'default', 'cacheblend')}, {r2('1.5b', 'cuDNN', 'prophetkv')} → {r2('1.5b', 'default', 'prophetkv')}; "
+              f"{pc(pct('1.5b', 'cacheblend'), 1)} / {pc(pct('1.5b', 'prophetkv'), 1)}) and 3B {sg(d('3b', 'cacheblend'))} / "
+              f"{sg(d('3b', 'prophetkv'))} ({r2('3b', 'cuDNN', 'cacheblend')} → {r2('3b', 'default', 'cacheblend')}, "
+              f"{r2('3b', 'cuDNN', 'prophetkv')} → {r2('3b', 'default', 'prophetkv')}; {pc(pct('3b', 'cacheblend'), 1)} / "
+              f"{pc(pct('3b', 'prophetkv'), 1)}) (CacheBlend / ProphetKV). So at the p = 0.2 shapes, which the switch excludes, "
+              f"the default kernel would cost {lo:.2f}–{hi:.2f} queries of break-even, and at 0.5B p = 0.1 the R ≤ 400 row condition "
+              f"leaves cuDNN in place where the default kernel would cost {abs(d('0.1', 'cacheblend')):.3f} / {abs(d('0.1', 'prophetkv')):.3f} queries.")
+        self.assertIn(b2, norm)
+        pw = {}
+        for p in ("0.02", "0.05"):
+            d0 = _load(f"timing_0.5b_n1_p{p}.json")
+            self.assertEqual((d0["model"], d0["n"], d0["p"], d0["masked_attention"]),
+                             ("Qwen/Qwen2.5-0.5B-Instruct", 1, float(p), "auto"))
+            self.assertEqual((d0["examples"][0]["index"], d0["examples"][0]["C"], d0["examples"][0]["Q"]), (0, 6005, 45))
+            pw[p] = d0["summary"]
+        b3 = ("Relation to the R* rows of the p-sweep tables above: those were timed with cuDNN, the kernel `auto` took before "
+              "the row-adaptive switch (and still takes at 1.5B / 3B and at 0.5B R > 400). The switch changes only the 0.5B "
+              f"p = 0.02 and p = 0.05 shapes (R = 165 and 345 ≤ 400); the same-session pairs there put the default-kernel R* "
+              f"lower by {abs(d('0.02', 'cacheblend')):.3f} / {abs(d('0.02', 'prophetkv')):.3f} and "
+              f"{abs(d('0.05', 'cacheblend')):.3f} / {abs(d('0.05', 'prophetkv')):.3f} queries (CacheBlend / ProphetKV). Those "
+              f"p-sweep rows' absolute values ({rs(pw['0.02'], 'cacheblend'):.2f} / {rs(pw['0.02'], 'prophetkv'):.2f} at 0.5B p = 0.02, "
+              f"{rs(pw['0.05'], 'cacheblend'):.2f} / {rs(pw['0.05'], 'prophetkv'):.2f} at p = 0.05) come from a different session and one "
+              "cuDNN run per p; the within-pair differences here are the quantity the switch changes. Every other p-sweep row "
+              "(0.5B p ≥ 0.1, all 1.5B and 3B rows) is unaffected.")
+        self.assertIn(b3, norm)
+        self.assertEqual((f"{rs(pw['0.02'], 'cacheblend'):.2f}", f"{rs(pw['0.02'], 'prophetkv'):.2f}",
+                          f"{rs(pw['0.05'], 'cacheblend'):.2f}", f"{rs(pw['0.05'], 'prophetkv'):.2f}"),
+                         ("1.55", "1.66", "1.59", "1.71"))
+        rmin = min(R.items(), key=lambda kv: kv[1])
+        rmax = max(R.items(), key=lambda kv: kv[1])
+        self.assertEqual((rmin[0], rmax[0]), (("0.02", "default", "cacheblend"), ("0.5b", "default", "prophetkv")))
+        ad = [abs(d(k, m)) for k in ("0.02", "0.05", "0.1", "0.5b", "1.5b", "3b") for m in ("cacheblend", "prophetkv")]
+        ap = [abs(pct(k, m)) for k in ("0.02", "0.05", "0.1", "0.5b", "1.5b", "3b") for m in ("cacheblend", "prophetkv")]
+        b4 = (f"Across the 24 R* values of the two tables the range is {rmin[1]:.2f} (CacheBlend, 0.5B p = 0.02 on the default "
+              f"kernel) to {rmax[1]:.2f} queries (ProphetKV, 0.5B p = 0.2 on the default kernel): the one-time chunk prefill pays "
+              f"back within three queries per document set at every measured shape. The kernel choice moves R* by "
+              f"{min(ad):.3f}–{max(ad):.3f} queries ({min(ap):.2f}–{max(ap):.1f} %).")
+        self.assertIn(b4, norm)
+        self.assertEqual((f"{min(ad):.3f}", f"{max(ad):.3f}", f"{min(ap):.2f}", f"{max(ap):.1f}"), ("0.002", "0.469", "0.15", "21.4"))
+        # set 2 controls: full / naive within 0.7 %, chunks within 1 %, and the chunk gap adds at most 0.02 queries
+        cr = {t: S2[t][1]["summary"]["chunks"]["mean_ms"] / S2[t][0]["summary"]["chunks"]["mean_ms"] for t in ("0.5b", "1.5b", "3b")}
+        self.assertEqual([f"{cr[t]:.4f}" for t in ("0.5b", "1.5b", "3b")], ["1.0068", "1.0039", "1.0092"])
+        self.assertTrue(all(1 < cr[t] < 1.01 for t in cr))
+        ctrl = [S2[t][1]["summary"][m]["mean_ms"] / S2[t][0]["summary"][m]["mean_ms"]
+                for t in ("0.5b", "1.5b", "3b") for m in ("full", "naive")]
+        self.assertLess(max(abs(x - 1) for x in ctrl), 0.007)
+        self.assertLess(max(R[(t, "default", m)] * (cr[t] - 1) for t in cr for m in ("cacheblend", "prophetkv")), 0.02)
+        b5 = ("Scope: arithmetic on the stored `mean_ms` summaries (`R* = chunks / (full − mode)`), not new timing; R is the "
+              "top-p selected tokens plus the 45 query rows (165 / 345 / 645 at p = 0.02 / 0.05 / 0.1 on example 0; 1,246 at "
+              "p = 0.2). In set 1 the `auto` and `default` runs of each p are same-session back-to-back pairs — round 35 for "
+              "p = 0.02 in a normal session (full 115.80 ms), round 36 for p = 0.05 and 0.1 in a loaded session (full 155.62 / "
+              "156.27 ms) — so absolute times compare within a pair only. In set 2 the cuDNN and default runs are separate "
+              "sessions: the controls stay within 0.7 % (full, naive) and the chunk prefill within 1 % (default / cuDNN "
+              "1.0068 / 1.0039 / 1.0092 at 0.5B / 1.5B / 3B), and the higher chunk prefill of the default run alone would add "
+              "at most 0.02 queries to its R* — far below the +0.20 to +0.47 query differences. One example per p in set 1, "
+              "three examples in set 2, one GPU, 20 repeats per mode. The 0.5B n = 3 cuDNN row is `timing_0.5b_n3_cudnn_r20.json`, "
+              "the 20-repeat run (the older `timing_0.5b_n3_cudnn.json` is a single-repeat file and is not used).")
+        self.assertIn(b5, norm)
+        old = _load("timing_0.5b_n3_cudnn.json")
+        self.assertNotIn("repeats", old)
+        self.assertEqual(list(old["examples"][0]["modes"]["prophetkv"]), ["ms", "peak_mb"])
+        rs_readme = ("On the break-even query count against one chunk prefill (`R* = chunks / (full − mode)`), the default kernel "
+                     "lowers R* (CacheBlend / ProphetKV) by 0.061 / 0.074 queries at p = 0.02 (R = 165) and 0.002 / 0.005 at "
+                     "p = 0.05 (R = 345) but raises it by 0.056 / 0.055 at p = 0.1 (R = 645) and by 0.20–0.47 queries at "
+                     "p = 0.2 (n = 3, all three sizes) (FINDINGS §4).")
+        self.assertIn(rs_readme, readme)
+
 if __name__ == "__main__":
     unittest.main()

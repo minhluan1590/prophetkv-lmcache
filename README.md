@@ -392,6 +392,10 @@ the masked Stage II attention uses the cuDNN kernel on CUDA
 numbers inside this HF engine; the cuDNN path also has a one-time plan build
 per context shape. Since the row-adaptive change, `masked_attention="auto"` uses the default
 SDPA kernel instead for the 0.5B head shape at R ≤ 400 rows (FINDINGS §4).
+On the break-even query count against one chunk prefill (`R* = chunks / (full − mode)`), the default
+kernel lowers R* (CacheBlend / ProphetKV) by 0.061 / 0.074 queries at p = 0.02 (R = 165) and
+0.002 / 0.005 at p = 0.05 (R = 345) but raises it by 0.056 / 0.055 at p = 0.1 (R = 645) and by
+0.20–0.47 queries at p = 0.2 (n = 3, all three sizes) (FINDINGS §4).
 
 On the current engine, timed to completion (`bench/timing.py --model
 Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset

@@ -2721,6 +2721,99 @@ Reading:
 * The expected gain is the one measured back-to-back in rounds 35–36: default faster by 3.46 / 3.70 ms at p = 0.02 (normal session) and 0.85 / 0.96 ms at p = 0.05; this session was loaded, so its absolute times do not measure the gain. Nothing changes for R > 400 or for the 1.5B / 3B head shapes (cuDNN faster at every measured shape); the threshold 400 sits between the measured default win at 345 rows and the cuDNN win at 645 rows.
 * Scope: one example, one GPU, 20 repeats, loaded session; the auto and default runs of a pair are back to back in the same session.
 
+**Break-even query count on the default kernel: the row-adaptive switch lowers
+it at the 0.5B shapes it covers; outside them the default kernel raises it**
+(`R* = chunks / (full − mode)`, the number of queries per document set that
+pay back the one-time chunk prefill — the definition of the R* tables above —
+recomputed from the stored `mean_ms` fields of the default-kernel timing runs
+and of the cuDNN runs they were paired with; arithmetic on stored runs, no new
+timing).  The p-sweep R* tables above were timed on the engine before the
+row-adaptive switch, when `masked_attention="auto"` took cuDNN at every shape.
+Set 1: Qwen2.5-0.5B, Musique example 0 (C = 6,005, Q = 45, 20 repeats),
+same-session pairs `auto` then `--masked-attention default`; the `auto` runs
+are rounds 35–36, before the switch, so `auto` is cuDNN:
+`bench/results/timing_0.5b_n1_p0.02_auto.json` with
+`timing_0.5b_n1_p0.02_default_attn.json` (round 35, normal session),
+`timing_0.5b_n1_p0.05_auto.json` with
+`timing_0.5b_n1_p0.05_default_attn.json` and
+`timing_0.5b_n1_p0.1_auto.json` with
+`timing_0.5b_n1_p0.1_default_attn.json` (round 36, loaded session).
+
+| p | rows R | kernel | full ms | CacheBlend ms | ProphetKV ms | chunks ms | R* CacheBlend | R* ProphetKV |
+|---:|---:|---|---:|---:|---:|---:|---:|---:|
+| 0.02 | 165 | cuDNN (`auto` before the switch) | 115.80 | 22.61 | 28.85 | 143.57 | 1.54 | 1.65 |
+| 0.02 | 165 | default | 116.43 | 19.15 | 25.15 | 143.93 | 1.48 | 1.58 |
+| 0.05 | 345 | cuDNN (`auto` before the switch) | 155.62 | 29.35 | 39.49 | 192.84 | 1.53 | 1.66 |
+| 0.05 | 345 | default | 155.89 | 28.50 | 38.53 | 194.25 | 1.52 | 1.66 |
+| 0.1 | 645 | cuDNN (`auto` before the switch) | 156.27 | 37.23 | 48.95 | 193.81 | 1.63 | 1.81 |
+| 0.1 | 645 | default | 156.64 | 41.55 | 52.44 | 193.88 | 1.68 | 1.86 |
+
+Set 2: p = 0.2, Musique examples 0–2 (R = 1,246 rows), the `--masked-attention
+default` runs against the cuDNN runs of the timing table above (separate
+sessions): `bench/results/timing_{0.5b,1.5b,3b}_n3_default_attn.json`
+against `timing_0.5b_n3_cudnn_r20.json`, `timing_1.5b_n3_cudnn.json` and
+`timing_3b_n3_cudnn.json`.
+
+| model | kernel | full ms | CacheBlend ms | ProphetKV ms | chunks ms | R* CacheBlend | R* ProphetKV |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-0.5B | cuDNN | 109.56 | 37.39 | 45.07 | 141.45 | 1.96 | 2.19 |
+| Qwen2.5-0.5B | default | 110.14 | 49.10 | 56.64 | 142.41 | 2.33 | 2.66 |
+| Qwen2.5-1.5B | cuDNN | 326.87 | 94.22 | 105.14 | 368.72 | 1.58 | 1.66 |
+| Qwen2.5-1.5B | default | 328.20 | 120.81 | 133.30 | 370.15 | 1.78 | 1.90 |
+| Qwen2.5-3B | cuDNN | 655.73 | 186.19 | 206.40 | 724.74 | 1.54 | 1.61 |
+| Qwen2.5-3B | default | 659.71 | 239.27 | 260.45 | 731.38 | 1.74 | 1.83 |
+
+Reading:
+
+* Inside the switch's region (0.5B head shape, R ≤ 400: p = 0.02 at R = 165
+  and p = 0.05 at R = 345) the default kernel lowers the break-even by
+  0.061 queries for CacheBlend and 0.074 for ProphetKV at p = 0.02 (1.54 →
+  1.48, 1.65 → 1.58; −4.0 % / −4.5 %), and by 0.002 / 0.005 at p = 0.05
+  (1.53 → 1.52; 1.66 → 1.66 at two decimals, 1.6606 → 1.6552; −0.15 % /
+  −0.32 %).  In break-even terms the switch's gain is at most 0.07 queries.
+* Outside the switch the default kernel raises R*.  At 0.5B p = 0.1
+  (R = 645, above the 400-row threshold, where `auto` keeps cuDNN) by
+  0.056 / 0.055 queries (1.63 → 1.68, 1.81 → 1.86; +3.5 % / +3.0 %).  At
+  p = 0.2 (n = 3, R = 1,246 rows) at every size: 0.5B +0.373 / +0.469
+  (1.96 → 2.33, 2.19 → 2.66; +19.0 % / +21.4 %), 1.5B +0.200 / +0.236
+  (1.58 → 1.78, 1.66 → 1.90; +12.6 % / +14.2 %) and 3B +0.196 / +0.219
+  (1.54 → 1.74, 1.61 → 1.83; +12.7 % / +13.6 %) (CacheBlend / ProphetKV).
+  So at the p = 0.2 shapes, which the switch excludes, the default kernel
+  would cost 0.20–0.47 queries of break-even, and at 0.5B p = 0.1 the
+  R ≤ 400 row condition leaves cuDNN in place where the default kernel
+  would cost 0.056 / 0.055 queries.
+* Relation to the R* rows of the p-sweep tables above: those were timed
+  with cuDNN, the kernel `auto` took before the row-adaptive switch (and
+  still takes at 1.5B / 3B and at 0.5B R > 400).  The switch changes only
+  the 0.5B p = 0.02 and p = 0.05 shapes (R = 165 and 345 ≤ 400); the
+  same-session pairs there put the default-kernel R* lower by 0.061 / 0.074
+  and 0.002 / 0.005 queries (CacheBlend / ProphetKV).  Those p-sweep rows'
+  absolute values (1.55 / 1.66 at 0.5B p = 0.02, 1.59 / 1.71 at p = 0.05)
+  come from a different session and one cuDNN run per p; the within-pair
+  differences here are the quantity the switch changes.  Every other
+  p-sweep row (0.5B p ≥ 0.1, all 1.5B and 3B rows) is unaffected.
+* Across the 24 R* values of the two tables the range is 1.48 (CacheBlend,
+  0.5B p = 0.02 on the default kernel) to 2.66 queries (ProphetKV, 0.5B
+  p = 0.2 on the default kernel): the one-time chunk prefill pays back
+  within three queries per document set at every measured shape.  The
+  kernel choice moves R* by 0.002–0.469 queries (0.15–21.4 %).
+* Scope: arithmetic on the stored `mean_ms` summaries (`R* = chunks / (full
+  − mode)`), not new timing; R is the top-p selected tokens plus the 45
+  query rows (165 / 345 / 645 at p = 0.02 / 0.05 / 0.1 on example 0; 1,246
+  at p = 0.2).  In set 1 the `auto` and `default` runs of each p are
+  same-session back-to-back pairs — round 35 for p = 0.02 in a normal
+  session (full 115.80 ms), round 36 for p = 0.05 and 0.1 in a loaded
+  session (full 155.62 / 156.27 ms) — so absolute times compare within a
+  pair only.  In set 2 the cuDNN and default runs are separate sessions:
+  the controls stay within 0.7 % (full, naive) and the chunk prefill within
+  1 % (default / cuDNN 1.0068 / 1.0039 / 1.0092 at 0.5B / 1.5B / 3B), and
+  the higher chunk prefill of the default run alone would add at most 0.02
+  queries to its R* — far below the +0.20 to +0.47 query differences.  One
+  example per p in set 1, three examples in set 2, one GPU, 20 repeats per
+  mode.  The 0.5B n = 3 cuDNN row is `timing_0.5b_n3_cudnn_r20.json`, the
+  20-repeat run (the older `timing_0.5b_n3_cudnn.json` is a single-repeat
+  file and is not used).
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment
