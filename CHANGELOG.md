@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-29
 
+- `ab64f69` docs: test count 488
+- `0f675c3` docs: paired p-curve steps over both samples — FINDINGS section, README sentence, stored-evidence test
+- `569a681` bench: paired-step results over examples 0–59 (mask_position_rise_paired.json)
+- `feaec3f` bench: mask_position_paired — paired tests of the p-curve steps over pooled probe samples
+- `5e9f9f1` docs: fold round-41 fresh-eyes review (doubled bullet markers, ties/exact-path/first-sample pins, rewrap)
+- `14a4c45` docs: refresh CHANGELOG snapshot (372 commits, through c093491)
 - `c093491` docs: test count 480
 - `404b238` docs: mask_position replication on examples 30–59 — FINDINGS section, README sentence, stored-evidence test
 - `6a355c3` bench: mask_position replication on examples 30–59, both datasets, p = 0.02 / 0.05 / 0.1 / 0.2
