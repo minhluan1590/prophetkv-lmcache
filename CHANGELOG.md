@@ -7,6 +7,9 @@ listed yet.
 
 ## 2026-12-29
 
+- `6b023ae` docs: test count 443
+- `4fcbc3d` docs: quoted bench commands carry --model and --dataset; test parses every quoted command
+- `a25c896` docs: refresh CHANGELOG snapshot (313 commits, through b836be4)
 - `b836be4` docs: fold round-31 fresh-eyes review (drift wording, gap vs intercept wording, convention sentence, tests)
 - `c1b788f` docs: refresh CHANGELOG snapshot (311 commits, through 874812a)
 - `874812a` docs: test count 442
