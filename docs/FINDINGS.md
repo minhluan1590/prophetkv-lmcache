@@ -3342,6 +3342,122 @@ Reading:
   independent though they share examples and layouts; rel_pos says nothing by
   itself about answer quality.
 
+**Paired tests of the p-curve steps over all three samples (90 examples per
+cell): ProphetKV's 0.02 → 0.05 rise is significant in 10 of 12 cells, the
+same two 0.5B chat cells excepted; the third sample agrees with the
+replication on WikiMQA 0.5B chat, where the pooled 90 is still not
+significant** (`bench/mask_position_paired.py --models
+Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
+--samples
+Musique=bench/results/mask_position_musique_n30_p4.json,bench/results/mask_position_musique_ex30_n30_p4.json,bench/results/mask_position_musique_ex60_n30_p4.json
+WikiMQA=bench/results/mask_position_wikimqa_n30_p4.json,bench/results/mask_position_wikimqa_ex30_n30_p4.json,bench/results/mask_position_wikimqa_ex60_n30_p4.json
+--out bench/results/mask_position_rise_paired90.json`; CPU, reads the three
+stored samples of each dataset — examples 0–29, 30–59 and 60–89, 90 per cell —
+and takes, per example, rel_pos(later p) − rel_pos(earlier p) on the same
+layout and rule. Per cell: mean Δ, SE, t, normal-approximation p, 95 %
+percentile bootstrap CI (2,000 resamples, seed 0), W/L/T and the exact
+sign-test p (`bench.stats.compare`); `holm_p` adjusts the pooled p over the 12
+cells of the same (rule, step), both datasets and all models and layouts).
+The third sample's probe files are `mask_position_musique_ex60_n30_p4.json`
+and `mask_position_wikimqa_ex60_n30_p4.json` (same probe, models, layouts and
+p as the earlier two samples, `--n 30 --start 60`).
+
+ProphetKV rise from p = 0.02 to p = 0.05, paired per example over all three
+samples (90 examples per cell; Δ = rel_pos(0.05) − rel_pos(0.02)):
+
+| dataset | model | layout | Δ | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|
+| Musique | 0.5B | raw | +0.0198 | 0.0021 | +9.44 | <0.001 | [+0.0158, +0.0237] | 75/15/0 | <0.001 |
+| Musique | 0.5B | chat | +0.0001 | 0.0020 | +0.03 | 0.972 | [−0.0039, +0.0041] | 50/40/0 | 0.343 |
+| Musique | 1.5B | raw | +0.0487 | 0.0027 | +18.19 | <0.001 | [+0.0432, +0.0540] | 87/3/0 | <0.001 |
+| Musique | 1.5B | chat | +0.0228 | 0.0023 | +9.81 | <0.001 | [+0.0182, +0.0273] | 77/13/0 | <0.001 |
+| Musique | 3B | raw | +0.0612 | 0.0023 | +26.60 | <0.001 | [+0.0567, +0.0658] | 90/0/0 | <0.001 |
+| Musique | 3B | chat | +0.0401 | 0.0025 | +15.87 | <0.001 | [+0.0352, +0.0449] | 84/6/0 | <0.001 |
+| WikiMQA | 0.5B | raw | +0.0132 | 0.0024 | +5.59 | <0.001 | [+0.0085, +0.0176] | 70/20/0 | <0.001 |
+| WikiMQA | 0.5B | chat | +0.0037 | 0.0023 | +1.61 | 0.107 | [−0.0009, +0.0080] | 54/36/0 | 0.073 |
+| WikiMQA | 1.5B | raw | +0.0529 | 0.0027 | +19.61 | <0.001 | [+0.0475, +0.0583] | 89/1/0 | <0.001 |
+| WikiMQA | 1.5B | chat | +0.0337 | 0.0023 | +14.54 | <0.001 | [+0.0292, +0.0383] | 84/6/0 | <0.001 |
+| WikiMQA | 3B | raw | +0.0704 | 0.0027 | +25.96 | <0.001 | [+0.0650, +0.0755] | 89/1/0 | <0.001 |
+| WikiMQA | 3B | chat | +0.0507 | 0.0026 | +19.24 | <0.001 | [+0.0458, +0.0558] | 89/1/0 | <0.001 |
+
+The two 0.5B chat cells by sample (Δ = rel_pos(0.05) − rel_pos(0.02); samples of
+30 examples each; `pooled` is the 90-example result of the table above):
+
+| dataset | model | layout | sample | examples | Δ | SE | t | p | W/L/T |
+|---|---|---|---:|---|---:|---:|---:|---:|---:|
+| Musique | 0.5B | chat | 1 | 0–29 | +0.0017 | 0.0026 | +0.68 | 0.499 | 18/12/0 |
+| Musique | 0.5B | chat | 2 | 30–59 | +0.0040 | 0.0038 | +1.05 | 0.295 | 19/11/0 |
+| Musique | 0.5B | chat | 3 | 60–89 | −0.0055 | 0.0040 | −1.38 | 0.168 | 13/17/0 |
+| Musique | 0.5B | chat | pooled | 0–89 | +0.0001 | 0.0020 | +0.03 | 0.972 | 50/40/0 |
+| WikiMQA | 0.5B | chat | 1 | 0–29 | −0.0039 | 0.0043 | −0.91 | 0.363 | 14/16/0 |
+| WikiMQA | 0.5B | chat | 2 | 30–59 | +0.0074 | 0.0030 | +2.51 | 0.012 | 21/9/0 |
+| WikiMQA | 0.5B | chat | 3 | 60–89 | +0.0075 | 0.0042 | +1.80 | 0.072 | 19/11/0 |
+| WikiMQA | 0.5B | chat | pooled | 0–89 | +0.0037 | 0.0023 | +1.61 | 0.107 | 54/36/0 |
+
+Adjacent steps, pooled over all three samples (mean Δ over 90 examples,
+normal-approximation p in parentheses; PKV = ProphetKV, CB = CacheBlend):
+
+| dataset | model | layout | PKV 0.02→0.05 | PKV 0.05→0.1 | PKV 0.1→0.2 | CB 0.02→0.05 | CB 0.05→0.1 | CB 0.1→0.2 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Musique | 0.5B | raw | +0.0198 (<0.001) | −0.0192 (<0.001) | −0.0470 (<0.001) | +0.0104 (<0.001) | +0.0127 (<0.001) | +0.0197 (<0.001) |
+| Musique | 0.5B | chat | +0.0001 (0.97) | −0.0316 (<0.001) | −0.0501 (<0.001) | +0.0157 (<0.001) | +0.0152 (<0.001) | +0.0197 (<0.001) |
+| Musique | 1.5B | raw | +0.0487 (<0.001) | +0.0178 (<0.001) | −0.0148 (<0.001) | +0.0192 (<0.001) | +0.0177 (<0.001) | +0.0240 (<0.001) |
+| Musique | 1.5B | chat | +0.0228 (<0.001) | −0.0107 (<0.001) | −0.0242 (<0.001) | +0.0220 (<0.001) | +0.0193 (<0.001) | +0.0233 (<0.001) |
+| Musique | 3B | raw | +0.0612 (<0.001) | +0.0144 (<0.001) | −0.0004 (0.71) | +0.0182 (<0.001) | +0.0197 (<0.001) | +0.0189 (<0.001) |
+| Musique | 3B | chat | +0.0401 (<0.001) | −0.0026 (0.058) | −0.0108 (<0.001) | +0.0234 (<0.001) | +0.0208 (<0.001) | +0.0219 (<0.001) |
+| WikiMQA | 0.5B | raw | +0.0132 (<0.001) | −0.0149 (<0.001) | −0.0450 (<0.001) | +0.0133 (<0.001) | +0.0139 (<0.001) | +0.0183 (<0.001) |
+| WikiMQA | 0.5B | chat | +0.0037 (0.11) | −0.0273 (<0.001) | −0.0453 (<0.001) | +0.0160 (<0.001) | +0.0166 (<0.001) | +0.0190 (<0.001) |
+| WikiMQA | 1.5B | raw | +0.0529 (<0.001) | +0.0216 (<0.001) | −0.0140 (<0.001) | +0.0260 (<0.001) | +0.0200 (<0.001) | +0.0207 (<0.001) |
+| WikiMQA | 1.5B | chat | +0.0337 (<0.001) | −0.0062 (<0.001) | −0.0192 (<0.001) | +0.0299 (<0.001) | +0.0220 (<0.001) | +0.0211 (<0.001) |
+| WikiMQA | 3B | raw | +0.0704 (<0.001) | +0.0167 (<0.001) | +0.0029 (0.033) | +0.0207 (<0.001) | +0.0171 (<0.001) | +0.0142 (<0.001) |
+| WikiMQA | 3B | chat | +0.0507 (<0.001) | +0.0002 (0.91) | −0.0063 (<0.001) | +0.0236 (<0.001) | +0.0189 (<0.001) | +0.0174 (<0.001) |
+
+Reading:
+
+* ProphetKV 0.02 → 0.05 over 90: positive in 12 of 12 cells, p < 0.05 and
+  Holm < 0.05 in 10. The ten significant cells rise by +0.0132 to +0.0704
+  (t +5.59 to +26.60; Holm p ≤ 6.75e-08, the largest the WikiMQA 0.5B raw
+  cell) — the same ten as at 60 examples. The two 0.5B chat cells stay
+  insignificant: Musique +0.0001 (t +0.03, p 0.972, 50/40/0) and WikiMQA
+  +0.0037 (t +1.61, p 0.107, 54/36/0, sign p 0.073).
+* The sign flip between the first two samples in WikiMQA 0.5B chat is
+  settled by the third sample: the sample means are −0.0039 (p 0.363),
+  +0.0074 (p 0.012) and +0.0075 (p 0.072). Two of the three samples are
+  positive and of similar size, but the pooled 90-example mean +0.0037 is
+  still not significant (p 0.107; sign p 0.073). Musique 0.5B chat is near
+  zero in all three samples (+0.0017, +0.0040, −0.0055; pooled +0.0001).
+  Per sample, the sign of Δ agrees in all three samples in 10 of 12 cells
+  (every cell except these two); in the ten cells significant at 90, all
+  three samples are individually significant (p < 0.05) in 9 — the exception
+  is WikiMQA 0.5B raw (sample p 0.242, 1.91e-10, 1.99e-05; pooled +0.0132).
+* 0.05 → 0.1 over 90: rises in the four raw 1.5B / 3B cells (+0.0144 to
+  +0.0216, p < 0.001), falls in the 0.5B cells (4) and the 1.5B chat cells
+  (2) (−0.0062 to −0.0316) and is flat at 3B chat (Musique −0.0026, p 0.058;
+  WikiMQA +0.0002, p 0.905); p < 0.05 and Holm < 0.05 in 10 of 12 cells.
+* 0.1 → 0.2 over 90: negative in 11 of 12 cells — significant in 10 (by
+  0.0063 to 0.0501; |t| ≥ 4.08; Holm < 0.05 in 10) — and flat at Musique
+  3B raw (−0.0004, p 0.706); rises slightly at WikiMQA 3B raw (+0.0029,
+  p 0.033, Holm 0.066).
+* Pooled over 90 examples the ProphetKV rel_pos peak sits at p = 0.05 in 7
+  cells, p = 0.1 in 4 and p = 0.2 in 1. Against the 60-example peak counts
+  (8 / 3 / 1) one cell moves: WikiMQA 3B chat, from 0.05 to 0.1, where
+  p = 0.05 and 0.1 are level (0.6138 against 0.6140).
+* CacheBlend rises at every adjacent step in all 12 cells: 0.02 → 0.05 by
+  +0.010 to +0.030 (Holm p ≤ 2.74e-06), 0.05 → 0.1 by +0.013 to +0.022 (Holm
+  p < 0.001) and 0.1 → 0.2 by +0.014 to +0.024 (Holm p < 0.001): p < 0.05 in
+  all 36 step-by-cell tests, Holm < 0.05 in all 36, and per-sample Δ has the
+  same sign in all three samples in 12 of 12 cells for each step.
+* Scope: the pooled sample is the 90 consecutive examples per cell (indices
+  0–89: three samples of 30, not a random sample), from one GPU and the same
+  checkpoints; the paired difference is taken within the same example, layout
+  and rule; the pooled SE and CI include any shift between the samples; the p
+  column is the normal-approximation p of `bench.stats.compare` (the exact
+  sign p is reported beside it in the first table); the sign tests treat
+  examples as independent, which consecutive examples may not be; Holm is
+  applied within each (rule, step) over the 12 cells of both datasets, models
+  and layouts, treating the 12 tests as independent though they share
+  examples and layouts; rel_pos says nothing by itself about answer quality.
+
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,
 `bench/first_token_probe.py`; paired tables from

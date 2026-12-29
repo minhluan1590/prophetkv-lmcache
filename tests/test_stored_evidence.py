@@ -5431,7 +5431,10 @@ class TestStoredEvidence(unittest.TestCase):
 
         head1 = ("| dataset | model | layout | Δ | SE | t | p | 95 % CI | W/L/T | sign p |\n"
                  "|---|---|---:|---:|---:|---:|---:|---|---:|---:|")
-        self.assertEqual(text.count(head1), 1)
+        # the 90-example section reuses these headers; count inside the 60-example section
+        sec60 = text[text.index("**Paired tests of the p-curve steps over both samples"):
+                     text.index("**Paired tests of the p-curve steps over all three samples")]
+        self.assertEqual(sec60.count(head1), 1)
         for ds, tag, l in cells:
             c = C(ds, tag, l, "prophetkv", "0.02>0.05")
             row = (f"| {ds} | {tag} | {l} | {sg(c['mean'])} | {c['se']:.4f} | {tt(c['t'])} | {fp3(c['p'])} | "
@@ -5439,7 +5442,7 @@ class TestStoredEvidence(unittest.TestCase):
             self.assertEqual(text.count(row + "\n"), 1, row)
         head2 = ("| dataset | model | layout | PKV 0.02→0.05 | PKV 0.05→0.1 | PKV 0.1→0.2 | CB 0.02→0.05 | "
                  "CB 0.05→0.1 | CB 0.1→0.2 |\n|---|---|---:|---:|---:|---:|---:|---:|---:|")
-        self.assertEqual(text.count(head2), 1)
+        self.assertEqual(sec60.count(head2), 1)
         for ds, tag, l in cells:
             vals = []
             for rule in RULES:
@@ -5824,6 +5827,253 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(qual, norm)
         self.assertIn("timed with cuDNN before the row-adaptive switch; on the current engine `auto` takes the default kernel at the two "
                       "0.5B shapes: ProphetKV 0.216x / 0.247x of full, CacheBlend 0.164x / 0.183x; FINDINGS §4", readme)
+
+    def test_mask_position_paired_three_samples_match_json(self):
+        """Paired p-curve steps over all three samples (examples 0–89, 90 per
+        cell): the third-sample probe files, the 90-example paired JSON
+        recomputed from the source probes, the tables, bullets and the
+        README sentence."""
+        from bench.stats import compare, holm
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        self.assertNotIn("* * ", text)
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        M = ["0.5B", "1.5B", "3B"]
+        L = ["raw", "chat"]
+        P = ["0.02", "0.05", "0.1", "0.2"]
+        RULES = ["prophetkv", "cacheblend"]
+        DS = ["Musique", "WikiMQA"]
+        PAIRS = ["0.02>0.05", "0.05>0.1", "0.1>0.2"]
+        SFX = ["n30_p4", "ex30_n30_p4", "ex60_n30_p4"]
+        d = _load("mask_position_rise_paired90.json")
+        self.assertEqual(d["tool"], "bench/mask_position_paired.py")
+        self.assertEqual(d["pairs"], PAIRS)
+        self.assertEqual((d["n_boot"], d["seed"]), (2000, 0))
+        self.assertEqual(d["models"], {"0.5B": "Qwen/Qwen2.5-0.5B-Instruct",
+                                       "1.5B": "Qwen/Qwen2.5-1.5B-Instruct",
+                                       "3B": "Qwen/Qwen2.5-3B-Instruct"})
+        self.assertEqual(list(d["datasets"]), DS)
+        levels, levels60 = {}, {}
+        for label, key in (("Musique", "musique"), ("WikiMQA", "wikimqa")):
+            ds = d["datasets"][label]
+            self.assertEqual((ds["n"], ds["start"], ds["layouts"], ds["rules"]),
+                             (90, 0, ["raw", "chat"], ["prophetkv", "cacheblend"]))
+            self.assertEqual(ds["dataset"], f"../ref/cacheblend-ref/inputs/{key}_s.json")
+            self.assertEqual([f["path"] for f in ds["files"]], [f"bench/results/mask_position_{key}_{s}.json" for s in SFX])
+            self.assertEqual([(f["n"], f["start"], f["indices"]) for f in ds["files"]],
+                             [(30, 0, list(range(0, 30))), (30, 30, list(range(30, 60))), (30, 60, list(range(60, 90)))])
+            docs = [_load(f"mask_position_{key}_{s}.json") for s in SFX]
+            for fi, doc in enumerate(docs):
+                self.assertEqual(doc["tool"], "bench/mask_position.py")
+                self.assertEqual((doc["n"], doc["start"], doc["check_layer"], doc["p"], doc["layouts"], doc["rules"]),
+                                 (30, 30 * fi, 1, [0.02, 0.05, 0.1, 0.2], ["raw", "chat"], ["prophetkv", "cacheblend"]))
+                self.assertEqual((doc["torch"], doc["gpu"], doc["dataset"]),
+                                 ("2.12.1+cu130", "NVIDIA GeForce RTX 5080 Laptop GPU", ds["dataset"]))
+                for tag in M:
+                    self.assertEqual(doc["models"][tag]["model"], f"Qwen/Qwen2.5-{tag}-Instruct")
+            for tag in M:
+                merged = {}
+                for doc in docs:
+                    for e in doc["models"][tag]["examples"]:
+                        k = (e["layout"], e["index"])
+                        self.assertNotIn(k, merged)
+                        merged[k] = e
+                self.assertEqual(len(merged), 180)
+                self.assertEqual(sorted({i for (_, i) in merged}), list(range(90)))
+                for layout in L:
+                    for pk in P:
+                        v90 = [merged[(layout, i)]["picks"]["prophetkv"][pk]["rel_pos"] for i in range(90)]
+                        levels[(label, tag, layout, pk)] = sum(v90) / 90.0
+                        levels60[(label, tag, layout, pk)] = sum(v90[:60]) / 60.0
+                    for rule in RULES:
+                        for pair in PAIRS:
+                            p1, p2 = pair.split(">")
+                            a = [merged[(layout, i)]["picks"][rule][p1]["rel_pos"] for i in range(90)]
+                            b = [merged[(layout, i)]["picks"][rule][p2]["rel_pos"] for i in range(90)]
+                            c = compare(b, a, n_boot=2000, seed=0)
+                            cell = ds["cells"][tag][layout][rule][pair]
+                            pooled = cell["pooled"]
+                            for k in ("mean", "se", "t", "p", "ci_low", "ci_high", "sign_p"):
+                                self.assertAlmostEqual(pooled[k], c[k], places=12, msg=(label, tag, layout, rule, pair, k))
+                            for k in ("n", "wins", "losses", "ties"):
+                                self.assertEqual(pooled[k], c[k])
+                            self.assertEqual(pooled["n"], 90)
+                            for fi in range(3):
+                                lo, hi = 30 * fi, 30 * fi + 30
+                                c2 = compare(b[lo:hi], a[lo:hi], n_boot=2000, seed=0)
+                                bf = cell["by_file"][fi]
+                                self.assertEqual(bf["indices"], list(range(lo, hi)))
+                                for k in ("mean", "se", "t", "p", "ci_low", "ci_high", "sign_p"):
+                                    self.assertAlmostEqual(bf[k], c2[k], places=12, msg=(label, tag, layout, rule, pair, fi, k))
+                                for k in ("n", "wins", "losses", "ties"):
+                                    self.assertEqual(bf[k], c2[k])
+        for rule in RULES:
+            for pair in PAIRS:
+                keys = [(l, t, ly) for l in DS for t in M for ly in L]
+                ps = [d["datasets"][l]["cells"][t][ly][rule][pair]["pooled"]["p"] for l, t, ly in keys]
+                got = [d["datasets"][l]["cells"][t][ly][rule][pair]["pooled"]["holm_p"] for l, t, ly in keys]
+                self.assertEqual(got, holm(ps))
+        cells = [(ds, t, ly) for ds in DS for t in M for ly in L]
+
+        def C(ds, t, ly, rule, pair):
+            return d["datasets"][ds]["cells"][t][ly][rule][pair]["pooled"]
+
+        def BF(ds, t, ly, rule, pair, fi):
+            return d["datasets"][ds]["cells"][t][ly][rule][pair]["by_file"][fi]
+
+        def sg(x, nd=4):
+            return f"{x:+.{nd}f}".replace("-", "\u2212")
+
+        def fp3(p):
+            return "<0.001" if p < 0.001 else f"{p:.3f}"
+
+        def fp2g(p):
+            return "<0.001" if p < 0.001 else f"{p:.2g}"
+
+        p12 = {k: C(*k, "prophetkv", "0.02>0.05") for k in cells}
+        # table 1: PKV 0.02 -> 0.05 rows
+        for k in cells:
+            c = p12[k]
+            row = (f"| {k[0]} | {k[1]} | {k[2]} | {sg(c['mean'])} | {c['se']:.4f} | {sg(c['t'], 2)} | {fp3(c['p'])} | "
+                   f"[{sg(c['ci_low'])}, {sg(c['ci_high'])}] | {c['wins']}/{c['losses']}/{c['ties']} | {fp3(c['sign_p'])} |")
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        # table 2: the two 0.5B chat cells by sample
+        EXS = [("1", "0–29"), ("2", "30–59"), ("3", "60–89"), ("pooled", "0–89")]
+        for ds in DS:
+            chat = ("0.5B", "chat")
+            for fi, (sno, ex) in enumerate(EXS[:3]):
+                b = BF(ds, *chat, "prophetkv", "0.02>0.05", fi)
+                row = (f"| {ds} | 0.5B | chat | {sno} | {ex} | {sg(b['mean'])} | {b['se']:.4f} | {sg(b['t'], 2)} | {fp3(b['p'])} | "
+                       f"{b['wins']}/{b['losses']}/{b['ties']} |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+            c = p12[(ds, *chat)]
+            row = (f"| {ds} | 0.5B | chat | pooled | 0–89 | {sg(c['mean'])} | {c['se']:.4f} | {sg(c['t'], 2)} | {fp3(c['p'])} | "
+                   f"{c['wins']}/{c['losses']}/{c['ties']} |")
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        # table 3: adjacent steps pooled over 90
+        for ds in DS:
+            for t in M:
+                for ly in L:
+                    row = [ds, t, ly]
+                    for rule in RULES:
+                        for pair in PAIRS:
+                            c = C(ds, t, ly, rule, pair)
+                            row.append(f"{sg(c['mean'])} ({fp2g(c['p'])})")
+                    line = "| " + " | ".join(row) + " |"
+                    self.assertEqual(text.count(line + "\n"), 1, line)
+
+        # pins and bullets
+        self.assertEqual(sum(1 for k in cells if p12[k]["mean"] > 0), 12)
+        sig = [k for k in cells if p12[k]["p"] < 0.05]
+        self.assertEqual(len(sig), 10)
+        self.assertEqual({k for k in cells if p12[k]["p"] >= 0.05}, {("Musique", "0.5B", "chat"), ("WikiMQA", "0.5B", "chat")})
+        self.assertEqual(sum(1 for k in cells if p12[k]["holm_p"] < 0.05), 10)
+        lo_sig = min(p12[k]["mean"] for k in sig)
+        hi_sig = max(p12[k]["mean"] for k in sig)
+        t_lo = min(p12[k]["t"] for k in sig)
+        t_hi = max(p12[k]["t"] for k in sig)
+        h_max = max(p12[k]["holm_p"] for k in sig)
+        self.assertEqual((sg(lo_sig), sg(hi_sig), f"{t_lo:.2f}", f"{t_hi:.2f}", f"{h_max:.3g}"),
+                         ("+0.0132", "+0.0704", "5.59", "26.60", "6.75e-08"))
+        self.assertEqual(min(sig, key=lambda k: p12[k]["mean"]), ("WikiMQA", "0.5B", "raw"))
+        mc = p12[("Musique", "0.5B", "chat")]
+        wc = p12[("WikiMQA", "0.5B", "chat")]
+        b1 = (f"ProphetKV 0.02 → 0.05 over 90: positive in 12 of 12 cells, p < 0.05 and Holm < 0.05 in 10. The ten significant cells rise by "
+              f"{sg(lo_sig)} to {sg(hi_sig)} (t +{t_lo:.2f} to +{t_hi:.2f}; Holm p ≤ {h_max:.3g}, the largest the WikiMQA 0.5B raw cell) — the same ten "
+              f"as at 60 examples. The two 0.5B chat cells stay insignificant: Musique {sg(mc['mean'])} (t {sg(mc['t'], 2)}, p {fp3(mc['p'])}, "
+              f"{mc['wins']}/{mc['losses']}/{mc['ties']}) and WikiMQA {sg(wc['mean'])} (t {sg(wc['t'], 2)}, p {fp3(wc['p'])}, "
+              f"{wc['wins']}/{wc['losses']}/{wc['ties']}, sign p {fp3(wc['sign_p'])}).")
+        self.assertIn(b1, norm)
+        f = [BF("WikiMQA", "0.5B", "chat", "prophetkv", "0.02>0.05", i) for i in range(3)]
+        m = [BF("Musique", "0.5B", "chat", "prophetkv", "0.02>0.05", i) for i in range(3)]
+        wr = ("WikiMQA", "0.5B", "raw")
+        wrf = [BF(*wr, "prophetkv", "0.02>0.05", i) for i in range(3)]
+        same3 = sum(1 for k in cells if len({BF(*k, "prophetkv", "0.02>0.05", i)["mean"] > 0 for i in range(3)}) == 1)
+        all3 = [k for k in sig if all(BF(*k, "prophetkv", "0.02>0.05", i)["p"] < 0.05 for i in range(3))]
+        self.assertEqual((same3, len(all3), [k for k in sig if k not in all3]), (10, 9, [wr]))
+        b2 = (f"The sign flip between the first two samples in WikiMQA 0.5B chat is settled by the third sample: the sample means are "
+              f"{sg(f[0]['mean'])} (p {fp3(f[0]['p'])}), {sg(f[1]['mean'])} (p {fp3(f[1]['p'])}) and {sg(f[2]['mean'])} (p {fp3(f[2]['p'])}). Two of the three "
+              f"samples are positive and of similar size, but the pooled 90-example mean {sg(wc['mean'])} is still not significant "
+              f"(p {fp3(wc['p'])}; sign p {fp3(wc['sign_p'])}). Musique 0.5B chat is near zero in all three samples ({sg(m[0]['mean'])}, "
+              f"{sg(m[1]['mean'])}, {sg(m[2]['mean'])}; pooled {sg(mc['mean'])}). Per sample, the sign of Δ agrees in all three samples in 10 of 12 "
+              f"cells (every cell except these two); in the ten cells significant at 90, all three samples are individually significant "
+              f"(p < 0.05) in 9 — the exception is WikiMQA 0.5B raw (sample p {fp3(wrf[0]['p'])}, {wrf[1]['p']:.3g}, {wrf[2]['p']:.3g}; "
+              f"pooled {sg(p12[wr]['mean'])}).")
+        self.assertIn(b2, norm)
+        pv1 = {k: C(*k, "prophetkv", "0.05>0.1") for k in cells}
+        rise = [k for k in cells if k[1] in ("1.5B", "3B") and k[2] == "raw"]
+        falls = [k for k in cells if k[1] == "0.5B" or (k[1] == "1.5B" and k[2] == "chat")]
+        up = [pv1[k]["mean"] for k in rise]
+        fv = [pv1[k]["mean"] for k in falls]
+        self.assertEqual((len(rise), len(falls), sum(1 for k in cells if pv1[k]["p"] < 0.05), sum(1 for k in cells if pv1[k]["holm_p"] < 0.05)),
+                         (4, 6, 10, 10))
+        self.assertEqual((sg(min(up)), sg(max(up)), sg(max(fv)), sg(min(fv)), max(pv1[k]["p"] for k in rise) < 0.001),
+                         ("+0.0144", "+0.0216", "−0.0062", "−0.0316", True))
+        m3c, w3c = pv1[("Musique", "3B", "chat")], pv1[("WikiMQA", "3B", "chat")]
+        self.assertEqual((sg(m3c["mean"]), fp3(m3c["p"]), sg(w3c["mean"]), fp3(w3c["p"])), ("−0.0026", "0.058", "+0.0002", "0.905"))
+        b3 = (f"0.05 → 0.1 over 90: rises in the four raw 1.5B / 3B cells ({sg(min(up))} to {sg(max(up))}, p < 0.001), falls in the 0.5B cells (4) "
+              f"and the 1.5B chat cells (2) ({sg(max(fv))} to {sg(min(fv))}) and is flat at 3B chat (Musique {sg(m3c['mean'])}, p {fp3(m3c['p'])}; "
+              f"WikiMQA {sg(w3c['mean'])}, p {fp3(w3c['p'])}); p < 0.05 and Holm < 0.05 in 10 of 12 cells.")
+        self.assertIn(b3, norm)
+        pv2 = {k: C(*k, "prophetkv", "0.1>0.2") for k in cells}
+        neg = [k for k in cells if pv2[k]["mean"] < 0]
+        negsig = [k for k in neg if pv2[k]["holm_p"] < 0.05]
+        nv = [-pv2[k]["mean"] for k in negsig]
+        self.assertEqual((len(neg), len(negsig), sum(1 for k in cells if pv2[k]["p"] < 0.05)), (11, 10, 11))
+        self.assertEqual((f"{min(nv):.4f}", f"{max(nv):.4f}", f"{min(abs(pv2[k]['t']) for k in negsig):.2f}"), ("0.0063", "0.0501", "4.08"))
+        m32, w32 = pv2[("Musique", "3B", "raw")], pv2[("WikiMQA", "3B", "raw")]
+        self.assertEqual((sg(m32["mean"]), fp3(m32["p"]), sg(w32["mean"]), fp3(w32["p"]), f"{w32['holm_p']:.3f}"),
+                         ("−0.0004", "0.706", "+0.0029", "0.033", "0.066"))
+        b4 = (f"0.1 → 0.2 over 90: negative in 11 of 12 cells — significant in 10 (by {min(nv):.4f} to {max(nv):.4f}; "
+              f"|t| ≥ {min(abs(pv2[k]['t']) for k in negsig):.2f}; Holm < 0.05 in 10) — and flat at Musique 3B raw ({sg(m32['mean'])}, p {fp3(m32['p'])}); "
+              f"rises slightly at WikiMQA 3B raw ({sg(w32['mean'])}, p {fp3(w32['p'])}, Holm {w32['holm_p']:.3f}).")
+        self.assertIn(b4, norm)
+        pk90 = {k: max(P, key=lambda pk: levels[(*k, pk)]) for k in cells}
+        pk60 = {k: max(P, key=lambda pk: levels60[(*k, pk)]) for k in cells}
+        cnt90 = {pk: sum(1 for k in cells if pk90[k] == pk) for pk in P}
+        self.assertEqual(cnt90, {"0.02": 0, "0.05": 7, "0.1": 4, "0.2": 1})
+        self.assertEqual({pk: sum(1 for k in cells if pk60[k] == pk) for pk in P}, {"0.02": 0, "0.05": 8, "0.1": 3, "0.2": 1})
+        self.assertEqual([k for k in cells if pk60[k] != pk90[k]], [("WikiMQA", "3B", "chat")])
+        self.assertEqual(pk60[("WikiMQA", "3B", "chat")], "0.05")
+        lvl9 = levels[("WikiMQA", "3B", "chat", "0.05")], levels[("WikiMQA", "3B", "chat", "0.1")]
+        self.assertEqual((f"{lvl9[0]:.4f}", f"{lvl9[1]:.4f}", pk90[("WikiMQA", "3B", "chat")]), ("0.6138", "0.6140", "0.1"))
+        b5 = (f"Pooled over 90 examples the ProphetKV rel_pos peak sits at p = 0.05 in 7 cells, p = 0.1 in 4 and p = 0.2 in 1. Against the "
+              f"60-example peak counts (8 / 3 / 1) one cell moves: WikiMQA 3B chat, from 0.05 to 0.1, where p = 0.05 and 0.1 are level "
+              f"({lvl9[0]:.4f} against {lvl9[1]:.4f}).")
+        self.assertIn(b5, norm)
+        for pair in PAIRS:
+            self.assertEqual(sum(1 for k in cells if C(*k, "cacheblend", pair)["mean"] > 0), 12)
+            self.assertEqual(sum(1 for k in cells if C(*k, "cacheblend", pair)["p"] < 0.05), 12)
+            self.assertEqual(sum(1 for k in cells if C(*k, "cacheblend", pair)["holm_p"] < 0.05), 12)
+            same = sum(1 for k in cells if len({BF(*k, "cacheblend", pair, i)["mean"] > 0 for i in range(3)}) == 1)
+            self.assertEqual(same, 12, pair)
+        cb02 = [C(*k, "cacheblend", "0.02>0.05")["mean"] for k in cells]
+        cb051 = [C(*k, "cacheblend", "0.05>0.1")["mean"] for k in cells]
+        cb012 = [C(*k, "cacheblend", "0.1>0.2")["mean"] for k in cells]
+        h02 = max(C(*k, "cacheblend", "0.02>0.05")["holm_p"] for k in cells)
+        self.assertEqual((f"{min(cb02):.3f}", f"{max(cb02):.3f}", f"{h02:.3g}", f"{min(cb051):.3f}", f"{max(cb051):.3f}",
+                          f"{max(C(*k, 'cacheblend', '0.05>0.1')['holm_p'] for k in cells) < 0.001}",
+                          f"{min(cb012):.3f}", f"{max(cb012):.3f}",
+                          f"{max(C(*k, 'cacheblend', '0.1>0.2')['holm_p'] for k in cells) < 0.001}"),
+                         ("0.010", "0.030", "2.74e-06", "0.013", "0.022", "True", "0.014", "0.024", "True"))
+        b6 = (f"CacheBlend rises at every adjacent step in all 12 cells: 0.02 → 0.05 by +{min(cb02):.3f} to +{max(cb02):.3f} (Holm p ≤ {h02:.3g}), "
+              f"0.05 → 0.1 by +{min(cb051):.3f} to +{max(cb051):.3f} (Holm p < 0.001) and 0.1 → 0.2 by +{min(cb012):.3f} to +{max(cb012):.3f} (Holm p < 0.001): "
+              f"p < 0.05 in all 36 step-by-cell tests, Holm < 0.05 in all 36, and per-sample Δ has the same sign in all three samples in 12 of 12 cells for each step.")
+        self.assertIn(b6, norm)
+        sc = (f"Scope: the pooled sample is the 90 consecutive examples per cell (indices 0–89: three samples of 30, not a random sample), from "
+              f"one GPU and the same checkpoints; the paired difference is taken within the same example, layout and rule; the pooled SE and CI "
+              f"include any shift between the samples; the p column is the normal-approximation p of `bench.stats.compare` (the exact sign p is "
+              f"reported beside it in the first table); the sign tests treat examples as independent, which consecutive examples may not be; Holm "
+              f"is applied within each (rule, step) over the 12 cells of both datasets, models and layouts, treating the 12 tests as independent "
+              f"though they share examples and layouts; rel_pos says nothing by itself about answer quality.")
+        self.assertIn(sc, norm)
+        rd = (f"Over all three samples (indices 0–89, 90 per cell; `mask_position_rise_paired90.json`, the third sample in "
+              f"`mask_position_musique_ex60_n30_p4.json` / `mask_position_wikimqa_ex60_n30_p4.json`) the same test keeps the same ten significant "
+              f"cells for ProphetKV (0.02 → 0.05 positive in 12 of 12, Holm < 0.05 in 10; the two 0.5B chat cells: pooled {sg(mc['mean'])}, p {fp2g(mc['p'])} "
+              f"and {sg(wc['mean'])}, p {fp2g(wc['p'])}, with sample means {sg(m[0]['mean'])}, {sg(m[1]['mean'])}, {sg(m[2]['mean'])} for Musique and "
+              f"{sg(f[0]['mean'])}, {sg(f[1]['mean'])}, {sg(f[2]['mean'])} for WikiMQA), 0.05 → 0.1 rising only in the four raw 1.5B / 3B cells, "
+              f"0.1 → 0.2 negative and significant in 10 cells, while CacheBlend rises at every adjacent step in 12 of 12 cells (36 of 36, Holm < 0.05 in all).")
+        self.assertIn(rd, readme)
 
 if __name__ == "__main__":
     unittest.main()
