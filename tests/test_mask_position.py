@@ -27,7 +27,9 @@ class TestMaskPositionCli(unittest.TestCase):
         from bench.mask_position import parse_args as mparse
         for bad in (["--n", "0"], ["--start", "-1"], ["--check-layer", "-1"],
                     ["--p", "0"], ["--p", "1.5"], ["--p", "x"], ["--p", ""],
-                    ["--layouts", "raw,fancy"]):
+                    ["--layouts", "raw,fancy"], ["--models", ""], ["--models", ", ,"],
+                    ["--layouts", "raw,raw"], ["--p", "0.5,0.5"],
+                    ["--p", "0.12345678,0.12345679"]):
             with contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as cm:
                     mparse(bad)
@@ -73,13 +75,15 @@ class TestSelectionStats(unittest.TestCase):
         import torch
         from bench.mask_position import selection_stats
         from bench.masked_attn_scaling import stage2_mask
-        C, Q = 37, 5
-        for T in ([0, 5, 30, 36], [10, 11, 12], list(range(0, 37, 4))):
+        for C, Q, T in ((37, 5, [0, 5, 30, 36]), (37, 5, [10, 11, 12]),
+                        (37, 5, list(range(0, 37, 4))), (9, 2, [0, 1, 2, 3, 4, 5, 7]),
+                        (10, 2, [0, 1, 2, 3, 4])):
             tt = torch.tensor(T)
             allow = stage2_mask(C, Q, tt)
-            exact = float(allow.float().mean())
+            exact = int(allow.sum().item()) / allow.numel()  # exact count, not a float32 mean
             s = selection_stats(C, Q, T)
             self.assertEqual(s["allow_frac"], round(exact, 6), T)
+        self.assertEqual(selection_stats(9, 2, [0, 1, 2, 3, 4, 5, 7])["allow_frac"], 0.505051)
 
     def test_empty_set(self):
         from bench.mask_position import selection_stats

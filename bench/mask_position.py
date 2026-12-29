@@ -24,12 +24,13 @@ per selection:
 
 * ``rel_pos`` = mean selected index / C (the metric of ``bench/overlap.py``),
   against the uniform expectation ``(C - 1) / (2 C)`` (``uniform_rel_pos``);
-* ``upper_half`` = share of selected tokens with index >= C / 2, 0.5 under a
-  uniform sample (``uniform_upper_half`` = floor(C / 2) / C);
+* ``upper_half`` = share of selected tokens with index >= C / 2; for a
+  uniformly random subset of the same size its expectation is
+  ``floor(C / 2) / C`` (0.5 for even C), stored as ``uniform_upper_half``;
 * ``allow_frac`` = the Stage II mask density of ``stage2_mask(C, Q, T)``:
   the mean fraction of the ``R x (C + Q)`` mask that is allowed,
   ``(sum(T) + |T| + query columns) / (R * (C + Q))`` with ``R = |T| + Q``,
-  against the uniform-spread expectation for the same ``|T|``
+  against the expectation for a uniformly random subset of the same size
   (``uniform_allow_frac``).
 
 The probe is about which tokens are selected, not about latency: only the
@@ -92,6 +93,16 @@ def parse_args(argv=None):
     layouts = [x.strip() for x in args.layouts.split(",") if x.strip()]
     if not layouts or any(l not in LAYOUTS for l in layouts):
         ap.error("--layouts must be a comma-separated list of raw / chat")
+    if len(set(layouts)) != len(layouts):
+        ap.error("--layouts has duplicate entries")
+    if len(set(ps)) != len(ps):
+        ap.error("--p has duplicate values")
+    keys = [f"{p:g}" for p in ps]
+    if len(set(keys)) != len(keys):
+        ap.error("two --p values format to the same key; use fewer significant digits")
+    models = [m.strip() for m in args.models.split(",") if m.strip()]
+    if not models:
+        ap.error("--models must name at least one model")
     return args
 
 
@@ -107,7 +118,7 @@ def selection_stats(C: int, Q: int, T) -> dict:
     ``allow_frac`` is the density of the Stage II mask (``stage2_mask``:
     rows = T + the query positions, columns = 0..C+Q-1, allowed iff
     col_pos <= row_pos).  The uniform-* fields are the expectations for a
-    uniformly spread subset of the same size."""
+    uniformly random subset of the same size."""
     T = [int(t) for t in T]
     n = len(T)
     s = sum(T)
@@ -185,6 +196,8 @@ def run(args) -> dict:
         model = AutoModelForCausalLM.from_pretrained(model_name, dtype=torch.bfloat16).to(device)
         model.eval()
         engine = BlendEngine(model)
+        if args.check_layer >= engine.num_layers:
+            raise SystemExit(f"--check-layer {args.check_layer} >= {engine.num_layers} layers of {model_name}")
         per = []
         for layout in layouts:
             for offset, ex in enumerate(examples):
