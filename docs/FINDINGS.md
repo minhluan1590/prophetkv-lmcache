@@ -2985,6 +2985,65 @@ Reading:
   20-repeat run (the older `timing_0.5b_n3_cudnn.json` is a single-repeat
   file and is not used).
 
+**Same-session default / cuDNN pairs at p = 0.2, n = 3 (0.5B, 1.5B, 3B):
+the default kernel raises R* at every size, as the cross-run set-2 pairs
+said** (`bench/timing.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 3 --start 0
+--modes full,cacheblend,prophetkv --warmups 2 --repeats 20 --p 0.2
+--masked-attention {cudnn,default}`;
+`bench/results/timing_{0.5b,1.5b,3b}_n3_p0.2_kernel_{cudnn,default}.json`;
+Musique examples 0–2, R = 1,246 / 1,205 / 1,229 rows, 60 samples per mode;
+at each size the two runs went cudnn then default back to back in the same
+session).  The set-2 pairs above were cross-run; these six runs time the
+two kernels back to back on the current engine.  Mean ms per mode:
+
+| model | kernel | full ms | CacheBlend ms | ProphetKV ms | chunks ms | R* CacheBlend | R* ProphetKV | ProphetKV peak MB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-0.5B | `--masked-attention cudnn` | 146.30 | 50.50 | 59.52 | 189.28 | 1.98 | 2.18 | 1208.9 |
+| Qwen2.5-0.5B | `--masked-attention default` | 147.72 | 64.01 | 74.04 | 191.31 | 2.29 | 2.60 | 1218.8 |
+| Qwen2.5-1.5B | `--masked-attention cudnn` | 429.54 | 123.58 | 140.74 | 497.45 | 1.63 | 1.72 | 3429.0 |
+| Qwen2.5-1.5B | `--masked-attention default` | 433.47 | 155.58 | 173.30 | 506.29 | 1.82 | 1.95 | 3429.8 |
+| Qwen2.5-3B | `--masked-attention cudnn` | 878.07 | 251.13 | 282.04 | 1002.23 | 1.60 | 1.68 | 6582.2 |
+| Qwen2.5-3B | `--masked-attention default` | 881.55 | 310.22 | 344.19 | 1007.60 | 1.76 | 1.88 | 6582.2 |
+
+Reading:
+
+* Session: the six runs are the slow loaded profile — full prefill
+  146.30–881.55 ms and chunk prefill 189.28–1,007.60 ms against
+  109.56–659.71 and 141.45–731.38 ms in the set-2 runs above (load average
+  5.3–13.0 on 24 cores at the run starts, from the JSON `loadavg`).  The
+  default run of each size came second and its controls are higher (full
+  +1.42 / +3.93 / +3.48 ms = +0.97 % / +0.91 % / +0.40 %; chunks +2.03 /
+  +8.84 / +5.37 ms = +1.07 % / +1.78 % / +0.54 %), so drift runs against
+  the default kernel; absolute times do not compare with the set-2 runs,
+  the within-pair differences do.
+* In break-even terms (`R* = chunks / (full − mode)`) the default kernel
+  raises R* at every size and for both rules: 0.5B +0.310 / +0.415 queries
+  (1.98 → 2.29, 2.18 → 2.60; +15.7 % / +19.0 %), 1.5B +0.196 / +0.224
+  (1.63 → 1.82, 1.72 → 1.95; +12.1 % / +13.0 %) and 3B +0.165 / +0.194
+  (1.60 → 1.76, 1.68 → 1.88; +10.3 % / +11.5 %) (CacheBlend / ProphetKV).
+  The cross-run set-2 pairs gave +0.373 / +0.469, +0.200 / +0.236 and
+  +0.196 / +0.219: the same sign in all six cells and the same magnitude
+  to 0.004–0.063 queries (0.5B −0.063 / −0.053, 1.5B −0.004 / −0.013, 3B
+  −0.031 / −0.025, same-session minus set 2).
+* The kernel gap in absolute terms (default − cuDNN): +13.51 / +14.52 ms
+  on CacheBlend / ProphetKV at 0.5B (1.27x / 1.24x the cuDNN time), +32.00
+  / +32.56 ms at 1.5B (1.26x / 1.23x) and +59.09 / +62.15 ms at 3B (1.24x
+  / 1.22x).
+* Which kernel ran is recorded in the JSONs (round-45 metadata): all three
+  `cudnn` files have `cudnn_masked` true and all three `default` files
+  have it null.  The ProphetKV peak memory is 9.9 MB lower with cuDNN at
+  0.5B (1208.9 against 1218.8 MB), 0.8 MB lower at 1.5B (3429.0 against
+  3429.8) and equal at 3B (6582.2 MB).
+* Scope: Musique examples 0–2 (C / Q = 6,005 / 45, 5,823 / 41, 5,938 /
+  42; R = 1,246 / 1,205 / 1,229 rows = selected + query), one GPU, 20
+  repeats after 2 warm-ups per mode, 60 samples per mode; at each size the
+  `cudnn` and `default` runs are same-session and back to back (cudnn then
+  default) in the loaded profile (full 146.30–881.55 ms); both are forced
+  kernel paths on the current engine (`--masked-attention cudnn` /
+  `default`); at R > 400 rows the default `auto` behaves as the `cudnn`
+  run.
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment

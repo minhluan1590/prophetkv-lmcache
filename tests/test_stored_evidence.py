@@ -6504,5 +6504,177 @@ class TestStoredEvidence(unittest.TestCase):
                 f"every p of the sweep where the measured GPU time ranks it above.")
         self.assertIn(rdme, readme)
 
+    def test_masked_attn_kernel_pairs_n3_p02_match_json(self):
+        """Same-session default / cuDNN pairs at p = 0.2, n = 3: metadata
+        (incl. cudnn_masked, timestamp, loadavg), samples vs summary, the
+        table rows, diffs, ratios, R*, peaks, the comparison with the
+        cross-run set-2 pairs, the bullets and README."""
+        from bench.timing import sample_stats
+        from prophetkv.scoring import top_p_count
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        ids = {"0.5b": "Qwen/Qwen2.5-0.5B-Instruct", "1.5b": "Qwen/Qwen2.5-1.5B-Instruct",
+               "3b": "Qwen/Qwen2.5-3B-Instruct"}
+        disp = {"0.5b": "Qwen2.5-0.5B", "1.5b": "Qwen2.5-1.5B", "3b": "Qwen2.5-3B"}
+        TAGS = ("0.5b", "1.5b", "3b")
+        SHAPES = [(0, 6005, 45), (1, 5823, 41), (2, 5938, 42)]
+        D, S, stamps, load0 = {}, {}, [], []
+        for tag in TAGS:
+            for k in ("cudnn", "default"):
+                name = f"timing_{tag}_n3_p0.2_kernel_{k}.json"
+                d = _load(name)
+                self.assertEqual((d["model"], d["n"], d["start"], d["warmups"], d["repeats"], d["p"],
+                                  d["masked_attention"], d["cudnn_masked"], d["layout"], d["softmax_domain"],
+                                  d["dataset"], d["check_layer"], d["torch"], d["gpu"]),
+                                 (ids[tag], 3, 0, 2, 20, 0.2, k, True if k == "cudnn" else None, "raw",
+                                  "context", "../ref/cacheblend-ref/inputs/musique_s.json", 1,
+                                  "2.12.1+cu130", "NVIDIA GeForce RTX 5080 Laptop GPU"), name)
+                self.assertEqual([(e["index"], e["C"], e["Q"]) for e in d["examples"]], SHAPES, name)
+                self.assertEqual(len(d["loadavg"]), 3)
+                self.assertTrue(all(0.0 <= x < 24.0 for x in d["loadavg"]), name)
+                stamps.append(d["timestamp"])
+                load0.append(d["loadavg"][0])
+                pooled = {"full": [], "cacheblend": [], "prophetkv": [], "chunks": []}
+                for e in d["examples"]:
+                    for m in ("full", "cacheblend", "prophetkv"):
+                        self.assertEqual(len(e["modes"][m]["samples_ms"]), 20, (name, m))
+                        pooled[m] += e["modes"][m]["samples_ms"]
+                    self.assertEqual(len(e["chunks_samples_ms"]), 20, name)
+                    pooled["chunks"] += e["chunks_samples_ms"]
+                for m, xs in pooled.items():
+                    self.assertEqual(len(xs), 60, (name, m))
+                    self.assertEqual(d["summary"][m]["mean_ms"], round(sample_stats(xs)["mean"], 2), (name, m))
+                D[(tag, k)] = d
+                S[(tag, k)] = d["summary"]
+        self.assertEqual(stamps, sorted(stamps))  # cudnn then default, 0.5b -> 1.5b -> 3b
+
+        def um(s):
+            return s.replace("-", "\u2212")
+
+        def rs(s, m):
+            return s["chunks"]["mean_ms"] / (s["full"]["mean_ms"] - s[m]["mean_ms"])
+
+        for tag in TAGS:
+            for k in ("cudnn", "default"):
+                s = S[(tag, k)]
+                row = (f"| {disp[tag]} | `--masked-attention {k}` | {s['full']['mean_ms']:.2f} | {s['cacheblend']['mean_ms']:.2f} | "
+                       f"{s['prophetkv']['mean_ms']:.2f} | {s['chunks']['mean_ms']:.2f} | {rs(s, 'cacheblend'):.2f} | "
+                       f"{rs(s, 'prophetkv'):.2f} | {s['prophetkv']['mean_peak_mb']:.1f} |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+
+        def diff(tag, m):
+            return S[(tag, "default")][m]["mean_ms"] - S[(tag, "cudnn")][m]["mean_ms"]
+
+        self.assertEqual({tag: [round(diff(tag, m), 2) for m in ("full", "cacheblend", "prophetkv", "chunks")]
+                          for tag in TAGS},
+                         {"0.5b": [1.42, 13.51, 14.52, 2.03], "1.5b": [3.93, 32.0, 32.56, 8.84],
+                          "3b": [3.48, 59.09, 62.15, 5.37]})
+        rr = {(tag, k, m): rs(S[(tag, k)], m) for tag in TAGS for k in ("cudnn", "default")
+              for m in ("cacheblend", "prophetkv")}
+        self.assertEqual([f"{rr[('0.5b', k, m)]:.4f}" for k in ("cudnn", "default") for m in ("cacheblend", "prophetkv")],
+                         ["1.9758", "2.1811", "2.2854", "2.5965"])
+        self.assertEqual([f"{rr[('1.5b', k, m)]:.4f}" for k in ("cudnn", "default") for m in ("cacheblend", "prophetkv")],
+                         ["1.6259", "1.7225", "1.8219", "1.9460"])
+        self.assertEqual([f"{rr[('3b', k, m)]:.4f}" for k in ("cudnn", "default") for m in ("cacheblend", "prophetkv")],
+                         ["1.5986", "1.6815", "1.7636", "1.8751"])
+        dR = {tag: [rr[(tag, "default", m)] - rr[(tag, "cudnn", m)] for m in ("cacheblend", "prophetkv")]
+              for tag in TAGS}
+        self.assertEqual([f"{dR[t][i]:+.3f}" for t in TAGS for i in (0, 1)],
+                         ["+0.310", "+0.415", "+0.196", "+0.224", "+0.165", "+0.194"])
+
+        # the cross-run set-2 pairs recomputed from their stored files
+        S2 = {"0.5b": (_load("timing_0.5b_n3_cudnn_r20.json")["summary"],
+                       _load("timing_0.5b_n3_default_attn.json")["summary"]),
+              "1.5b": (_load("timing_1.5b_n3_cudnn.json")["summary"],
+                       _load("timing_1.5b_n3_default_attn.json")["summary"]),
+              "3b": (_load("timing_3b_n3_cudnn.json")["summary"],
+                     _load("timing_3b_n3_default_attn.json")["summary"])}
+        d2 = {tag: [rs(S2[tag][1], m) - rs(S2[tag][0], m) for m in ("cacheblend", "prophetkv")] for tag in TAGS}
+        self.assertEqual([f"{d2[t][i]:+.3f}" for t in TAGS for i in (0, 1)],
+                         ["+0.373", "+0.469", "+0.200", "+0.236", "+0.196", "+0.219"])
+        self.assertEqual([(dR[t][i] > 0) == (d2[t][i] > 0) for t in TAGS for i in (0, 1)], [True] * 6)
+        dm = {tag: [dR[tag][i] - d2[tag][i] for i in (0, 1)] for tag in TAGS}
+        self.assertEqual([um(f"{dm[t][i]:+.3f}") for t in TAGS for i in (0, 1)],
+                         ["\u22120.063", "\u22120.053", "\u22120.004", "\u22120.013", "\u22120.031", "\u22120.025"])
+        self.assertEqual((f"{min(abs(x) for v in dm.values() for x in v):.3f}",
+                          f"{max(abs(x) for v in dm.values() for x in v):.3f}"), ("0.004", "0.063"))
+
+        # bullets
+        fulls = [S[(t, k)]["full"]["mean_ms"] for t in TAGS for k in ("cudnn", "default")]
+        chs = [S[(t, k)]["chunks"]["mean_ms"] for t in TAGS for k in ("cudnn", "default")]
+        s2full = [s["full"]["mean_ms"] for t in TAGS for s in S2[t]]
+        s2ch = [s["chunks"]["mean_ms"] for t in TAGS for s in S2[t]]
+        self.assertEqual((f"{min(fulls):.2f}", f"{max(fulls):.2f}", f"{min(chs):.2f}", f"{max(chs):.2f}"),
+                         ("146.30", "881.55", "189.28", "1007.60"))
+        self.assertEqual((f"{min(s2full):.2f}", f"{max(s2full):.2f}", f"{min(s2ch):.2f}", f"{max(s2ch):.2f}"),
+                         ("109.56", "659.71", "141.45", "731.38"))
+        self.assertEqual((f"{min(load0):.1f}", f"{max(load0):.1f}"), ("5.3", "13.0"))
+        b1 = (f"Session: the six runs are the slow loaded profile \u2014 full prefill {min(fulls):.2f}\u2013{max(fulls):.2f} ms and chunk prefill "
+              f"{min(chs):.2f}\u2013{max(chs):,.2f} ms against {min(s2full):.2f}\u2013{max(s2full):.2f} and "
+              f"{min(s2ch):.2f}\u2013{max(s2ch):.2f} ms in the set-2 runs above (load average {min(load0):.1f}\u2013{max(load0):.1f} on 24 cores at the "
+              f"run starts, from the JSON `loadavg`). The default run of each size came second and its controls are higher (full "
+              f"+" + " / +".join(f"{diff(t, 'full'):.2f}" for t in TAGS) + " ms = +"
+              + " % / +".join(f"{diff(t, 'full') / S[(t, 'cudnn')]['full']['mean_ms'] * 100:.2f}" for t in TAGS) + " %; chunks +"
+              + " / +".join(f"{diff(t, 'chunks'):.2f}" for t in TAGS) + " ms = +"
+              + " % / +".join(f"{diff(t, 'chunks') / S[(t, 'cudnn')]['chunks']['mean_ms'] * 100:.2f}" for t in TAGS) + " %), so drift runs against "
+              f"the default kernel; absolute times do not compare with the set-2 runs, the within-pair differences do.")
+        self.assertIn(b1, norm)
+
+        parts = []
+        for t in TAGS:
+            parts.append(f"{disp[t].replace('Qwen2.5-', '')} {dR[t][0]:+.3f} / {dR[t][1]:+.3f} "
+                         + ("queries " if t == "0.5b" else "")
+                         + f"({rr[(t, 'cudnn', 'cacheblend')]:.2f} \u2192 {rr[(t, 'default', 'cacheblend')]:.2f}, "
+                         f"{rr[(t, 'cudnn', 'prophetkv')]:.2f} \u2192 {rr[(t, 'default', 'prophetkv')]:.2f}; "
+                         f"{dR[t][0] / rr[(t, 'cudnn', 'cacheblend')] * 100:+.1f} % / {dR[t][1] / rr[(t, 'cudnn', 'prophetkv')] * 100:+.1f} %)")
+        b2 = ("In break-even terms (`R* = chunks / (full \u2212 mode)`) the default kernel raises R* at every size and for both rules: "
+              + ", ".join(parts[:2]) + " and " + parts[2] + " (CacheBlend / ProphetKV). The cross-run set-2 pairs gave "
+              + ", ".join(f"{d2[t][0]:+.3f} / {d2[t][1]:+.3f}" for t in TAGS[:2]) + " and "
+              + f"{d2['3b'][0]:+.3f} / {d2['3b'][1]:+.3f}: the same sign in all six cells and the same magnitude to "
+              + f"{min(abs(x) for v in dm.values() for x in v):.3f}\u2013{max(abs(x) for v in dm.values() for x in v):.3f} queries (0.5B "
+              + " / ".join(um(f"{dm['0.5b'][i]:+.3f}") for i in (0, 1)) + ", 1.5B "
+              + " / ".join(um(f"{dm['1.5b'][i]:+.3f}") for i in (0, 1)) + ", 3B "
+              + " / ".join(um(f"{dm['3b'][i]:+.3f}") for i in (0, 1)) + ", same-session minus set 2).")
+        self.assertIn(b2, norm)
+
+        b3 = ("The kernel gap in absolute terms (default \u2212 cuDNN): "
+              + " / ".join(f"{diff('0.5b', m):+.2f}" for m in ("cacheblend", "prophetkv")) + " ms on CacheBlend / ProphetKV at 0.5B ("
+              + " / ".join(f"{S[('0.5b', 'default')][m]['mean_ms'] / S[('0.5b', 'cudnn')][m]['mean_ms']:.2f}x" for m in ("cacheblend", "prophetkv"))
+              + " the cuDNN time), " + " / ".join(f"{diff('1.5b', m):+.2f}" for m in ("cacheblend", "prophetkv")) + " ms at 1.5B ("
+              + " / ".join(f"{S[('1.5b', 'default')][m]['mean_ms'] / S[('1.5b', 'cudnn')][m]['mean_ms']:.2f}x" for m in ("cacheblend", "prophetkv"))
+              + ") and " + " / ".join(f"{diff('3b', m):+.2f}" for m in ("cacheblend", "prophetkv")) + " ms at 3B ("
+              + " / ".join(f"{S[('3b', 'default')][m]['mean_ms'] / S[('3b', 'cudnn')][m]['mean_ms']:.2f}x" for m in ("cacheblend", "prophetkv"))
+              + ").")
+        self.assertIn(b3, norm)
+
+        pk_lo = S[("0.5b", "default")]["prophetkv"]["mean_peak_mb"] - S[("0.5b", "cudnn")]["prophetkv"]["mean_peak_mb"]
+        pk_mid = S[("1.5b", "default")]["prophetkv"]["mean_peak_mb"] - S[("1.5b", "cudnn")]["prophetkv"]["mean_peak_mb"]
+        pk_hi = S[("3b", "default")]["prophetkv"]["mean_peak_mb"] - S[("3b", "cudnn")]["prophetkv"]["mean_peak_mb"]
+        self.assertEqual((f"{pk_lo:.1f}", f"{pk_mid:.1f}", f"{pk_hi:.1f}"), ("9.9", "0.8", "0.0"))
+        b4 = (f"Which kernel ran is recorded in the JSONs (round-45 metadata): all three `cudnn` files have `cudnn_masked` true and all three "
+              f"`default` files have it null. The ProphetKV peak memory is {pk_lo:.1f} MB lower with cuDNN at 0.5B "
+              f"({S[('0.5b', 'cudnn')]['prophetkv']['mean_peak_mb']:.1f} against {S[('0.5b', 'default')]['prophetkv']['mean_peak_mb']:.1f} MB), "
+              f"{pk_mid:.1f} MB lower at 1.5B ({S[('1.5b', 'cudnn')]['prophetkv']['mean_peak_mb']:.1f} against "
+              f"{S[('1.5b', 'default')]['prophetkv']['mean_peak_mb']:.1f}) and equal at 3B ({S[('3b', 'cudnn')]['prophetkv']['mean_peak_mb']:.1f} MB).")
+        self.assertIn(b4, norm)
+
+        Rrows = [top_p_count(C, 0.2) + Q for _, C, Q in SHAPES]
+        self.assertEqual(Rrows, [1246, 1205, 1229])
+        b5 = ("Scope: Musique examples 0\u20132 (C / Q = 6,005 / 45, 5,823 / 41, 5,938 / 42; R = " + " / ".join(f"{r:,}" for r in Rrows)
+              + " rows = selected + query), one GPU, 20 repeats after 2 warm-ups per mode, 60 samples per mode; at each size the `cudnn` and "
+              f"`default` runs are same-session and back to back (cudnn then default) in the loaded profile (full {min(fulls):.2f}\u2013{max(fulls):.2f} ms); "
+              "both are forced kernel paths on the current engine (`--masked-attention cudnn` / `default`); at R > 400 rows the default `auto` "
+              "behaves as the `cudnn` run.")
+        self.assertIn(b5, norm)
+
+        rdme = ("A same-session default / cuDNN pair at p = 0.2 (n = 3, all three sizes; "
+                "`bench/results/timing_{0.5b,1.5b,3b}_n3_p0.2_kernel_{cudnn,default}.json`) confirms the direction of the cross-run set-2 pairs: "
+                "the default kernel raises R* at every size by "
+                + " / ".join(f"{dR[t][0]:.3f} / {dR[t][1]:.3f}" for t in TAGS[:1]) + " (0.5B), "
+                + " / ".join(f"{dR[t][0]:.3f} / {dR[t][1]:.3f}" for t in TAGS[1:2]) + " (1.5B) and "
+                + " / ".join(f"{dR[t][0]:.3f} / {dR[t][1]:.3f}" for t in TAGS[2:]) + " (3B) queries (CacheBlend / ProphetKV) (FINDINGS \u00a74).")
+        self.assertIn(rdme, readme)
+
 if __name__ == "__main__":
     unittest.main()
