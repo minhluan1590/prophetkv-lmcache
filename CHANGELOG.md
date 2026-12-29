@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-29
 
+- `8d1a855` docs: test count 437
+- `6fe8c0e` docs: unmasked-flash + query-block LSE split probe at 0.5B, 1.5B and 3B + stored test
+- `0fb8cda` docs: rounds 26–27 review fixes (1 agent: DECISIONS row number, convention, test pins, bf16 model tests)
+- `6b2f35a` bench: LSE-split Stage I attention probe at 0.5B, 1.5B and 3B (stage1_lse_split_*_example0_cudnn.json)
+- `d6d26fc` bench: stage1_lse_split.py — probe of unmasked flash context attention + LSE query-block combine
+- `b45578e` docs: refresh CHANGELOG snapshot (289 commits, through 3a4aef4)
 - `3a4aef4` docs: test count 426
 - `5cd88a0` docs: bf16 Stage I first-token probe vs dense probe + stored test
 - `1641711` bench: 3B first-token probe with bf16 Stage I (first_token_3b_n150_p02_bf16stage1.json)
