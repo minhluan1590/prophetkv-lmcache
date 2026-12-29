@@ -93,7 +93,10 @@ class TestLseSplitOnTinyModel(unittest.TestCase):
 
 class TestLseSplitOnFloat64Model(unittest.TestCase):
     """The float64 accumulation branch (``acc = float64`` when q.dtype is
-    float64) and the alpha cast to float64, on the float64 CPU model."""
+    float64), on the float64 CPU model.  On this model ``q`` is already
+    float64, so the branch is caught by the allclose checks against the
+    dense ``query_pass``; the bf16 -> float32 accumulation is covered by
+    the bf16-model test below."""
 
     @classmethod
     def setUpClass(cls):
@@ -114,6 +117,35 @@ class TestLseSplitOnFloat64Model(unittest.TestCase):
         self.assertTrue(torch.equal(self.dense["k_q"][0], v["k_q"][0]))
         self.assertTrue(torch.equal(self.dense["v_q"][0], v["v_q"][0]))
         self.assertTrue(torch.allclose(self.dense["k_q"][-1], v["k_q"][-1], atol=1e-9))
+
+
+
+class TestLseSplitOnBf16Model(unittest.TestCase):
+    """The bf16 -> float32 accumulation (``acc = float32`` when q.dtype is
+    bfloat16) on the bf16 CPU model: alpha comes back as float32 through
+    the cast of the bf16 score matmul, the outputs stay close to the
+    engine's dense ``query_pass`` (alpha is fp32-accurate in both paths)
+    and the logits keep the model dtype."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.model = make_model().to(torch.bfloat16)
+        cls.engine = BlendEngine(cls.model)
+        cls.query_ids = torch.arange(20, 25)
+        states = [cls.engine.chunk_kv(c) for c in (torch.arange(1, 9), torch.arange(9, 17))]
+        cls.ctx_k, cls.ctx_v = cls.engine.assemble_context(states)
+        cls.dense = cls.engine.query_pass(cls.ctx_k, cls.ctx_v, cls.query_ids)
+
+    def test_matches_dense_outputs(self):
+        v = query_pass_lse_split(self.engine, self.ctx_k, self.ctx_v, self.query_ids)
+        self.assertEqual(self.dense["alpha"].dtype, torch.float32)
+        self.assertEqual(v["alpha"].dtype, torch.float32)
+        self.assertEqual(v["logits"].dtype, torch.bfloat16)
+        self.assertTrue(torch.allclose(self.dense["alpha"], v["alpha"], atol=1e-2))
+        self.assertTrue(torch.allclose(self.dense["logits"].float(), v["logits"].float(), atol=0.05))
+        self.assertTrue(torch.equal(self.dense["k_q"][0], v["k_q"][0]))
+        self.assertTrue(torch.equal(self.dense["v_q"][0], v["v_q"][0]))
+        self.assertTrue(torch.allclose(self.dense["k_q"][-1].float(), v["k_q"][-1].float(), atol=0.05))
 
 
 if __name__ == "__main__":

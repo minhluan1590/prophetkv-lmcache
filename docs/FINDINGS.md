@@ -2027,8 +2027,10 @@ Two caveats, both measured:
   was in place. The stored JSONs do not record which kernel ran.
 
 **CUDA-event timing on the current engine at 0.5B, 1.5B and 3B (Musique
-examples 0–2, p = 0.2, check_layer = 1)** (`bench/timing.py --warmups 2
---repeats 20`; `bench/results/timing_0.5b_n3_cudnn_r20.json`,
+examples 0–2, p = 0.2, check_layer = 1)** (`bench/timing.py --model
+Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --warmups 2 --repeats 20`;
+`bench/results/timing_0.5b_n3_cudnn_r20.json`,
 `timing_1.5b_n3_cudnn.json`, `timing_3b_n3_cudnn.json`; context 5,823–6,005
 tokens, query 41–45; each mode warmed twice on the example's own shapes
 (cuDNN plans build there), then 20 timed calls per example, 60 pooled
@@ -2038,11 +2040,11 @@ the timing, three-clock and stage-profile tables are rounded half-up from
 the statistic recomputed on the stored per-call samples.  Two-decimal
 cells, the default-kernel difference column, the p-sweep ratio / R*
 columns and derived prose shares, diffs and percentages are computed from
-the stored summaries, except values from recomputed sample means (the
-p-sweep gap column and fit prose; the Stage I attention probes' stored
-speedup fields, from unrounded samples, and the bf16 scale-of-prize
-percentages; the README probe ratios) and the three-clock shortfall and
-gap prose (per-repeat clocks):
+the stored summaries, except values not read from a summary field: the
+p-sweep gap column and fit prose, the bf16 scale-of-prize percentages and
+the README probe ratios (recomputed sample means); the Stage I attention
+probes' speedup fields (stored by the probes, from their unrounded
+samples); and the three-clock shortfall and gap prose (per-repeat clocks):
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|
@@ -2138,8 +2140,10 @@ Reading:
   one GPU; relative numbers, not vLLM/LMCache serving latency.
 
 **Masked-attention kernel: cuDNN (`auto`) vs the default SDPA kernel on the
-current engine** (`bench/timing.py --masked-attention default --warmups 2
---repeats 20`, Musique examples 0–2, same shapes as the table above;
+current engine** (`bench/timing.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --masked-attention
+default --warmups 2 --repeats 20`, Musique examples 0–2, same shapes as the
+table above;
 `bench/results/timing_{0.5b,1.5b,3b}_n3_default_attn.json` against
 `timing_{0.5b_n3_cudnn_r20,1.5b_n3_cudnn,3b_n3_cudnn}.json`; the JSONs
 record `masked_attention` `default` and `auto`):
@@ -2181,8 +2185,9 @@ partial-reuse call, which is why it is the default.
 **GPU time vs p at 3B: the partial-reuse cost grows about linearly with the
 number of selected tokens (Qwen2.5-3B-Instruct, Musique example 0, current
 engine)**
-(`bench/timing.py --n 1 --start 0 --modes full,cacheblend,prophetkv
---warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}`;
+(`bench/timing.py --model Qwen/Qwen2.5-3B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}`;
 `bench/results/timing_3b_n1_p{0.1,0.2,0.3,0.5}.json`; C = 6,005, Q = 45,
 20 timed calls per mode and p after 2 warm-ups).  The selected token count
 at each p is example 0 of the stored 3B sweep (`musique_3b_n150_sweep_p*.json`:
@@ -2233,9 +2238,10 @@ Reading:
 
 **GPU-time p sweep at 0.5B and 1.5B: the partial-reuse slope scales with model
 size (Musique example 0, current engine)**
-(`bench/timing.py --n 1 --start 0 --modes full,cacheblend,prophetkv
---warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}` at Qwen2.5-0.5B-Instruct and
-Qwen2.5-1.5B-Instruct; `bench/results/timing_{0.5b,1.5b}_n1_p{0.1,0.2,0.3,0.5}.json`;
+(`bench/timing.py --model Qwen/Qwen2.5-{0.5B,1.5B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}`;
+`bench/results/timing_{0.5b,1.5b}_n1_p{0.1,0.2,0.3,0.5}.json`;
 C = 6,005, Q = 45, 20 timed calls per mode and p after 2 warm-ups).  The
 selected token count at each p is example 0 of the stored sweep for that size
 (`musique_{0.5b,1.5b}_n150_sweep_p*.json`: `selected` 600 / 1,201 / 1,801 /
@@ -2308,9 +2314,9 @@ Reading:
 
 **GPU-time p sweep below p = 0.1: the linear fit holds at 1.5B and 3B but
 over-predicts the saving at 0.5B (Musique example 0, current engine)**
-(`bench/timing.py --n 1 --start 0 --modes full,cacheblend,prophetkv
---warmups 2 --repeats 20 --p 0.02` and `--p 0.05` at Qwen2.5-0.5B-Instruct,
-Qwen2.5-1.5B-Instruct and Qwen2.5-3B-Instruct;
+(`bench/timing.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p 0.02` and `--p 0.05`;
 `bench/results/timing_{0.5b,1.5b,3b}_n1_p{0.02,0.05}.json`; C = 6,005,
 Q = 45, 20 timed calls per mode and p after 2 warm-ups, run back to back per
 size).  The selected count is `floor(p × C)`: 120 tokens at p = 0.02 and 300

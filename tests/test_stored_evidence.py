@@ -1904,6 +1904,10 @@ class TestStoredEvidence(unittest.TestCase):
                                  (1, 0, 2, 20, float(p)))
                 self.assertEqual((d["layout"], d["softmax_domain"], d["masked_attention"]),
                                  ("raw", "context", "auto"))
+                self.assertEqual(d["model"],
+                                 {"0.5b": "Qwen/Qwen2.5-0.5B-Instruct",
+                                  "1.5b": "Qwen/Qwen2.5-1.5B-Instruct"}[tag])
+                self.assertEqual(d["dataset"], "../ref/cacheblend-ref/inputs/musique_s.json")
                 ex = d["examples"][0]
                 self.assertEqual((ex["index"], ex["C"], ex["Q"]), (0, 6005, 45))
                 self.assertEqual(list(ex["modes"]), ["full", "cacheblend", "prophetkv"])
@@ -2095,6 +2099,10 @@ class TestStoredEvidence(unittest.TestCase):
                       f"prefill from {S05['0.1']['chunks']['mean_ms']:.2f} to {S05['0.5']['chunks']['mean_ms']:.2f} "
                       f"ms ({dc['0.5b']:+.1f} %) and from {S15['0.1']['chunks']['mean_ms']:.2f} to "
                       f"{S15['0.5']['chunks']['mean_ms']:.2f} ms ({dc['1.5b']:+.1f} %)", norm)
+        # command header: the quoted bench/timing.py command must carry --dataset (required)
+        self.assertIn("`bench/timing.py --model Qwen/Qwen2.5-{0.5B,1.5B}-Instruct --dataset "
+                      "../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes "
+                      "full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}`", norm)
         # README sentence
         self.assertIn(f"The same sweep at 0.5B and 1.5B (`timing_{{0.5b,1.5b}}_n1_p{{0.1,0.2,0.3,0.5}}.json`) "
                       f"puts ProphetKV at {pkr['0.5b']}x of full at 0.5B and {pkr['1.5b']}x at 1.5B "
@@ -2133,6 +2141,11 @@ class TestStoredEvidence(unittest.TestCase):
                                  (1, 0, 2, 20, float(p)), (tag, p))
                 self.assertEqual((d["layout"], d["softmax_domain"], d["masked_attention"]),
                                  ("raw", "context", "auto"))
+                self.assertEqual(d["model"],
+                                 {"0.5b": "Qwen/Qwen2.5-0.5B-Instruct",
+                                  "1.5b": "Qwen/Qwen2.5-1.5B-Instruct",
+                                  "3b": "Qwen/Qwen2.5-3B-Instruct"}[tag])
+                self.assertEqual(d["dataset"], "../ref/cacheblend-ref/inputs/musique_s.json")
                 ex = d["examples"][0]
                 self.assertEqual((ex["index"], ex["C"], ex["Q"]), (0, 6005, 45))
                 self.assertEqual(list(ex["modes"]), ["full", "cacheblend", "prophetkv"])
@@ -2334,6 +2347,20 @@ class TestStoredEvidence(unittest.TestCase):
                       f"run's full prefill are the more stable reading", text)
         self.assertGreaterEqual(text.count("Scope: one example, 20 repeats, one GPU; relative numbers inside this "
                                            "engine (same caveat as the timing table above)."), 2)
+        # command headers: the quoted bench/timing.py commands must carry --dataset (required)
+        ds = "../ref/cacheblend-ref/inputs/musique_s.json"
+        self.assertIn(f"`bench/timing.py --model Qwen/Qwen2.5-{{0.5B,1.5B,3B}}-Instruct --dataset {ds} "
+                      f"--n 1 --start 0 --modes full,cacheblend,prophetkv --warmups 2 --repeats 20 --p 0.02` "
+                      f"and `--p 0.05`", text)
+        self.assertIn(f"`bench/timing.py --model Qwen/Qwen2.5-{{0.5B,1.5B,3B}}-Instruct --dataset {ds} "
+                      f"--warmups 2 --repeats 20`", text)
+        self.assertIn(f"`bench/timing.py --model Qwen/Qwen2.5-{{0.5B,1.5B,3B}}-Instruct --dataset {ds} "
+                      f"--masked-attention default --warmups 2 --repeats 20`", text)
+        self.assertIn("`bench/timing.py --model Qwen/Qwen2.5-3B-Instruct --dataset "
+                      "../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes "
+                      "full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}`", text)
+        self.assertIn(f"`bench/timing.py --model Qwen/Qwen2.5-{{0.5B,1.5B,3B}}-Instruct --dataset {ds} "
+                      f"--warmups 2 --repeats 20`", readme)
         # README sentence
         def rk(t, p):
             return f"{data[t][0][p]['prophetkv']['mean_ms'] / data[t][0][p]['full']['mean_ms']:.2f}"
@@ -2967,7 +2994,8 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertTrue(all(data[t]["dataset"] == ds for t in tags))
         self.assertEqual(ds, "../ref/cacheblend-ref/inputs/musique_s.json")
         self.assertIn(f"`bench/stage1_lse_split.py --dataset {ds} --warmups 2 --repeats 10`", text)
-        self.assertIn("speedup fields, from unrounded samples", text)
+        self.assertIn("Stage I attention probes' speedup fields (stored by the probes, from "
+                      "their unrounded samples)", text)
         self.assertNotIn("probes' speedup ratios", text)
 
 if __name__ == "__main__":

@@ -391,8 +391,10 @@ the masked Stage II attention uses the cuDNN kernel on CUDA
 numbers inside this HF engine; the cuDNN path also has a one-time plan build
 per context shape.
 
-On the current engine, timed to completion (`bench/timing.py --warmups 2
---repeats 20`, 3 Musique examples, 60 pooled samples per mode;
+On the current engine, timed to completion (`bench/timing.py --model
+Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --warmups 2 --repeats 20`, 3
+Musique examples, 60 pooled samples per mode;
 `bench/results/timing_{0.5b,1.5b,3b}_n3_cudnn*.json`): at 0.5B / 1.5B / 3B
 full prefill is 109.6 / 326.9 / 655.7 ms, CacheBlend 37.4 / 94.2 / 186.2,
 ProphetKV 45.1 / 105.1 / 206.4, naive 12.1 / 22.1 / 37.8 — so on GPU time
