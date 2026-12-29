@@ -7,6 +7,10 @@ listed yet.
 
 ## 2026-12-29
 
+- `8cea78d` docs: test count 492
+- `71590e7` docs: fold round-43 fresh-eyes review (pre-switch qualifier on the below-0.1 sweep, gain bound 0.075, rows per example, scoped claim, pins)
+- `de27dd5` bench: mask_position_paired validates the probe shape and reports malformed files without a traceback
+- `73b452e` docs: refresh CHANGELOG snapshot (383 commits, through fbfc4af)
 - `fbfc4af` docs: test count 491
 - `69c4e2c` docs: R* on the default kernel — break-even tables from the stored timing runs, README sentence, stored-evidence test
 - `a9791c2` docs: fold round-42 fresh-eyes review (bounds, peak wording, pins, README wording)
