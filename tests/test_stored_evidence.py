@@ -2489,6 +2489,12 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{rstar_pair('1.5b', '0.02')} (1.5B) and {rstar_pair('3b', '0.02')} (3B) queries at "
                       f"p = 0.02, and {rstar_pair('0.5b', '0.05')}, {rstar_pair('1.5b', '0.05')} and "
                       f"{rstar_pair('3b', '0.05')} at p = 0.05", text)
+        chs = [" / ".join(f"{data[t][0][p]['chunks']['mean_ms']:.2f}" for p in newp) for t in tags]
+        self.assertEqual(chs, ["141.27 / 142.06", "362.95 / 366.04", "724.14 / 729.00"])
+        self.assertIn(f"chunk prefill {chs[0]} ms at 0.5B, {chs[1]} ms at 1.5B and {chs[2]} ms at 3B at "
+                      f"p = 0.02 / 0.05", text)
+        self.assertIn("GPU-time p sweep below p = 0.1: the linear fit holds at 1.5B and 3B but "
+                      "over-predicts the saving at 0.5B", text)
         def pcb(t, p):
             s = data[t][0][p]
             return f"{s['prophetkv']['mean_ms'] / s['cacheblend']['mean_ms']:.2f}x"
@@ -2508,10 +2514,18 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{pcb('1.5b', '0.02')} / {pcb('1.5b', '0.05')} (1.5B) and "
                       f"{pcb('3b', '0.02')} / {pcb('3b', '0.05')} (3B) the CacheBlend time at p = 0.02 / 0.05 "
                       f"(gaps {gap('0.5b', '0.02')} / {gap('0.5b', '0.05')}, {gap('1.5b', '0.02')} / "
-                      f"{gap('1.5b', '0.05')} and {gap('3b', '0.02')} / {gap('3b', '0.05')} ms): the ratio rises "
-                      f"as p falls, close to the difference between the two rules' fitted intercepts "
-                      f"({idiff} ms from the four-point fits), against {pcb('0.5b', '0.5')} / "
-                      f"{pcb('1.5b', '0.5')} / {pcb('3b', '0.5')} at p = 0.5", text)
+                      f"{gap('1.5b', '0.05')} and {gap('3b', '0.02')} / {gap('3b', '0.05')} ms)", text)
+        def dev(t):
+            g = data[t][1]["0.02"]["prophetkv"] - data[t][1]["0.02"]["cacheblend"]
+            d = data[t][2]["prophetkv"][0] - data[t][2]["cacheblend"][0]
+            return g - d
+        devs = " / ".join(f"{dev(t):+.2f}".replace("-", "\u2212") for t in tags)
+        self.assertEqual(devs, "+0.23 / +1.56 / \u22120.32")
+        self.assertIn(f"The gap at p = 0.02 is close in size to the difference between the two rules' fitted "
+                      f"intercepts ({idiff} ms from the four-point fits; the deviations are {devs} ms), and "
+                      f"ProphetKV's ratio to CacheBlend is largest at the smallest p "
+                      f"({pcb('0.5b', '0.02')} / {pcb('1.5b', '0.02')} / {pcb('3b', '0.02')} at p = 0.02 against "
+                      f"{pcb('0.5b', '0.5')} / {pcb('1.5b', '0.5')} / {pcb('3b', '0.5')} at p = 0.5)", text)
         nar = ((data["1.5b"][1]["0.02"]["prophetkv"] - data["1.5b"][1]["0.02"]["cacheblend"])
                - (data["1.5b"][1]["0.05"]["prophetkv"] - data["1.5b"][1]["0.05"]["cacheblend"]))
         self.assertEqual(f"{nar:.2f}", "0.33")
@@ -2536,10 +2550,17 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(rise, "+0.9 % / +0.8 % / +0.6 %")
         rv = ", ".join(f"{data[t][0]['0.02']['full']['mean_ms']:.2f} \u2192 {data[t][0]['0.05']['full']['mean_ms']:.2f}"
                        for t in tags)
-        self.assertIn(f"The full prefill of this run matches the earlier p = 0.1 run within {ceil1(dfull):.1f} % "
-                      f"({fv}) and the chunk prefill within {ceil1(dchunk):.1f} % ({cv} ms); within this session the "
-                      f"full prefill rises {rise} from p = 0.02 to p = 0.05 ({rv} ms), so the ratios to the same "
-                      f"run's full prefill are the more stable reading", text)
+        d05f = max(abs(100 * (data[t][0]["0.05"]["full"]["mean_ms"] / data[t][0]["0.1"]["full"]["mean_ms"] - 1))
+                   for t in tags)
+        d05c = max(abs(100 * (data[t][0]["0.05"]["chunks"]["mean_ms"] / data[t][0]["0.1"]["chunks"]["mean_ms"] - 1))
+                   for t in tags)
+        self.assertEqual((f"{ceil1(d05f):.1f}", f"{ceil1(d05c):.1f}"), ("1.6", "2.8"))
+        self.assertIn(f"The full prefill of the p = 0.02 run matches the earlier p = 0.1 run within "
+                      f"{ceil1(dfull):.1f} % ({fv}) and the chunk prefill within {ceil1(dchunk):.1f} % ({cv} ms); "
+                      f"the p = 0.05 run's full prefill is within {ceil1(d05f):.1f} % and its chunk prefill "
+                      f"within {ceil1(d05c):.1f} % of the same p = 0.1 run (the largest gaps are at 3B). Within "
+                      f"this session the full prefill rises {rise} from p = 0.02 to p = 0.05 ({rv} ms), so the "
+                      f"ratios to the same run's full prefill are the more stable reading", text)
         self.assertGreaterEqual(text.count("Scope: one example, 20 repeats, one GPU; relative numbers inside this "
                                            "engine (same caveat as the timing table above)."), 2)
         # command headers: the quoted bench/timing.py commands must carry --dataset (required)

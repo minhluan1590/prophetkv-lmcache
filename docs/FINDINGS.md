@@ -2041,10 +2041,11 @@ the statistic recomputed on the stored per-call samples.  Two-decimal
 cells, the default-kernel difference column, the p-sweep ratio / R*
 columns and derived prose shares, diffs and percentages are computed from
 the stored summaries, except values not read from a summary field: the
-p-sweep gap column and fit prose, the bf16 scale-of-prize percentages and
-the README probe ratios (recomputed sample means); the Stage I attention
-probes' speedup fields (stored by the probes, from their unrounded
-samples); and the three-clock shortfall and gap prose (per-repeat clocks):
+p-sweep gap column and fit prose and the README probe ratios (recomputed
+sample means); the bf16 scale-of-prize percentages (stored summary means
+times a recomputed sample-mean ratio); the Stage I attention probes'
+speedup fields (stored by the probes, from their unrounded samples); and
+the three-clock shortfall and gap prose (per-repeat clocks):
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|
@@ -2364,18 +2365,23 @@ Reading:
   1.23 (3B) queries at p = 0.02, and 1.59 / 1.71, 1.29 / 1.34 and 1.23 /
   1.27 at p = 0.05.  ProphetKV is 1.28x / 1.25x (0.5B), 1.29x / 1.22x
   (1.5B) and 1.28x / 1.24x (3B) the CacheBlend time at p = 0.02 / 0.05
-  (gaps +6.23 / +6.27, +10.22 / +9.89 and +16.69 / +19.19 ms): the ratio
-  rises as p falls, close to the difference between the two rules' fitted
-  intercepts (6.0 / 8.7 / 17.0 ms from the four-point fits), against 1.14x
-  / 1.08x / 1.07x at p = 0.5.  The 1.5B gap is not monotonic at the bottom
-  end (+10.22 ms at p = 0.02, +9.89 ms at p = 0.05, 0.33 ms narrower).
-* The full prefill of this run matches the earlier p = 0.1 run within 1.1 %
-  (113.87 vs 113.29 ms at 0.5B, 326.27 vs 327.32 at 1.5B, 666.33 vs 659.64
-  at 3B) and the chunk prefill within 2.1 % (141.27 vs 140.84, 362.95 vs
-  363.65, 724.14 vs 709.57 ms); within this session the full prefill rises
-  +0.9 % / +0.8 % / +0.6 % from p = 0.02 to p = 0.05 (113.87 → 114.89,
-  326.27 → 328.73, 666.33 → 670.00 ms), so the ratios to the same run's
-  full prefill are the more stable reading.
+  (gaps +6.23 / +6.27, +10.22 / +9.89 and +16.69 / +19.19 ms).  The gap at
+  p = 0.02 is close in size to the difference between the two rules'
+  fitted intercepts (6.0 / 8.7 / 17.0 ms from the four-point fits; the
+  deviations are +0.23 / +1.56 / −0.32 ms), and ProphetKV's ratio to
+  CacheBlend is largest at the smallest p (1.28x / 1.29x / 1.28x at
+  p = 0.02 against 1.14x / 1.08x / 1.07x at p = 0.5).  The 1.5B gap is not
+  monotonic at the bottom end (+10.22 ms at p = 0.02, +9.89 ms at
+  p = 0.05, 0.33 ms narrower).
+* The full prefill of the p = 0.02 run matches the earlier p = 0.1 run
+  within 1.1 % (113.87 vs 113.29 ms at 0.5B, 326.27 vs 327.32 at 1.5B,
+  666.33 vs 659.64 at 3B) and the chunk prefill within 2.1 % (141.27 vs
+  140.84, 362.95 vs 363.65, 724.14 vs 709.57 ms); the p = 0.05 run's full
+  prefill is within 1.6 % and its chunk prefill within 2.8 % of the same
+  p = 0.1 run (the largest gaps are at 3B).  Within this session the full
+  prefill rises +0.9 % / +0.8 % / +0.6 % from p = 0.02 to p = 0.05
+  (113.87 → 114.89, 326.27 → 328.73, 666.33 → 670.00 ms), so the ratios to
+  the same run's full prefill are the more stable reading.
 * Scope: one example, 20 repeats, one GPU; relative numbers inside this
   engine (same caveat as the timing table above).
 

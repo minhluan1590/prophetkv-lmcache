@@ -124,7 +124,7 @@ class TestLseSplitOnBf16Model(unittest.TestCase):
     """The bf16 -> float32 accumulation (``acc = float32`` when q.dtype is
     bfloat16) on the bf16 CPU model: alpha comes back as float32 through
     the cast of the bf16 score matmul, the outputs stay close to the
-    engine's dense ``query_pass`` (alpha is fp32-accurate in both paths)
+    engine's dense ``query_pass`` (softmax and alpha run in float32 in both paths)
     and the logits keep the model dtype."""
 
     @classmethod
@@ -141,11 +141,12 @@ class TestLseSplitOnBf16Model(unittest.TestCase):
         self.assertEqual(self.dense["alpha"].dtype, torch.float32)
         self.assertEqual(v["alpha"].dtype, torch.float32)
         self.assertEqual(v["logits"].dtype, torch.bfloat16)
-        self.assertTrue(torch.allclose(self.dense["alpha"], v["alpha"], atol=1e-2))
-        self.assertTrue(torch.allclose(self.dense["logits"].float(), v["logits"].float(), atol=0.05))
+        # measured on this model: alpha 3.7e-6, logits 0.0039 (one bf16 step of ~0.008)
+        self.assertTrue(torch.allclose(self.dense["alpha"], v["alpha"], atol=1e-4))
+        self.assertTrue(torch.allclose(self.dense["logits"].float(), v["logits"].float(), atol=0.01))
         self.assertTrue(torch.equal(self.dense["k_q"][0], v["k_q"][0]))
         self.assertTrue(torch.equal(self.dense["v_q"][0], v["v_q"][0]))
-        self.assertTrue(torch.allclose(self.dense["k_q"][-1].float(), v["k_q"][-1].float(), atol=0.05))
+        self.assertTrue(torch.allclose(self.dense["k_q"][-1].float(), v["k_q"][-1].float(), atol=0.01))
 
 
 if __name__ == "__main__":
