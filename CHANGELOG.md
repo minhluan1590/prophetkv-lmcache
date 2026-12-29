@@ -7,6 +7,9 @@ listed yet.
 
 ## 2026-12-29
 
+- `1d7ad09` docs: test count 462
+- `f639928` docs: fold round-35 fresh-eyes review (README grid 3.8 vs 3.6 ms, 25.7 % baseline wording, 1:1 saving claim softened, extra pins)
+- `34536e8` docs: refresh CHANGELOG snapshot (338 commits, through cc1d9f5)
 - `cc1d9f5` docs: test count 461
 - `c4c87bd` docs: engine check at 0.5B p = 0.05 and 0.1 — default kernel wins at 0.05, cuDNN at 0.1; loaded-session drift disclosed
 - `7bf795c` bench: 0.5B SDPA-kernel crossover timing JSONs (p = 0.05 and 0.1, auto vs default, back to back)
