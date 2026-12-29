@@ -27,7 +27,8 @@ next to the measured times:
   mean full prefill time;
 * ``intercept_analytic`` -- the analytic token-rows and attention pairs
   that remain at zero selected tokens (the query rows, and for CacheBlend
-  the full check layer), priced at the mean full prefill time.
+  the full prompt on the layers below the check layer), priced at the mean
+  full prefill time.
 
 No GPU and no timing: every number is arithmetic on the stored JSONs.
 """
@@ -118,8 +119,9 @@ def build(model: str, res_dir: pathlib.Path, probe_path: pathlib.Path,
         with open(fn) as f:
             d = json.load(f)
         meta = (d.get("model"), d.get("n"), d.get("start"), d.get("layout"),
-                d.get("softmax_domain"), d.get("masked_attention"))
-        want = (model, 1, 0, "raw", "context", "auto")
+                d.get("softmax_domain"), d.get("masked_attention"),
+                d.get("check_layer"))
+        want = (model, 1, 0, "raw", "context", "auto", check_layer)
         if meta != want:
             raise ValueError(f"{fn.name}: expected {want}, got {meta}")
         if abs(float(d.get("p", -1)) - p) > 1e-12:
@@ -136,10 +138,16 @@ def build(model: str, res_dir: pathlib.Path, probe_path: pathlib.Path,
     datasets = {d.get("dataset") for _, _, d, _ in raw}
     if len(datasets) != 1:
         raise ValueError(f"timing files name different datasets: {sorted(datasets)}")
+    dataset = datasets.pop()
+    if probe.get("dataset") not in (None, dataset):
+        raise ValueError(f"probe dataset {probe.get('dataset')!r} != timing dataset {dataset!r}")
     wr = {(d.get("warmups"), d.get("repeats")) for _, _, d, _ in raw}
     if len(wr) != 1:
         raise ValueError(f"timing files differ in warmups / repeats: {sorted(wr)}")
     warmups, repeats = wr.pop()
+    env = {(d.get("torch"), d.get("gpu")) for _, _, d, _ in raw}
+    if len(env) != 1:
+        raise ValueError(f"timing files differ in torch / gpu: {sorted(env)}")
     if ex0 is not None and (ex0.get("C"), ex0.get("Q")) != (C, Q):
         raise ValueError(f"probe example 0 has C/Q {ex0.get('C')}/{ex0.get('Q')}, "
                          f"timing examples {C}/{Q}")
@@ -211,12 +219,12 @@ def build(model: str, res_dir: pathlib.Path, probe_path: pathlib.Path,
     return {
         "tool": "bench/cost_vs_timing.py",
         "model": model,
-        "dataset": raw[0][2]["dataset"],
+        "dataset": dataset,
         "num_layers": L,
         "check_layer": check_layer,
         "C": C, "Q": Q,
         "warmups": warmups, "repeats": repeats,
-        "torch": raw[0][2].get("torch"), "gpu": raw[0][2].get("gpu"),
+        "torch": next(iter(env))[0], "gpu": next(iter(env))[1],
         "full": full,
         "files": [_rel(fn) for _, fn, _, _ in raw],
         "probe": _rel(probe_path),

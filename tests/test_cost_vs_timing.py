@@ -38,7 +38,7 @@ def _make_fixture(tmp: pathlib.Path, L=2, C=100, Q=10, probe_p=(0.02, 0.05, 0.1,
         n = cm.top_p_count(C, p)
         for rule in ("cacheblend", "prophetkv"):
             picks[rule][f"{p:g}"] = {"selected": n, "mean_pos": 30.0}
-    probe = {"tool": "bench/mask_position.py", "check_layer": 1,
+    probe = {"tool": "bench/mask_position.py", "check_layer": 1, "dataset": "d.json",
              "models": {"3B": {"model": MODEL, "num_layers": L, "examples": [
                  {"index": 0, "layout": "raw", "C": C, "Q": Q, "picks": picks}]}}}
     probe_path = tmp / "probe.json"
@@ -113,9 +113,10 @@ class TestBuildSynthetic(unittest.TestCase):
         m = r["marginal"]
         self.assertEqual(m["rows_per_1000"], {"cacheblend": 1000, "prophetkv": 2000})
         self.assertEqual(m["rows_ms_per_1000"], {"cacheblend": 454.55, "prophetkv": 909.09})
-        # analytic intercepts at n = 0: CacheBlend runs its check layer over
-        # the full prompt (110 rows, 6105 pairs) plus the query rows of the
-        # partial layer (10 rows, 1055 pairs); ProphetKV runs the query rows
+        # analytic intercepts at n = 0: CacheBlend runs the full prompt on
+        # the layers below the check layer (layer 0 here: 110 rows, 6105
+        # pairs) plus the query rows of the partial layer (10 rows, 1055
+        # pairs); ProphetKV runs the query rows
         # twice in all L = 2 layers: 2 * L * Q = 40 rows, 2 * L * qp = 4220
         # pairs (qp = 10 * 100 + 10 * 11 / 2 = 1055)
         ia = r["intercept_analytic"]
@@ -137,6 +138,27 @@ class TestBuildSynthetic(unittest.TestCase):
             cvt.build("Qwen/Qwen2.5-7B-Instruct", self.res, self.probe, 1)
         with self.assertRaises(ValueError):
             cvt.build(MODEL, self.res, self.probe, 0)  # probe check_layer
+        fn01 = self.res / "timing_3b_n1_p0.02.json"
+        orig01 = fn01.read_text()
+        d01 = json.loads(orig01)
+        d01["check_layer"] = 2
+        fn01.write_text(json.dumps(d01))
+        with self.assertRaisesRegex(ValueError, "expected"):
+            cvt.build(MODEL, self.res, self.probe, 1)
+        fn01.write_text(orig01)
+        probe = json.loads(self.probe.read_text())
+        probe["dataset"] = "other.json"
+        self.probe.write_text(json.dumps(probe))
+        with self.assertRaisesRegex(ValueError, "probe dataset"):
+            cvt.build(MODEL, self.res, self.probe, 1)
+        probe["dataset"] = "d.json"
+        self.probe.write_text(json.dumps(probe))
+        d01 = json.loads(orig01)
+        d01["gpu"] = "another GPU"
+        fn01.write_text(json.dumps(d01))
+        with self.assertRaisesRegex(ValueError, "torch / gpu"):
+            cvt.build(MODEL, self.res, self.probe, 1)
+        fn01.write_text(orig01)
         fn = self.res / "timing_3b_n1_p0.1.json"
         orig = fn.read_text()
         d = json.loads(orig)
