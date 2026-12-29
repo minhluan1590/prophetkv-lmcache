@@ -1,6 +1,7 @@
 """The claims in FINDINGS §4 that rest on stored artifacts stay checkable."""
 
 import json
+import math
 import pathlib
 import unittest
 
@@ -1806,10 +1807,21 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(sh["setup"], "0.5 / 0.2 / 0.2")
         self.assertEqual(sh["kv_scatter"], "0.3 / 0.3 / 0.2")
         self.assertEqual(sh["lm_head"], "0.0 / 0.0 / 0.0")
+        sums = [sum(drop[k][i] for k in labels) for i in range(3)]
+        self.assertEqual(" / ".join(f"{x:.2f}" for x in sums), "14.59 / 58.14 / 132.05")
+        for i, t in enumerate(tags):
+            self.assertLessEqual(abs(sums[i] - tot_drop[i]), 0.011, t)
+        self.assertEqual(f"{sum(old['3B']['summary'][k]['mean_ms'] for k in labels):.2f}", "170.07")
+        self.assertEqual(f"{old['3B']['replica_total']['mean_ms']:.2f}", "170.06")
+        self.assertIn("The 3B stage drops add to 132.05 ms, 0.01 above the replica-total row: in the "
+                      "p = 0.2 3B JSON the stored stage means sum to 170.07 ms while the stored "
+                      "`replica_total` is 170.06 ms.", norm)
         small = [100 * (drop["setup"][i] + drop["kv_scatter"][i] + drop["lm_head"][i]) / tot_drop[i]
                  for i in range(3)]
-        self.assertEqual(f"{max(small):.1f}", "0.8")
-        self.assertIn(f"setup, KV scatter and lm_head together at most {max(small):.1f} %", norm)
+        self.assertEqual(f"{max(small):.4f}", "0.8225")
+        ceil_small = math.ceil(max(small) * 10) / 10
+        self.assertEqual(f"{ceil_small:.1f}", "0.9")
+        self.assertIn(f"setup, KV scatter and lm_head together at most {ceil_small:.1f} %", norm)
         # shares at p = 0.02
         def share(t, k):
             return 100 * new[t]["summary"][k]["mean_ms"] / new[t]["replica_total"]["mean_ms"]
@@ -1867,10 +1879,13 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(f"The engine's `_partial_forward` falls 14.40 / 58.12 / 129.55 ms "
                       f"({' / '.join(f'{x:.1f}' for x in eng_sl)} ms per 1,000) \u2014 within {d_cb} ms per 1,000 "
                       f"of the whole-call CacheBlend slope over the same two p points in the timing sweep "
-                      f"({cb_vals} ms: {' / '.join(f'{x:.1f}' for x in cb_f)} ms per 1,000)", norm)
+                      f"({cb_vals} ms: {' / '.join(f'{x:.1f}' for x in cb_f)} ms per 1,000); the differences are "
+                      f"taken from the unrounded slopes", norm)
         self.assertIn(f"The whole-call ProphetKV slope over those two points is {' / '.join(f'{x:.1f}' for x in pk_f)} "
-                      f"ms per 1,000, {d_pk} ms above the engine `_partial_forward` slope", norm)
-        self.assertIn(f"Almost all of the Stage II drop from p = 0.2 to p = 0.02 is MLP ({sh['mlp']} % of the "
+                      f"ms per 1,000, {d_pk} ms above the engine `_partial_forward` slope (also from the "
+                      f"unrounded slopes) \u2014 the Stage I + selection cost does not depend on p, so the two "
+                      f"come from separate runs (the timing sweep and this breakdown)", norm)
+        self.assertIn(f"Most of the Stage II drop from p = 0.2 to p = 0.02 is MLP ({sh['mlp']} % of the "
                       f"{' / '.join(f'{x:.2f}' for x in tot_drop)} ms replica drop); attention is {sh['attention']} %, "
                       f"q/k/v {sh['qkv_rope']} %, o_proj {sh['o_proj']} %", norm)
         # replica vs engine gap and sample ranges
@@ -1904,14 +1919,17 @@ class TestStoredEvidence(unittest.TestCase):
                       f"run's Stage II `_partial_forward` (18.61 / 22.79 / 37.41 ms) it leaves "
                       f"{' / '.join(f'{x:.2f}' for x in diff)} ms for Stage I plus selection, against "
                       f"`query_pass` + select {' / '.join(f'{x:.2f}' for x in si)} ms from the stage profile at "
-                      f"p = 0.2", norm)
-        self.assertIn(f"is {pct_s} % of the whole call; the pieces come from three separate runs", norm)
+                      f"p = 0.2 (the Stage I cost does not depend on p)", norm)
+        self.assertIn(f"is {pct_s} % relative to the whole call; the pieces come from three separate runs", norm)
         # CacheBlend call vs replica
         cbg = [ts[t]["0.02"]["cacheblend"]["mean_ms"] - new[t]["replica_total"]["mean_ms"] for t in tags]
         self.assertEqual(" / ".join(f"{x:.2f}" for x in cbg), "3.57 / 11.58 / 21.77")
         self.assertIn(f"its p = 0.02 time in the timing sweep (22.48 / 34.67 / 59.79 ms) is "
                       f"{' / '.join(f'{x:.2f}' for x in cbg)} ms above the Stage II replica total "
                       f"(18.91 / 23.09 / 38.02 ms)", norm)
+        # convention sentence: the replica sample ranges are a listed exception
+        self.assertIn("the Stage II breakdown replica sample ranges (min\u2013max of the stored per-call "
+                      "samples)", norm)
         # README
         att3 = " / ".join(f"{new[t]['summary']['attention']['mean_ms']:.2f}" for t in tags)
         tot3 = " / ".join(f"{new[t]['replica_total']['mean_ms']:.2f}" for t in tags)
@@ -2522,7 +2540,8 @@ class TestStoredEvidence(unittest.TestCase):
         devs = " / ".join(f"{dev(t):+.2f}".replace("-", "\u2212") for t in tags)
         self.assertEqual(devs, "+0.23 / +1.56 / \u22120.32")
         self.assertIn(f"The gap at p = 0.02 is close in size to the difference between the two rules' fitted "
-                      f"intercepts ({idiff} ms from the four-point fits; the deviations are {devs} ms), and "
+                      f"intercepts ({idiff} ms from the four-point fits; the deviations, from unrounded values, "
+                      f"are {devs} ms), and "
                       f"ProphetKV's ratio to CacheBlend is largest at the smallest p "
                       f"({pcb('0.5b', '0.02')} / {pcb('1.5b', '0.02')} / {pcb('3b', '0.02')} at p = 0.02 against "
                       f"{pcb('0.5b', '0.5')} / {pcb('1.5b', '0.5')} / {pcb('3b', '0.5')} at p = 0.5)", text)
@@ -2555,6 +2574,9 @@ class TestStoredEvidence(unittest.TestCase):
         d05c = max(abs(100 * (data[t][0]["0.05"]["chunks"]["mean_ms"] / data[t][0]["0.1"]["chunks"]["mean_ms"] - 1))
                    for t in tags)
         self.assertEqual((f"{ceil1(d05f):.1f}", f"{ceil1(d05c):.1f}"), ("1.6", "2.8"))
+        rel = lambda t, k: abs(100 * (data[t][0]["0.05"][k]["mean_ms"] / data[t][0]["0.1"][k]["mean_ms"] - 1))
+        self.assertEqual((max(tags, key=lambda t: rel(t, "full")),
+                          max(tags, key=lambda t: rel(t, "chunks"))), ("3b", "3b"))
         self.assertIn(f"The full prefill of the p = 0.02 run matches the earlier p = 0.1 run within "
                       f"{ceil1(dfull):.1f} % ({fv}) and the chunk prefill within {ceil1(dchunk):.1f} % ({cv} ms); "
                       f"the p = 0.05 run's full prefill is within {ceil1(d05f):.1f} % and its chunk prefill "
@@ -3213,6 +3235,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("Stage I attention probes' speedup fields (stored by the probes, from "
                       "their unrounded samples)", text)
         self.assertNotIn("probes' speedup ratios", text)
+
     def test_quoted_bench_commands_parse(self):
         """Every quoted bench command in FINDINGS names a dataset and parses
         with the script's own argparse (braces like {0.5B,1.5B,3B} are shell

@@ -2054,8 +2054,9 @@ the stored summaries, except values not read from a summary field: the
 p-sweep gap column and fit prose and the README probe ratios (recomputed
 sample means); the bf16 scale-of-prize percentages (stored summary means
 times a recomputed sample-mean ratio); the Stage I attention probes'
-speedup fields (stored by the probes, from their unrounded samples); and
-the three-clock shortfall and gap prose (per-repeat clocks):
+speedup fields (stored by the probes, from their unrounded samples); the
+Stage II breakdown replica sample ranges (min–max of the stored per-call
+samples); and the three-clock shortfall and gap prose (per-repeat clocks):
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|
@@ -2378,8 +2379,9 @@ Reading:
   (gaps +6.23 / +6.27, +10.22 / +9.89 and +16.69 / +19.19 ms).  The gap at
   p = 0.02 is close in size to the difference between the two rules'
   fitted intercepts (6.0 / 8.7 / 17.0 ms from the four-point fits; the
-  deviations are +0.23 / +1.56 / −0.32 ms), and ProphetKV's ratio to
-  CacheBlend is largest at the smallest p (1.28x / 1.29x / 1.28x at
+  deviations, from unrounded values, are +0.23 / +1.56 / −0.32 ms), and
+  ProphetKV's ratio to CacheBlend is largest at the smallest p (1.28x /
+  1.29x / 1.28x at
   p = 0.02 against 1.14x / 1.08x / 1.07x at p = 0.5).  The 1.5B gap is not
   monotonic at the bottom end (+10.22 ms at p = 0.02, +9.89 ms at
   p = 0.05, 0.33 ms narrower).
@@ -2434,6 +2436,10 @@ tool and example; drop = p = 0.2 mean minus p = 0.02 mean):
 | final norm + lm_head (last row) | 0.00 | 0.01 | 0.05 | 0.0 / 0.0 / 0.0 % |
 | replica total (sum of stages) | 14.59 | 58.14 | 132.04 | |
 
+The 3B stage drops add to 132.05 ms, 0.01 above the replica-total row:
+in the p = 0.2 3B JSON the stored stage means sum to 170.07 ms while the
+stored `replica_total` is 170.06 ms.
+
 Reading:
 
 * At p = 0.02 the masked attention is the largest stage at every size:
@@ -2445,22 +2451,23 @@ Reading:
   selected + 45 query): at 0.5B it barely falls when the rows are cut 7.6x
   (13.07 vs 14.73 ms), so there its cost is set mainly by the context
   width, not the row count; at 1.5B and 3B it drops 55.2 % and 68.0 %.
-* Almost all of the Stage II drop from p = 0.2 to p = 0.02 is MLP
+* Most of the Stage II drop from p = 0.2 to p = 0.02 is MLP
   (73.1 / 65.0 / 62.6 % of the 14.59 / 58.14 / 132.04 ms replica drop);
   attention is 11.4 / 23.4 / 25.6 %, q/k/v 10.7 / 7.7 / 7.4 %, o_proj
   4.0 / 3.4 / 4.0 %, and setup, KV scatter and lm_head together at most
-  0.8 %.  Per 1,000 fewer selected tokens the replica total falls 13.5 /
+  0.9 %.  Per 1,000 fewer selected tokens the replica total falls 13.5 /
   53.8 / 122.1 ms, of which MLP 9.9 / 35.0 / 76.5 ms, attention 1.5 /
   12.6 / 31.2 ms, q/k/v 1.4 / 4.1 / 9.1 ms and o_proj 0.5 / 1.9 / 4.8 ms.
   The engine's `_partial_forward` falls 14.40 / 58.12 / 129.55 ms (13.3 /
   53.8 / 119.8 ms per 1,000) — within 0.3 / 1.1 / 0.1 ms per 1,000 of the
   whole-call CacheBlend slope over the same two p points in the timing
   sweep (37.18 → 22.48, 93.97 → 34.67, 189.25 → 59.79 ms: 13.6 / 54.9 /
-  119.8 ms per 1,000).  The whole-call ProphetKV slope over those two
-  points is 15.8 / 56.1 / 123.5 ms per 1,000, 2.5 / 2.3 / 3.6 ms above the
-  engine `_partial_forward` slope — Stage I and selection do not depend on
-  p, so the two come from separate runs (the timing sweep and this
-  breakdown).
+  119.8 ms per 1,000); the differences are taken from the unrounded
+  slopes.  The whole-call ProphetKV slope over those two points is 15.8 /
+  56.1 / 123.5 ms per 1,000, 2.5 / 2.3 / 3.6 ms above the engine
+  `_partial_forward` slope (also from the unrounded slopes) — the Stage I
+  + selection cost does not depend on p, so the two come from separate
+  runs (the timing sweep and this breakdown).
 * The replica total exceeds the engine `_partial_forward` by 0.30 / 0.30 /
   0.61 ms (+1.6 / +1.3 / +1.6 %) at p = 0.02 (event overhead; +0.49 / +0.32
   / +3.10 ms at p = 0.2, where the 3B run was noisy).  The 10 replica
@@ -2470,11 +2477,11 @@ Reading:
   p = 0.02 is 28.70 / 44.89 / 76.47 ms; minus this run's Stage II
   `_partial_forward` (18.61 / 22.79 / 37.41 ms) it leaves 10.09 / 22.10 /
   39.06 ms for Stage I plus selection, against `query_pass` + select
-  13.04 / 21.59 / 37.03 ms from the stage profile at p = 0.2 (Stage I does
-  not depend on p).  The assembled sum (engine `_partial_forward` +
-  stage-profile `query_pass` + select: 31.65 / 44.38 / 74.44 ms) is +10.3 /
-  −1.1 / −2.7 % of the whole call; the pieces come from three separate
-  runs.
+  13.04 / 21.59 / 37.03 ms from the stage profile at p = 0.2 (the Stage I
+  cost does not depend on p).  The assembled sum (engine `_partial_forward`
+  + stage-profile `query_pass` + select: 31.65 / 44.38 / 74.44 ms) is
+  +10.3 / −1.1 / −2.7 % relative to the whole call; the pieces come from
+  three separate runs.
 * The CacheBlend call is not this path: `cacheblend` prefills the full
   prompt through check layer 1, scores HKVD over the context and then runs
   `_partial_forward` from layer 2; its p = 0.02 time in the timing sweep

@@ -141,8 +141,9 @@ class TestLseSplitOnBf16Model(unittest.TestCase):
         self.assertEqual(self.dense["alpha"].dtype, torch.float32)
         self.assertEqual(v["alpha"].dtype, torch.float32)
         self.assertEqual(v["logits"].dtype, torch.bfloat16)
-        # measured on this model: alpha 3.7e-6, logits 0.0039 (one bf16 step of ~0.008)
-        self.assertTrue(torch.allclose(self.dense["alpha"], v["alpha"], atol=1e-4))
+        # measured on this model: alpha 3.7e-6, logits 0.0039 (one bf16 step at
+        # |logit| 0.5625); a bf16 softmax on the same scores gives 5.2e-5
+        self.assertTrue(torch.allclose(self.dense["alpha"], v["alpha"], atol=1e-5))
         self.assertTrue(torch.allclose(self.dense["logits"].float(), v["logits"].float(), atol=0.01))
         self.assertTrue(torch.equal(self.dense["k_q"][0], v["k_q"][0]))
         self.assertTrue(torch.equal(self.dense["v_q"][0], v["v_q"][0]))
