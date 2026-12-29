@@ -7,6 +7,9 @@ listed yet.
 
 ## 2026-12-29
 
+- `78d7b96` docs: test count 441
+- `7de77d0` docs: fold round-30 fresh-eyes review (timing commands, convention sentence, bf16 LSE test)
+- `330967d` docs: refresh CHANGELOG snapshot (304 commits, through 9f3848d)
 - `9f3848d` docs: test count 440
 - `7dd7dd9` docs: GPU-time p sweep below p = 0.1 (0.5B, 1.5B, 3B) — line holds at 1.5B/3B, over-predicts the saving at 0.5B
 - `7f84b34` bench: p = 0.02 and p = 0.05 GPU-time points at 0.5B, 1.5B and 3B
