@@ -7,6 +7,16 @@ listed yet.
 
 ## 2026-12-29
 
+- `52281ad` docs: test count 506
+- `fcead6e` docs: analytic cost accounting vs the stored 3B GPU-time p sweep — FINDINGS section, README sentence, stored-evidence test
+- `9b64f49` bench: cost_vs_timing_3b.json — analytic cost counts vs the stored 3B GPU-time p sweep
+- `4b35ae3` bench: cost_vs_timing.py joins the analytic cost model with a stored GPU-time p sweep
+- `7a67ac0` bench: cost_model mean_pos option for pairs at a measured mean selected index
+- `58f6c35` tests: cross-check timing summary peak memory against the example record
+- `c01e4c3` docs: test count 497
+- `b528546` docs: fold round-45 fresh-eyes review (R* sign claim recomputed against round 43, wording)
+- `83e247b` engine: document the cudnn option; timing.py records cudnn_masked, timestamp, loadavg
+- `c483fb9` docs: refresh CHANGELOG snapshot (398 commits, through ecf53ff)
 - `ecf53ff` docs: test count 495
 - `1b24484` docs: forced-kernel pair results (0.5B p = 0.05 / 0.1) — FINDINGS section, README sentence, DECISIONS row 23, stored-evidence test
 - `1661a26` bench: forced-kernel timing pairs on the current engine at 0.5B p = 0.05 and p = 0.1
