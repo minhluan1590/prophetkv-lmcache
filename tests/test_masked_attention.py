@@ -24,6 +24,8 @@ def _fake_usable(self, q):
         and hf_engine.sdpa_kernel is not None
         and hf_engine._CUDNN_ATTENTION is not None
         and self._cudnn_masked is not False
+        and not hf_engine.prefer_default_kernel(
+            self.num_heads, self.num_kv_heads, self.head_dim, int(q.shape[1]))
     )
 
 
@@ -138,6 +140,60 @@ class TestMaskedAttentionOption(unittest.TestCase):
             eng._masked_attention(q, k, v, allow)
         self.assertEqual(calls, [])
         self.assertIsNone(eng._cudnn_masked)
+
+
+class _FakeQ:
+    """Just the attributes ``_cudnn_masked_usable`` reads from q."""
+    is_cuda = True
+
+    def __init__(self, shape):
+        self.shape = shape
+
+
+class TestRowAdaptiveKernelChoice(unittest.TestCase):
+    """The measured row-adaptive exception in masked_attention="auto":
+    0.5B head shape (H = 14, Hkv = 2, d = 64) at R <= 400 rows uses the
+    default SDPA kernel instead of cuDNN."""
+
+    def test_rule(self):
+        from prophetkv.hf_engine import (DEFAULT_KERNEL_HEADS, DEFAULT_KERNEL_ROWS_MAX,
+                                         prefer_default_kernel)
+        self.assertEqual(DEFAULT_KERNEL_HEADS, (14, 2, 64))
+        self.assertEqual(DEFAULT_KERNEL_ROWS_MAX, 400)
+        for rows in (1, 45, 165, 345, 400):
+            self.assertTrue(prefer_default_kernel(14, 2, 64, rows), rows)
+        for rows in (401, 645, 1246, 3047):
+            self.assertFalse(prefer_default_kernel(14, 2, 64, rows), rows)
+        # other head shapes never take the default-kernel exception
+        for shape in ((12, 2, 128), (16, 2, 128), (28, 4, 64), (14, 2, 32), (4, 2, 16)):
+            for rows in (6, 45, 165, 345):
+                self.assertFalse(prefer_default_kernel(*shape, rows), (shape, rows))
+
+    @unittest.skipIf(hf_engine._CUDNN_ATTENTION is None, "torch without CUDNN_ATTENTION")
+    def test_auto_gate_uses_the_rule(self):
+        model = make_model()
+        eng = BlendEngine(model)
+        eng.num_heads, eng.num_kv_heads, eng.head_dim = 14, 2, 64
+        with mock.patch.object(hf_engine, "sdpa_kernel", object()), \
+                mock.patch.object(hf_engine, "_CUDNN_ATTENTION", object()):
+            # small rows on the 0.5B shape: skip cuDNN (default kernel)
+            for rows in (45, 165, 345, 400):
+                self.assertFalse(eng._cudnn_masked_usable(_FakeQ((14, rows, 64))), rows)
+            # larger rows on the same shape: cuDNN is tried as before
+            for rows in (401, 645, 1246):
+                self.assertTrue(eng._cudnn_masked_usable(_FakeQ((14, rows, 64))), rows)
+            # small rows on another head shape: cuDNN is still tried
+            eng2 = BlendEngine(model)
+            eng2.num_heads, eng2.num_kv_heads, eng2.head_dim = 12, 2, 128
+            self.assertTrue(eng2._cudnn_masked_usable(_FakeQ((12, 165, 128))))
+        # "default" never tries cuDNN; the rejection latch still applies
+        eng_d = BlendEngine(model, masked_attention="default")
+        eng_d.num_heads, eng_d.num_kv_heads, eng_d.head_dim = 14, 2, 64
+        with mock.patch.object(hf_engine, "sdpa_kernel", object()), \
+                mock.patch.object(hf_engine, "_CUDNN_ATTENTION", object()):
+            self.assertFalse(eng_d._cudnn_masked_usable(_FakeQ((14, 645, 64))))
+            eng._cudnn_masked = False
+            self.assertFalse(eng._cudnn_masked_usable(_FakeQ((14, 645, 64))))
 
 
 if __name__ == "__main__":

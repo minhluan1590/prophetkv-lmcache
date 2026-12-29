@@ -58,7 +58,30 @@ from .scoring import (
     top_p_count,
 )
 
-__all__ = ["BlendEngine"]
+__all__ = ["BlendEngine", "prefer_default_kernel"]
+
+# Row-adaptive kernel choice for ``masked_attention="auto"`` (measured,
+# bench/results/masked_attn_scaling.json and the timing_0.5b_n1_p* engine
+# checks).  On the Qwen2.5-0.5B head shape (H = 14, Hkv = 2, d = 64) the
+# default SDPA kernel beats cuDNN on the masked Stage II op while the row
+# count R is small: probe grid at C = 6,005, R = 45 / 165: 0.36 vs 0.45 /
+# 0.36 vs 0.52 ms per layer, R = 600: 0.63 vs 0.56, R = 1,246: 1.03 vs 0.55;
+# engine whole-call back to back: p = 0.02 (R = 165) default faster by
+# 3.46 / 3.70 ms on CacheBlend / ProphetKV, p = 0.05 (R = 345) by
+# 0.85 / 0.96 ms, p = 0.1 (R = 645) cuDNN faster by 4.32 / 3.49 ms, p = 0.2
+# (R = 1,246, n = 3) cuDNN faster by 11.57 ms on ProphetKV.  At 1.5B and 3B
+# cuDNN is faster at every measured shape.  The rule below uses the default
+# kernel for that head shape at R <= 400 rows (between the measured
+# default-win point R = 345 and the cuDNN-win point R = 645).
+DEFAULT_KERNEL_HEADS = (14, 2, 64)  # (num_heads, num_kv_heads, head_dim)
+DEFAULT_KERNEL_ROWS_MAX = 400
+
+
+def prefer_default_kernel(num_heads: int, num_kv_heads: int, head_dim: int, rows: int) -> bool:
+    """Whether ``masked_attention="auto"`` should use the default SDPA kernel
+    for a masked Stage II call of ``rows`` rows on this head shape."""
+    return ((num_heads, num_kv_heads, head_dim) == DEFAULT_KERNEL_HEADS
+            and rows <= DEFAULT_KERNEL_ROWS_MAX)
 
 
 class BlendEngine:
@@ -95,8 +118,10 @@ class BlendEngine:
         # "full":    alpha uses the full causal attention weights incl. query keys.
         self.softmax_domain = softmax_domain
         # "auto": try the cuDNN attention kernel for the masked Stage II call
-        # on CUDA; "default": always the default SDPA kernel (the behaviour
-        # before the cuDNN path was added).
+        # on CUDA, except on the 0.5B head shape at R <= 400 rows where the
+        # default kernel is faster (``prefer_default_kernel``); "default":
+        # always the default SDPA kernel (the behaviour before the cuDNN path
+        # was added).
         self.masked_attention = masked_attention
         # Stage I attention path in ``query_pass``: "dense" (default) keeps the
         # float32 probabilities of ``_attend(need_probs=True)``; "bf16" runs
@@ -305,7 +330,10 @@ class BlendEngine:
         new shape is slower.  When torch's SDPA rejects the call (a dtype or
         shape the kernel does not support, e.g. float32) the engine falls
         back to the default kernel and remembers that for later calls.
-        ``masked_attention="default"`` always uses the default kernel.
+        ``prefer_default_kernel`` carves out the one measured exception: on
+        the 0.5B head shape at R <= 400 rows ``"auto"`` goes straight to the
+        default kernel.  ``masked_attention="default"`` always uses the
+        default kernel.
         """
         fn = torch.nn.functional.scaled_dot_product_attention
         if self._cudnn_masked_usable(q):
@@ -325,13 +353,16 @@ class BlendEngine:
         )[0]
 
     def _cudnn_masked_usable(self, q: Tensor) -> bool:
-        """Whether to try the cuDNN attention kernel for this call."""
+        """Whether to try the cuDNN attention kernel for this call: ``"auto"``
+        on CUDA for shapes outside the row-adaptive default-kernel rule."""
         return (
             self.masked_attention == "auto"
             and q.is_cuda
             and sdpa_kernel is not None
             and _CUDNN_ATTENTION is not None
             and self._cudnn_masked is not False
+            and not prefer_default_kernel(self.num_heads, self.num_kv_heads,
+                                          self.head_dim, int(q.shape[1]))
         )
 
     # ------------------------------------------------------- chunk KV cache
