@@ -6717,9 +6717,11 @@ class TestStoredEvidence(unittest.TestCase):
             full = cm.full_cost(L, C, Q)
             self.assertEqual(d["full"], full)
             self.assertEqual((d["tool"], d["model"], d["dataset"], d["num_layers"], d["check_layer"],
-                              d["C"], d["Q"], d["warmups"], d["repeats"], d["probe"], d["probe_example"]),
+                              d["C"], d["Q"], d["warmups"], d["repeats"], d["torch"], d["gpu"],
+                              d["probe"], d["probe_example"]),
                              ("bench/cost_vs_timing.py", ids[tag],
                               "../ref/cacheblend-ref/inputs/musique_s.json", L, 1, C, Q, 2, 20,
+                              "2.12.1+cu130", "NVIDIA GeForce RTX 5080 Laptop GPU",
                               "bench/results/mask_position_musique_n30_p4.json", 0))
             self.assertEqual(d["files"], [f"bench/results/timing_{tag}_n1_p{p:g}.json" for p in ps])
             T = [_load(f"timing_{tag}_n1_p{p:g}.json")["summary"] for p in ps]
@@ -6811,11 +6813,22 @@ class TestStoredEvidence(unittest.TestCase):
                        f"{pt['time_frac']['cacheblend']:.4f} | {pt['time_frac']['prophetkv']:.4f} |")
                 self.assertEqual(text.count(row + "\n"), 1, row)
         self.assertIn(
-            "Analytic cost accounting vs measured GPU time at 0.5B and 1.5B: the same picture as at 3B \u2014 the counts follow the slope to 5\u201317 %, "
+            "Analytic cost accounting vs measured GPU time at 0.5B and 1.5B: the same picture as at 3B \u2014 the counts follow the slope to 5\u201318 %, "
             "miss the fixed part, and the rows count puts ProphetKV below CacheBlend at every p of the sweeps**", norm)
 
         a, b = R["0.5b"], R["1.5b"]
         fa, fb = F["0.5b"], F["1.5b"]
+        xs6 = [n / 1000.0 for n in NS]
+        for tag in TAGS:
+            for rule, k in (("cacheblend", "cacheblend_ms"), ("prophetkv", "prophetkv_ms")):
+                ys = [pt[k] for pt in R[tag]["pts"]]
+                f4, f6 = F[tag][rule]["4"], F[tag][rule]["6"]
+                res = [ys[i] - (f4["intercept"] + f4["slope"] * xs6[i]) for i in (0, 1)]
+                self.assertGreater(res[0], 0.0, (tag, rule))  # low-p points sit above the four-point line
+                self.assertGreater(res[1], 0.0, (tag, rule))
+                self.assertLess(f6["slope"], f4["slope"], (tag, rule))
+                if tag == "0.5b":
+                    self.assertGreater(res[1], 4.0, (tag, rule))
         b1 = (f"Slope. Over the six points the measured slope is {F['0.5b']['cacheblend']['6']['slope']:.3f} ms per 1,000 selected tokens for CacheBlend and "
               f"{F['0.5b']['prophetkv']['6']['slope']:.3f} for ProphetKV at 0.5B (intercept {F['0.5b']['cacheblend']['6']['intercept']:.3f} / "
               f"{F['0.5b']['prophetkv']['6']['intercept']:.3f} ms, R\u00b2 {F['0.5b']['cacheblend']['6']['r2']:.5f} / {F['0.5b']['prophetkv']['6']['r2']:.5f}) and "
@@ -6828,7 +6841,7 @@ class TestStoredEvidence(unittest.TestCase):
               f"{F['1.5b']['cacheblend']['4']['slope']:.3f} / {F['1.5b']['prophetkv']['4']['slope']:.3f} ms at 1.5B "
               f"({F['1.5b']['cacheblend']['4']['intercept']:.3f} / {F['1.5b']['prophetkv']['4']['intercept']:.3f} ms, R\u00b2 "
               f"{F['1.5b']['cacheblend']['4']['r2']:.5f} / {F['1.5b']['prophetkv']['4']['r2']:.5f}), the fits quoted in the p-sweep sections above "
-              f"(at 0.5B the two cuDNN low-p points sit below the four-point line, so the six-point slope is the smaller). The analytic increment per 1,000 "
+              f"(at 0.5B the two cuDNN low-p points sit above the four-point line, so the six-point slope is the smaller). The analytic increment per 1,000 "
               f"selected tokens is {a['rows_1k_n']['cacheblend']:,} rows for CacheBlend ({a['rows_1k']['cacheblend'] * 100:.2f} % of the {a['full']['rows']:,} "
               f"full rows) and {a['rows_1k_n']['prophetkv']:,} for ProphetKV ({a['rows_1k']['prophetkv'] * 100:.2f} %), and {a['pairs_1k_n']['cacheblend']:,.0f} / "
               f"{a['pairs_1k_n']['prophetkv']:,.0f} pairs ({a['pairs_1k']['cacheblend'] * 100:.2f} % / {a['pairs_1k']['prophetkv'] * 100:.2f} %) at 0.5B; "
@@ -6841,7 +6854,13 @@ class TestStoredEvidence(unittest.TestCase):
               f"above them at 0.5B and {(F['1.5b']['cacheblend']['4']['slope'] / b['rows_ms']['cacheblend'] - 1) * 100:.1f} % / "
               f"{(F['1.5b']['prophetkv']['4']['slope'] / b['rows_ms']['prophetkv'] - 1) * 100:.1f} % at 1.5B (six-point: "
               f"{(F['0.5b']['cacheblend']['6']['slope'] / a['rows_ms']['cacheblend'] - 1) * 100:.1f} % / {(F['0.5b']['prophetkv']['6']['slope'] / a['rows_ms']['prophetkv'] - 1) * 100:.1f} % and "
-              f"{(F['1.5b']['cacheblend']['6']['slope'] / b['rows_ms']['cacheblend'] - 1) * 100:.1f} % / {(F['1.5b']['prophetkv']['6']['slope'] / b['rows_ms']['prophetkv'] - 1) * 100:.1f} %).")
+              f"{(F['1.5b']['cacheblend']['6']['slope'] / b['rows_ms']['cacheblend'] - 1) * 100:.1f} % / {(F['1.5b']['prophetkv']['6']['slope'] / b['rows_ms']['prophetkv'] - 1) * 100:.1f} %). "
+              f"Against the pairs price the four-point slope is "
+              f"{(F['0.5b']['cacheblend']['4']['slope'] / a['pairs_ms']['cacheblend'] - 1) * 100:.1f} % / {(F['0.5b']['prophetkv']['4']['slope'] / a['pairs_ms']['prophetkv'] - 1) * 100:.1f} % "
+              f"(0.5B) and {(F['1.5b']['cacheblend']['4']['slope'] / b['pairs_ms']['cacheblend'] - 1) * 100:.1f} % / "
+              f"{(F['1.5b']['prophetkv']['4']['slope'] / b['pairs_ms']['prophetkv'] - 1) * 100:.1f} % (1.5B) above it (six-point: "
+              f"{(F['0.5b']['cacheblend']['6']['slope'] / a['pairs_ms']['cacheblend'] - 1) * 100:.1f} % / {(F['0.5b']['prophetkv']['6']['slope'] / a['pairs_ms']['prophetkv'] - 1) * 100:.1f} % and "
+              f"{(F['1.5b']['cacheblend']['6']['slope'] / b['pairs_ms']['cacheblend'] - 1) * 100:.1f} % / {(F['1.5b']['prophetkv']['6']['slope'] / b['pairs_ms']['prophetkv'] - 1) * 100:.1f} %).")
         self.assertIn(b1, norm)
 
         # Level
@@ -6940,7 +6959,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(max(range(6), key=lambda i: rat("1.5b", i)), 0)
         b3 = (f"Ranking. The rows count puts ProphetKV below CacheBlend for n < {cross_rows['0.5b']:,} at 0.5B and n < {cross_rows['1.5b']:,} at 1.5B, "
               f"the uniform pairs for n \u2264 {pair_n_max['0.5b']:,} and n \u2264 {pair_n_max['1.5b']:,} \u2014 below at every p of both sweeps "
-              f"(the sweep's largest n is {NS[5]:,}; at 3B the uniform pairs cross at n = {int(cross_pairs3):,}). Measured, ProphetKV is slower "
+              f"(the sweep's largest n is {NS[5]:,}; at 3B the uniform pairs put it below for n \u2264 {int(cross_pairs3):,}). Measured, ProphetKV is slower "
               f"than CacheBlend at every p: at 0.5B from +{dif('0.5b', 0):.2f} ms at p = 0.02 ({rat('0.5b', 0):.2f}x) to +{dif('0.5b', 5):.2f} ms at "
               f"p = 0.5 ({rat('0.5b', 5):.2f}x), at 1.5B from +{dif('1.5b', 1):.2f} ms at p = 0.05 ({rat('1.5b', 1):.2f}x) to +{dif('1.5b', 5):.2f} ms "
               f"at p = 0.5 ({rat('1.5b', 5):.2f}x) (the largest 1.5B ratio is {rat('1.5b', 0):.2f}x at p = 0.02, +{dif('1.5b', 0):.2f} ms).")

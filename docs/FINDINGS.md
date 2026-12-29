@@ -2505,7 +2505,7 @@ Reading:
   a latency model.
 
 **Analytic cost accounting vs measured GPU time at 0.5B and 1.5B: the same
-picture as at 3B — the counts follow the slope to 5–17 %, miss the fixed
+picture as at 3B — the counts follow the slope to 5–18 %, miss the fixed
 part, and the rows count puts ProphetKV below CacheBlend at every p of the
 sweeps** (`bench/cost_vs_timing.py --model Qwen/Qwen2.5-0.5B-Instruct --out
 bench/results/cost_vs_timing_0.5b.json` and the same with
@@ -2543,7 +2543,7 @@ Reading:
   p ≥ 0.1 give 20.606 / 22.165 ms at 0.5B (14.845 / 20.841 ms, R² 0.99198
   / 0.99496) and 59.392 / 62.137 ms at 1.5B (27.204 / 35.854 ms, R²
   0.99541 / 0.99569), the fits quoted in the p-sweep sections above (at
-  0.5B the two cuDNN low-p points sit below the four-point line, so the
+  0.5B the two cuDNN low-p points sit above the four-point line, so the
   six-point slope is the smaller).  The analytic increment per 1,000
   selected tokens is 23,000 rows for CacheBlend (15.84 % of the 145,200
   full rows) and 24,000 for ProphetKV (16.53 %), and 69,069,000 /
@@ -2553,7 +2553,9 @@ Reading:
   328.79 ms) the rows give 18.11 / 18.90 ms at 0.5B and 52.40 / 54.35 ms
   at 1.5B: the four-point measured slope is 13.8 % / 17.3 % above them at
   0.5B and 13.3 % / 14.3 % at 1.5B (six-point: 5.2 % / 9.1 % and 13.2 % /
-  13.7 %).
+  13.7 %).  Against the pairs price the four-point slope is 14.6 % /
+  18.1 % (0.5B) and 14.2 % / 15.2 % (1.5B) above it (six-point: 6.0 % /
+  10.0 % and 14.0 % / 14.5 %).
 * Level.  At every p the measured time fraction is above both analytic
   fractions.  At 0.5B p = 0.02 the call is 0.1974 / 0.2520 of full (22.48
   / 28.70 ms of 113.87 ms) against rows 0.0678 / 0.0347 (7.72 / 3.95 ms)
@@ -2575,7 +2577,7 @@ Reading:
 * Ranking.  The rows count puts ProphetKV below CacheBlend for n < 4,925
   at 0.5B and n < 4,745 at 1.5B, the uniform pairs for n ≤ 3,837 and
   n ≤ 3,475 — below at every p of both sweeps (the sweep's largest n is
-  3,002; at 3B the uniform pairs cross at n = 2,753).
+  3,002; at 3B the uniform pairs put it below for n ≤ 2,753).
   Measured, ProphetKV is slower than CacheBlend at every p: at 0.5B from
   +6.22 ms at p = 0.02 (1.28x) to +10.77 ms at p = 0.5 (1.14x), at 1.5B
   from +9.88 ms at p = 0.05 (1.22x) to +16.75 ms at p = 0.5 (1.08x) (the
