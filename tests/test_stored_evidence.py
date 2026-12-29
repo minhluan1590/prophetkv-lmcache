@@ -3790,8 +3790,9 @@ class TestStoredEvidence(unittest.TestCase):
                f"CacheBlend ({sa['full']['mean_peak_mb']:.2f} and {sa['cacheblend']['mean_peak_mb']:.2f} MB); "
                f"ProphetKV peaks {sb['prophetkv']['mean_peak_mb'] - sa['prophetkv']['mean_peak_mb']:.1f} MB "
                f"higher on the default kernel ({sb['prophetkv']['mean_peak_mb']:.2f} vs "
-               f"{sa['prophetkv']['mean_peak_mb']:.2f} MB). No engine change: the default stays `auto`; a "
-               f"row- and model-dependent kernel choice is a candidate only.")
+               f"{sa['prophetkv']['mean_peak_mb']:.2f} MB). No engine change was made by this measurement: the "
+               f"default stayed `auto`, with a row- and model-dependent kernel choice a candidate only — "
+               f"implemented later as the row-adaptive switch below.")
         self.assertIn(sec, norm)
         rp = (f"An engine-level back-to-back check at 0.5B p = 0.02 (`timing_0.5b_n1_p0.02_auto.json` "
               f"against `timing_0.5b_n1_p0.02_default_attn.json`) confirms the trade: the default kernel is "
@@ -4261,7 +4262,12 @@ class TestStoredEvidence(unittest.TestCase):
         norm = " ".join(text.split())
         readme = " ".join((ROOT / "README.md").read_text().split())
         dec = " ".join((ROOT / "docs" / "DECISIONS.md").read_text().split())
-        rows_n = {"0.02": 165, "0.05": 345, "0.1": 645}
+        from prophetkv.scoring import top_p_count
+        # R = top-p selected context tokens + the Q = 45 query rows
+        rows_n = {pk: top_p_count(6005, float(pk)) + 45 for pk in ("0.02", "0.05", "0.1")}
+        self.assertEqual(rows_n, {"0.02": 165, "0.05": 345, "0.1": 645})
+        self.assertEqual({pk: top_p_count(6005, float(pk)) for pk in rows_n},
+                         {"0.02": 120, "0.05": 300, "0.1": 600})
         self.assertEqual((DEFAULT_KERNEL_HEADS, DEFAULT_KERNEL_ROWS_MAX), ((14, 2, 64), 400))
         self.assertTrue(rows_n["0.05"] <= DEFAULT_KERNEL_ROWS_MAX < rows_n["0.1"])
         d = {}
@@ -4279,8 +4285,7 @@ class TestStoredEvidence(unittest.TestCase):
                     xs = x["examples"][0]["modes"][m]["samples_ms"]
                     self.assertEqual(len(xs), 20)
                     self.assertEqual(x["summary"][m]["mean_ms"], round(sample_stats(xs)["mean"], 2))
-            self.assertEqual(prefer_default_kernel(14, 2, 64, rows_n[p]),
-                             rows_n[p] <= DEFAULT_KERNEL_ROWS_MAX)
+            self.assertEqual(prefer_default_kernel(14, 2, 64, rows_n[p]), float(p) <= 0.05)
             for key, label in ((0, "auto after the switch"), (1, "`--masked-attention default`")):
                 s = d[p][key]["summary"]
                 row = (f"| {p} | {rows_n[p]} | {label} | {s['full']['mean_ms']:.2f} | "
@@ -4325,7 +4330,8 @@ class TestStoredEvidence(unittest.TestCase):
             f"default-kernel run: CacheBlend {fm(d02['cacheblend'])} / {fm(d05['cacheblend'])} ms, ProphetKV "
             f"{fm(d02['prophetkv'])} / {fm(d05['prophetkv'])} ms, while the controls are also lower in the auto "
             f"pair (full {fm(d02['full'])} / {fm(d05['full'])} ms, chunk prefill {fm(d02['chunks'])} / "
-            f"{fm(d05['chunks'])} ms: the auto run went first and the session drifted slightly), and the ProphetKV "
+            f"{fm(d05['chunks'])} ms: the controls are lower in every auto run, consistent with the session "
+            f"drifting slightly upward during each pair), and the ProphetKV "
             f"peak matches the default path ({pk['0.02'][0]:.1f} / {pk['0.05'][0]:.1f} MB against "
             f"{old['0.02'][0]:.1f} / {old['0.05'][0]:.1f} MB when cuDNN ran the op at these shapes in rounds 35 / "
             f"36). So auto now takes the default kernel at both shapes.")
@@ -4351,7 +4357,7 @@ class TestStoredEvidence(unittest.TestCase):
                       "pair are back to back in the same session.", norm)
         self.assertIn("Since the row-adaptive change, `masked_attention=\"auto\"` uses the default SDPA kernel "
                       "instead for the 0.5B head shape at R ≤ 400 rows (FINDINGS §4).", readme)
-        self.assertIn("The engine applies that rule: `prefer_default_kernel` in `prophetkv/hf_engine.py` sends "
+        self.assertIn("The engine implements the row form of that rule: `prefer_default_kernel` in `prophetkv/hf_engine.py` sends "
                       "`masked_attention=\"auto\"` to the default kernel for the 0.5B head shape (14, 2, 64) at "
                       "R ≤ 400 rows; after the change, auto matches same-session `--masked-attention default` "
                       "runs at p = 0.02 and p = 0.05 and stays on cuDNN at p = 0.1 "
@@ -4361,11 +4367,20 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("from row 22 `\"auto\"` uses the default kernel instead on the 0.5B head shape at R ≤ 400 "
                       "rows", dec)
         self.assertIn("default faster by 3.46 / 3.70 ms at R = 165 (p = 0.02), 0.85 / 0.96 ms at R = 345 "
-                      "(p = 0.05); cuDNN faster by 4.32 / 3.49 ms at R = 645 (p = 0.1) and 11.57 ms at R = 1,246 "
-                      "(p = 0.2)", dec)
-        n3c = _load("timing_0.5b_n3_cudnn_r20.json")["summary"]["prophetkv"]["mean_ms"]
-        n3d = _load("timing_0.5b_n3_default_attn.json")["summary"]["prophetkv"]["mean_ms"]
+                      "(p = 0.05); cuDNN faster by 4.32 / 3.49 ms at R = 645 (p = 0.1) and 11.57 ms on "
+                      "ProphetKV at p = 0.2 (n = 3 examples, R 1,205–1,246; 11.97 ms at R = 1,246)", dec)
+        n3a = _load("timing_0.5b_n3_cudnn_r20.json")
+        n3b = _load("timing_0.5b_n3_default_attn.json")
+        n3c = n3a["summary"]["prophetkv"]["mean_ms"]
+        n3d = n3b["summary"]["prophetkv"]["mean_ms"]
         self.assertEqual((f"{n3c:.2f}", f"{n3d - n3c:.2f}"), ("45.07", "11.57"))
+        # the n = 3 mean spans examples 0–2 at R 1,205–1,246; at example 0
+        # (R = 1,246) the ProphetKV gap is 11.97 ms
+        rs_n3 = [top_p_count(e["C"], 0.2) + e["Q"] for e in n3a["examples"]]
+        self.assertEqual((rs_n3, min(rs_n3), max(rs_n3)), ([1246, 1205, 1229], 1205, 1246))
+        g0 = (n3b["examples"][0]["modes"]["prophetkv"]["ms"]
+              - n3a["examples"][0]["modes"]["prophetkv"]["ms"])
+        self.assertEqual(f"{g0:.2f}", "11.97")
 
 if __name__ == "__main__":
     unittest.main()

@@ -1998,7 +1998,10 @@ each bucket attends to a shorter key slice was slower (1.31 / 1.78 ms).
 `_masked_attention` therefore tries the cuDNN
 kernel first on CUDA (`masked_attention="auto"`, the default) and falls back
 to the default kernel when torch rejects the call (e.g. float32);
-`masked_attention="default"` restores the old path.
+`masked_attention="default"` restores the old path.  (That describes the
+engine before the row-adaptive change: since it, `"auto"` uses the default
+kernel for the 0.5B head shape at R ≤ 400 rows — see the row-adaptive
+kernel section below.)
 
 | mode | before ms | after ms | change | before peak MB | after peak MB |
 |---|---:|---:|---:|---:|---:|
@@ -2512,9 +2515,12 @@ mask `allow[i, j] = col_pos[j] <= row_pos[i]` over C context columns + the
 context tokens + the 45 query rows; a pair with more selected tokens than C
 is skipped).  The grid mask takes the selected positions as a uniform random
 sample of the context; the engine's real mask on Musique example 0 is
-measured separately below.  cuDNN is the engine's default kernel
-(`masked_attention="auto"`, `bench/results/timing_*_default_attn.json`
-against the cuDNN run); the default-kernel rows are the plain
+measured separately below.  At the time of this probe cuDNN was the
+kernel that `masked_attention="auto"` took
+(`bench/results/timing_*_default_attn.json` against the cuDNN run; since
+the row-adaptive change below, `"auto"` uses the default kernel for the
+0.5B head shape at R ≤ 400 rows, the small-R rows here); the
+default-kernel rows are the plain
 `scaled_dot_product_attention` call that `masked_attention="default"` runs.
 Mean ms per layer, cuDNN kernel:
 
@@ -2628,8 +2634,9 @@ full and CacheBlend (1342.20 and
 1318.70 MB); ProphetKV peaks
 1.7 MB higher on the
 default kernel (1171.00 vs
-1169.30 MB).  No engine change: the default
-stays `auto`; a row- and model-dependent kernel choice is a candidate only.
+1169.30 MB).  No engine change was made by this measurement: the default
+stayed `auto`, with a row- and model-dependent kernel choice a candidate
+only — implemented later as the row-adaptive switch below.
 * Scope: one example, one GPU, 20 repeats; relative numbers inside this
 engine (same caveat as the timing table above).
 
@@ -2707,7 +2714,7 @@ round 35). Mean ms per mode:
 
 Reading:
 
-* At R = 165 (p = 0.02) and R = 345 (p = 0.05) the post-change auto run lands on the same-session default-kernel run: CacheBlend −0.06 / −0.15 ms, ProphetKV −0.71 / −0.22 ms, while the controls are also lower in the auto pair (full −0.57 / −0.57 ms, chunk prefill −1.72 / −0.85 ms: the auto run went first and the session drifted slightly), and the ProphetKV peak matches the default path (1171.0 / 1178.5 MB against 1169.3 / 1175.1 MB when cuDNN ran the op at these shapes in rounds 35 / 36). So auto now takes the default kernel at both shapes.
+* At R = 165 (p = 0.02) and R = 345 (p = 0.05) the post-change auto run lands on the same-session default-kernel run: CacheBlend −0.06 / −0.15 ms, ProphetKV −0.71 / −0.22 ms, while the controls are also lower in the auto pair (full −0.57 / −0.57 ms, chunk prefill −1.72 / −0.85 ms: the controls are lower in every auto run, consistent with the session drifting slightly upward during each pair), and the ProphetKV peak matches the default path (1171.0 / 1178.5 MB against 1169.3 / 1175.1 MB when cuDNN ran the op at these shapes in rounds 35 / 36). So auto now takes the default kernel at both shapes.
 * At R = 645 (p = 0.1) the post-change auto run is 4.29 ms (CacheBlend) and 3.31 ms (ProphetKV) faster than the same-session default run (38.03 vs 42.32; 48.84 vs 52.15 ms) and peaks at 1183.9 instead of 1190.3 MB: cuDNN is still taken, with the same gap as round 36's back-to-back pair at this shape (4.32 / 3.49 ms).
 * The expected gain is the one measured back-to-back in rounds 35–36: default faster by 3.46 / 3.70 ms at p = 0.02 (normal session) and 0.85 / 0.96 ms at p = 0.05; this session was loaded, so its absolute times do not measure the gain. Nothing changes for R > 400 or for the 1.5B / 3B head shapes (cuDNN faster at every measured shape); the threshold 400 sits between the measured default win at 345 rows and the cuDNN win at 645 rows.
 * Scope: one example, one GPU, 20 repeats, loaded session; the auto and default runs of a pair are back to back in the same session.
