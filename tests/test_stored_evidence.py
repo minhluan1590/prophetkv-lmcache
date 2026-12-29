@@ -6519,7 +6519,7 @@ class TestStoredEvidence(unittest.TestCase):
         disp = {"0.5b": "Qwen2.5-0.5B", "1.5b": "Qwen2.5-1.5B", "3b": "Qwen2.5-3B"}
         TAGS = ("0.5b", "1.5b", "3b")
         SHAPES = [(0, 6005, 45), (1, 5823, 41), (2, 5938, 42)]
-        D, S, stamps, load0 = {}, {}, [], []
+        S, stamps, load0 = {}, [], []
         for tag in TAGS:
             for k in ("cudnn", "default"):
                 name = f"timing_{tag}_n3_p0.2_kernel_{k}.json"
@@ -6544,10 +6544,16 @@ class TestStoredEvidence(unittest.TestCase):
                     pooled["chunks"] += e["chunks_samples_ms"]
                 for m, xs in pooled.items():
                     self.assertEqual(len(xs), 60, (name, m))
+                    self.assertEqual(d["summary"][m]["n_samples"], 60, (name, m))
                     self.assertEqual(d["summary"][m]["mean_ms"], round(sample_stats(xs)["mean"], 2), (name, m))
-                D[(tag, k)] = d
+                for m in ("full", "cacheblend", "prophetkv"):
+                    self.assertEqual(d["summary"][m]["mean_peak_mb"],
+                                     round(sum(e["modes"][m]["peak_mb"] for e in d["examples"]) / 3, 1), (name, m))
                 S[(tag, k)] = d["summary"]
         self.assertEqual(stamps, sorted(stamps))  # cudnn then default, 0.5b -> 1.5b -> 3b
+        self.assertIn(
+            "Same-session default / cuDNN pairs at p = 0.2, n = 3 (0.5B, 1.5B, 3B): the default kernel raises R* at every size, "
+            "as the cross-run set-2 pairs said**", norm)
 
         def um(s):
             return s.replace("-", "\u2212")
@@ -6617,8 +6623,9 @@ class TestStoredEvidence(unittest.TestCase):
               f"+" + " / +".join(f"{diff(t, 'full'):.2f}" for t in TAGS) + " ms = +"
               + " % / +".join(f"{diff(t, 'full') / S[(t, 'cudnn')]['full']['mean_ms'] * 100:.2f}" for t in TAGS) + " %; chunks +"
               + " / +".join(f"{diff(t, 'chunks'):.2f}" for t in TAGS) + " ms = +"
-              + " % / +".join(f"{diff(t, 'chunks') / S[(t, 'cudnn')]['chunks']['mean_ms'] * 100:.2f}" for t in TAGS) + " %), so drift runs against "
-              f"the default kernel; absolute times do not compare with the set-2 runs, the within-pair differences do.")
+              + " % / +".join(f"{diff(t, 'chunks') / S[(t, 'cudnn')]['chunks']['mean_ms'] * 100:.2f}" for t in TAGS) + " %), so the absolute gaps "
+              f"(default \u2212 cuDNN) are, if anything, slightly inflated by drift, while R* is invariant to a common scaling; absolute times do "
+              f"not compare with the set-2 runs, the within-pair differences do.")
         self.assertIn(b1, norm)
 
         parts = []
@@ -6631,8 +6638,9 @@ class TestStoredEvidence(unittest.TestCase):
         b2 = ("In break-even terms (`R* = chunks / (full \u2212 mode)`) the default kernel raises R* at every size and for both rules: "
               + ", ".join(parts[:2]) + " and " + parts[2] + " (CacheBlend / ProphetKV). The cross-run set-2 pairs gave "
               + ", ".join(f"{d2[t][0]:+.3f} / {d2[t][1]:+.3f}" for t in TAGS[:2]) + " and "
-              + f"{d2['3b'][0]:+.3f} / {d2['3b'][1]:+.3f}: the same sign in all six cells and the same magnitude to "
-              + f"{min(abs(x) for v in dm.values() for x in v):.3f}\u2013{max(abs(x) for v in dm.values() for x in v):.3f} queries (0.5B "
+              + f"{d2['3b'][0]:+.3f} / {d2['3b'][1]:+.3f} (the set-2 cuDNN side is an `auto` run, not a forced kernel; at these shapes "
+              + "`auto` takes cuDNN): the same sign in all six cells and within "
+              + f"{min(abs(x) for v in dm.values() for x in v):.3f}\u2013{max(abs(x) for v in dm.values() for x in v):.3f} queries of the set-2 values (0.5B "
               + " / ".join(um(f"{dm['0.5b'][i]:+.3f}") for i in (0, 1)) + ", 1.5B "
               + " / ".join(um(f"{dm['1.5b'][i]:+.3f}") for i in (0, 1)) + ", 3B "
               + " / ".join(um(f"{dm['3b'][i]:+.3f}") for i in (0, 1)) + ", same-session minus set 2).")
@@ -6656,7 +6664,7 @@ class TestStoredEvidence(unittest.TestCase):
               f"`default` files have it null. The ProphetKV peak memory is {pk_lo:.1f} MB lower with cuDNN at 0.5B "
               f"({S[('0.5b', 'cudnn')]['prophetkv']['mean_peak_mb']:.1f} against {S[('0.5b', 'default')]['prophetkv']['mean_peak_mb']:.1f} MB), "
               f"{pk_mid:.1f} MB lower at 1.5B ({S[('1.5b', 'cudnn')]['prophetkv']['mean_peak_mb']:.1f} against "
-              f"{S[('1.5b', 'default')]['prophetkv']['mean_peak_mb']:.1f}) and equal at 3B ({S[('3b', 'cudnn')]['prophetkv']['mean_peak_mb']:.1f} MB).")
+              f"{S[('1.5b', 'default')]['prophetkv']['mean_peak_mb']:.1f}) and the same to 0.1 MB at 3B ({S[('3b', 'cudnn')]['prophetkv']['mean_peak_mb']:.1f} MB).")
         self.assertIn(b4, norm)
 
         Rrows = [top_p_count(C, 0.2) + Q for _, C, Q in SHAPES]
@@ -6668,8 +6676,8 @@ class TestStoredEvidence(unittest.TestCase):
               "behaves as the `cudnn` run.")
         self.assertIn(b5, norm)
 
-        rdme = ("A same-session default / cuDNN pair at p = 0.2 (n = 3, all three sizes; "
-                "`bench/results/timing_{0.5b,1.5b,3b}_n3_p0.2_kernel_{cudnn,default}.json`) confirms the direction of the cross-run set-2 pairs: "
+        rdme = ("Three same-session default / cuDNN pairs at p = 0.2 (n = 3, all three sizes; "
+                "`bench/results/timing_{0.5b,1.5b,3b}_n3_p0.2_kernel_{cudnn,default}.json`) confirm the direction of the cross-run set-2 pairs in the loaded profile: "
                 "the default kernel raises R* at every size by "
                 + " / ".join(f"{dR[t][0]:.3f} / {dR[t][1]:.3f}" for t in TAGS[:1]) + " (0.5B), "
                 + " / ".join(f"{dR[t][0]:.3f} / {dR[t][1]:.3f}" for t in TAGS[1:2]) + " (1.5B) and "

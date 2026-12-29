@@ -3014,18 +3014,21 @@ Reading:
   5.3–13.0 on 24 cores at the run starts, from the JSON `loadavg`).  The
   default run of each size came second and its controls are higher (full
   +1.42 / +3.93 / +3.48 ms = +0.97 % / +0.91 % / +0.40 %; chunks +2.03 /
-  +8.84 / +5.37 ms = +1.07 % / +1.78 % / +0.54 %), so drift runs against
-  the default kernel; absolute times do not compare with the set-2 runs,
-  the within-pair differences do.
+  +8.84 / +5.37 ms = +1.07 % / +1.78 % / +0.54 %), so the absolute gaps
+  (default − cuDNN) are, if anything, slightly inflated by drift, while R*
+  is invariant to a common scaling; absolute times do not compare with the
+  set-2 runs, the within-pair differences do.
 * In break-even terms (`R* = chunks / (full − mode)`) the default kernel
   raises R* at every size and for both rules: 0.5B +0.310 / +0.415 queries
   (1.98 → 2.29, 2.18 → 2.60; +15.7 % / +19.0 %), 1.5B +0.196 / +0.224
   (1.63 → 1.82, 1.72 → 1.95; +12.1 % / +13.0 %) and 3B +0.165 / +0.194
   (1.60 → 1.76, 1.68 → 1.88; +10.3 % / +11.5 %) (CacheBlend / ProphetKV).
   The cross-run set-2 pairs gave +0.373 / +0.469, +0.200 / +0.236 and
-  +0.196 / +0.219: the same sign in all six cells and the same magnitude
-  to 0.004–0.063 queries (0.5B −0.063 / −0.053, 1.5B −0.004 / −0.013, 3B
-  −0.031 / −0.025, same-session minus set 2).
+  +0.196 / +0.219 (the set-2 cuDNN side is an `auto` run, not a forced
+  kernel; at these shapes `auto` takes cuDNN): the same sign in all six
+  cells and within 0.004–0.063 queries of the set-2 values (0.5B −0.063 /
+  −0.053, 1.5B −0.004 / −0.013, 3B −0.031 / −0.025, same-session minus
+  set 2).
 * The kernel gap in absolute terms (default − cuDNN): +13.51 / +14.52 ms
   on CacheBlend / ProphetKV at 0.5B (1.27x / 1.24x the cuDNN time), +32.00
   / +32.56 ms at 1.5B (1.26x / 1.23x) and +59.09 / +62.15 ms at 3B (1.24x
@@ -3034,7 +3037,7 @@ Reading:
   `cudnn` files have `cudnn_masked` true and all three `default` files
   have it null.  The ProphetKV peak memory is 9.9 MB lower with cuDNN at
   0.5B (1208.9 against 1218.8 MB), 0.8 MB lower at 1.5B (3429.0 against
-  3429.8) and equal at 3B (6582.2 MB).
+  3429.8) and the same to 0.1 MB at 3B (6582.2 MB).
 * Scope: Musique examples 0–2 (C / Q = 6,005 / 45, 5,823 / 41, 5,938 /
   42; R = 1,246 / 1,205 / 1,229 rows = selected + query), one GPU, 20
   repeats after 2 warm-ups per mode, 60 samples per mode; at each size the
