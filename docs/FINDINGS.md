@@ -2905,14 +2905,15 @@ Reading:
   0.682 (ProphetKV) / 0.555 (CacheBlend), equal to the 30-example means of the
   stored indices quoted in the overlap paragraph above (0.682 / 0.555).
 
-* Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
+* * Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
   WikiMQA 0–29; not a random sample), one GPU, deterministic selections (no
   timing recorded); the sign test treats examples as independent, which
   consecutive examples may not be; C varies 5,579–6,283 (Musique) and
   5,444–6,748 (WikiMQA), Q 16–50 and 15–58; each example's uniform expectation
   is the exact (C − 1) / (2 C) for a uniformly random subset of the same size
-  (0.500 at these C), not a measured baseline; rel_pos and allow_frac say
-  nothing by themselves about answer quality.
+  (0.4999 at these C; stored to 6 dp, the value compared), not a measured
+  baseline; rel_pos and allow_frac say nothing by themselves about answer
+  quality.
 
 **Position bias vs recompute ratio p: ProphetKV's late lean peaks at p =
 0.05–0.1, while CacheBlend's rises monotonically with p and its 3B set is the
@@ -2985,12 +2986,13 @@ Reading:
   29/30 (4 cells: WikiMQA 1.5B chat and 3B chat at p = 0.05 and 0.1), 28/30,
   27/30, 25/30 and 22/30 (the partial cells of the n = 30 section).
 
-* Model size at each p: the per-model mean order 0.5B > 1.5B > 3B holds at all
-  four p, the 0.5B range lies above the 1.5B range at every p (0.718–0.750
+* * Model size at each p: the per-model mean order 0.5B > 1.5B > 3B holds at
+  all four p, the 0.5B range lies above the 1.5B range at every p (0.718–0.750
   against 0.620–0.650 at p = 0.05 and 0.691–0.731 against 0.621–0.657 at p =
-  0.1), and the 1.5B and 3B ranges are disjoint at p = 0.02 and p = 0.05
-  (0.6197 against 0.6114) and overlap slightly at p = 0.1 (0.6212 against
-  0.6262) and p = 0.2 (0.6065 against 0.6254).
+  0.1), and the 1.5B and 3B ranges are disjoint at p = 0.05 (1.5B bottom
+  0.6197 against 3B top 0.6114) and by only 0.0001 at p = 0.02 (0.5711 against
+  0.5710, tied at table precision), and overlap slightly at p = 0.1 (0.6212
+  against 0.6262) and p = 0.2 (0.6065 against 0.6254).
 
 * CacheBlend's rel_pos rises monotonically with p in all 12 cells.
   Per-model means at p = 0.02 / 0.05 / 0.1 / 0.2 (0.5B / 1.5B / 3B): 0.503 /
@@ -3007,13 +3009,14 @@ Reading:
   0.007 and 0.001), 0.043–0.233 at p = 0.05, 0.040–0.196 at p = 0.1 and
   0.018–0.127 at p = 0.2.
 
-* Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
+* * Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
   WikiMQA 0–29; not a random sample), one GPU, deterministic selections (no
   timing recorded); p = 0.05 and 0.1 are the new points and p = 0.02 and 0.2
   reproduce the n = 30 JSONs exactly; the sign tests treat examples as
   independent; C varies 5,579–6,283 (Musique) and 5,444–6,748 (WikiMQA), Q
   16–50 and 15–58; the uniform expectation is each example's exact (C − 1) /
-  (2 C); rel_pos says nothing by itself about answer quality.
+  (2 C) (0.4999 at these C; stored to 6 dp, the value compared); rel_pos says
+  nothing by itself about answer quality.
 
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,

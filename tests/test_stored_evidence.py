@@ -4697,7 +4697,8 @@ class TestStoredEvidence(unittest.TestCase):
             f"which consecutive examples may not be; C varies {cr['Musique'][0]:,}–{cr['Musique'][1]:,} (Musique) and "
             f"{cr['WikiMQA'][0]:,}–{cr['WikiMQA'][1]:,} (WikiMQA), Q {cr['Musique'][2]}–{cr['Musique'][3]} and "
             f"{cr['WikiMQA'][2]}–{cr['WikiMQA'][3]}; each example's uniform expectation is the exact (C − 1) / (2 C) for a "
-            f"uniformly random subset of the same size (0.500 at these C), not a measured baseline; rel_pos and allow_frac "
+            f"uniformly random subset of the same size (0.4999 at these C; stored to 6 dp, the value compared), not a "
+            f"measured baseline; rel_pos and allow_frac "
             f"say nothing by themselves about answer quality.")
         self.assertIn(b7, norm)
         rp = (
@@ -4805,10 +4806,17 @@ class TestStoredEvidence(unittest.TestCase):
         pkv_ps = [T(ds, tag, l, "prophetkv", pk)["sign_p"] for ds, tag, l in cells for pk in P]
         pkv_pmax = max(pkv_ps)
         pkv_holm_max = max(holm(pkv_ps))
-        self.assertEqual((pkv_pmax, pkv_holm_max), (max(pkv_ps), max(holm(pkv_ps))))
+        # the largest sign p is the 22/30 WikiMQA 3B raw cell at p = 0.02:
+        # the value itself and the 4-dp ceiling the docs print are pinned
+        worst = max(((ds, tag, l, pk) for ds, tag, l in cells for pk in P),
+                    key=lambda k: T(*k[:3], "prophetkv", k[3])["sign_p"])
+        self.assertEqual(worst, ("WikiMQA", "3B", "raw", "0.02"))
+        self.assertEqual(T(*worst[:3], "prophetkv", worst[3])["above"], 22)
+        self.assertAlmostEqual(pkv_pmax, 0.0161248, places=7)
+        self.assertEqual(pkv_holm_max, pkv_pmax)
         pkv_pmax_bound = math.ceil(pkv_pmax * 10000 - 1e-12) / 10000
         pkv_holm_bound = math.ceil(pkv_holm_max * 10000 - 1e-12) / 10000
-        self.assertLessEqual(pkv_pmax, pkv_pmax_bound)
+        self.assertEqual((pkv_pmax_bound, pkv_holm_bound), (0.0162, 0.0162))
         all30_by_p = {pk: sum(1 for ds, tag, l in cells if T(ds, tag, l, "prophetkv", pk)["above"] == 30) for pk in P}
         part = [(ds, tag, l, pk, T(ds, tag, l, "prophetkv", pk)["above"]) for ds, tag, l in cells for pk in P
                 if T(ds, tag, l, "prophetkv", pk)["above"] != 30]
@@ -4816,7 +4824,16 @@ class TestStoredEvidence(unittest.TestCase):
         for ds, tag, l, pk, n in part:
             counts.setdefault(n, []).append((ds, tag, l, pk))
         self.assertEqual(sorted(counts), [22, 25, 27, 28, 29])
-        self.assertEqual(len(counts[29]), 4)
+        n29 = counts[29]
+        self.assertEqual(len(n29), 4)
+        self.assertEqual(({c[0] for c in n29}, {c[2] for c in n29}), ({"WikiMQA"}, {"chat"}))
+        n29_tags = " and ".join(f"{t} chat" for t in M if any(c[1] == t for c in n29))
+        n29_ps = " and ".join(p for p in P if any(c[3] == p for c in n29))
+        self.assertEqual((n29_tags, n29_ps), ("1.5B chat and 3B chat", "0.05 and 0.1"))
+        tail_ns = [n for n in sorted(counts, reverse=True) if n != 29]
+        tail_txt = ", ".join(f"{n}/30" for n in tail_ns[:-1]) + f" and {tail_ns[-1]}/30"
+        self.assertEqual(tail_txt, "28/30, 27/30, 25/30 and 22/30")
+        self.assertEqual(48 - sum(all30_by_p.values()), 8)
 
         def fourmean(pk, rule, tag):
             return sum(T(ds, tag, l, rule, pk)["mean"] for ds in DS for l in L) / 4.0
@@ -4847,6 +4864,15 @@ class TestStoredEvidence(unittest.TestCase):
             cr[ds] = (min(e["C"] for e in ex), max(e["C"] for e in ex),
                       min(e["Q"] for e in ex), max(e["Q"] for e in ex))
 
+        def steps(k):
+            v = [T(*k, "prophetkv", pk)["mean"] for pk in P]
+            if all(v[i] > v[i + 1] for i in range(3)):
+                return "falls at every step"
+            if all(v[i] < v[i + 1] for i in range(3)):
+                return "rises at every step"
+            return "mixed"
+
+        self.assertEqual((steps(peak_002[0]), steps(peak_02[0])), ("falls at every step", "rises at every step"))
         heading = ("**Position bias vs recompute ratio p: ProphetKV's late lean peaks at p = 0.05–0.1, while CacheBlend's rises monotonically with p and its 3B set is the latest at every p**")
         self.assertEqual(norm.count(heading), 1)
         body = ("(`bench/mask_position.py --models Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct --dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 30 --start 0 --p 0.02,0.05,0.1,0.2 --layouts raw,chat --out bench/results/mask_position_musique_n30_p4.json` and the same with `--dataset ../ref/cacheblend-ref/inputs/wikimqa_s.json --out bench/results/mask_position_wikimqa_n30_p4.json`; the same 30 consecutive examples as the n = 30 run above, with p = 0.05 and 0.1 added; the p = 0.02 and 0.2 picks of every example equal the stored n = 30 JSONs exactly). Per cell the sign test compares rel_pos with the example's own `uniform_rel_pos` (exact two-sided, `bench.stats.sign_test`; no ties).")
@@ -4855,8 +4881,8 @@ class TestStoredEvidence(unittest.TestCase):
             f"ProphetKV's lean is not monotone in p: from p = 0.02 to p = 0.05 rel_pos rises in {len(pos_r)} of 12 cells "
             f"(+{min(pos_r):.3f} to +{max(pos_r):.3f}; the exception {neg_r[0][0][0]} {neg_r[0][0][1]} {neg_r[0][0][2]}, "
             f"{neg_r[0][1]:+.3f}".replace("-", "\u2212") + f"), the cell maximum sits at p = 0.05 or 0.1 in {len(peak_0501)} of 12 cells (p = 0.02 in "
-            f"{peak_002[0][0]} {peak_002[0][1]} {peak_002[0][2]}, which falls at every step; p = 0.2 in {peak_02[0][0]} "
-            f"{peak_02[0][1]} {peak_02[0][2]}, which rises at every step), and rel_pos falls from that maximum to p = 0.2 in "
+            f"{peak_002[0][0]} {peak_002[0][1]} {peak_002[0][2]}, which {steps(peak_002[0])}; p = 0.2 in {peak_02[0][0]} "
+            f"{peak_02[0][1]} {peak_02[0][2]}, which {steps(peak_02[0])}), and rel_pos falls from that maximum to p = 0.2 in "
             f"{len(neg_d)} of 12 cells (by {min(-d for d in neg_d):.3f} to {max(-d for d in neg_d):.3f}). Per-model means at "
             f"p = 0.02 / 0.05 / 0.1 / 0.2 (mean of the four cells): 0.5B "
             f"{pkv_means['0.02'][0]:.3f} / {pkv_means['0.05'][0]:.3f} / {pkv_means['0.1'][0]:.3f} / {pkv_means['0.2'][0]:.3f}; "
@@ -4870,35 +4896,51 @@ class TestStoredEvidence(unittest.TestCase):
             f"{pkv_min_cell[3]}, p {pkv_pmax:.4f}; Holm over the 48 cells leaves it at {pkv_holm_max:.4f}). All 30 examples "
             f"lie above the expectation in {sum(all30_by_p.values())} of the 48 cells ({all30_by_p['0.02']} of 12 at p = 0.02, "
             f"{all30_by_p['0.05']} of 12 at p = 0.05, {all30_by_p['0.1']} of 12 at p = 0.1, {all30_by_p['0.2']} of 12 at "
-            f"p = 0.2); the other 8 cells have 29/30 (4 cells: WikiMQA 1.5B chat and 3B chat at p = 0.05 and 0.1), 28/30, "
-            f"27/30, 25/30 and 22/30 (the partial cells of the n = 30 section).")
+            f"p = 0.2); the other 8 cells have 29/30 ({len(n29)} cells: WikiMQA {n29_tags} at p = {n29_ps}), "
+            f"{tail_txt} (the partial cells of the n = 30 section).")
         self.assertIn(b2, norm)
         b3 = (
             f"Model size at each p: the per-model mean order 0.5B > 1.5B > 3B holds at all four p, the 0.5B range lies above "
             f"the 1.5B range at every p ({pkv_ranges[('0.05', '0.5B')][0]:.3f}–{pkv_ranges[('0.05', '0.5B')][1]:.3f} against "
             f"{pkv_ranges[('0.05', '1.5B')][0]:.3f}–{pkv_ranges[('0.05', '1.5B')][1]:.3f} at p = 0.05 and "
             f"{pkv_ranges[('0.1', '0.5B')][0]:.3f}–{pkv_ranges[('0.1', '0.5B')][1]:.3f} against {pkv_ranges[('0.1', '1.5B')][0]:.3f}–"
-            f"{pkv_ranges[('0.1', '1.5B')][1]:.3f} at p = 0.1), and the 1.5B and 3B ranges are disjoint at p = 0.02 and p = 0.05 "
-            f"({pkv_ranges[('0.05', '1.5B')][0]:.4f} against {pkv_ranges[('0.05', '3B')][1]:.4f}) and overlap slightly at "
-            f"p = 0.1 ({pkv_ranges[('0.1', '1.5B')][0]:.4f} against {pkv_ranges[('0.1', '3B')][1]:.4f}) and p = 0.2 "
-            f"({pkv_ranges[('0.2', '1.5B')][0]:.4f} against {pkv_ranges[('0.2', '3B')][1]:.4f}).")
+            f"{pkv_ranges[('0.1', '1.5B')][1]:.3f} at p = 0.1), "
+            f"and the 1.5B and 3B ranges are disjoint at p = 0.05 (1.5B bottom {pkv_ranges[('0.05', '1.5B')][0]:.4f} against "
+            f"3B top {pkv_ranges[('0.05', '3B')][1]:.4f}) and by only "
+            f"{pkv_ranges[('0.02', '1.5B')][0] - pkv_ranges[('0.02', '3B')][1]:.4f} at p = 0.02 "
+            f"({pkv_ranges[('0.02', '1.5B')][0]:.4f} against {pkv_ranges[('0.02', '3B')][1]:.4f}, tied at table precision), "
+            f"and overlap slightly at p = 0.1 ({pkv_ranges[('0.1', '1.5B')][0]:.4f} against "
+            f"{pkv_ranges[('0.1', '3B')][1]:.4f}) and p = 0.2 ({pkv_ranges[('0.2', '1.5B')][0]:.4f} against "
+            f"{pkv_ranges[('0.2', '3B')][1]:.4f}).")
         self.assertIn(b3, norm)
         for pk in P:
             lo, hi = pkv_ranges[(pk, "0.5B")]
             self.assertGreater(lo, pkv_ranges[(pk, "1.5B")][1])
+        for pk in ("0.02", "0.05"):
+            self.assertGreater(pkv_ranges[(pk, "1.5B")][0], pkv_ranges[(pk, "3B")][1])
+        for pk in ("0.1", "0.2"):
+            self.assertLess(pkv_ranges[(pk, "1.5B")][0], pkv_ranges[(pk, "3B")][1])
+        self.assertEqual(f"{pkv_ranges[('0.02', '1.5B')][0] - pkv_ranges[('0.02', '3B')][1]:.4f}", "0.0001")
         self.assertEqual((cb_inc, cb_sig["0.02"], cb_sig["0.05"], cb_sig["0.1"], cb_sig["0.2"]), (12, 3, 9, 12, 12))
+        cb02_other = (min(cb_ranges[("0.02", "0.5B")][0], cb_ranges[("0.02", "1.5B")][0]),
+                      max(cb_ranges[("0.02", "0.5B")][1], cb_ranges[("0.02", "1.5B")][1]))
+        sig02 = [(ds, tag, l) for ds, tag, l in cells if T(ds, tag, l, "cacheblend", "0.02")["sign_p"] < 0.05]
+        self.assertEqual(len(sig02), 3)
+        sig02_tags = " and ".join(t for t in M if any(tag == t for _, tag, _ in sig02))
+        self.assertEqual(sig02_tags, "3B")
         b4 = (
             f"CacheBlend's rel_pos rises monotonically with p in all 12 cells. Per-model means at p = 0.02 / "
             f"0.05 / 0.1 / 0.2 (0.5B / 1.5B / 3B): {cb_means['0.02'][0]:.3f} / {cb_means['0.02'][1]:.3f} / {cb_means['0.02'][2]:.3f}, "
             f"{cb_means['0.05'][0]:.3f} / {cb_means['0.05'][1]:.3f} / {cb_means['0.05'][2]:.3f}, {cb_means['0.1'][0]:.3f} / "
             f"{cb_means['0.1'][1]:.3f} / {cb_means['0.1'][2]:.3f}, {cb_means['0.2'][0]:.3f} / {cb_means['0.2'][1]:.3f} / "
-            f"{cb_means['0.2'][2]:.3f}. The 3B range lies above both others at every p (0.519–0.542 against 0.486–0.510 at "
+            f"{cb_means['0.2'][2]:.3f}. The 3B range lies above both others at every p ({cb_ranges[('0.02', '3B')][0]:.3f}–"
+            f"{cb_ranges[('0.02', '3B')][1]:.3f} against {cb02_other[0]:.3f}–{cb02_other[1]:.3f} at "
             f"p = 0.02; {cb_ranges[('0.05', '3B')][0]:.3f}–{cb_ranges[('0.05', '3B')][1]:.3f} against "
             f"{cb_ranges[('0.05', '0.5B')][0]:.3f}–{cb_ranges[('0.05', '0.5B')][1]:.3f} and "
             f"{cb_ranges[('0.05', '1.5B')][0]:.3f}–{cb_ranges[('0.05', '1.5B')][1]:.3f} at p = 0.05; "
             f"{cb_ranges[('0.2', '3B')][0]:.3f}–{cb_ranges[('0.2', '3B')][1]:.3f} against {cb_ranges[('0.2', '0.5B')][0]:.3f}–"
             f"{cb_ranges[('0.2', '0.5B')][1]:.3f} and {cb_ranges[('0.2', '1.5B')][0]:.3f}–{cb_ranges[('0.2', '1.5B')][1]:.3f} at "
-            f"p = 0.2). The sign test reaches p < 0.05 in {cb_sig['0.02']} of 12 cells at p = 0.02 (all at 3B), {cb_sig['0.05']} "
+            f"p = 0.2). The sign test reaches p < 0.05 in {cb_sig['0.02']} of 12 cells at p = 0.02 (all at {sig02_tags}), {cb_sig['0.05']} "
             f"of 12 at p = 0.05 (largest p {cb_maxp['0.05']:.2f}), and {cb_sig['0.1']} of 12 at p = 0.1 (all p < 0.001; "
             f"{cb_above_min['0.1']}–{cb_above_max['0.1']} of 30 examples above) and {cb_sig['0.2']} of 12 at p = 0.2 (all 30/30).")
         self.assertIn(b4, norm)
@@ -4919,7 +4961,8 @@ class TestStoredEvidence(unittest.TestCase):
             f"reproduce the n = 30 JSONs exactly; the sign tests treat examples as independent; C varies "
             f"{cr['Musique'][0]:,}–{cr['Musique'][1]:,} (Musique) and {cr['WikiMQA'][0]:,}–{cr['WikiMQA'][1]:,} (WikiMQA), "
             f"Q {cr['Musique'][2]}–{cr['Musique'][3]} and {cr['WikiMQA'][2]}–{cr['WikiMQA'][3]}; the uniform expectation is "
-            f"each example's exact (C − 1) / (2 C); rel_pos says nothing by itself about answer quality.")
+            f"each example's exact (C − 1) / (2 C) (0.4999 at these C; stored to 6 dp, the value compared); rel_pos says "
+            f"nothing by itself about answer quality.")
         self.assertIn(b6, norm)
         rp = (
             f"Across p = 0.02 / 0.05 / 0.1 / 0.2 on the same 30 examples (`mask_position_musique_n30_p4.json`, "
