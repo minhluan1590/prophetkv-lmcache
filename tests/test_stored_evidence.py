@@ -2105,6 +2105,255 @@ class TestStoredEvidence(unittest.TestCase):
                       f"0.5B and {rk15['0.1'][1]} to {rk15['0.5'][1]} at 1.5B", readme)
 
 
+    def test_p_sweep_timing_low_p_6point_tables_match_json(self):
+        """p = 0.02 and p = 0.05 GPU-time points at 0.5B / 1.5B / 3B: rows,
+        ratios, R*, four-point-line residuals at the new points, six-point
+        fits, drift and the FINDINGS / README text from the stored JSONs."""
+        import math
+        import statistics
+        from bench.timing import sample_stats
+        from prophetkv.scoring import top_p_count
+        text = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        ps = ("0.02", "0.05", "0.1", "0.2", "0.3", "0.5")
+        newp = ("0.02", "0.05")
+        four = ("0.1", "0.2", "0.3", "0.5")
+        tags = ("0.5b", "1.5b", "3b")
+        names = {"0.5b": "Qwen2.5-0.5B", "1.5b": "Qwen2.5-1.5B", "3b": "Qwen2.5-3B"}
+        sel = {p: top_p_count(6005, float(p)) for p in ps}
+        self.assertEqual([sel[p] for p in ps], [120, 300, 600, 1201, 1801, 3002])
+        self.assertEqual([math.floor(float(p) * 6005 + 1e-9) for p in ps],
+                         [120, 300, 600, 1201, 1801, 3002])
+        data = {}
+        for tag in tags:
+            S, M = {}, {}
+            for p in ps:
+                d = _load(f"timing_{tag}_n1_p{p}.json")
+                self.assertEqual((d["n"], d["start"], d["warmups"], d["repeats"], d["p"]),
+                                 (1, 0, 2, 20, float(p)), (tag, p))
+                self.assertEqual((d["layout"], d["softmax_domain"], d["masked_attention"]),
+                                 ("raw", "context", "auto"))
+                ex = d["examples"][0]
+                self.assertEqual((ex["index"], ex["C"], ex["Q"]), (0, 6005, 45))
+                self.assertEqual(list(ex["modes"]), ["full", "cacheblend", "prophetkv"])
+                for m in ex["modes"]:
+                    xs = ex["modes"][m]["samples_ms"]
+                    self.assertEqual(len(xs), 20)
+                    st = sample_stats(xs)
+                    s = d["summary"][m]
+                    self.assertEqual((s["n_samples"], s["mean_ms"]),
+                                     (20, round(st["mean"], 2)), (tag, p, m))
+                S[p] = d["summary"]
+                M[p] = {m: statistics.fmean(ex["modes"][m]["samples_ms"]) for m in ex["modes"]}
+                M[p]["chunks"] = statistics.fmean(ex["chunks_samples_ms"])
+            for p in newp:
+                s = S[p]
+                gap = M[p]["prophetkv"] - M[p]["cacheblend"]
+                rc = s["chunks"]["mean_ms"] / (s["full"]["mean_ms"] - s["cacheblend"]["mean_ms"])
+                rp = s["chunks"]["mean_ms"] / (s["full"]["mean_ms"] - s["prophetkv"]["mean_ms"])
+                row = (f"| {names[tag]} | {p} | {sel[p]:,} | {s['full']['mean_ms']:.2f} | "
+                       f"{s['cacheblend']['mean_ms']:.2f} | {s['prophetkv']['mean_ms']:.2f} | "
+                       f"{s['cacheblend']['mean_ms'] / s['full']['mean_ms']:.3f} | "
+                       f"{s['prophetkv']['mean_ms'] / s['full']['mean_ms']:.3f} | +{gap:.2f} | "
+                       f"{rc:.2f} | {rp:.2f} |")
+                self.assertEqual(text.count(row), 1, row)
+            def fit(points, m):
+                xs = [sel[p] for p in points]
+                ys = [M[p][m] for p in points]
+                mx = statistics.fmean(xs)
+                my = statistics.fmean(ys)
+                b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+                a = my - b * mx
+                r2 = 1 - sum((y - (a + b * x)) ** 2 for x, y in zip(xs, ys)) / sum((y - my) ** 2 for y in ys)
+                return a, b, r2
+            f4 = {m: fit(four, m) for m in ("cacheblend", "prophetkv")}
+            f6 = {m: fit(ps, m) for m in ("cacheblend", "prophetkv")}
+            data[tag] = (S, M, f4, f6)
+        def fmt(f, m):
+            return (f"{f[m][0]:.1f}", f"{f[m][1] * 1000:.1f}", f"{f[m][2]:.4f}")
+        F4 = {t: {m: fmt(data[t][2], m) for m in ("cacheblend", "prophetkv")} for t in tags}
+        F6 = {t: {m: fmt(data[t][3], m) for m in ("cacheblend", "prophetkv")} for t in tags}
+        self.assertEqual(F4["0.5b"], {"cacheblend": ("14.8", "20.6", "0.9920"),
+                                      "prophetkv": ("20.8", "22.2", "0.9950")})
+        self.assertEqual(F4["1.5b"], {"cacheblend": ("27.2", "59.4", "0.9954"),
+                                      "prophetkv": ("35.9", "62.1", "0.9957")})
+        self.assertEqual(F4["3b"], {"cacheblend": ("43.3", "120.5", "0.9986"),
+                                    "prophetkv": ("60.3", "124.1", "0.9988")})
+        self.assertEqual(F6["0.5b"], {"cacheblend": ("18.3", "19.0", "0.9876"),
+                                      "prophetkv": ("24.2", "20.6", "0.9907")})
+        self.assertEqual(F6["1.5b"], {"cacheblend": ("27.4", "59.3", "0.9975"),
+                                      "prophetkv": ("36.6", "61.8", "0.9976")})
+        self.assertEqual(F6["3b"], {"cacheblend": ("43.7", "120.2", "0.9992"),
+                                    "prophetkv": ("60.8", "123.8", "0.9994")})
+        def sgn(v):
+            return f"+{v:.2f}" if v >= 0 else f"\u2212{abs(v):.2f}"
+        def res(which, t, m, p):
+            f = data[t][which][m]
+            return data[t][1][p][m] - (f[0] + f[1] * sel[p])
+        def pred(t, m, p):
+            f = data[t][2][m]
+            return f[0] + f[1] * sel[p]
+        def pair(t, m):
+            return f"{sgn(res(2, t, m, '0.02'))} / {sgn(res(2, t, m, '0.05'))}"
+        self.assertEqual(pair("1.5b", "cacheblend"), "+0.34 / +0.08")
+        self.assertEqual(pair("1.5b", "prophetkv"), "+1.58 / +0.49")
+        self.assertEqual(pair("3b", "cacheblend"), "+2.06 / \u22120.88")
+        self.assertEqual(pair("3b", "prophetkv"), "+1.30 / +0.23")
+        self.assertIn(f"residuals (measured sample mean minus line) {pair('1.5b', 'cacheblend')} ms (CacheBlend) "
+                      f"and {pair('1.5b', 'prophetkv')} ms (ProphetKV) at p = 0.02 / 0.05 at 1.5B, "
+                      f"{pair('3b', 'cacheblend')} and {pair('3b', 'prophetkv')} ms at 3B", text)
+        self.assertIn(f"The six-point fits stay close to the four-point ones: slopes "
+                      f"{F6['1.5b']['cacheblend'][1]} / {F6['1.5b']['prophetkv'][1]} ms per 1,000 selected tokens "
+                      f"(from {F4['1.5b']['cacheblend'][1]} / {F4['1.5b']['prophetkv'][1]}) at 1.5B and "
+                      f"{F6['3b']['cacheblend'][1]} / {F6['3b']['prophetkv'][1]} "
+                      f"(from {F4['3b']['cacheblend'][1]} / {F4['3b']['prophetkv'][1]}) at 3B, intercepts "
+                      f"{F6['1.5b']['cacheblend'][0]} / {F6['1.5b']['prophetkv'][0]} "
+                      f"(from {F4['1.5b']['cacheblend'][0]} / {F4['1.5b']['prophetkv'][0]}) and "
+                      f"{F6['3b']['cacheblend'][0]} / {F6['3b']['prophetkv'][0]} "
+                      f"(from {F4['3b']['cacheblend'][0]} / {F4['3b']['prophetkv'][0]}), R² "
+                      f"{F6['1.5b']['cacheblend'][2]} / {F6['1.5b']['prophetkv'][2]} and "
+                      f"{F6['3b']['cacheblend'][2]} / {F6['3b']['prophetkv'][2]}", text)
+        # 0.5B: the four-point line misses the two new points
+        self.assertEqual((pair("0.5b", "cacheblend"), pair("0.5b", "prophetkv")),
+                         ("+5.16 / +4.40", "+5.20 / +4.21"))
+        self.assertIn(f"At 0.5B the four-point line misses the two new points: measured is "
+                      f"{pair('0.5b', 'cacheblend')} ms (CacheBlend) and {pair('0.5b', 'prophetkv')} ms "
+                      f"(ProphetKV) above it at p = 0.02 / 0.05", text)
+        def preds(t, m):
+            return " / ".join(f"{pred(t, m, p):.2f}" for p in newp)
+        def meas(t, m):
+            return " / ".join(f"{data[t][0][p][m]['mean_ms']:.2f}" for p in newp)
+        self.assertEqual((preds("0.5b", "cacheblend"), preds("0.5b", "prophetkv")),
+                         ("17.32 / 21.02", "23.50 / 27.49"))
+        self.assertEqual((meas("0.5b", "cacheblend"), meas("0.5b", "prophetkv")),
+                         ("22.48 / 25.42", "28.70 / 31.70"))
+        self.assertIn(f"The line predicts {preds('0.5b', 'cacheblend')} ms (CacheBlend) and "
+                      f"{preds('0.5b', 'prophetkv')} ms (ProphetKV) against measured "
+                      f"{meas('0.5b', 'cacheblend')} and {meas('0.5b', 'prophetkv')} ms, so at 0.5B it "
+                      f"over-predicts the saving below 600 tokens", text)
+        self.assertIn(f"The six-point fit absorbs this: slopes {F6['0.5b']['cacheblend'][1]} / "
+                      f"{F6['0.5b']['prophetkv'][1]} ms per 1,000 selected tokens (from "
+                      f"{F4['0.5b']['cacheblend'][1]} / {F4['0.5b']['prophetkv'][1]}), intercepts "
+                      f"{F6['0.5b']['cacheblend'][0]} / {F6['0.5b']['prophetkv'][0]} ms (from "
+                      f"{F4['0.5b']['cacheblend'][0]} / {F4['0.5b']['prophetkv'][0]}), R² "
+                      f"{F6['0.5b']['cacheblend'][2]} / {F6['0.5b']['prophetkv'][2]}", text)
+        def r6(t, m, p):
+            return sgn(res(3, t, m, p))
+        self.assertEqual((f"{r6('0.5b', 'cacheblend', '0.02')} / {r6('0.5b', 'cacheblend', '0.05')}",
+                          f"{r6('0.5b', 'prophetkv', '0.02')} / {r6('0.5b', 'prophetkv', '0.05')}"),
+                         ("+1.93 / +1.45", "+2.02 / +1.30"))
+        self.assertEqual((r6("0.5b", "cacheblend", "0.2"), r6("0.5b", "prophetkv", "0.2")),
+                         ("\u22123.96", "\u22123.22"))
+        self.assertIn(f"with residuals {r6('0.5b', 'cacheblend', '0.02')} / {r6('0.5b', 'cacheblend', '0.05')} ms "
+                      f"(CacheBlend) and {r6('0.5b', 'prophetkv', '0.02')} / {r6('0.5b', 'prophetkv', '0.05')} ms "
+                      f"(ProphetKV) at p = 0.02 / 0.05 and {r6('0.5b', 'cacheblend', '0.2')} / "
+                      f"{r6('0.5b', 'prophetkv', '0.2')} ms at p = 0.2", text)
+        # ratios, speedups, R*, PKV/CB, gaps
+        def ratio(t, p, m):
+            s = data[t][0][p]
+            return f"{s[m]['mean_ms'] / s['full']['mean_ms']:.3f}"
+        def speed(t, p, m):
+            s = data[t][0][p]
+            return f"{s['full']['mean_ms'] / s[m]['mean_ms']:.1f}"
+        def rp_p(t, p):
+            return f"{ratio(t, p, 'cacheblend')}x / {ratio(t, p, 'prophetkv')}x"
+        self.assertEqual((rp_p("0.5b", "0.02"), rp_p("1.5b", "0.02"), rp_p("3b", "0.02")),
+                         ("0.197x / 0.252x", "0.106x / 0.138x", "0.090x / 0.115x"))
+        self.assertEqual((rp_p("0.5b", "0.05"), rp_p("1.5b", "0.05"), rp_p("3b", "0.05")),
+                         ("0.221x / 0.276x", "0.137x / 0.167x", "0.117x / 0.146x"))
+        self.assertIn(f"At p = 0.02 the call is {rp_p('0.5b', '0.02')} of full prefill at 0.5B, "
+                      f"{rp_p('1.5b', '0.02')} at 1.5B and {rp_p('3b', '0.02')} at 3B (CacheBlend / ProphetKV; "
+                      f"{speed('0.5b', '0.02', 'cacheblend')}x / {speed('0.5b', '0.02', 'prophetkv')}x, "
+                      f"{speed('1.5b', '0.02', 'cacheblend')}x / {speed('1.5b', '0.02', 'prophetkv')}x and "
+                      f"{speed('3b', '0.02', 'cacheblend')}x / {speed('3b', '0.02', 'prophetkv')}x faster); "
+                      f"at p = 0.05 the ratios are {rp_p('0.5b', '0.05')}, {rp_p('1.5b', '0.05')} and "
+                      f"{rp_p('3b', '0.05')}", text)
+        def rstar(t, p, m):
+            s = data[t][0][p]
+            return s["chunks"]["mean_ms"] / (s["full"]["mean_ms"] - s[m]["mean_ms"])
+        def rstar_pair(t, p):
+            return f"{rstar(t, p, 'cacheblend'):.2f} / {rstar(t, p, 'prophetkv'):.2f}"
+        self.assertEqual((rstar_pair("0.5b", "0.02"), rstar_pair("1.5b", "0.02"), rstar_pair("3b", "0.02")),
+                         ("1.55 / 1.66", "1.24 / 1.29", "1.19 / 1.23"))
+        self.assertEqual((rstar_pair("0.5b", "0.05"), rstar_pair("1.5b", "0.05"), rstar_pair("3b", "0.05")),
+                         ("1.59 / 1.71", "1.29 / 1.34", "1.23 / 1.27"))
+        self.assertIn(f"The break-even query count falls to {rstar_pair('0.5b', '0.02')} (0.5B), "
+                      f"{rstar_pair('1.5b', '0.02')} (1.5B) and {rstar_pair('3b', '0.02')} (3B) queries at "
+                      f"p = 0.02, and {rstar_pair('0.5b', '0.05')}, {rstar_pair('1.5b', '0.05')} and "
+                      f"{rstar_pair('3b', '0.05')} at p = 0.05", text)
+        def pcb(t, p):
+            s = data[t][0][p]
+            return f"{s['prophetkv']['mean_ms'] / s['cacheblend']['mean_ms']:.2f}x"
+        def gap(t, p):
+            return f"+{data[t][1][p]['prophetkv'] - data[t][1][p]['cacheblend']:.2f}"
+        self.assertEqual((pcb("0.5b", "0.02"), pcb("0.5b", "0.05")), ("1.28x", "1.25x"))
+        self.assertEqual((pcb("1.5b", "0.02"), pcb("1.5b", "0.05")), ("1.29x", "1.22x"))
+        self.assertEqual((pcb("3b", "0.02"), pcb("3b", "0.05")), ("1.28x", "1.24x"))
+        self.assertEqual((pcb("0.5b", "0.5"), pcb("1.5b", "0.5"), pcb("3b", "0.5")),
+                         ("1.14x", "1.08x", "1.07x"))
+        self.assertEqual((gap("0.5b", "0.02"), gap("0.5b", "0.05")), ("+6.23", "+6.27"))
+        self.assertEqual((gap("1.5b", "0.02"), gap("1.5b", "0.05")), ("+10.22", "+9.89"))
+        self.assertEqual((gap("3b", "0.02"), gap("3b", "0.05")), ("+16.69", "+19.19"))
+        idiff = " / ".join(f"{data[t][2]['prophetkv'][0] - data[t][2]['cacheblend'][0]:.1f}" for t in tags)
+        self.assertEqual(idiff, "6.0 / 8.7 / 17.0")
+        self.assertIn(f"ProphetKV is {pcb('0.5b', '0.02')} / {pcb('0.5b', '0.05')} (0.5B), "
+                      f"{pcb('1.5b', '0.02')} / {pcb('1.5b', '0.05')} (1.5B) and "
+                      f"{pcb('3b', '0.02')} / {pcb('3b', '0.05')} (3B) the CacheBlend time at p = 0.02 / 0.05 "
+                      f"(gaps {gap('0.5b', '0.02')} / {gap('0.5b', '0.05')}, {gap('1.5b', '0.02')} / "
+                      f"{gap('1.5b', '0.05')} and {gap('3b', '0.02')} / {gap('3b', '0.05')} ms): the ratio rises "
+                      f"as p falls, close to the difference between the two rules' fitted intercepts "
+                      f"({idiff} ms from the four-point fits), against {pcb('0.5b', '0.5')} / "
+                      f"{pcb('1.5b', '0.5')} / {pcb('3b', '0.5')} at p = 0.5", text)
+        nar = ((data["1.5b"][1]["0.02"]["prophetkv"] - data["1.5b"][1]["0.02"]["cacheblend"])
+               - (data["1.5b"][1]["0.05"]["prophetkv"] - data["1.5b"][1]["0.05"]["cacheblend"]))
+        self.assertEqual(f"{nar:.2f}", "0.33")
+        self.assertIn(f"The 1.5B gap is not monotonic at the bottom end ({gap('1.5b', '0.02')} ms at p = 0.02, "
+                      f"{gap('1.5b', '0.05')} ms at p = 0.05, {nar:.2f} ms narrower)", text)
+        # drift against the earlier p = 0.1 run and within this session
+        def ceil1(x):
+            return math.ceil(x * 10 - 1e-9) / 10
+        dfull = max(abs(100 * (data[t][0]["0.02"]["full"]["mean_ms"] / data[t][0]["0.1"]["full"]["mean_ms"] - 1))
+                    for t in tags)
+        dchunk = max(abs(100 * (data[t][0]["0.02"]["chunks"]["mean_ms"] / data[t][0]["0.1"]["chunks"]["mean_ms"] - 1))
+                     for t in tags)
+        self.assertEqual((f"{ceil1(dfull):.1f}", f"{ceil1(dchunk):.1f}"), ("1.1", "2.1"))
+        fv = (f"{data['0.5b'][0]['0.02']['full']['mean_ms']:.2f} vs {data['0.5b'][0]['0.1']['full']['mean_ms']:.2f} "
+              f"ms at 0.5B, {data['1.5b'][0]['0.02']['full']['mean_ms']:.2f} vs "
+              f"{data['1.5b'][0]['0.1']['full']['mean_ms']:.2f} at 1.5B, "
+              f"{data['3b'][0]['0.02']['full']['mean_ms']:.2f} vs {data['3b'][0]['0.1']['full']['mean_ms']:.2f} at 3B")
+        cv = ", ".join(f"{data[t][0]['0.02']['chunks']['mean_ms']:.2f} vs {data[t][0]['0.1']['chunks']['mean_ms']:.2f}"
+                       for t in tags)
+        rise = " / ".join(f"{100 * (data[t][0]['0.05']['full']['mean_ms'] / data[t][0]['0.02']['full']['mean_ms'] - 1):+.1f} %"
+                          for t in tags)
+        self.assertEqual(rise, "+0.9 % / +0.8 % / +0.6 %")
+        rv = ", ".join(f"{data[t][0]['0.02']['full']['mean_ms']:.2f} \u2192 {data[t][0]['0.05']['full']['mean_ms']:.2f}"
+                       for t in tags)
+        self.assertIn(f"The full prefill of this run matches the earlier p = 0.1 run within {ceil1(dfull):.1f} % "
+                      f"({fv}) and the chunk prefill within {ceil1(dchunk):.1f} % ({cv} ms); within this session the "
+                      f"full prefill rises {rise} from p = 0.02 to p = 0.05 ({rv} ms), so the ratios to the same "
+                      f"run's full prefill are the more stable reading", text)
+        self.assertGreaterEqual(text.count("Scope: one example, 20 repeats, one GPU; relative numbers inside this "
+                                           "engine (same caveat as the timing table above)."), 2)
+        # README sentence
+        def rk(t, p):
+            return f"{data[t][0][p]['prophetkv']['mean_ms'] / data[t][0][p]['full']['mean_ms']:.2f}"
+        self.assertEqual([rk("0.5b", "0.02"), rk("0.5b", "0.05"), rk("1.5b", "0.02"), rk("1.5b", "0.05"),
+                          rk("3b", "0.02"), rk("3b", "0.05")], ["0.25", "0.28", "0.14", "0.17", "0.11", "0.15"])
+        self.assertIn(f"Two low-`p` points (`timing_{{0.5b,1.5b,3b}}_n1_p{{0.02,0.05}}.json`, 120 / 300 selected "
+                      f"tokens) put ProphetKV at {rk('0.5b', '0.02')} / {rk('0.5b', '0.05')}x of full at 0.5B, "
+                      f"{rk('1.5b', '0.02')} / {rk('1.5b', '0.05')}x at 1.5B and {rk('3b', '0.02')} / "
+                      f"{rk('3b', '0.05')}x at 3B", readme)
+        lo = min(res(2, "0.5b", m, p) for m in ("cacheblend", "prophetkv") for p in newp)
+        hi = max(res(2, "0.5b", m, p) for m in ("cacheblend", "prophetkv") for p in newp)
+        self.assertEqual((f"{lo:.1f}", f"{hi:.1f}"), ("4.2", "5.2"))
+        self.assertIn(f"The six-point linear fit barely moves at 1.5B and 3B (slopes "
+                      f"{F6['1.5b']['cacheblend'][1]} / {F6['1.5b']['prophetkv'][1]} and "
+                      f"{F6['3b']['cacheblend'][1]} / {F6['3b']['prophetkv'][1]} ms per 1,000 selected tokens) "
+                      f"but at 0.5B the two low points sit {lo:.1f}\u2013{hi:.1f} ms above the four-point line "
+                      f"(six-point slope {F6['0.5b']['cacheblend'][1]} / {F6['0.5b']['prophetkv'][1]} ms per 1,000, "
+                      f"R² {F6['0.5b']['cacheblend'][2]} / {F6['0.5b']['prophetkv'][2]})", readme)
+
+
     def test_stage1_breakdown_tables_match_json(self):
         """Inside Stage I at 0.5B / 1.5B / 3B: rows, totals, shares,
         replica-vs-engine gap, event-record count and README sentence

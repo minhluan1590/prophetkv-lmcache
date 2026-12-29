@@ -451,6 +451,12 @@ puts ProphetKV at 0.32 / 0.40 / 0.52 / 0.77x of full at 0.5B and 0.24 / 0.32 /
 0.40 / 0.63x); slopes 22.2 and 62.1 ms per 1,000 selected tokens (CacheBlend
 20.6 and 59.4), and the ProphetKV break-even rises from 1.82 to 5.31 queries at
 0.5B and 1.46 to 3.45 at 1.5B.
+Two low-`p` points (`timing_{0.5b,1.5b,3b}_n1_p{0.02,0.05}.json`, 120 / 300
+selected tokens) put ProphetKV at 0.25 / 0.28x of full at 0.5B, 0.14 / 0.17x
+at 1.5B and 0.11 / 0.15x at 3B.  The six-point linear fit barely moves at
+1.5B and 3B (slopes 59.3 / 61.8 and 120.2 / 123.8 ms per 1,000 selected
+tokens) but at 0.5B the two low points sit 4.2–5.2 ms above the four-point
+line (six-point slope 19.0 / 20.6 ms per 1,000, R² 0.9876 / 0.9907).
 
 ## LMCache integration
 
