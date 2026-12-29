@@ -7298,5 +7298,214 @@ class TestStoredEvidence(unittest.TestCase):
              f"17.32 on both, residuals +{r02:.2f} / +{r02p:.2f} either way.")
         self.assertIn(b, norm)
 
+    def test_kernel_slope_0p5b_match_findings(self):
+        """Forcing the 0.5B masked-attention kernel: the kernel_slope JSON
+        recomputed from the eight timing files and the kernel probe, and
+        the FINDINGS section that quotes it."""
+        from bench.cost_vs_timing import fit_line
+        from bench import cost_model as cm
+        res = _load("kernel_slope_0.5b.json")
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        self.assertEqual(res["tool"], "bench/kernel_slope.py")
+        self.assertEqual((res["model"], res["num_layers"], res["check_layer"], res["C"], res["Q"]),
+                         ("Qwen/Qwen2.5-0.5B-Instruct", 24, 1, 6005, 45))
+        self.assertEqual(res["full"]["rows"], 145200)
+        self.assertEqual((res["warmups"], res["repeats"]), (2, 20))
+        self.assertEqual(len(res["files"]), 8)
+
+        def um(s):
+            return s.replace("-", "\u2212")
+
+        def sg(x, nd=2):
+            return um(f"{x:+.{nd}f}")
+
+        ps = (0.1, 0.2, 0.3, 0.5)
+        pts = {}
+        for k in ("cudnn", "default"):
+            rows = []
+            for p in ps:
+                d = _load(f"timing_0.5b_n1_p{p:g}_kernelsweep_{k}.json")
+                self.assertEqual((d["masked_attention"], d["cudnn_masked"], d["p"]),
+                                 (k, True if k == "cudnn" else None, p))
+                self.assertEqual((d["model"], d["n"], d["layout"], d["softmax_domain"]),
+                                 (res["model"], 1, "raw", "context"))
+                self.assertEqual(d["examples"][0]["C"], 6005)
+                s = d["summary"]
+                rows.append((p, cm.top_p_count(6005, p), s["full"]["mean_ms"],
+                             s["cacheblend"]["mean_ms"], s["prophetkv"]["mean_ms"]))
+            pts[k] = rows
+        self.assertEqual([pt["kernel"] for pt in res["points"]], ["cudnn"] * 4 + ["default"] * 4)
+
+        # Per-kernel fits, rows price and ratio recomputed from the files.
+        for k in ("cudnn", "default"):
+            xs = [r[1] / 1000.0 for r in pts[k]]
+            for rule, idx in (("cacheblend", 3), ("prophetkv", 4)):
+                f = fit_line(xs, [r[idx] for r in pts[k]])
+                got = res["kernels"][k]["fit"][rule]
+                self.assertEqual((f"{f['slope']:.3f}", f"{f['intercept']:.3f}", f"{f['r2']:.5f}"),
+                                 (f"{got['slope_ms_per_1000']:.3f}", f"{got['intercept_ms']:.3f}",
+                                  f"{got['r2']:.5f}"))
+            mean_full = sum(r[2] for r in pts[k]) / 4.0
+            self.assertEqual(f"{mean_full:.2f}", f"{res['kernels'][k]['mean_full_ms']:.2f}")
+            for rule, layers, idx in (("cacheblend", 23, 3), ("prophetkv", 24, 4)):
+                rows_ms = layers * 1000 / res["full"]["rows"] * mean_full
+                self.assertEqual(f"{rows_ms:.2f}", f"{res['kernels'][k]['rows_ms_per_1000'][rule]:.2f}")
+                slope = fit_line(xs, [r[idx] for r in pts[k]])["slope"]
+                self.assertEqual(f"{slope / rows_ms:.4f}",
+                                 f"{res['kernels'][k]['slope_ratio_to_rows'][rule]:.4f}")
+
+        # Paired default - cuDNN differences and their line.
+        dsel = {rule: [b[idx] - a[idx] for a, b in zip(pts["cudnn"], pts["default"])]
+                for rule, idx in (("cacheblend", 3), ("prophetkv", 4))}
+        dpts = [pt for pt in res["points"] if pt["kernel"] == "default"]
+        self.assertEqual([pt["p"] for pt in dpts], list(ps))
+        for i, pt in enumerate(dpts):
+            for rule in ("cacheblend", "prophetkv"):
+                self.assertEqual(f"{pt['difference_ms'][rule]:.2f}", f"{dsel[rule][i]:.2f}")
+        xs = [r[1] / 1000.0 for r in pts["default"]]
+        for rule in ("cacheblend", "prophetkv"):
+            f = fit_line(xs, dsel[rule])
+            got = res["difference"]["fit"][rule]
+            self.assertEqual((f"{f['slope']:.3f}", f"{f['intercept']:.3f}", f"{f['r2']:.5f}"),
+                             (f"{got['slope_ms_per_1000']:.3f}", f"{got['intercept_ms']:.3f}",
+                              f"{got['r2']:.5f}"))
+
+        # Kernel probe: per-layer lines x 24 layers.
+        probe = _load("masked_attn_scaling.json")
+        m = probe["models"]["0.5B"]
+        self.assertEqual(m["model"], res["model"])
+        shs = {sh["rows"]: sh for sh in m["shapes"] if sh["C"] == 6005}
+        pf = res["probe_fit"]
+        pslopes = {}
+        for k in ("cudnn", "default"):
+            f = fit_line([r / 1000.0 for r in (600, 1246, 3047)],
+                         [shs[r][k]["mean_ms"] for r in (600, 1246, 3047)])
+            pslopes[k] = f["slope"]
+            self.assertEqual(f"{f['slope']:.4f}", f"{pf['per_layer_slope_ms_per_1000'][k]:.4f}")
+            self.assertEqual(f"{f['slope'] * 24:.2f}", f"{pf['attention_slope_ms_per_1000'][k]:.2f}")
+        pred = (pslopes["default"] - pslopes["cudnn"]) * 24
+        self.assertEqual(f"{pred:.2f}", f"{pf['predicted_difference_ms_per_1000']:.2f}")
+        self.assertEqual(f"{pred:.2f}", "10.97")
+
+        # FINDINGS: heading, table, metadata, bullets.
+        self.assertIn("Forcing the masked-attention kernel at 0.5B: the default kernel adds 13.5 ms per 1,000 "
+                      "selected tokens over cuDNN, but cuDNN alone is still 13–17 % above the rows price (loaded session)", norm)
+        self.assertIn("| kernel | rule | slope ms/1k | intercept ms | R² | rows price ms/1k | slope / rows |", norm)
+        self.assertIn("|---|---|---:|---:|---:|---:|---:|", norm)
+        for k in ("cudnn", "default"):
+            klabel = "cuDNN" if k == "cudnn" else k
+            for rule, name in (("cacheblend", "CacheBlend"), ("prophetkv", "ProphetKV")):
+                f = res["kernels"][k]["fit"][rule]
+                row = (f"| {klabel} | {name} | {f['slope_ms_per_1000']:.3f} | {f['intercept_ms']:.3f} | "
+                       f"{f['r2']:.5f} | {res['kernels'][k]['rows_ms_per_1000'][rule]:.2f} | "
+                       f"{res['kernels'][k]['slope_ratio_to_rows'][rule]:.4f} |")
+                self.assertIn(row, norm)
+        ts = sorted(pt["timestamp"] for pt in res["points"])
+        t0, t1 = ts[0][11:19], ts[-1][11:19]
+        self.assertEqual((t0, t1), ("00:53:55", "00:56:15"))
+        las = [pt["loadavg"][0] for pt in res["points"]]
+        self.assertEqual((f"{min(las):.2f}", f"{max(las):.2f}"), ("10.43", "14.95"))
+        self.assertIn(f"eight runs {t0}–{t1} on 30 Dec 2026 (stored timestamps), 1-minute load average "
+                      f"{min(las):.2f}–{max(las):.2f} (stored `loadavg`)", norm)
+        fms = [pt["full_ms"] for pt in res["points"]]
+        self.assertEqual((f"{min(fms):.2f}", f"{max(fms):.2f}"), ("155.57", "158.00"))
+        self.assertIn(f"Full prefill was {min(fms):.2f}–{max(fms):.2f} ms in every run (mean "
+                      f"{res['kernels']['cudnn']['mean_full_ms']:.2f} ms cuDNN, "
+                      f"{res['kernels']['default']['mean_full_ms']:.2f} ms default)", norm)
+
+        kc, kd = res["kernels"]["cudnn"]["fit"], res["kernels"]["default"]["fit"]
+        dcb = kd["cacheblend"]["slope_ms_per_1000"] - kc["cacheblend"]["slope_ms_per_1000"]
+        dpk = kd["prophetkv"]["slope_ms_per_1000"] - kc["prophetkv"]["slope_ms_per_1000"]
+        self.assertEqual((f"{dcb:.3f}", f"{dpk:.3f}"), ("13.518", "13.626"))
+        pairs = ", ".join(sg(a) + " / " + sg(b)
+                          for a, b in zip(dsel["cacheblend"], dsel["prophetkv"]))
+        self.assertEqual(pairs, "+2.66 / +4.33, +12.71 / +13.38, +20.26 / +23.45, +35.62 / +37.04")
+        self.assertIn(f"Default minus cuDNN: {sg(dcb, 3)} ms/1k (CacheBlend) and {sg(dpk, 3)} ms/1k "
+                      f"(ProphetKV); paired at each p: {pairs} ms at p = 0.1 / 0.2 / 0.3 / 0.5 "
+                      f"(CacheBlend / ProphetKV).", norm)
+        df = res["difference"]["fit"]
+        ic, ip = um(f"{df['cacheblend']['intercept_ms']:.3f}"), um(f"{df['prophetkv']['intercept_ms']:.3f}")
+        self.assertEqual((ic, ip), ("\u22124.506", "\u22122.946"))
+        self.assertIn(f"The paired difference line is {df['cacheblend']['slope_ms_per_1000']:.3f} ms/1k with intercept "
+                      f"{ic} ms (R² {df['cacheblend']['r2']:.5f}) for CacheBlend and "
+                      f"{df['prophetkv']['slope_ms_per_1000']:.3f} with {ip} ms ({df['prophetkv']['r2']:.5f}) "
+                      f"for ProphetKV.", norm)
+
+        self.assertIn(f"per-layer mean ms cuDNN {shs[600]['cudnn']['mean_ms']:.2f} / "
+                      f"{shs[1246]['cudnn']['mean_ms']:.2f} / {shs[3047]['cudnn']['mean_ms']:.2f} against default "
+                      f"{shs[600]['default']['mean_ms']:.2f} / {shs[1246]['default']['mean_ms']:.2f} / "
+                      f"{shs[3047]['default']['mean_ms']:.2f}; the per-layer line slope is "
+                      f"{pf['per_layer_slope_ms_per_1000']['cudnn']:.4f} against "
+                      f"{pf['per_layer_slope_ms_per_1000']['default']:.4f} ms per 1,000 rows, × 24 layers = "
+                      f"{pf['attention_slope_ms_per_1000']['cudnn']:.2f} against "
+                      f"{pf['attention_slope_ms_per_1000']['default']:.2f} ms/1k, a predicted difference of "
+                      f"{sg(pf['predicted_difference_ms_per_1000'])} ms/1k.", norm)
+        predv = pf["predicted_difference_ms_per_1000"]
+        cvt = _load("cost_vs_timing_0.5b.json")
+        full_norm = cvt["mean_full_ms"]
+        allfull = sum(pt["full_ms"] for pt in res["points"]) / 8.0
+        infl = allfull / full_norm
+        self.assertEqual((f"{full_norm:.2f}", f"{allfull:.2f}", f"{infl:.2f}"), ("114.35", "157.12", "1.37"))
+        spred = predv * infl
+        self.assertEqual(f"{spred:.2f}", "15.07")
+        self.assertEqual((f"{dcb / predv:.2f}", f"{dpk / predv:.2f}"), ("1.23", "1.24"))
+        self.assertEqual((f"{dcb / spred:.2f}", f"{dpk / spred:.2f}"), ("0.90", "0.90"))
+        self.assertIn(f"The measured {sg(dcb)} / {sg(dpk)} is {dcb / predv:.2f} / {dpk / predv:.2f}× the unscaled "
+                      f"prediction; scaled by the session's full-prefill inflation ({allfull:.2f} / {full_norm:.2f} = "
+                      f"{infl:.2f}, the mean full over the eight runs) the prediction is {spred:.2f} ms/1k and the "
+                      f"measured difference {dcb / spred:.2f}× of it for both rules.", norm)
+
+        rows5 = (45, 165, 600, 1246, 3047)
+        d5 = [shs[r]["default"]["mean_ms"] - shs[r]["cudnn"]["mean_ms"] for r in rows5]
+        self.assertEqual([sg(x) for x in d5], ["\u22120.09", "\u22120.16", "+0.07", "+0.48", "+1.22"])
+        self.assertEqual([sg(x * 24) for x in d5],
+                         ["\u22122.16", "\u22123.84", "+1.68", "+11.52", "+29.28"])
+        self.assertIn("Its per-layer difference (default − cuDNN) at rows " + " / ".join(f"{r:,}" for r in rows5)
+                      + " is " + " / ".join(sg(x) for x in d5) + " ms (× 24 = "
+                      + " / ".join(sg(x * 24) for x in d5) + " ms): default is the cheaper kernel at rows 45 and "
+                      "165, the direction of the difference line's negative intercept.", norm)
+
+        rc = res["kernels"]["cudnn"]["slope_ratio_to_rows"]
+        rp = res["kernels"]["default"]["slope_ratio_to_rows"]
+        ncb = cvt["fit"]["cacheblend"]["slope_ms_per_1000_p10_plus"] / cvt["marginal"]["rows_ms_per_1000"]["cacheblend"]
+        npk = cvt["fit"]["prophetkv"]["slope_ms_per_1000_p10_plus"] / cvt["marginal"]["rows_ms_per_1000"]["prophetkv"]
+        self.assertEqual((f"{ncb:.3f}", f"{npk:.3f}"), ("1.138", "1.173"))
+        above_c = f"{(rc['cacheblend'] - 1) * 100:.1f}"
+        above_p = f"{(rc['prophetkv'] - 1) * 100:.1f}"
+        self.assertEqual((above_c, above_p), ("17.1", "13.3"))
+        self.assertEqual((f"{(ncb - 1) * 100:.1f}", f"{(npk - 1) * 100:.1f}"), ("13.8", "17.3"))
+        self.assertIn(f"With cuDNN forced the slope is still {rc['cacheblend']:.4f} / {rc['prophetkv']:.4f}× the "
+                      f"rows price, {above_c} % / {above_p} % above — the same band as the normal-speed four-point "
+                      f"fits ({ncb:.3f} / {npk:.3f}, {(ncb - 1) * 100:.1f} % / {(npk - 1) * 100:.1f} % above; the two "
+                      f"rules swap places between the sessions) — so the 12–17 % excess over the rows price is not "
+                      f"the default kernel: it persists with cuDNN forced. Forcing default raises the slope to "
+                      f"{rp['cacheblend']:.2f} / {rp['prophetkv']:.2f}× the rows price.", norm)
+
+        # The earlier whole-call checks at p = 0.02 / 0.05 (default faster).
+        earlier = {}
+        for p in ("0.02", "0.05"):
+            a = _load(f"timing_0.5b_n1_p{p}_auto.json")["summary"]
+            d = _load(f"timing_0.5b_n1_p{p}_default_attn.json")["summary"]
+            earlier[p] = (a["cacheblend"]["mean_ms"] - d["cacheblend"]["mean_ms"],
+                          a["prophetkv"]["mean_ms"] - d["prophetkv"]["mean_ms"])
+        self.assertEqual(tuple(f"{x:.2f}" for x in earlier["0.02"]), ("3.46", "3.70"))
+        self.assertEqual(tuple(f"{x:.2f}" for x in earlier["0.05"]), ("0.85", "0.96"))
+        self.assertIn("probe puts default below cuDNN at rows 45 and 165 and the difference line has a negative "
+                      "intercept, the direction of the earlier whole-call checks at p = 0.02 and p = 0.05 (default "
+                      f"faster by {earlier['0.02'][0]:.2f} / {earlier['0.02'][1]:.2f} ms and "
+                      f"{earlier['0.05'][0]:.2f} / {earlier['0.05'][1]:.2f} ms; sections above, separate sessions). "
+                      "The four points here start at p = 0.1, so the difference line is not fitted below it; the "
+                      "cause of the remaining cuDNN excess stays open.", norm)
+
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        self.assertIn("With the masked-attention kernel forced at 0.5B (`bench/kernel_slope.py`, `kernel_slope_0.5b.json`; "
+                      "a loaded session, full ≈ 157 ms), ", readme)
+        self.assertIn(f"the default kernel adds {dcb:.1f} / {dpk:.1f} ms per 1,000 selected tokens over cuDNN "
+                      f"({kd['cacheblend']['slope_ms_per_1000']:.2f} / {kd['prophetkv']['slope_ms_per_1000']:.2f} against "
+                      f"{kc['cacheblend']['slope_ms_per_1000']:.2f} / {kc['prophetkv']['slope_ms_per_1000']:.2f} ms/1k; "
+                      f"the kernel probe predicts +{predv:.2f}), while cuDNN alone stays {above_c} % / {above_p} % above "
+                      f"the rows price: the excess is not the kernel choice.", readme)
+
 if __name__ == "__main__":
     unittest.main()

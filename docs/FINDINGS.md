@@ -2629,6 +2629,83 @@ Reading:
   the summary fit (+4.39); at p = 0.02 it is 17.32 on both, residuals
   +5.16 / +5.20 either way.
 
+**Forcing the masked-attention kernel at 0.5B: the default kernel adds
+13.5 ms per 1,000 selected tokens over cuDNN, but cuDNN alone is still
+13–17 % above the rows price (loaded session)** (`bench/kernel_slope.py`;
+`bench/results/kernel_slope_0.5b.json`; timing files
+`bench/results/timing_0.5b_n1_p{0.1,0.2,0.3,0.5}_kernelsweep_{cudnn,default}.json`;
+`bench/timing.py --model Qwen/Qwen2.5-0.5B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}
+--masked-attention {cudnn,default}`; Musique example 0, C = 6,005, Q = 45,
+24 layers, check_layer 1; eight runs 00:53:55–00:56:15 on 30 Dec 2026
+(stored timestamps), 1-minute load average 10.43–14.95 (stored `loadavg`),
+torch 2.12.1+cu130, RTX 5080 Laptop GPU). The same-session p sweep with
+the masked-attention kernel forced:
+p = 0.1 / 0.2 / 0.3 / 0.5 (selected 600 / 1,201 / 1,801 / 3,002; R = 645–
+3,047 rows), each run 20 timed calls after 2 warm-ups. Full prefill was
+155.57–158.00 ms in every run (mean 156.90 ms cuDNN, 157.34 ms default):
+the loaded profile (normal 114.35 ms, 1.37×), so the absolute slopes are
+not comparable with the normal-speed sweeps above; the kernel contrast is
+within-session and the rows price is the session's own. Four-point
+least-squares fits of the stored summary `mean_ms` against selected
+tokens in thousands:
+
+| kernel | rule | slope ms/1k | intercept ms | R² | rows price ms/1k | slope / rows |
+|---|---|---:|---:|---:|---:|---:|
+| cuDNN | CacheBlend | 29.093 | 18.713 | 0.99242 | 24.85 | 1.1706 |
+| cuDNN | ProphetKV | 29.378 | 27.730 | 0.99204 | 25.93 | 1.1328 |
+| default | CacheBlend | 42.611 | 14.207 | 0.99808 | 24.92 | 1.7097 |
+| default | ProphetKV | 43.004 | 24.783 | 0.99867 | 26.01 | 1.6536 |
+
+The rows price is the analytic rows of 1,000 selected tokens ((L − cl) ×
+1000 or L × 1000 over 145,200 full rows) priced at the kernel's mean full
+prefill.
+
+* Difference.  Default minus cuDNN: +13.518 ms/1k (CacheBlend) and
+  +13.626 ms/1k (ProphetKV); paired at each p: +2.66 / +4.33, +12.71 /
+  +13.38, +20.26 / +23.45, +35.62 / +37.04 ms at p = 0.1 / 0.2 / 0.3 /
+  0.5 (CacheBlend / ProphetKV).  The paired difference line is
+  13.518 ms/1k with intercept −4.506 ms (R² 0.99613) for CacheBlend and
+  13.626 with −2.946 ms (0.99137) for ProphetKV.
+* Probe prediction.  `bench/results/masked_attn_scaling.json` (0.5B,
+  C = 6,005; rows 600 / 1,246 / 3,047): per-layer mean ms cuDNN 0.56 /
+  0.55 / 1.13 against default 0.63 / 1.03 / 2.35; the per-layer line
+  slope is 0.2521 against 0.7094 ms per 1,000 rows, × 24 layers = 6.05
+  against 17.02 ms/1k, a predicted difference of +10.97 ms/1k.  The
+  measured +13.52 / +13.63 is 1.23 / 1.24× the unscaled prediction;
+  scaled by the session's full-prefill inflation (157.12 / 114.35 = 1.37,
+  the mean full over the eight runs) the prediction is 15.07 ms/1k and
+  the measured difference 0.90× of it for both rules.
+  The probe stores no timestamp or load average, so its own session
+  state is not recorded.  Its per-layer difference (default − cuDNN) at
+  rows 45 / 165 / 600 / 1,246 / 3,047 is −0.09 / −0.16 / +0.07 / +0.48 /
+  +1.22 ms (× 24 = −2.16 / −3.84 / +1.68 / +11.52 / +29.28 ms): default
+  is the cheaper kernel at rows 45 and 165, the direction of the
+  difference line's negative intercept.
+* What it says about the excess.  With cuDNN forced the slope is still
+  1.1706 / 1.1328× the rows price, 17.1 % / 13.3 % above — the same band
+  as the normal-speed four-point fits (1.138 / 1.173, 13.8 % / 17.3 %
+  above; the two rules swap places between the sessions) — so the
+  12–17 % excess over the rows price is not the default kernel: it
+  persists with cuDNN forced.  Forcing default raises the slope to
+  1.71 / 1.65× the rows price.  The recorded sweeps are cuDNN-path
+  numbers (Scope bullet): p ≥ 0.1 (R = 645–3,047 rows) takes cuDNN on
+  the current engine too, and the 0.5B p = 0.02 / 0.05 points predate
+  the row-adaptive switch, while on the current engine `auto` takes the
+  default kernel at R ≤ 400 (those two shapes, R = 165 / 345).  The
+  probe puts default below cuDNN at rows 45 and 165 and the difference
+  line has a negative intercept, the direction of the earlier whole-call
+  checks at p = 0.02 and p = 0.05 (default faster by 3.46 / 3.70 ms and
+  0.85 / 0.96 ms; sections above, separate sessions).  The four points
+  here start at p = 0.1, so the difference line is not fitted below it;
+  the cause of the remaining cuDNN excess stays open.
+* Limits.  One loaded session (full 156.90 / 157.34 ms, 1.37× the normal
+  114.35 ms); one run per (p, kernel) of 20 timed calls after 2 warm-ups,
+  no repeat runs; the probe and these runs are separate stored sessions
+  and the probe's load is not recorded; the slopes are not calibrated to
+  normal speed.
+
 **Inside Stage II at p = 0.02: masked attention over the full context is the
 largest stage (Musique example 0, current engine)**
 (`bench/stage2_breakdown.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct

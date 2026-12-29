@@ -391,6 +391,12 @@ picture is the same: the four-point measured slopes are 13.8 % / 17.3 %
 intercepts 18.26 / 24.21 and 27.36 / 36.61 ms against analytic 5.58 / 1.70
 and 14.10 / 4.89 ms (rows), and the rows count ranks ProphetKV below
 CacheBlend at every p of both sweeps where the GPU time ranks it above.
+With the masked-attention kernel forced at 0.5B (`bench/kernel_slope.py`,
+`kernel_slope_0.5b.json`; a loaded session, full ≈ 157 ms), the default
+kernel adds 13.5 / 13.6 ms per 1,000 selected tokens over cuDNN (42.61 /
+43.00 against 29.09 / 29.38 ms/1k; the kernel probe predicts +10.97),
+while cuDNN alone stays 17.1 % / 13.3 % above the rows price: the excess
+is not the kernel choice.
 
 `bench/timing.py` records `torch.cuda.Event` timings and peak allocated memory
 for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.json`,
