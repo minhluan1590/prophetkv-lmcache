@@ -3072,10 +3072,10 @@ Reading:
 
 * ProphetKV is late in all 48 cells on the second sample too: rel_pos
   0.543–0.758 (lowest WikiMQA 3B raw at p = 0.02, 0.5427; highest Musique 0.5B
-  chat at p = 0.05, 0.7585), sign p ≤ 5.8 × 10⁻⁸ in every cell (largest the
+  chat at p = 0.05, 0.7585), sign p ≤ 5.8 × 10⁻⁸ in every cell (largest the
   three 29/30 cells, all at p = 0.02: Musique 3B raw, WikiMQA 1.5B chat and
   WikiMQA 3B raw; Holm over the 48 cells leaves the largest adjusted p at
-  1.7 × 10⁻⁷). All 30 examples lie above the expectation in 45 of the 48 cells
+  1.7 × 10⁻⁷). All 30 examples lie above the expectation in 45 of the 48 cells
   (9 of 12 at p = 0.02, and 12 of 12 at each of p = 0.05, 0.1 and 0.2); the
   other three have 29/30.
 
@@ -3199,25 +3199,26 @@ Reading:
 * The two 30-example samples point the same way in 11 of 12 cells: per-sample
   Δ is positive in both everywhere except WikiMQA 0.5B chat (primary −0.0039,
   t −0.91; replication +0.0074, t +2.51). In the 10 cells that are significant
-  pooled, both samples' Δ is positive with per-sample |t| ≥ 4.39 in 9, the
+  pooled, both samples' Δ is positive with per-sample |t| ≥ 4.38 in 9, the
   exception WikiMQA 0.5B raw (primary +0.0058, t +1.17; replication +0.0159, t
   +6.37); Musique 0.5B chat is positive but small in both (+0.0017, t +0.68;
   +0.0040, t +1.05).
 
 * The rest of the ProphetKV ladder: 0.05 → 0.1 rises in the raw cells at 1.5B
-  and 3B (4 cells, +0.015 to +0.022, t +8.47 to +11.03; this puts their peak
-  at p = 0.1) and falls in the 0.5B cells (4 cells, −0.033 to −0.014, t ≤
-  −8.17) and in 1.5B chat (2 cells, −0.009 / −0.007, t −5.66 / −3.61); 3B chat
-  is flat between 0.05 and 0.1 (−0.0025 p 0.15; −0.0014 p 0.53). Then 0.1 →
-  0.2 falls in 10 of 12 cells (by 0.006 to 0.050; |t| ≥ 3.18; Holm < 0.05 in
-  all 10), is flat at Musique 3B raw (−0.0001 p 0.92) and rises slightly at
-  WikiMQA 3B raw (+0.0038 p 0.036, Holm 0.0727). On the pooled 60 examples the
-  cell peak sits at p = 0.05 in 8 cells (0.5B, 1.5B chat, 3B chat, both
-  datasets), p = 0.1 in 3 (both 1.5B raw and Musique 3B raw, where p = 0.1 and
-  0.2 are level) and p = 0.2 in 1 (WikiMQA 3B raw).
+  and 3B (4 cells, +0.015 to +0.022, t +8.47 to +11.03; three of the four then
+  peak at p = 0.1, WikiMQA 3B raw keeps rising to 0.2) and falls in the 0.5B
+  cells (4 cells, −0.033 to −0.014, t ≤ −8.17) and in 1.5B chat (2 cells,
+  −0.009 / −0.007, t −5.66 / −3.61); 3B chat is flat between 0.05 and 0.1
+  (−0.0025 p 0.15; −0.0014 p 0.53). Then 0.1 → 0.2 falls in 10 of 12 cells (by
+  0.006 to 0.050; |t| ≥ 3.18; Holm < 0.05 in all 10), is flat at Musique 3B
+  raw (−0.0001 p 0.92) and rises slightly at WikiMQA 3B raw (+0.0038 p 0.036,
+  Holm 0.0727). On the pooled 60 examples the cell peak sits at p = 0.05 in 8
+  cells (0.5B, 1.5B chat, 3B chat, both datasets), p = 0.1 in 3 (both 1.5B
+  raw; and Musique 3B raw, where p = 0.1 and 0.2 are level) and p = 0.2 in 1
+  (WikiMQA 3B raw).
 
 * CacheBlend rises at every adjacent step in all 12 cells: 0.02 → 0.05 by
-  +0.009 to +0.028 (Holm p ≤ 0.000215), 0.05 → 0.1 by +0.013 to +0.023 (Holm p
+  +0.009 to +0.028 (Holm p ≤ 0.000216), 0.05 → 0.1 by +0.013 to +0.023 (Holm p
   < 0.001) and 0.1 → 0.2 by +0.013 to +0.024 (Holm p < 0.001): p < 0.05 in all
   36 step-by-cell tests, Holm < 0.05 in all 36, and per-sample Δ has the same
   sign in both samples in 12 of 12 cells for each step.
@@ -3228,11 +3229,12 @@ Reading:
   the same example, layout and rule; the pooled SE and CI include any shift
   between the two samples; the p column is the normal-approximation p of
   `bench.stats.compare` (a t distribution with 59 df gives slightly larger p
-  in the borderline cells; the exact sign p is reported beside it); the sign
-  tests treat examples as independent, which consecutive examples may not be;
-  Holm is applied within each (rule, step) over the 12 cells of both datasets,
-  models and layouts, treating the 12 tests as independent though they share
-  examples and layouts; rel_pos says nothing by itself about answer quality.
+  in the borderline cells; the exact sign p is reported beside it in the first
+  table); the sign tests treat examples as independent, which consecutive
+  examples may not be; Holm is applied within each (rule, step) over the 12
+  cells of both datasets, models and layouts, treating the 12 tests as
+  independent though they share examples and layouts; rel_pos says nothing by
+  itself about answer quality.
 
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,
