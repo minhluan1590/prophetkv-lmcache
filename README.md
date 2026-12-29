@@ -401,9 +401,10 @@ is not the kernel choice. A same-session Stage II breakdown at p = 0.02 /
 puts the rise of the slope from the low to the high range at 0.5B and
 1.5B in the masked-attention segment (+6.29 ± 1.23 and +8.85 ± 0.95
 ms/1k, 88 % and 69 % of the replica-total rise +7.17 / +12.74; the kernel
-probe's attention marginal rises +7.06 / +6.64), and subtracting that
-marginal from the normal-speed slopes leaves a base of 0.72–0.90 of the
-rows price in all twelve cells; at 3B the same-session measures disagree.
+probe's attention marginal rises +7.06 / +6.64 ms/1k), and subtracting
+the probe's level marginal (0.67 → 7.73 and 10.62 → 17.26 ms/1k) from
+the normal-speed slopes leaves a base of 0.72–0.90 of the rows price in
+all twelve cells; at 3B the same-session measures disagree.
 
 `bench/timing.py` records `torch.cuda.Event` timings and peak allocated memory
 for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.json`,

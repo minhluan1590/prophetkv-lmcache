@@ -1,9 +1,12 @@
 """CPU tests for bench/stage2_breakdown.py (parser and summary, no CUDA)."""
 
 import contextlib
+import inspect
 import io
 import unittest
+from unittest import mock
 
+import bench.stage2_breakdown as s2b
 from bench.stage2_breakdown import SEGMENTS, parse_args, segment_summary
 
 
@@ -33,6 +36,26 @@ class TestStage2BreakdownCli(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 parse_args(["--dataset", "d.json", "--masked-attention", "bogus"])
         self.assertEqual(cm.exception.code, 2)
+
+    def test_masked_attention_reaches_blend_engine(self):
+        calls = []
+
+        class FakeEngine:
+            def __init__(self, model, **kw):
+                calls.append((model, kw))
+
+        with mock.patch.object(s2b, "BlendEngine", FakeEngine):
+            for choice in ("auto", "cudnn", "default"):
+                a = parse_args(["--dataset", "d.json", "--masked-attention", choice])
+                s2b.engine_for("m", a.masked_attention)
+        self.assertEqual(calls, [("m", {"masked_attention": "auto"}),
+                                 ("m", {"masked_attention": "cudnn"}),
+                                 ("m", {"masked_attention": "default"})])
+        # run() builds the engine only through engine_for, so reverting the
+        # plumbing line to BlendEngine(model) fails here.
+        src = inspect.getsource(s2b.run)
+        self.assertIn("engine = engine_for(model, args.masked_attention)", src)
+        self.assertNotIn("BlendEngine(", src)
 
     def test_invalid_repeats_or_warmups_exit(self):
         for bad in (["--repeats", "0"], ["--warmups", "-1"]):

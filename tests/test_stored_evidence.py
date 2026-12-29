@@ -7556,6 +7556,9 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual((res["C"], res["Q"]), (6005, 45))
         self.assertEqual(res["ranges"], {"low": [0.02, 0.2], "high": [0.2, 0.5]})
         probe = _load("masked_attn_scaling.json")
+        self.assertEqual(probe["query"], res["Q"])
+        from bench.slope_decomp import build
+        self.assertEqual(build(RES, RES / "masked_attn_scaling.json"), res)  # script and stored JSON agree
 
         def um(s):
             return s.replace("-", "\u2212")
@@ -7568,7 +7571,6 @@ class TestStoredEvidence(unittest.TestCase):
 
         tags = {"0.5B": "0.5b", "1.5B": "1.5b", "3B": "3b"}
         ranges = {"low": ("0.02", "0.2"), "high": ("0.2", "0.5")}
-        dn = {"low": 1.081, "high": 1.801}
         segs = ("setup", "qkv_rope", "kv_scatter", "attention", "o_proj", "mlp", "lm_head")
         for label, tag in tags.items():
             m = res["models"][label]
@@ -7582,9 +7584,13 @@ class TestStoredEvidence(unittest.TestCase):
                 self.assertTrue(d["replica_logits_equal"])
                 self.assertEqual(d["replica_max_abs_diff"], 0.0)
                 bd[p6] = d
+            sel = {p6: bd[p6]["n_selected"] for p6 in ("0.02", "0.2", "0.5")}
+            self.assertEqual(sel, {"0.02": 120, "0.2": 1201, "0.5": 3002})
+            dn = {"low": (sel["0.2"] - sel["0.02"]) / 1000, "high": (sel["0.5"] - sel["0.2"]) / 1000}
             self.assertEqual([pt["p"] for pt in m["breakdown"]["points"]], [0.02, 0.2, 0.5])
             for pt, p6 in zip(m["breakdown"]["points"], ("0.02", "0.2", "0.5")):
                 d = bd[p6]
+                self.assertEqual(pt["selected"], d["n_selected"])
                 self.assertEqual(pt["replica_total_ms"], d["replica_total"]["mean_ms"])
                 self.assertEqual(pt["engine_partial_ms"], d["engine_partial"]["mean_ms"])
                 self.assertEqual(pt["segments"], {s: d["summary"][s]["mean_ms"] for s in segs})
@@ -7662,18 +7668,27 @@ class TestStoredEvidence(unittest.TestCase):
             rows = m["timing"]["full_rows"]
             self.assertEqual(rows, L * (6005 + 45))
             pm = probe["models"][label]
-            pr = {sh["rows"]: sh["cudnn"]["mean_ms"] for sh in pm["shapes"] if sh["C"] == 6005}
-            self.assertEqual(m["probe_attention"]["per_layer_ms"], [pr[r] for r in (165, 1246, 3047)])
+            self.assertEqual(pm["num_layers"], L)
+            # probe rows derived from the selected counts (n_selected), not hard-coded
+            by_n = {sh["n_selected"]: sh for sh in pm["shapes"] if sh["C"] == 6005}
+            prows = [by_n[sel[p6]]["rows"] for p6 in ("0.02", "0.2", "0.5")]
+            self.assertEqual(prows, [165, 1246, 3047])
+            pr = {sh["rows"]: sh["cudnn"]["mean_ms"] for sh in by_n.values()}
+            self.assertEqual(m["probe_attention"]["rows"], prows)
+            self.assertEqual(m["probe_attention"]["per_layer_ms"], [pr[r] for r in prows])
             for r, layers in (("cacheblend", L - 1), ("prophetkv", L)):
                 rp = layers * 1000 / rows * mean_full
                 self.assertEqual(f"{m['timing']['rows_price_ms_per_1000'][r]:.2f}", f"{rp:.2f}")
-                for k, (lo, hi) in (("low", (165, 1246)), ("high", (1246, 3047))):
+                pvs = []
+                for k, (lo, hi) in (("low", (prows[0], prows[1])), ("high", (prows[1], prows[2]))):
                     tv = (tm[ranges[k][1]][r]["mean_ms"] - tm[ranges[k][0]][r]["mean_ms"]) / dn[k]
                     self.assertEqual(f"{m['timing']['slopes'][k][r]:.2f}", f"{tv:.2f}")
                     pv = (pr[hi] - pr[lo]) * layers / dn[k]
+                    pvs.append(pv)
                     self.assertEqual(f"{m['probe_attention']['marginal_ms_per_1000'][k][r]:.2f}", f"{pv:.2f}")
                     self.assertEqual(f"{m['base'][k][r]:.2f}", f"{tv - pv:.2f}")
                     self.assertEqual(f"{m['base_over_rows_price'][k][r]:.4f}", f"{(tv - pv) / rp:.4f}")
+                self.assertEqual(f"{m['jumps_high_minus_low']['probe_' + r]:.2f}", f"{pvs[1] - pvs[0]:.2f}")
 
         M = res["models"]
         self.assertIn("Where the excess slope sits: the masked-attention segment (same-session Stage II breakdown at "
@@ -7720,20 +7735,26 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(f"the stored timing runs' 1-minute load average {min(las):.2f}–{max(las):.2f}", norm)
         ts = sorted(pt["timestamp"] for l in ("0.5B", "1.5B", "3B") for pt in M[l]["session_timing"]["points"])
         self.assertEqual((ts[0][11:19], ts[-1][11:19]), ("01:47:02", "01:51:53"))
-        self.assertIn(f"the timing files' stored timestamps {ts[0][11:19]}–{ts[-1][11:19]}", norm)
+        self.assertIn("the breakdown files carry no timestamp or load; those times are from the round's launcher "
+                      "log, not stored in the repo, while the timing files' stored timestamps are "
+                      f"{ts[0][11:19]}–{ts[-1][11:19]}", norm)
+        self.assertIn("(jumps, bases and ratios below use the unrounded slopes, so a jump can differ by 0.01 from "
+                      "the difference of two rounded table values)", norm)
         self.assertIn("`masked_attention=\"cudnn\"` (`cudnn_masked` true) in every run", norm)
 
         # Reading bullets.
         j = {l: M[l]["jumps_high_minus_low"] for l in ("0.5B", "1.5B", "3B")}
-        dv = [M[l]["session_minus_breakdown"][k][r] for l in ("0.5B", "1.5B")
-              for k in ("low", "high") for r in ("cacheblend", "prophetkv")]
-        self.assertEqual((f"{min(dv):.2f}", f"{max(dv):.2f}"), ("-4.69", "1.85"))
+        rd = {l: {r: j[l][f"session_{r}"] - j[l]["replica_total"] for r in ("cacheblend", "prophetkv")}
+              for l in ("0.5B", "1.5B")}
+        self.assertEqual([f"{rd[l][r]:.2f}" for l in ("0.5B", "1.5B") for r in ("cacheblend", "prophetkv")],
+                         ["-1.75", "-0.09", "3.97", "2.49"])
         self.assertIn(f"At 0.5B and 1.5B the whole-call slope rises from the low to the high range: CacheBlend "
                       f"{sg(j['0.5B']['session_cacheblend'])} / {sg(j['1.5B']['session_cacheblend'])} ms/1k, ProphetKV "
                       f"{sg(j['0.5B']['session_prophetkv'])} / {sg(j['1.5B']['session_prophetkv'])}, and the replica total "
                       f"by nearly the same amounts ({sg(j['0.5B']['replica_total'])} / {sg(j['1.5B']['replica_total'])}; "
-                      f"session whole-call minus breakdown total {um(f'{min(dv):.2f}')} to {sg(max(dv))} ms/1k across "
-                      f"the 0.5B and 1.5B rows).", norm)
+                      f"the whole-call rise minus the replica-total rise is {sg(rd['0.5B']['cacheblend'])} and "
+                      f"{sg(rd['0.5B']['prophetkv'])} ms/1k at 0.5B, {sg(rd['1.5B']['cacheblend'])} and "
+                      f"{sg(rd['1.5B']['prophetkv'])} at 1.5B, CacheBlend and ProphetKV).", norm)
         e3, sc3, sp3 = (um(f"{j['3B']['engine_partial']:.2f}"), um(f"{j['3B']['session_cacheblend']:.2f}"),
                         um(f"{j['3B']['session_prophetkv']:.2f}"))
         self.assertEqual((e3, sc3, sp3), ("\u221211.81", "\u22125.50", "\u22124.43"))
@@ -7813,10 +7834,26 @@ class TestStoredEvidence(unittest.TestCase):
                + " / ".join(f"{PM[l]['timing']['rows_price_ms_per_1000']['cacheblend']:.2f}" for l in ("0.5B", "1.5B", "3B"))
                + ") in all twelve cells.")
         self.assertIn(s_, norm)
-        self.assertIn("On this accounting the base under the slope is nearly constant across the two ranges and below "
-                      "the rows price, while the masked-attention marginal is the part that rises with selected tokens; "
-                      "the four-point fits of the cost-vs-timing section (p ≥ 0.1) sit mostly in the range where that "
-                      "marginal is large.", norm)
+        gaps = []
+        for l in ("0.5B", "1.5B"):
+            att = M[l]["breakdown"]["slopes"]
+            pm_ = M[l]["probe_attention"]["marginal_ms_per_1000"]
+            gaps.append((att["low"]["attention"] - pm_["low"]["prophetkv"],
+                         att["high"]["attention"] - pm_["high"]["prophetkv"]))
+        self.assertEqual([f"{x:.2f}" for gp in gaps for x in gp], ["5.16", "4.39", "7.42", "9.63"])
+        self.assertIn(f"The subtraction removes only the bare masked-attention op: the breakdown's attention segment "
+                      f"(a separate, loaded session) is {lo05:.2f} → {hi05:.2f} ms/1k (0.5B) and {lo15:.2f} → "
+                      f"{hi15:.2f} (1.5B) against the probe's {pm05l:.2f} → {pm05h:.2f} and {pm15l:.2f} → "
+                      f"{pm15h:.2f}, so {gaps[0][1]:.1f}–{gaps[0][0]:.1f} (0.5B) and {gaps[1][0]:.1f}–{gaps[1][1]:.1f} "
+                      f"(1.5B) ms/1k of the segment's slope stays inside the base.", norm)
+        b3 = [M["3B"]["base_over_rows_price"][k][r] for k in ("low", "high") for r in ("cacheblend", "prophetkv")]
+        self.assertEqual((f"{min(b3):.2f}", f"{max(b3):.2f}"), ("0.86", "0.89"))
+        self.assertIn("On this accounting at 0.5B and 1.5B the base under the slope is nearly constant across the two "
+                      "ranges and below the rows price, while the masked-attention marginal is the part that rises with "
+                      "selected tokens; at 3B the ratio is of the same order "
+                      f"({min(b3):.2f}–{max(b3):.2f}) but the same-session measures do not support attributing the rise "
+                      "there. The four-point fits of the cost-vs-timing section (p ≥ 0.1) sit mostly in the range where "
+                      "that marginal is large.", norm)
         self.assertIn("Loaded session (full 1.32–1.36× normal); breakdown runs (01:43–01:46) and timing runs "
                       "(01:47–01:53) are two sessions minutes apart; 10 (breakdown) and 20 (timing) repeats, no repeat "
                       "runs; within-run SEs only; the probe is a separate normal-speed session whose load is not "
@@ -7827,7 +7864,8 @@ class TestStoredEvidence(unittest.TestCase):
                       f"0.5B and 1.5B in the masked-attention segment ({sg(aj05)} ± {ase05:.2f} and {sg(aj15)} ± "
                       f"{ase15:.2f} ms/1k, {sh05:.0f} % and {sh15:.0f} % of the replica-total rise {sg(tj05)} / "
                       f"{sg(tj15)}; the kernel probe's attention marginal rises {sg(j['0.5B']['probe_prophetkv'])} / "
-                      f"{sg(j['1.5B']['probe_prophetkv'])}), and subtracting that marginal from the normal-speed slopes "
+                      f"{sg(j['1.5B']['probe_prophetkv'])} ms/1k), and subtracting the probe's level marginal "
+                      f"({pm05l:.2f} → {pm05h:.2f} and {pm15l:.2f} → {pm15h:.2f} ms/1k) from the normal-speed slopes "
                       f"leaves a base of {min(br):.2f}–{max(br):.2f} of the rows price in all twelve cells; at 3B the "
                       f"same-session measures disagree.", readme)
 

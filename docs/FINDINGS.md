@@ -2724,8 +2724,10 @@ full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.02,0.2,0.5}
 bench/results/timing_{0.5b,1.5b,3b}_n1_p{0.02,0.2,0.5}_cudnn_sweep.json`;
 `bench/slope_decomp.py`; `bench/results/slope_decomp.json`).  Nine
 breakdown runs 01:43:12–01:45:52 and nine whole-call timing runs
-01:46:59–01:53:09 on 30 Dec 2026 (run log; the timing files' stored
-timestamps 01:47:02–01:51:53), loaded profile: full prefill 155.46–156.00
+01:46:59–01:53:09 on 30 Dec 2026 (the breakdown files carry no timestamp
+or load; those times are from the round's launcher log, not stored in the
+repo, while the timing files' stored timestamps are 01:47:02–01:51:53),
+loaded profile: full prefill 155.46–156.00
 ms at 0.5B, 433.18–435.01 ms at 1.5B, 891.85–895.84 ms at 3B against the
 normal-speed 114.35 / 328.79 / 668.86 ms (1.32–1.36×); the stored
 timing runs' 1-minute load average 6.15–8.99; `masked_attention="cudnn"`
@@ -2735,7 +2737,9 @@ reproduces the engine's `_partial_forward` logits (`torch.equal`,
 max |Δ| 0.0).  The three points span two ranges of selected tokens: low
 120 → 1,201 (dn = 1.081 thousand) and high 1,201 → 3,002 (dn = 1.801
 thousand).  Stage II slopes in ms per 1,000 selected tokens, from the
-10-repeat means of the same-session breakdown runs:
+10-repeat means of the same-session breakdown runs (jumps, bases and
+ratios below use the unrounded slopes, so a jump can differ by 0.01 from
+the difference of two rounded table values):
 
 | stage | 0.5B low | 0.5B high | 1.5B low | 1.5B high | 3B low | 3B high |
 |---|---:|---:|---:|---:|---:|---:|
@@ -2760,8 +2764,9 @@ Reading:
 * Same-session rise.  At 0.5B and 1.5B the whole-call slope rises from
   the low to the high range: CacheBlend +5.42 / +16.71 ms/1k, ProphetKV
   +7.08 / +15.23, and the replica total by nearly the same amounts
-  (+7.17 / +12.74; session whole-call minus breakdown total −4.69 to
-  +1.85 ms/1k across the 0.5B and 1.5B rows).  At 3B the same-session
+  (+7.17 / +12.74; the whole-call rise minus the replica-total rise is
+  −1.75 and −0.09 ms/1k at 0.5B, +3.97 and +2.49 at 1.5B, CacheBlend
+  and ProphetKV).  At 3B the same-session
   measures disagree — replica total +12.45 ± 6.65, the engine's own
   `_partial_forward` recorded in the same breakdown runs −11.81,
   whole-call timing −5.50 / −4.43 — and the normal-speed sweep's 3B rise
@@ -2794,11 +2799,17 @@ Reading:
   15.12 → 15.89, 45.49 → 48.79, 98.47 → 95.60 (ProphetKV) and 12.96 →
   15.00, 44.62 → 46.54, 95.48 → 92.51 (CacheBlend): 0.72–0.90 of the rows
   price (18.90 / 54.35 / 110.56 and 18.11 / 52.40 / 107.48) in all twelve
-  cells.  On this accounting the base under the slope is nearly constant
-  across the two ranges and below the rows price, while the
-  masked-attention marginal is the part that rises with selected tokens;
-  the four-point fits of the cost-vs-timing section (p ≥ 0.1) sit mostly
-  in the range where that marginal is large.
+  cells.  The subtraction removes only the bare masked-attention op: the
+  breakdown's attention segment (a separate, loaded session) is 5.83 →
+  12.12 ms/1k (0.5B) and 18.04 → 26.89 (1.5B) against the probe's 0.67 →
+  7.73 and 10.62 → 17.26, so 4.4–5.2 (0.5B) and 7.4–9.6 (1.5B) ms/1k of
+  the segment's slope stays inside the base.  On this accounting at 0.5B
+  and 1.5B the base under the slope is nearly constant across the two
+  ranges and below the rows price, while the masked-attention marginal is
+  the part that rises with selected tokens; at 3B the ratio is of the
+  same order (0.86–0.89) but the same-session measures do not support
+  attributing the rise there.  The four-point fits of the cost-vs-timing
+  section (p ≥ 0.1) sit mostly in the range where that marginal is large.
 * Limits.  Loaded session (full 1.32–1.36× normal); breakdown runs
   (01:43–01:46) and timing runs (01:47–01:53) are two sessions minutes
   apart; 10 (breakdown) and 20 (timing) repeats, no repeat runs;

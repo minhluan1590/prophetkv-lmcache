@@ -102,8 +102,11 @@ def _rel(path: pathlib.Path) -> str:
 
 
 def _load(path: pathlib.Path) -> dict:
-    with open(path) as f:
-        return json.load(f)
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError as e:
+        raise FileNotFoundError(f"missing input file: {_rel(path)}") from e
 
 
 def build(res_dir: pathlib.Path, probe_path: pathlib.Path) -> dict:
@@ -140,10 +143,12 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path) -> dict:
             d = _load(fn)
             meta = (d.get("model"), d.get("n"), d.get("start"), d.get("layout"),
                     d.get("softmax_domain"), d.get("masked_attention"),
-                    d.get("check_layer"))
-            want = (model, 1, 0, "raw", "context", "auto", CHECK_LAYER)
+                    d.get("check_layer"), d.get("warmups"), d.get("repeats"))
+            want = (model, 1, 0, "raw", "context", "auto", CHECK_LAYER, 2, 20)
             if meta != want:
                 raise ValueError(f"{fn.name}: unexpected metadata {meta}")
+            if abs(float(d.get("p", -1)) - p) > 1e-12:
+                raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
             if len(d["examples"]) != 1:
                 raise ValueError(f"{fn.name}: expected 1 example")
             tm.append((p, fn, d))
@@ -156,20 +161,29 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path) -> dict:
         rows_price = {"cacheblend": (L - CHECK_LAYER) * 1000 / full["rows"] * mean_full,
                       "prophetkv": L * 1000 / full["rows"] * mean_full}
 
-        # Probe: cuDNN per-layer mean ms at the three rows (C = 6005).
+        # Probe: cuDNN per-layer mean ms at the three rows (C = 6005); its
+        # query length, layer count and selected counts must be this model's.
+        n = {p: cm.top_p_count(C, p) for p in PBREAK}
         m = probe["models"][PROBE_KEY[label]]
         if m.get("model") != model:
             raise ValueError(f"probe model mismatch for {label}")
-        pr = {sh["rows"]: sh["cudnn"]["mean_ms"] for sh in m["shapes"]
-              if sh.get("C") == C and sh.get("rows") in PROBE_ROWS}
-        if sorted(pr) != list(PROBE_ROWS):
-            raise ValueError(f"{label}: probe rows {sorted(pr)} != {list(PROBE_ROWS)}")
+        if probe.get("query") != Q or m.get("num_layers") != L:
+            raise ValueError(f"{label}: probe query/layers {probe.get('query')!r}/"
+                             f"{m.get('num_layers')!r} != {Q}/{L}")
+        shapes = {sh["rows"]: sh for sh in m["shapes"]
+                  if sh.get("C") == C and sh.get("rows") in PROBE_ROWS}
+        if sorted(shapes) != list(PROBE_ROWS):
+            raise ValueError(f"{label}: probe rows {sorted(shapes)} != {list(PROBE_ROWS)}")
+        for r, p in zip(PROBE_ROWS, PBREAK):
+            if shapes[r].get("n_selected") != n[p]:
+                raise ValueError(f"{label}: probe rows {r} n_selected "
+                                 f"{shapes[r].get('n_selected')!r} != {n[p]}")
+        pr = {r: shapes[r]["cudnn"]["mean_ms"] for r in PROBE_ROWS}
         probe_total = {"prophetkv": [pr[r] * L for r in PROBE_ROWS],
                        "cacheblend": [pr[r] * (L - CHECK_LAYER) for r in PROBE_ROWS]}
 
         # Ranges: low = p 0.02 -> 0.2, high = p 0.2 -> 0.5.
         bpt = {p: d for p, _, d in bd}
-        n = {p: cm.top_p_count(C, p) for p in PBREAK}
         ranges = {"low": (0.02, 0.2), "high": (0.2, 0.5)}
         dn = {k: (n[b] - n[a]) / 1000.0 for k, (a, b) in ranges.items()}
 
@@ -220,9 +234,11 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path) -> dict:
             d = _load(fn)
             meta = (d.get("model"), d.get("n"), d.get("start"), d.get("layout"),
                     d.get("softmax_domain"), d.get("masked_attention"),
-                    d.get("check_layer"))
-            if meta != (model, 1, 0, "raw", "context", "cudnn", CHECK_LAYER):
+                    d.get("check_layer"), d.get("warmups"), d.get("repeats"))
+            if meta != (model, 1, 0, "raw", "context", "cudnn", CHECK_LAYER, 2, 20):
                 raise ValueError(f"{fn.name}: unexpected metadata {meta}")
+            if abs(float(d.get("p", -1)) - p) > 1e-12:
+                raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
             if len(d["examples"]) != 1:
                 raise ValueError(f"{fn.name}: expected 1 example")
             if d.get("cudnn_masked") is not True:

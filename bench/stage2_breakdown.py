@@ -181,6 +181,12 @@ def _event_ms(fn, device) -> float:
     return float(start.elapsed_time(end))
 
 
+def engine_for(model, masked_attention):
+    """The reference engine with the CLI's masked-attention setting (the one
+    place run() builds it, so a CPU test can check the setting gets through)."""
+    return BlendEngine(model, masked_attention=masked_attention)
+
+
 def run(args) -> dict:
     if not torch.cuda.is_available():
         raise SystemExit("stage2_breakdown.py needs CUDA")
@@ -188,7 +194,7 @@ def run(args) -> dict:
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
     model.eval()
-    engine = BlendEngine(model, masked_attention=args.masked_attention)
+    engine = engine_for(model, args.masked_attention)
     with open(args.dataset) as f:
         ex = json.load(f)[args.index]
     prefix_ids, chunk_ids, query_ids = build_example_tokens(ex, tok)
