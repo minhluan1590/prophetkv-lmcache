@@ -2417,8 +2417,8 @@ Reading:
 
 **Analytic cost accounting vs measured GPU time at 3B: the rows and pairs
 counts follow the slope of the reuse call with p to about 12 %, miss its
-fixed part, and put ProphetKV below CacheBlend at every p of the sweep where
-the GPU time puts it above** (`bench/cost_vs_timing.py --model
+fixed part, and the rows count puts ProphetKV below CacheBlend at every p of
+the sweep where the GPU time puts it above** (`bench/cost_vs_timing.py --model
 Qwen/Qwen2.5-3B-Instruct --out bench/results/cost_vs_timing_3b.json`;
 reads the six stored 3B p-sweep runs
 `timing_3b_n1_p{0.02,0.05,0.1,0.2,0.3,0.5}.json` and the 3B raw example-0
@@ -2474,9 +2474,9 @@ Reading:
   Stage I reads every layer's whole KV cache with only 45 query rows —
   memory traffic the arithmetic counters do not see.
 * Ranking.  The rows count puts ProphetKV below CacheBlend whenever
-  n < 4,385 (p < 0.73); at p = 0.1 that is 24,840 against 28,625 rows
-  (−13.2 %).  The uniform pairs put it below for n < 2,753 (p < 0.46)
-  (0.1281 against 0.1379 at p = 0.1) and marginally above at p = 0.5
+  n < 4,385 (p < 0.7302); at p = 0.1 that is 24,840 against 28,625 rows
+  (−13.2 %).  The uniform pairs put it below for n ≤ 2,753 (p < 0.4586;
+  0.1281 against 0.1379 at p = 0.1) and marginally above at p = 0.5
   (0.5221 against 0.5210).  Measured, ProphetKV is slower than CacheBlend
   at every p: +16.68 ms at p = 0.02 (1.28x), +19.46 ms at p = 0.1 (1.16x)
   and +27.72 ms at p = 0.5 (1.07x).
@@ -2497,9 +2497,12 @@ Reading:
 * Scope: one example (Musique example 0), one GPU, the six stored 3B
   p-sweep runs (full prefill 659.64–677.05 ms) and the probe's example-0
   positions (`mask_position_musique_n30_p4.json`, 3B raw); no new GPU run.
-  Pairs from the probe use the stored 1-decimal `mean_pos`; the analytic
-  ms figures price rows / pairs at the mean full prefill (668.86 ms) or
-  the run's own full; all of it is arithmetic, not a latency model.
+  The probe and the six timing files are separate stored runs: p = 0.02
+  and 0.05 come from one session, p = 0.1–0.5 from another, the positions
+  from a third run.  Pairs from the probe use the stored 1-decimal
+  `mean_pos`; the analytic ms figures price rows / pairs at the mean full
+  prefill (668.86 ms) or the run's own full; all of it is arithmetic, not
+  a latency model.
 
 **Inside Stage II at p = 0.02: masked attention over the full context is the
 largest stage (Musique example 0, current engine)**

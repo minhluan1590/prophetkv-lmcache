@@ -6328,6 +6328,11 @@ class TestStoredEvidence(unittest.TestCase):
         ex0 = [e for e in probe["models"]["3B"]["examples"]
                if e["index"] == 0 and e["layout"] == "raw"][0]
 
+        self.assertIn(
+            "Analytic cost accounting vs measured GPU time at 3B: the rows and pairs counts follow the slope of the reuse call with p to about 12 %, "
+            "miss its fixed part, and the rows count puts ProphetKV below CacheBlend at every p of the sweep where the GPU time puts it above**",
+            norm)
+
         # the table rows, rebuilt from the stored points
         for i, p in enumerate(ps):
             pt = P[i]
@@ -6398,6 +6403,11 @@ class TestStoredEvidence(unittest.TestCase):
         c0 = cm.cacheblend_cost(L, C, Q, 0.02, check_layer=cl)
         p0 = cm.prophetkv_cost(L, C, Q, 0.02)
         f0 = ms["full"][0]
+        sp = _load("stage_profile_3b_example0_cudnn.json")
+        self.assertEqual((sp["model"], sp["index"], sp["C"], sp["Q"], sp["p"], sp["n_selected"]),
+                         ("Qwen/Qwen2.5-3B-Instruct", 0, 6005, 45, 0.2, 1201))
+        sp_qp, sp_pk = sp["summary"]["query_pass"]["mean_ms"], sp["summary"]["prophetkv"]["mean_ms"]
+        self.assertEqual((f"{sp_qp:.1f}", f"{sp_pk:.1f}"), ("36.8", "204.7"))
         b2 = (f"Level. At every p the measured time fraction is above both analytic fractions, and the measured line has a fixed part the model lacks. "
               f"At p = 0.02 the call is {P[0]['time_frac']['cacheblend']:.4f} / {P[0]['time_frac']['prophetkv']:.4f} of full "
               f"({ms['cacheblend'][0]:.2f} / {ms['prophetkv'][0]:.2f} ms of {f0:.2f} ms) against rows {c0['rows'] / full['rows']:.4f} / "
@@ -6411,8 +6421,8 @@ class TestStoredEvidence(unittest.TestCase):
               f"{cb['intercept'] - ia['pairs_ms']['cacheblend']:.1f} ms (CacheBlend) and {pk['intercept'] - ia['pairs_ms']['prophetkv']:.1f} ms (ProphetKV); "
               f"the ProphetKV excess over the rows price ({pk['intercept'] - ia['rows_ms']['prophetkv']:.1f} ms) exceeds CacheBlend's "
               f"({cb['intercept'] - ia['rows_ms']['cacheblend']:.1f} ms) by {(pk['intercept'] - ia['rows_ms']['prophetkv']) - (cb['intercept'] - ia['rows_ms']['cacheblend']):.1f} ms, "
-              f"about the stage profile's measured Stage I `query_pass` time at 3B (36.8 ms mean in its p = 0.2 run, which puts the whole ProphetKV call at 204.7 ms "
-              f"against {ms['prophetkv'][3]:.2f} ms here) less the {ia['rows_ms']['prophetkv'] / 2:.1f} ms the rows model already charges Stage I's {L * Q:,} rows "
+              f"about the stage profile's measured Stage I `query_pass` time at 3B ({sp_qp:.1f} ms mean in its p = 0.2 run, which puts the whole ProphetKV call at "
+              f"{sp_pk:.1f} ms against {ms['prophetkv'][3]:.2f} ms here) less the {ia['rows_ms']['prophetkv'] / 2:.1f} ms the rows model already charges Stage I's {L * Q:,} rows "
               f"({L * Q / full['rows'] * 100:.2f} % of full rows; its 9.77M pairs are {L * qp / full['pairs'] * 100:.2f} % of full pairs). "
               f"Stage I reads every layer's whole KV cache with only 45 query rows \u2014 memory traffic the arithmetic counters do not see.")
         self.assertIn(b2, norm)
@@ -6426,9 +6436,14 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(f"{cross_rows:,}", "4,385")
         self.assertEqual(f"{cross_pairs:,.0f}", "2,753")
         rows_pct = (rows_at("prophetkv", 600) / rows_at("cacheblend", 600) - 1) * 100
-        b3 = (f"Ranking. The rows count puts ProphetKV below CacheBlend whenever n < {cross_rows:,} (p < {cross_rows / C:.2f}); at p = 0.1 that is "
+        # uniform pairs: PKV below CB while n <= floor(cross_pairs) = 2,753,
+        # i.e. p < 2754 / C = 0.4586; rows: PKV below CB for n < 4,385
+        pair_n_max = int(cross_pairs)
+        self.assertEqual((pair_n_max, f"{cross_rows / C:.4f}", f"{(pair_n_max + 1) / C:.4f}"),
+                         (2753, "0.7302", "0.4586"))
+        b3 = (f"Ranking. The rows count puts ProphetKV below CacheBlend whenever n < {cross_rows:,} (p < {cross_rows / C:.4f}); at p = 0.1 that is "
               f"{rows_at('prophetkv', 600):,} against {rows_at('cacheblend', 600):,} rows ({um(f'{rows_pct:.1f}')} %). "
-              f"The uniform pairs put it below for n < {cross_pairs:,.0f} (p < {cross_pairs / C:.2f}) ({P[2]['pairs_frac']['prophetkv']:.4f} against "
+              f"The uniform pairs put it below for n ≤ {pair_n_max:,} (p < {(pair_n_max + 1) / C:.4f}; {P[2]['pairs_frac']['prophetkv']:.4f} against "
               f"{P[2]['pairs_frac']['cacheblend']:.4f} at p = 0.1) and marginally above at p = 0.5 ({P[5]['pairs_frac']['prophetkv']:.4f} against "
               f"{P[5]['pairs_frac']['cacheblend']:.4f}). Measured, ProphetKV is slower than CacheBlend at every p: "
               f"+{ms['prophetkv'][0] - ms['cacheblend'][0]:.2f} ms at p = 0.02 ({ms['prophetkv'][0] / ms['cacheblend'][0]:.2f}x), "
@@ -6474,9 +6489,10 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(b4, norm)
 
         b5 = (f"Scope: one example (Musique example 0), one GPU, the six stored 3B p-sweep runs (full prefill {min(ms['full']):.2f}\u2013{max(ms['full']):.2f} ms) "
-              f"and the probe's example-0 positions (`mask_position_musique_n30_p4.json`, 3B raw); no new GPU run. Pairs from the probe use the stored 1-decimal "
-              f"`mean_pos`; the analytic ms figures price rows / pairs at the mean full prefill ({mean_full:.2f} ms) or the run's own full; all of it is arithmetic, "
-              f"not a latency model.")
+              f"and the probe's example-0 positions (`mask_position_musique_n30_p4.json`, 3B raw); no new GPU run. The probe and the six timing files are "
+              f"separate stored runs: p = 0.02 and 0.05 come from one session, p = 0.1\u20130.5 from another, the positions from a third run. Pairs from the probe "
+              f"use the stored 1-decimal `mean_pos`; the analytic ms figures price rows / pairs at the mean full prefill ({mean_full:.2f} ms) or the run's own "
+              f"full; all of it is arithmetic, not a latency model.")
         self.assertIn(b5, norm)
 
         rdme = (f"Compared with the stored 3B GPU-time p sweep (`bench/cost_vs_timing.py`, `bench/results/cost_vs_timing_3b.json`, Musique example 0; "
