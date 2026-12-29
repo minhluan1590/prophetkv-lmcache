@@ -411,7 +411,14 @@ recomputed, the same settings with the p order reversed, and a 20-repeat
 series under rising load) gives replica-total jumps +12.45 ± 6.65,
 +11.40 ± 10.53 and −11.80 ± 9.14 ms/1k (sweep, redo, r20; per-repeat
 medians +8.24, −1.17, −7.22) and attention jumps +5.66 ± 2.02, +5.25 ± 3.08
-and +1.22 ± 2.72, so 3B stays unattributed.
+and +1.22 ± 2.72, so 3B stays unattributed. On a calmer-load session still
+at the loaded profile (full 1.34–1.36× normal), 0.5B low-p kernel pairs
+(`bench/lowp_kernel_pairs.py`, `lowp_kernel_pairs_0.5b.json`) give
+default-minus-cuDNN differences of −6.00 / −2.73 ms at p = 0.02 (120 rows),
+−0.69 / −0.70 at p = 0.05 (300) and +4.13 / +1.61 at p = 0.1 (600) for
+CacheBlend / ProphetKV (medians −6.06 / −2.72, −0.66 / −0.50, +3.03 / +4.29)
+— the sign the row-adaptive switch assumes, against −3.46 / −3.70 at normal
+speed and −0.85 / −0.96 and +4.32 / +3.49 in the earlier loaded pairs.
 
 `bench/timing.py` records `torch.cuda.Event` timings and peak allocated memory
 for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.json`,

@@ -8119,5 +8119,182 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{sg(mt[1])}, {sg(mt[2])}) and attention jumps {sg(ja[0])} ± {ea[0]:.2f}, {sg(ja[1])} ± "
                       f"{ea[1]:.2f} and {sg(ja[2])} ± {ea[2]:.2f}, so 3B stays unattributed.", readme)
 
+    def test_lowp_kernel_pairs_match_findings(self):
+        """0.5B low-p kernel pairs: lowp_kernel_pairs_0.5b.json recomputed
+        from the six lowp timing files, the three auto reference files and the
+        kernel probe; the FINDINGS section and README sentence that quote it."""
+        import statistics
+        from bench.cost_model import top_p_count
+        from bench.cost_vs_timing import fit_line
+        from bench.lowp_kernel_pairs import build
+        res = _load("lowp_kernel_pairs_0.5b.json")
+        self.assertEqual(build(RES, RES / "masked_attn_scaling.json", 1), res)
+        self.assertEqual((res["model"], res["num_layers"], res["check_layer"], res["C"], res["Q"]),
+                         ("Qwen/Qwen2.5-0.5B-Instruct", 24, 1, 6005, 45))
+        self.assertEqual(res["probe_rows"], [165, 600])
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+
+        def um(s):
+            return s.replace("-", "\u2212")
+
+        def sg(x, nd=2):
+            return um(f"{x:+.{nd}f}")
+
+        PS = (0.02, 0.05, 0.1)
+        runs = {}
+        for p in PS:
+            for k in ("cudnn", "default"):
+                d = _load(f"timing_0.5b_n1_p{p:g}_lowp_{k}.json")
+                self.assertEqual((d["model"], d["n"], d["start"], d["layout"], d["softmax_domain"],
+                                  d["masked_attention"], d["check_layer"], d["warmups"], d["repeats"]),
+                                 ("Qwen/Qwen2.5-0.5B-Instruct", 1, 0, "raw", "context", k, 1, 2, 20))
+                self.assertEqual(d["p"], p)
+                self.assertEqual(d["cudnn_masked"], True if k == "cudnn" else None)
+                runs[p, k] = d
+        for pt in res["points"]:
+            d = runs[pt["p"], pt["kernel"]]
+            s = d["summary"]
+            self.assertEqual((pt["selected"], pt["full_ms"], pt["cacheblend_ms"], pt["prophetkv_ms"],
+                              pt["timestamp"], pt["loadavg"]),
+                             (top_p_count(6005, pt["p"]), s["full"]["mean_ms"], s["cacheblend"]["mean_ms"],
+                              s["prophetkv"]["mean_ms"], d["timestamp"], d["loadavg"]))
+        diffs = {}
+        for p in PS:
+            cu, df = runs[p, "cudnn"], runs[p, "default"]
+            dd = {}
+            for r in ("cacheblend", "prophetkv"):
+                dd[r] = {
+                    "default_minus_cudnn_ms": round(df["summary"][r]["mean_ms"] - cu["summary"][r]["mean_ms"], 2),
+                    "median_difference_ms": round(df["examples"][0]["modes"][r]["median_ms"]
+                                                  - cu["examples"][0]["modes"][r]["median_ms"], 2),
+                    "cudnn_default_ratio": round(cu["summary"][r]["mean_ms"] / df["summary"][r]["mean_ms"], 4),
+                }
+            diffs[f"{p:g}"] = dd
+            self.assertEqual(res["paired_differences"][f"{p:g}"], dd)
+        auto = {p: _load(f"timing_0.5b_n1_p{p:g}.json") for p in PS}
+        for d in auto.values():
+            self.assertEqual((d["masked_attention"], d["warmups"], d["repeats"]), ("auto", 2, 20))
+
+        def two_point(xs, ys):
+            return fit_line(xs, ys)["slope"]
+
+        dn = (top_p_count(6005, 0.1) - top_p_count(6005, 0.02)) / 1000.0
+        self.assertEqual(f"{dn:.3f}", "0.480")
+        sl = res["two_point_slopes_ms_per_1000"]
+        for k in ("cudnn", "default"):
+            for r in ("cacheblend", "prophetkv"):
+                v = two_point([top_p_count(6005, p) / 1000.0 for p in PS],
+                              [runs[p, k]["summary"][r]["mean_ms"] for p in PS])
+                self.assertEqual(f"{sl[f'{k}_{r}']:.3f}", f"{v:.3f}")
+        for r in ("cacheblend", "prophetkv"):
+            dv = (diffs["0.1"][r]["default_minus_cudnn_ms"] - diffs["0.02"][r]["default_minus_cudnn_ms"]) / dn
+            self.assertEqual(f"{sl[f'difference_{r}']:.3f}", f"{dv:.3f}")
+            av = two_point([top_p_count(6005, p) / 1000.0 for p in PS],
+                           [auto[p]["summary"][r]["mean_ms"] for p in PS])
+            self.assertEqual(f"{res['auto_reference_slopes_ms_per_1000'][r]:.3f}", f"{av:.3f}")
+        self.assertEqual((f"{sl['difference_cacheblend']:.2f}", f"{sl['difference_prophetkv']:.2f}"),
+                         ("21.10", "9.04"))
+
+        # Probe prediction over the low rows 165 -> 600 (times 24 layers).
+        probe = _load("masked_attn_scaling.json")
+        pm = probe["models"]["0.5B"]
+        shp = {sh["rows"]: sh for sh in pm["shapes"] if sh["C"] == 6005 and sh["rows"] in (165, 600)}
+        self.assertEqual(shp[165]["n_selected"], 120)
+        self.assertEqual(shp[600]["n_selected"], 555)
+        pf = {k: two_point([0.165, 0.6], [shp[165][k]["mean_ms"], shp[600][k]["mean_ms"]]) * pm["num_layers"]
+              for k in ("cudnn", "default")}
+        self.assertEqual(f"{res['probe_prediction']['attention_slope_ms_per_1000']['default']:.2f}",
+                         f"{pf['default']:.2f}")
+        self.assertEqual(f"{res['probe_prediction']['attention_slope_ms_per_1000']['cudnn']:.2f}",
+                         f"{pf['cudnn']:.2f}")
+        self.assertEqual(f"{res['probe_prediction']['predicted_difference_ms_per_1000']:.2f}",
+                         f"{pf['default'] - pf['cudnn']:.2f}")
+        self.assertEqual(f"{pf['default'] - pf['cudnn']:.2f}", "12.69")
+
+        # FINDINGS section.
+        self.assertIn("0.5B low-p kernel pairs on a calmer session: the default kernel's win below the row-adaptive "
+                      "switch reproduces (p = 0.02 and 0.05 faster, p = 0.1 slower; still the loaded profile)", norm)
+        self.assertIn("| p | selected | cuDNN CB / PKV ms | default CB / PKV ms | difference CB / PKV ms | "
+                      "median diff CB / PKV | ratio CB / PKV |", norm)
+        for pt, p in zip(res["points"][::2], PS):
+            cu, df = runs[p, "cudnn"]["summary"], runs[p, "default"]["summary"]
+            dd = res["paired_differences"][f"{p:g}"]
+            self.assertIn(f"| {p:g} | {pt['selected']} | {cu['cacheblend']['mean_ms']:.2f} / "
+                          f"{cu['prophetkv']['mean_ms']:.2f} | {df['cacheblend']['mean_ms']:.2f} / "
+                          f"{df['prophetkv']['mean_ms']:.2f} | {sg(dd['cacheblend']['default_minus_cudnn_ms'])} / "
+                          f"{sg(dd['prophetkv']['default_minus_cudnn_ms'])} | "
+                          f"{sg(dd['cacheblend']['median_difference_ms'])} / "
+                          f"{sg(dd['prophetkv']['median_difference_ms'])} | "
+                          f"{dd['cacheblend']['cudnn_default_ratio']:.4f} / "
+                          f"{dd['prophetkv']['cudnn_default_ratio']:.4f} |", norm)
+
+        a, b, c = (res["paired_differences"][k] for k in ("0.02", "0.05", "0.1"))
+        self.assertIn(f"Below the switch the default kernel wins: at p = 0.02 (120 rows) default is "
+                      f"{-a['cacheblend']['default_minus_cudnn_ms']:.2f} ms (CacheBlend) and "
+                      f"{-a['prophetkv']['default_minus_cudnn_ms']:.2f} ms (ProphetKV) faster than cuDNN (medians "
+                      f"{sg(a['cacheblend']['median_difference_ms'])} / {sg(a['prophetkv']['median_difference_ms'])}); "
+                      f"at p = 0.05 (300 rows) by {-b['cacheblend']['default_minus_cudnn_ms']:.2f} / "
+                      f"{-b['prophetkv']['default_minus_cudnn_ms']:.2f} ms (medians "
+                      f"{sg(b['cacheblend']['median_difference_ms'])} / {sg(b['prophetkv']['median_difference_ms'])}).",
+                      norm)
+        self.assertIn(f"Above it, at p = 0.1 (600 rows), default is {c['cacheblend']['default_minus_cudnn_ms']:.2f} / "
+                      f"{c['prophetkv']['default_minus_cudnn_ms']:.2f} ms slower (medians "
+                      f"{sg(c['cacheblend']['median_difference_ms'])} / {sg(c['prophetkv']['median_difference_ms'])}).",
+                      norm)
+        # Earlier stored pairs (rounds 35-36): auto then = cuDNN below the switch.
+        pairs = [("timing_0.5b_n1_p0.02_auto.json", "timing_0.5b_n1_p0.02_default_attn.json"),
+                 ("timing_0.5b_n1_p0.02_auto_rowswitch.json", "timing_0.5b_n1_p0.02_default_ref.json"),
+                 ("timing_0.5b_n1_p0.05_auto.json", "timing_0.5b_n1_p0.05_default_attn.json"),
+                 ("timing_0.5b_n1_p0.1_auto.json", "timing_0.5b_n1_p0.1_default_attn.json")]
+        old = []
+        for fa, fb in pairs:
+            da, db = _load(fa)["summary"], _load(fb)["summary"]
+            old.append((db["cacheblend"]["mean_ms"] - da["cacheblend"]["mean_ms"],
+                        db["prophetkv"]["mean_ms"] - da["prophetkv"]["mean_ms"]))
+        self.assertEqual([f"{x:.2f}" for pair in old for x in pair],
+                         ["-3.46", "-3.70", "0.06", "0.71", "-0.85", "-0.96", "4.32", "3.49"])
+        self.assertIn(f"the normal-speed p = 0.02 pair of round 35 (auto then chose cuDNN below the switch) gave "
+                      f"{um(f'{old[0][0]:.2f}')} / {um(f'{old[0][1]:.2f}')} ms; the loaded round-35 pair gave "
+                      f"{sg(old[1][0])} / {sg(old[1][1])}; round 36 gave {um(f'{old[2][0]:.2f}')} / "
+                      f"{um(f'{old[2][1]:.2f}')} at p = 0.05 and {sg(old[3][0])} / {sg(old[3][1])} at p = 0.1.", norm)
+        self.assertIn("this session's stored 1-minute load average 4.49–8.13 at the six run starts against "
+                      "10.4–15.3 then", norm)
+        self.assertIn(f"Two-point slopes over p = 0.02 → 0.1 (120 → 600 selected): cuDNN "
+                      f"{sl['cudnn_cacheblend']:.2f} / {sl['cudnn_prophetkv']:.2f} ms/1k (CB / PKV), default "
+                      f"{sl['default_cacheblend']:.2f} / {sl['default_prophetkv']:.2f}, difference "
+                      f"{sg(sl['difference_cacheblend'])} / {sg(sl['difference_prophetkv'])} ms/1k.", norm)
+        self.assertIn("The kernel probe's low rows (165 → 600 rows, 120 → 555 selected) predict a "
+                      f"default-minus-cuDNN slope of {sg(res['probe_prediction']['predicted_difference_ms_per_1000'])} "
+                      f"ms/1k (cuDNN {res['probe_prediction']['attention_slope_ms_per_1000']['cudnn']:.2f}, default "
+                      f"{res['probe_prediction']['attention_slope_ms_per_1000']['default']:.2f})", norm)
+        # Spike samples quoted in the Spikes bullet.
+        self.assertEqual([f"{x:.2f}" for x in runs[0.05, "cudnn"]["examples"][0]["modes"]["prophetkv"]["samples_ms"][-3:]],
+                         ["40.46", "45.95", "49.95"])
+        self.assertEqual([f"{x:.2f}" for x in runs[0.05, "default"]["examples"][0]["modes"]["prophetkv"]["samples_ms"][-3:]],
+                         ["38.84", "43.99", "49.81"])
+        self.assertEqual([f"{x:.2f}" for x in runs[0.1, "cudnn"]["examples"][0]["modes"]["cacheblend"]["samples_ms"][-3:]],
+                         ["38.03", "42.72", "47.39"])
+        self.assertEqual([f"{x:.2f}" for x in runs[0.1, "default"]["examples"][0]["modes"]["cacheblend"]["samples_ms"][-3:]],
+                         ["49.31", "51.68", "52.63"])
+        self.assertIn("(p = 0.05 ProphetKV: cuDNN 40.46, 45.95, 49.95 ms and default 38.84, 43.99, 49.81; p = 0.1 "
+                      "CacheBlend: cuDNN 38.03, 42.72, 47.39 and default 49.31, 51.68, 52.63)", norm)
+        signs_ok = all((dd[r]["default_minus_cudnn_ms"] > 0) == (dd[r]["median_difference_ms"] > 0)
+                       for dd in res["paired_differences"].values() for r in ("cacheblend", "prophetkv"))
+        self.assertTrue(signs_ok)
+        self.assertIn("agree with the means in sign in all six cells (p = 0.02 within 0.06 ms of the means)", norm)
+        self.assertIn("Still the loaded profile (full 1.34–1.36× normal; no normal-speed session of this pair); one "
+                      "run per (p, kernel) of 20 timed calls after 2 warm-ups; the load rose during the session "
+                      "(1-minute load average 4.49 at the first start to 8.13 at the last)", norm)
+
+        self.assertIn("On a calmer-load session still at the loaded profile (full 1.34–1.36× normal), 0.5B low-p "
+                      "kernel pairs (`bench/lowp_kernel_pairs.py`, `lowp_kernel_pairs_0.5b.json`) give "
+                      "default-minus-cuDNN differences of −6.00 / −2.73 ms at p = 0.02 (120 rows), −0.69 / −0.70 at "
+                      "p = 0.05 (300) and +4.13 / +1.61 at p = 0.1 (600) for CacheBlend / ProphetKV (medians −6.06 / "
+                      "−2.72, −0.66 / −0.50, +3.03 / +4.29) — the sign the row-adaptive switch assumes, against "
+                      "−3.46 / −3.70 at normal speed and −0.85 / −0.96 and +4.32 / +3.49 in the earlier loaded pairs.",
+                      readme)
+
 if __name__ == "__main__":
     unittest.main()

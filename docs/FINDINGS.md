@@ -2879,6 +2879,64 @@ median-based: −0.25, −0.56, −0.90 ms/1k):
   the 3B same-session breakdown does not resolve whether the slope rises
   with p on this loaded machine.
 
+**0.5B low-p kernel pairs on a calmer session: the default kernel's win
+below the row-adaptive switch reproduces (p = 0.02 and 0.05 faster, p = 0.1
+slower; still the loaded profile)** (`bench/lowp_kernel_pairs.py`;
+`bench/results/lowp_kernel_pairs_0.5b.json`; timing files
+`bench/results/timing_0.5b_n1_p{0.02,0.05,0.1}_lowp_{cudnn,default}.json`;
+`bench/timing.py --model Qwen/Qwen2.5-0.5B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.02,0.05,0.1}
+--masked-attention {cudnn,default}`).  Six runs 05:10:19–05:11:48 on
+30 Dec 2026 (stored timestamps; `--masked-attention cudnn` first, then
+`default`, back to back per p), Musique example 0, C = 6,005, Q = 45,
+24 layers; stored 1-minute load average at run start 4.49–8.13, full
+prefill 153.39–155.42 ms against the normal-speed 114.35 ms (1.34–1.36×,
+still the loaded profile).  Paired default-minus-cuDNN difference per p
+(means; per-repeat median difference in parentheses) and the cuDNN /
+default ratio:
+
+| p | selected | cuDNN CB / PKV ms | default CB / PKV ms | difference CB / PKV ms | median diff CB / PKV | ratio CB / PKV |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.02 | 120 | 27.77 / 32.21 | 21.77 / 29.48 | −6.00 / −2.73 | −6.06 / −2.72 | 1.2756 / 1.0926 |
+| 0.05 | 300 | 29.01 / 38.48 | 28.32 / 37.78 | −0.69 / −0.70 | −0.66 / −0.50 | 1.0244 / 1.0185 |
+| 0.1 | 600 | 36.77 / 48.93 | 40.90 / 50.54 | +4.13 / +1.61 | +3.03 / +4.29 | 0.8990 / 0.9681 |
+
+Reading:
+
+* Below the switch the default kernel wins: at p = 0.02 (120 rows) default
+  is 6.00 ms (CacheBlend) and 2.73 ms (ProphetKV) faster than cuDNN
+  (medians −6.06 / −2.72); at p = 0.05 (300 rows) by 0.69 / 0.70 ms
+  (medians −0.66 / −0.50).  Above it, at p = 0.1 (600 rows), default is
+  4.13 / 1.61 ms slower (medians +3.03 / +4.29).  The sign flips between
+  p = 0.05 and p = 0.1, as the row-adaptive switch (default at R ≤ 400)
+  assumes.
+* Against the earlier pair checks: the normal-speed p = 0.02 pair of
+  round 35 (auto then chose cuDNN below the switch) gave −3.46 / −3.70 ms;
+  the loaded round-35 pair gave +0.06 / +0.71; round 36 gave −0.85 / −0.96
+  at p = 0.05 and +4.32 / +3.49 at p = 0.1.  This session agrees with the
+  normal-speed p = 0.02 win and the loaded p = 0.05 / 0.1 signs; the
+  round-35 loaded p = 0.02 null is not reproduced (this session's stored
+  1-minute load average 4.49–8.13 at the six run starts against 10.4–15.3
+  then).
+* Two-point slopes over p = 0.02 → 0.1 (120 → 600 selected): cuDNN
+  19.48 / 34.83 ms/1k (CB / PKV), default 40.07 / 43.74, difference
+  +21.10 / +9.04 ms/1k.  The kernel probe's low rows (165 → 600 rows,
+  120 → 555 selected) predict a default-minus-cuDNN slope of +12.69 ms/1k
+  (cuDNN 2.21, default 14.90), between the two rules' measured values.
+* Spikes.  In the p = 0.05 and p = 0.1 runs the last samples are elevated
+  in both kernels (p = 0.05 ProphetKV: cuDNN 40.46, 45.95, 49.95 ms and
+  default 38.84, 43.99, 49.81; p = 0.1 CacheBlend: cuDNN 38.03, 42.72,
+  47.39 and default 49.31, 51.68, 52.63): the medians are the robustness
+  view and agree with the means in sign in all six cells (p = 0.02 within
+  0.06 ms of the means).
+* Limits.  Still the loaded profile (full 1.34–1.36× normal; no
+  normal-speed session of this pair); one run per (p, kernel) of 20 timed
+  calls after 2 warm-ups; the load rose during the session (1-minute
+  load average 4.49 at the first start to 8.13 at the last); the probe is
+  a separate stored session; same HF reference engine, not a serving
+  stack.
+
 **Inside Stage II at p = 0.02: masked attention over the full context is the
 largest stage (Musique example 0, current engine)**
 (`bench/stage2_breakdown.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct
