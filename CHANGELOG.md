@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-30
 
+- `4316394` docs: test count 528 in README and CONTRIBUTING
+- `90c32e8` docs+test: 0.5B low-p kernel pairs section in FINDINGS + README sentence + stored-evidence and validation tests
+- `c832fe8` bench: lowp_kernel_pairs.py — paired default-minus-cuDNN differences and probe prediction
+- `0038484` results: 0.5B low-p kernel pairs — cuDNN vs default at p = 0.02 / 0.05 / 0.1, back to back (6 timing runs)
+- `c3e7359` docs: fold round-53 review (spike attribution, README labels, slope_3b_redo checks, AST test)
+- `61b4da2` docs: refresh CHANGELOG snapshot (450 commits, through 885c31b)
 - `885c31b` docs: test count 522 in README and CONTRIBUTING
 - `7351970` docs: fold round-52-fold review (loaded-session rescale, 70 % share, README split, validation tests)
 - `9853d2b` docs+test: 3B redo section in FINDINGS + README sentence + stored-evidence test
