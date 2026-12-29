@@ -27,10 +27,14 @@ tokens:
 
 * ``breakdown_slopes`` -- the slope of the replica total and of each
   stage (attention, MLP, q/k/v + RoPE, o_proj, KV scatter, setup) from
-  the same-session breakdown means; ``breakdown.slope_se`` and
-  ``jump_se`` are their standard errors from the 10 per-repeat samples
-  of the two endpoint runs (sd / sqrt(10) combined in quadrature,
-  divided by dn) -- within-run noise only;
+  the same-session breakdown means; ``breakdown.slope_se`` are their
+  standard errors from the 10 per-repeat samples of the two endpoint
+  runs (sd / sqrt(10) combined in quadrature, divided by dn), and
+  ``jump_se`` is the standard error of the high-minus-low jump from the
+  three runs it uses: sqrt((s_0.02 / dn_low)^2 + (s_0.2 (1 / dn_low +
+  1 / dn_high))^2 + (s_0.5 / dn_high)^2), the p = 0.2 run shared by the
+  two ranges counted once with the combined weight -- within-run noise
+  only;
 * ``timing_slopes`` -- the whole-call slope of CacheBlend and ProphetKV
   from the normal-speed timing files over the same two ranges;
 * ``session_timing.slopes`` -- the whole-call slope of CacheBlend and
@@ -191,6 +195,21 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path) -> dict:
                                   + _se(db["samples_ms"][s]) ** 2) / dn[k]
             breakdown_se[k] = se
 
+        def run_se(p, s):
+            d = bpt[p]
+            xs = d["replica_total_samples_ms"] if s == "replica_total" else d["samples_ms"][s]
+            return _se(xs)
+
+        # A jump (slope_high - slope_low) uses the p = 0.2 run in both ranges:
+        #   jump = m_0.5 / dn_high + m_0.02 / dn_low - m_0.2 (1 / dn_low + 1 / dn_high)
+        # so the shared run's variance enters with the combined weight, not twice
+        # separately (the two range slopes are negatively correlated through it).
+        def jump_se(s):
+            return math.sqrt(
+                (run_se(0.02, s) / dn["low"]) ** 2
+                + (run_se(0.2, s) * (1.0 / dn["low"] + 1.0 / dn["high"])) ** 2
+                + (run_se(0.5, s) / dn["high"]) ** 2)
+
         timing_slopes = {k: {r: (tby[b][r]["mean_ms"] - tby[a][r]["mean_ms"]) / dn[k]
                              for r in RULES} for k, (a, b) in ranges.items()}
 
@@ -292,7 +311,7 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path) -> dict:
                                       - probe_marginal["low"]["prophetkv"]),
             },
             "jump_se": {
-                s: r2(math.sqrt(breakdown_se["low"][s] ** 2 + breakdown_se["high"][s] ** 2))
+                s: r2(jump_se(s))
                 for s in ("replica_total", "attention", "mlp", "qkv_rope", "o_proj")
             },
         }

@@ -285,11 +285,11 @@
     "probe_prophetkv": 7.06
    },
    "jump_se": {
-    "replica_total": 2.08,
-    "attention": 0.96,
-    "mlp": 0.86,
-    "qkv_rope": 0.17,
-    "o_proj": 0.06
+    "replica_total": 2.68,
+    "attention": 1.23,
+    "mlp": 1.12,
+    "qkv_rope": 0.22,
+    "o_proj": 0.07
    }
   },
   "1.5B": {
@@ -561,11 +561,11 @@
     "probe_prophetkv": 6.64
    },
    "jump_se": {
-    "replica_total": 2.43,
-    "attention": 0.77,
-    "mlp": 1.39,
-    "qkv_rope": 0.19,
-    "o_proj": 0.08
+    "replica_total": 3.06,
+    "attention": 0.95,
+    "mlp": 1.75,
+    "qkv_rope": 0.23,
+    "o_proj": 0.1
    }
   },
   "3B": {
@@ -837,11 +837,11 @@
     "probe_prophetkv": 4.81
    },
    "jump_se": {
-    "replica_total": 5.27,
-    "attention": 1.64,
-    "mlp": 3.01,
-    "qkv_rope": 0.38,
-    "o_proj": 0.19
+    "replica_total": 6.65,
+    "attention": 2.02,
+    "mlp": 3.83,
+    "qkv_rope": 0.48,
+    "o_proj": 0.24
    }
   }
  }

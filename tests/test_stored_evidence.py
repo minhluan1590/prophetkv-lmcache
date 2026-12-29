@@ -7614,13 +7614,17 @@ class TestStoredEvidence(unittest.TestCase):
                 jv = raw_bd(s, "high") - raw_bd(s, "low")
                 self.assertEqual(f"{m['jumps_high_minus_low'][s]:.2f}", f"{jv:.2f}", (label, s))
 
-                def raw_se(sk, k):
-                    a, b = ranges[k]
-                    sa, sb = (bd[a]["replica_total_samples_ms"], bd[b]["replica_total_samples_ms"]) \
-                        if sk == "replica_total" else (bd[a]["samples_ms"][sk], bd[b]["samples_ms"][sk])
-                    return math.sqrt(se_mean(sa) ** 2 + se_mean(sb) ** 2) / dn[k]
-                self.assertEqual(f"{m['jump_se'][s]:.2f}",
-                                 f"{math.sqrt(raw_se(s, 'low') ** 2 + raw_se(s, 'high') ** 2):.2f}", (label, s))
+                # A jump uses all three runs: the p = 0.2 run appears in both range
+                # slopes with the combined weight 1/dn_low + 1/dn_high, so its
+                # variance enters once (independent-range SEs understate it).
+                def raw_run_se(sk, p6):
+                    xs = (bd[p6]["replica_total_samples_ms"] if sk == "replica_total"
+                          else bd[p6]["samples_ms"][sk])
+                    return se_mean(xs)
+                jse = math.sqrt((raw_run_se(s, "0.02") / dn["low"]) ** 2
+                                + (raw_run_se(s, "0.2") * (1 / dn["low"] + 1 / dn["high"])) ** 2
+                                + (raw_run_se(s, "0.5") / dn["high"]) ** 2)
+                self.assertEqual(f"{m['jump_se'][s]:.2f}", f"{jse:.2f}", (label, s))
 
             st = {}
             for p6 in ("0.02", "0.2", "0.5"):

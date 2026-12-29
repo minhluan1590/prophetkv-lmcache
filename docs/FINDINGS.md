@@ -2762,17 +2762,19 @@ Reading:
   +7.08 / +15.23, and the replica total by nearly the same amounts
   (+7.17 / +12.74; session whole-call minus breakdown total −4.69 to
   +1.85 ms/1k across the 0.5B and 1.5B rows).  At 3B the same-session
-  measures disagree — replica total +12.45 ± 5.27, the engine's own
+  measures disagree — replica total +12.45 ± 6.65, the engine's own
   `_partial_forward` recorded in the same breakdown runs −11.81,
   whole-call timing −5.50 / −4.43 — and the normal-speed sweep's 3B rise
   is +1.71 / +1.93, so no attribution is made at 3B.
 * The rise is the attention segment.  Low to high, the attention slope
-  goes 5.83 → 12.12 ms/1k at 0.5B (+6.29 ± 0.96, t 6.6) and 18.04 →
-  26.89 at 1.5B (+8.85 ± 0.77, t 11.5): 88 % and 69 % of the replica-total
-  rise (+7.17 ± 2.08, +12.74 ± 2.43).  The MLP slope rises +1.11 ± 0.86
-  and +2.93 ± 1.39 (t 1.3, 2.1); q/k/v −0.01 ± 0.17 and +0.79 ± 0.19;
-  o_proj +0.11 ± 0.06 and +0.37 ± 0.08.  SEs are within-run only (sd / √10
-  of the two endpoint runs' 10 repeats, in quadrature, over dn); the
+  goes 5.83 → 12.12 ms/1k at 0.5B (+6.29 ± 1.23, t 5.1) and 18.04 →
+  26.89 at 1.5B (+8.85 ± 0.95, t 9.3): 88 % and 69 % of the replica-total
+  rise (+7.17 ± 2.68, +12.74 ± 3.06).  The MLP slope rises +1.11 ± 1.12
+  and +2.93 ± 1.75 (t 1.0, 1.7); q/k/v −0.01 ± 0.22 and +0.79 ± 0.23;
+  o_proj +0.11 ± 0.07 and +0.37 ± 0.10.  SEs are within-run only (sd / √10
+  of the 10 repeats: a range slope combines its two endpoint runs in
+  quadrature over dn; a jump uses all three runs, the p = 0.2 run shared
+  by both ranges entering once with the weight 1/dn_low + 1/dn_high); the
   per-repeat samples also drift — the 0.5B p = 0.02 replica total is
   22.39–23.28 ms in its first four repeats against 18.93–19.47 in the
   last six, and 3B p = 0.2 alternates 207.37–247.52 ms — so between-run

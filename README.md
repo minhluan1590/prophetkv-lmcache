@@ -399,7 +399,7 @@ while cuDNN alone stays 17.1 % / 13.3 % above the rows price: the excess
 is not the kernel choice. A same-session Stage II breakdown at p = 0.02 /
 0.2 / 0.5 (`bench/slope_decomp.py`, `slope_decomp.json`; loaded session)
 puts the rise of the slope from the low to the high range at 0.5B and
-1.5B in the masked-attention segment (+6.29 ± 0.96 and +8.85 ± 0.77
+1.5B in the masked-attention segment (+6.29 ± 1.23 and +8.85 ± 0.95
 ms/1k, 88 % and 69 % of the replica-total rise +7.17 / +12.74; the kernel
 probe's attention marginal rises +7.06 / +6.64), and subtracting that
 marginal from the normal-speed slopes leaves a base of 0.72–0.90 of the
