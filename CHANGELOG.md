@@ -7,6 +7,10 @@ listed yet.
 
 ## 2026-12-29
 
+- `396e387` docs: test count 460
+- `8c373aa` docs: engine check at 0.5B p = 0.02 — default SDPA kernel is faster on the whole call (3.46 / 3.70 ms), cuDNN at p = 0.2
+- `2e8e66b` bench: 0.5B p = 0.02 engine timing with auto (cuDNN) and default masked-attention kernels, back to back
+- `f935b20` docs: refresh CHANGELOG snapshot (328 commits, through c2b467a)
 - `c2b467a` docs: test count 459
 - `9de46bf` docs: fold round-34 fresh-eyes review (percentage direction, kernel claim, q-layout check, rounding caveat)
 - `030ff17` bench: q-layout check results for 0.5B, 1.5B and 3B
