@@ -1727,6 +1727,201 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertGreater(mx, 9.1)
 
 
+    def test_stage2_breakdown_p002_tables_match_json(self):
+        """Inside Stage II at p = 0.02 (120 selected tokens): rows, the drop
+        from the p = 0.2 breakdown, shares, marginal slopes, replica-vs-engine
+        gap, sample ranges and the cross-checks against the timing sweep and
+        the stage profile recompute from the stored JSONs."""
+        import statistics
+        from bench.latency import percentile
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        tags = ("0.5B", "1.5B", "3B")
+        labels = {"attention": "attention (`_attend`, cuDNN masked)",
+                  "mlp": "MLP + post-attention norm + residual",
+                  "qkv_rope": "q/k/v projections + input norm + RoPE",
+                  "o_proj": "o_proj + residual",
+                  "kv_scatter": "KV scatter (clone + index + cat)",
+                  "setup": "setup (embed, mask, RoPE tables)",
+                  "lm_head": "final norm + lm_head (last row)"}
+        models = {"0.5B": "Qwen/Qwen2.5-0.5B-Instruct",
+                  "1.5B": "Qwen/Qwen2.5-1.5B-Instruct",
+                  "3B": "Qwen/Qwen2.5-3B-Instruct"}
+        new, old = {}, {}
+        for t in tags:
+            d = _load(f"stage2_breakdown_{t.lower()}_example0_p0.02_cudnn.json")
+            new[t] = d
+            self.assertEqual((d["index"], d["C"], d["Q"], d["p"], d["warmups"],
+                              d["repeats"], d["n_selected"]),
+                             (0, 6005, 45, 0.02, 2, 10, 120), t)
+            self.assertEqual((d["softmax_domain"], d["masked_attention"]), ("context", "auto"))
+            self.assertEqual(d["model"], models[t])
+            self.assertEqual(d["dataset"], "../ref/cacheblend-ref/inputs/musique_s.json")
+            self.assertEqual(d["n_layers"], {"0.5B": 24, "1.5B": 28, "3B": 36}[t])
+            self.assertTrue(d["replica_logits_equal"], t)
+            self.assertEqual(d["replica_max_abs_diff"], 0.0)
+            self.assertEqual(list(d["segments"]), ["setup", "qkv_rope", "kv_scatter",
+                                                   "attention", "o_proj", "mlp", "lm_head"])
+            for k in d["segments"]:
+                xs = d["samples_ms"][k]
+                self.assertEqual(len(xs), 10)
+                st = d["summary"][k]
+                for got, want in ((st["mean_ms"], round(statistics.fmean(xs), 2)),
+                                  (st["median_ms"], round(percentile(xs, 0.5), 2)),
+                                  (st["p90_ms"], round(percentile(xs, 0.9), 2))):
+                    self.assertLessEqual(abs(round(got * 100) - round(want * 100)), 1,
+                                         (t, k, got, want))
+            for k, xs in (("replica_total", d["replica_total_samples_ms"]),
+                          ("engine_partial", d["engine_partial_samples_ms"])):
+                self.assertEqual(len(xs), 10)
+                self.assertLessEqual(abs(round(d[k]["mean_ms"] * 100) -
+                                         round(statistics.fmean(xs) * 100)), 1, (t, k))
+            old[t] = _load(f"stage2_breakdown_{t.lower()}_example0_cudnn.json")
+            self.assertEqual((old[t]["p"], old[t]["n_selected"]), (0.2, 1201))
+        # p = 0.02 table
+        for k in labels:
+            means = [new[t]["summary"][k]["mean_ms"] for t in tags]
+            row = f"| {labels[k]} | {means[0]:.2f} | {means[1]:.2f} | {means[2]:.2f} |"
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        for lab, key in (("replica total (sum of stages)", "replica_total"),
+                         ("engine `_partial_forward` (one event pair)", "engine_partial")):
+            row = f"| {lab} | " + " | ".join(f"{new[t][key]['mean_ms']:.2f}" for t in tags) + " |"
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        # drop table
+        tot_drop = [old[t]["replica_total"]["mean_ms"] - new[t]["replica_total"]["mean_ms"] for t in tags]
+        self.assertEqual([f"{x:.2f}" for x in tot_drop], ["14.59", "58.14", "132.04"])
+        row = "| replica total (sum of stages) | " + " | ".join(f"{x:.2f}" for x in tot_drop) + " | |"
+        self.assertEqual(text.count(row + "\n"), 1, row)
+        drop = {k: [old[t]["summary"][k]["mean_ms"] - new[t]["summary"][k]["mean_ms"] for t in tags]
+                for k in labels}
+        sh = {k: " / ".join(f"{100 * x / y:.1f}" for x, y in zip(drop[k], tot_drop)) for k in labels}
+        for k in labels:
+            row = (f"| {labels[k]} | " + " | ".join(f"{x:.2f}" for x in drop[k]) + f" | {sh[k]} % |")
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        self.assertEqual(sh["mlp"], "73.1 / 65.0 / 62.6")
+        self.assertEqual(sh["attention"], "11.4 / 23.4 / 25.6")
+        self.assertEqual(sh["qkv_rope"], "10.7 / 7.7 / 7.4")
+        self.assertEqual(sh["o_proj"], "4.0 / 3.4 / 4.0")
+        self.assertEqual(sh["setup"], "0.5 / 0.2 / 0.2")
+        self.assertEqual(sh["kv_scatter"], "0.3 / 0.3 / 0.2")
+        self.assertEqual(sh["lm_head"], "0.0 / 0.0 / 0.0")
+        small = [100 * (drop["setup"][i] + drop["kv_scatter"][i] + drop["lm_head"][i]) / tot_drop[i]
+                 for i in range(3)]
+        self.assertEqual(f"{max(small):.1f}", "0.8")
+        self.assertIn(f"setup, KV scatter and lm_head together at most {max(small):.1f} %", norm)
+        # shares at p = 0.02
+        def share(t, k):
+            return 100 * new[t]["summary"][k]["mean_ms"] / new[t]["replica_total"]["mean_ms"]
+        att01 = " / ".join(f"{share(t, 'attention'):.1f}" for t in tags)
+        self.assertEqual(att01, "69.1 / 47.7 / 41.8")
+        self.assertEqual(" / ".join(f"{share(t, 'mlp'):.1f}" for t in tags), "12.8 / 30.4 / 38.8")
+        both = " / ".join(f"{100 * (new[t]['summary']['attention']['mean_ms'] + new[t]['summary']['mlp']['mean_ms']) / new[t]['replica_total']['mean_ms']:.1f}" for t in tags)
+        self.assertEqual(both, "81.9 / 78.2 / 80.5")
+        others = [max(share(t, k) for k in ("qkv_rope", "o_proj", "kv_scatter", "setup", "lm_head"))
+                  for t in tags]
+        self.assertEqual(f"{max(others):.1f}", "9.4")
+        self.assertEqual(" / ".join(f"{share(t, 'qkv_rope'):.1f}" for t in tags), "8.0 / 9.4 / 8.7")
+        self.assertIn(f"13.07 / 11.02 / 15.88 ms = {att01} % of the replica total (44.0 / 30.3 / 29.2 % at "
+                      f"p = 0.2)", norm)
+        self.assertIn(f"MLP falls to 2.42 / 7.03 / 14.74 ms (12.8 / 30.4 / 38.8 %); attention + MLP are "
+                      f"{both} % of the total and every other stage is at most {max(others):.1f} % "
+                      f"(q/k/v 8.0 / 9.4 / 8.7 %)", norm)
+        # row count and attention fall
+        rows = (1201 + 45) / (120 + 45)
+        self.assertEqual(f"{rows:.1f}", "7.6")
+        falls = " / ".join(f"{100 * (1 - new[t]['summary']['attention']['mean_ms'] / old[t]['summary']['attention']['mean_ms']):.1f}" for t in ("1.5B", "3B"))
+        self.assertEqual(falls, "55.2 / 68.0")
+        self.assertIn(f"when the rows are cut {rows:.1f}x (13.07 vs 14.73 ms), so there its cost is set mainly by "
+                      f"the context width, not the row count; at 1.5B and 3B it drops 55.2 % and 68.0 %", norm)
+        # marginal slopes per 1,000 fewer selected tokens
+        def p1k(k):
+            return " / ".join(f"{x / 1.081:.1f}" for x in drop[k])
+        self.assertEqual(p1k("mlp"), "9.9 / 35.0 / 76.5")
+        self.assertEqual(p1k("attention"), "1.5 / 12.6 / 31.2")
+        self.assertEqual(p1k("qkv_rope"), "1.4 / 4.1 / 9.1")
+        self.assertEqual(p1k("o_proj"), "0.5 / 1.9 / 4.8")
+        tot_sl = " / ".join(f"{x / 1.081:.1f}" for x in tot_drop)
+        self.assertEqual(tot_sl, "13.5 / 53.8 / 122.1")
+        self.assertIn(f"Per 1,000 fewer selected tokens the replica total falls {tot_sl} ms, of which MLP "
+                      f"{p1k('mlp')} ms, attention {p1k('attention')} ms, q/k/v {p1k('qkv_rope')} ms and o_proj "
+                      f"{p1k('o_proj')} ms", norm)
+        eng_drop = [old[t]["engine_partial"]["mean_ms"] - new[t]["engine_partial"]["mean_ms"] for t in tags]
+        self.assertEqual(" / ".join(f"{x:.2f}" for x in eng_drop), "14.40 / 58.12 / 129.55")
+        eng_sl = [x / 1.081 for x in eng_drop]
+        self.assertEqual(" / ".join(f"{x:.1f}" for x in eng_sl), "13.3 / 53.8 / 119.8")
+        ts = {t: {pp: _load(f"timing_{t.lower()}_n1_p{pp}.json")["summary"] for pp in ("0.02", "0.2")}
+              for t in tags}
+        cb_f = [(ts[t]["0.2"]["cacheblend"]["mean_ms"] - ts[t]["0.02"]["cacheblend"]["mean_ms"]) / 1.081
+                for t in tags]
+        pk_f = [(ts[t]["0.2"]["prophetkv"]["mean_ms"] - ts[t]["0.02"]["prophetkv"]["mean_ms"]) / 1.081
+                for t in tags]
+        self.assertEqual(" / ".join(f"{x:.1f}" for x in cb_f), "13.6 / 54.9 / 119.8")
+        self.assertEqual(" / ".join(f"{x:.1f}" for x in pk_f), "15.8 / 56.1 / 123.5")
+        d_cb = " / ".join(f"{abs(a - b):.1f}" for a, b in zip(eng_sl, cb_f))
+        d_pk = " / ".join(f"{abs(a - b):.1f}" for a, b in zip(eng_sl, pk_f))
+        self.assertEqual((d_cb, d_pk), ("0.3 / 1.1 / 0.1", "2.5 / 2.3 / 3.6"))
+        cb_vals = ", ".join(f"{ts[t]['0.2']['cacheblend']['mean_ms']:.2f} \u2192 "
+                            f"{ts[t]['0.02']['cacheblend']['mean_ms']:.2f}" for t in tags)
+        self.assertEqual(cb_vals, "37.18 \u2192 22.48, 93.97 \u2192 34.67, 189.25 \u2192 59.79")
+        self.assertIn(f"The engine's `_partial_forward` falls 14.40 / 58.12 / 129.55 ms "
+                      f"({' / '.join(f'{x:.1f}' for x in eng_sl)} ms per 1,000) \u2014 within {d_cb} ms per 1,000 "
+                      f"of the whole-call CacheBlend slope over the same two p points in the timing sweep "
+                      f"({cb_vals} ms: {' / '.join(f'{x:.1f}' for x in cb_f)} ms per 1,000)", norm)
+        self.assertIn(f"The whole-call ProphetKV slope over those two points is {' / '.join(f'{x:.1f}' for x in pk_f)} "
+                      f"ms per 1,000, {d_pk} ms above the engine `_partial_forward` slope", norm)
+        self.assertIn(f"Almost all of the Stage II drop from p = 0.2 to p = 0.02 is MLP ({sh['mlp']} % of the "
+                      f"{' / '.join(f'{x:.2f}' for x in tot_drop)} ms replica drop); attention is {sh['attention']} %, "
+                      f"q/k/v {sh['qkv_rope']} %, o_proj {sh['o_proj']} %", norm)
+        # replica vs engine gap and sample ranges
+        gap = [new[t]["replica_total"]["mean_ms"] - new[t]["engine_partial"]["mean_ms"] for t in tags]
+        gap_pct = [100 * (new[t]["replica_total"]["mean_ms"] / new[t]["engine_partial"]["mean_ms"] - 1)
+                   for t in tags]
+        self.assertEqual(" / ".join(f"{x:.2f}" for x in gap), "0.30 / 0.30 / 0.61")
+        self.assertEqual(" / ".join(f"{x:+.1f}" for x in gap_pct), "+1.6 / +1.3 / +1.6")
+        old_gap = " / ".join(f"{old[t]['replica_total']['mean_ms'] - old[t]['engine_partial']['mean_ms']:+.2f}"
+                             for t in tags)
+        self.assertEqual(old_gap, "+0.49 / +0.32 / +3.10")
+        self.assertIn(f"The replica total exceeds the engine `_partial_forward` by {' / '.join(f'{x:.2f}' for x in gap)} "
+                      f"ms ({' / '.join(f'{x:+.1f}' for x in gap_pct)} %) at p = 0.02 (event overhead; "
+                      f"{old_gap} ms at p = 0.2, where the 3B run was noisy)", norm)
+        rngs = [f"{min(new[t]['replica_total_samples_ms']):.2f}\u2013{max(new[t]['replica_total_samples_ms']):.2f}"
+                for t in tags]
+        self.assertEqual(rngs, ["18.82\u201319.01", "22.97\u201323.17", "37.63\u201338.44"])
+        self.assertIn(f"The 10 replica totals are tight at this p ({', '.join(rngs)} ms), with no slow repeat", norm)
+        # cross-check against the timing sweep and the stage profile
+        diff = [ts[t]["0.02"]["prophetkv"]["mean_ms"] - new[t]["engine_partial"]["mean_ms"] for t in tags]
+        self.assertEqual(" / ".join(f"{x:.2f}" for x in diff), "10.09 / 22.10 / 39.06")
+        sp = {t: _load(f"stage_profile_{t.lower()}_example0_cudnn.json")["summary"] for t in tags}
+        si = [sp[t]["query_pass"]["mean_ms"] + sp[t]["select"]["mean_ms"] for t in tags]
+        self.assertEqual(" / ".join(f"{x:.2f}" for x in si), "13.04 / 21.59 / 37.03")
+        asm = [new[t]["engine_partial"]["mean_ms"] + s for t, s in zip(tags, si)]
+        self.assertEqual(" / ".join(f"{x:.2f}" for x in asm), "31.65 / 44.38 / 74.44")
+        pct = [100 * (a / ts[t]["0.02"]["prophetkv"]["mean_ms"] - 1) for a, t in zip(asm, tags)]
+        pct_s = " / ".join(f"{x:+.1f}".replace("-", "\u2212") for x in pct)
+        self.assertEqual(pct_s, "+10.3 / \u22121.1 / \u22122.7")
+        self.assertIn(f"the timing sweep's ProphetKV call at p = 0.02 is 28.70 / 44.89 / 76.47 ms; minus this "
+                      f"run's Stage II `_partial_forward` (18.61 / 22.79 / 37.41 ms) it leaves "
+                      f"{' / '.join(f'{x:.2f}' for x in diff)} ms for Stage I plus selection, against "
+                      f"`query_pass` + select {' / '.join(f'{x:.2f}' for x in si)} ms from the stage profile at "
+                      f"p = 0.2", norm)
+        self.assertIn(f"is {pct_s} % of the whole call; the pieces come from three separate runs", norm)
+        # CacheBlend call vs replica
+        cbg = [ts[t]["0.02"]["cacheblend"]["mean_ms"] - new[t]["replica_total"]["mean_ms"] for t in tags]
+        self.assertEqual(" / ".join(f"{x:.2f}" for x in cbg), "3.57 / 11.58 / 21.77")
+        self.assertIn(f"its p = 0.02 time in the timing sweep (22.48 / 34.67 / 59.79 ms) is "
+                      f"{' / '.join(f'{x:.2f}' for x in cbg)} ms above the Stage II replica total "
+                      f"(18.91 / 23.09 / 38.02 ms)", norm)
+        # README
+        att3 = " / ".join(f"{new[t]['summary']['attention']['mean_ms']:.2f}" for t in tags)
+        tot3 = " / ".join(f"{new[t]['replica_total']['mean_ms']:.2f}" for t in tags)
+        self.assertEqual((att3, tot3), ("13.07 / 11.02 / 15.88", "18.91 / 23.09 / 38.02"))
+        self.assertIn(f"A Stage II breakdown at p = 0.02 (`stage2_breakdown_{{0.5b,1.5b,3b}}_example0_p0.02_cudnn.json`) "
+                      f"shows the masked attention over the full context as the largest stage: {att3} ms of the "
+                      f"{tot3} ms Stage II total ({att01} %), while MLP is {sh['mlp']} % of the drop from p = 0.2 "
+                      f"(1,201 \u2192 120 selected tokens)", readme)
+
+
     def test_p_sweep_timing_3b_tables_match_json(self):
         """3B GPU-time p sweep on example 0 (p = 0.1..0.5): rows, ratios,
         R*, slopes, agreement with the n = 3 run and drift recompute from

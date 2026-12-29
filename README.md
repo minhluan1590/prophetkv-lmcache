@@ -459,6 +459,12 @@ at 1.5B and 0.11 / 0.15x at 3B.  The six-point linear fit barely moves at
 1.5B and 3B (slopes 59.3 / 61.8 and 120.2 / 123.8 ms per 1,000 selected
 tokens) but at 0.5B the two low points sit 4.2–5.2 ms above the four-point
 line (six-point slope 19.0 / 20.6 ms per 1,000, R² 0.9876 / 0.9907).
+A Stage II breakdown at p = 0.02
+(`stage2_breakdown_{0.5b,1.5b,3b}_example0_p0.02_cudnn.json`) shows the masked
+attention over the full context as the largest stage: 13.07 / 11.02 / 15.88 ms
+of the 18.91 / 23.09 / 38.02 ms Stage II total (69.1 / 47.7 / 41.8 %), while
+MLP is 73.1 / 65.0 / 62.6 % of the drop from p = 0.2 (1,201 → 120 selected
+tokens).
 
 ## LMCache integration
 

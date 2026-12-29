@@ -2379,6 +2379,94 @@ Reading:
 * Scope: one example, 20 repeats, one GPU; relative numbers inside this
   engine (same caveat as the timing table above).
 
+**Inside Stage II at p = 0.02: masked attention over the full context is the
+largest stage (Musique example 0, current engine)**
+(`bench/stage2_breakdown.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --index 0 --p 0.02
+--warmups 2 --repeats 10`;
+`bench/results/stage2_breakdown_{0.5b,1.5b,3b}_example0_p0.02_cudnn.json`;
+C = 6,005, Q = 45, 120 selected tokens, 24 / 28 / 36 layers; same replica as
+the p = 0.2 breakdown above, whose JSONs are
+`stage2_breakdown_{0.5b,1.5b,3b}_example0_cudnn.json`).  The replica's logits
+are `torch.equal` to the engine's own `_partial_forward` logits on the same
+T_p at all three sizes (max |Δ| 0.0).  Mean ms across 10 calls after 2
+warm-ups at p = 0.02:
+
+| stage | 0.5B ms | 1.5B ms | 3B ms |
+|---|---:|---:|---:|
+| attention (`_attend`, cuDNN masked) | 13.07 | 11.02 | 15.88 |
+| MLP + post-attention norm + residual | 2.42 | 7.03 | 14.74 |
+| q/k/v projections + input norm + RoPE | 1.52 | 2.16 | 3.29 |
+| o_proj + residual | 0.35 | 0.58 | 1.14 |
+| KV scatter (clone + index + cat) | 0.82 | 1.34 | 1.77 |
+| setup (embed, mask, RoPE tables) | 0.38 | 0.37 | 0.44 |
+| final norm + lm_head (last row) | 0.35 | 0.59 | 0.76 |
+| replica total (sum of stages) | 18.91 | 23.09 | 38.02 |
+| engine `_partial_forward` (one event pair) | 18.61 | 22.79 | 37.41 |
+
+Change from the p = 0.2 breakdown above (1,201 → 120 selected tokens, same
+tool and example; drop = p = 0.2 mean minus p = 0.02 mean):
+
+| stage | drop 0.5B ms | drop 1.5B ms | drop 3B ms | share of the total drop, 0.5B / 1.5B / 3B |
+|---|---:|---:|---:|---:|
+| MLP + post-attention norm + residual | 10.67 | 37.82 | 82.71 | 73.1 / 65.0 / 62.6 % |
+| attention (`_attend`, cuDNN masked) | 1.66 | 13.60 | 33.75 | 11.4 / 23.4 / 25.6 % |
+| q/k/v projections + input norm + RoPE | 1.56 | 4.45 | 9.79 | 10.7 / 7.7 / 7.4 % |
+| o_proj + residual | 0.58 | 2.00 | 5.22 | 4.0 / 3.4 / 4.0 % |
+| setup (embed, mask, RoPE tables) | 0.07 | 0.10 | 0.26 | 0.5 / 0.2 / 0.2 % |
+| KV scatter (clone + index + cat) | 0.05 | 0.16 | 0.27 | 0.3 / 0.3 / 0.2 % |
+| final norm + lm_head (last row) | 0.00 | 0.01 | 0.05 | 0.0 / 0.0 / 0.0 % |
+| replica total (sum of stages) | 14.59 | 58.14 | 132.04 | |
+
+Reading:
+
+* At p = 0.02 the masked attention is the largest stage at every size:
+  13.07 / 11.02 / 15.88 ms = 69.1 / 47.7 / 41.8 % of the replica total
+  (44.0 / 30.3 / 29.2 % at p = 0.2).  MLP falls to 2.42 / 7.03 / 14.74 ms
+  (12.8 / 30.4 / 38.8 %); attention + MLP are 81.9 / 78.2 / 80.5 % of the
+  total and every other stage is at most 9.4 % (q/k/v 8.0 / 9.4 / 8.7 %).
+  Attention still runs over all C + Q = 6,050 keys for 165 rows (120
+  selected + 45 query): at 0.5B it barely falls when the rows are cut 7.6x
+  (13.07 vs 14.73 ms), so there its cost is set mainly by the context
+  width, not the row count; at 1.5B and 3B it drops 55.2 % and 68.0 %.
+* Almost all of the Stage II drop from p = 0.2 to p = 0.02 is MLP
+  (73.1 / 65.0 / 62.6 % of the 14.59 / 58.14 / 132.04 ms replica drop);
+  attention is 11.4 / 23.4 / 25.6 %, q/k/v 10.7 / 7.7 / 7.4 %, o_proj
+  4.0 / 3.4 / 4.0 %, and setup, KV scatter and lm_head together at most
+  0.8 %.  Per 1,000 fewer selected tokens the replica total falls 13.5 /
+  53.8 / 122.1 ms, of which MLP 9.9 / 35.0 / 76.5 ms, attention 1.5 /
+  12.6 / 31.2 ms, q/k/v 1.4 / 4.1 / 9.1 ms and o_proj 0.5 / 1.9 / 4.8 ms.
+  The engine's `_partial_forward` falls 14.40 / 58.12 / 129.55 ms (13.3 /
+  53.8 / 119.8 ms per 1,000) — within 0.3 / 1.1 / 0.1 ms per 1,000 of the
+  whole-call CacheBlend slope over the same two p points in the timing
+  sweep (37.18 → 22.48, 93.97 → 34.67, 189.25 → 59.79 ms: 13.6 / 54.9 /
+  119.8 ms per 1,000).  The whole-call ProphetKV slope over those two
+  points is 15.8 / 56.1 / 123.5 ms per 1,000, 2.5 / 2.3 / 3.6 ms above the
+  engine `_partial_forward` slope — Stage I and selection do not depend on
+  p, so the two come from separate runs (the timing sweep and this
+  breakdown).
+* The replica total exceeds the engine `_partial_forward` by 0.30 / 0.30 /
+  0.61 ms (+1.6 / +1.3 / +1.6 %) at p = 0.02 (event overhead; +0.49 / +0.32
+  / +3.10 ms at p = 0.2, where the 3B run was noisy).  The 10 replica
+  totals are tight at this p (18.82–19.01, 22.97–23.17, 37.63–38.44 ms),
+  with no slow repeat.
+* Cross-check against the sweep: the timing sweep's ProphetKV call at
+  p = 0.02 is 28.70 / 44.89 / 76.47 ms; minus this run's Stage II
+  `_partial_forward` (18.61 / 22.79 / 37.41 ms) it leaves 10.09 / 22.10 /
+  39.06 ms for Stage I plus selection, against `query_pass` + select
+  13.04 / 21.59 / 37.03 ms from the stage profile at p = 0.2 (Stage I does
+  not depend on p).  The assembled sum (engine `_partial_forward` +
+  stage-profile `query_pass` + select: 31.65 / 44.38 / 74.44 ms) is +10.3 /
+  −1.1 / −2.7 % of the whole call; the pieces come from three separate
+  runs.
+* The CacheBlend call is not this path: `cacheblend` prefills the full
+  prompt through check layer 1, scores HKVD over the context and then runs
+  `_partial_forward` from layer 2; its p = 0.02 time in the timing sweep
+  (22.48 / 34.67 / 59.79 ms) is 3.57 / 11.58 / 21.77 ms above the Stage II
+  replica total (18.91 / 23.09 / 38.02 ms).
+* Scope: one example, 10 repeats, one GPU; relative numbers inside this
+  engine (same caveat as the timing table above).
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment
