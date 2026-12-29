@@ -7055,5 +7055,135 @@ class TestStoredEvidence(unittest.TestCase):
                 f"and the rows count ranks ProphetKV below CacheBlend at every p of both sweeps where the GPU time ranks it above.")
         self.assertIn(rdme, readme)
 
+    def test_micro_optimisation_results_match_findings(self):
+        """The lm_head before/after table, the peak drop and the GQA trial
+        sentences, recomputed from timing_0.5b_n3{,_before_lmhead,_lmhead,
+        _after,_gqa}.json."""
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+
+        def um(s):
+            return s.replace("-", "\u2212")
+
+        B = {}
+        for name in ("timing_0.5b_n3.json", "timing_0.5b_n3_before_lmhead.json",
+                     "timing_0.5b_n3_lmhead.json", "timing_0.5b_n3_after.json",
+                     "timing_0.5b_n3_gqa.json"):
+            d = _load(name)
+            self.assertEqual((d["model"], d["dataset"], d["n"], d["start"], d["p"], d["check_layer"]),
+                             ("Qwen/Qwen2.5-0.5B-Instruct", "../ref/cacheblend-ref/inputs/musique_s.json",
+                              3, 0, 0.2, 1), name)
+            self.assertEqual([e["index"] for e in d["examples"]], [0, 1, 2], name)
+            self.assertLessEqual({"full", "naive", "cacheblend", "prophetkv"}, set(d["summary"]), name)
+            B[name] = d["summary"]
+        before, after = B["timing_0.5b_n3_before_lmhead.json"], B["timing_0.5b_n3_lmhead.json"]
+        self.assertIn("| mode | before ms | after ms | change | before peak MB | after peak MB |\n"
+                      "|---|---:|---:|---:|---:|---:|", text)
+        rows = {}
+        for mode, label in (("full", "full prefill (control)"), ("naive", "naive reuse (control)"),
+                            ("cacheblend", "CacheBlend"), ("prophetkv", "ProphetKV")):
+            b, a = before[mode]["mean_ms"], after[mode]["mean_ms"]
+            ch = a - b
+            rows[mode] = (f"| {label} | {b:.2f} | {a:.2f} | {um(f'{ch:+.2f}')} ms ({um(f'{ch / b * 100:+.1f}')} %) | "
+                          f"{before[mode]['mean_peak_mb']:.1f} | {after[mode]['mean_peak_mb']:.1f} |")
+            self.assertEqual(text.count(rows[mode] + "\n"), 1, rows[mode])
+        self.assertEqual(rows["full"], "| full prefill (control) | 108.99 | 109.30 | +0.31 ms (+0.3 %) | 1336.7 | 1336.7 |")
+        self.assertEqual(rows["naive"], "| naive reuse (control) | 13.09 | 13.12 | +0.03 ms (+0.2 %) | 1141.7 | 1141.7 |")
+        self.assertEqual(rows["cacheblend"], "| CacheBlend | 54.58 | 49.71 | \u22124.87 ms (\u22128.9 %) | 1587.8 | 1307.9 |")
+        self.assertEqual(rows["prophetkv"], "| ProphetKV | 63.56 | 59.25 | \u22124.31 ms (\u22126.8 %) | 1522.3 | 1210.7 |")
+        for mode in ("full", "naive"):
+            self.assertLess(abs(after[mode]["mean_ms"] - before[mode]["mean_ms"]), 0.5, mode)  # unchanged within noise
+        for mode in ("cacheblend", "prophetkv"):
+            self.assertGreater(abs(after[mode]["mean_ms"] - before[mode]["mean_ms"]), 4.0, mode)
+        drops = [before[m]["mean_peak_mb"] - after[m]["mean_peak_mb"] for m in ("cacheblend", "prophetkv")]
+        self.assertEqual([f"{x:.1f}" for x in drops], ["279.9", "311.6"])
+        self.assertIn("Peak memory drops by ~300 MB because the `[R, vocab]` logits tensor is no longer materialised.", norm)
+
+        base, aft, gqa = B["timing_0.5b_n3.json"], B["timing_0.5b_n3_after.json"], B["timing_0.5b_n3_gqa.json"]
+        self.assertIn(f"(`bench/results/timing_0.5b_n3_after.json`) \u2192 {aft['prophetkv']['mean_ms']:.1f} ms mean "
+                      f"vs {base['prophetkv']['mean_ms']:.1f} ms before: no speedup, reverted.", norm)
+        self.assertIn(f"(`bench/results/timing_0.5b_n3_gqa.json`) \u2192 CacheBlend {gqa['cacheblend']['mean_ms']:.1f} ms / "
+                      f"ProphetKV {gqa['prophetkv']['mean_ms']:.1f} ms mean vs {base['cacheblend']['mean_ms']:.1f} / "
+                      f"{base['prophetkv']['mean_ms']:.1f} ms before, peak +~600 MB, while full ({gqa['full']['mean_ms']:.1f}) "
+                      f"and naive ({gqa['naive']['mean_ms']:.1f}) were unchanged", norm)
+        for mode in ("cacheblend", "prophetkv"):
+            dp = gqa[mode]["mean_peak_mb"] - base[mode]["mean_peak_mb"]
+            self.assertTrue(550 < dp < 650, (mode, dp))  # "+~600 MB"
+        for mode in ("full", "naive"):
+            self.assertLess(abs(gqa[mode]["mean_ms"] - base[mode]["mean_ms"]), 2.0, mode)  # unchanged
+        self.assertGreater(aft["prophetkv"]["mean_ms"], base["prophetkv"]["mean_ms"])
+
+    def test_early_runs_and_n20_sweep_match_findings(self):
+        """The n = 20 ratio sweep table and p = 1.0 identity, the 3B
+        ratio-check files and the first-run provenance numbers, recomputed
+        from the stored per-example values with one rounding."""
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        ref = _load("musique_0.5b_n150_p02.json")
+        rex = {e["index"]: e for e in ref["examples"]}
+        self.assertEqual((ref["n"], ref["start"], ref["p"]), (150, 0, 0.2))
+        S = {}
+        for p in ("0.1", "0.2", "0.3", "0.5", "1.0"):
+            d = _load(f"musique_0.5b_n20_sweep_p{p}.json")
+            self.assertEqual((d["model"], d["dataset"], d["n"], d["start"], d["p"], d["modes"], d["check_layer"]),
+                             ("Qwen/Qwen2.5-0.5B-Instruct", "../ref/cacheblend-ref/inputs/musique_s.json",
+                              20, 0, float(p), ["prophetkv"], 1), p)
+            self.assertEqual([e["index"] for e in d["examples"]], list(range(20)), p)
+            ex = d["examples"]
+            f1 = sum(e["modes"]["prophetkv"]["f1"] for e in ex) / 20
+            em = sum(e["modes"]["prophetkv"]["em"] for e in ex) / 20
+            sel = sum(e["modes"]["prophetkv"]["selected"] for e in ex) / 20
+            row = f"| {p} | {round(sel):,} | {f1:.3f} | {em:.3f} |"
+            self.assertEqual(text.count(row + "\n"), 1, row)
+            S[p] = d
+        self.assertEqual([f"{sum(e['modes']['prophetkv']['f1'] for e in S[p]['examples']) / 20:.3f}"
+                          for p in ("0.1", "0.2", "0.3", "0.5", "1.0")],
+                         ["0.184", "0.191", "0.180", "0.225", "0.128"])
+        same = sum(1 for e in S["1.0"]["examples"]
+                   if e["modes"]["prophetkv"]["text"] == rex[e["index"]]["modes"]["full"]["text"])
+        self.assertEqual(same, 20)
+        self.assertIn("At p = 1.0 the outputs equal the full prefill on all 20 examples (F1 0.128), as the invariant requires.", norm)
+        m = {mode: sum(rex[i]["modes"][mode]["f1"] for i in range(20)) / 20
+             for mode in ("full", "naive", "cacheblend", "prophetkv")}
+        self.assertEqual((f"{m['full']:.3f}", f"{m['naive']:.3f}", f"{m['cacheblend']:.3f}", f"{m['prophetkv']:.3f}"),
+                         ("0.128", "0.131", "0.185", "0.191"))
+        self.assertIn("On the same 20 examples the post-fix full-pipeline run gives full 0.128, naive 0.131, "
+                      "CacheBlend 0.185, ProphetKV (p = 0.2) 0.191.", norm)
+        self.assertIn("The F1 column at n = 20 is noise (0.128\u20130.225); the sweep's point is the selected-count "
+                      "column (591 \u2192 5,918) and the p = 1.0 identity.", norm)
+
+        d50 = _load("musique_3b_n50_p1.0.json")
+        self.assertEqual((d50["model"], d50["n"], d50["start"], d50["p"], d50["check_layer"], d50["modes"]),
+                         ("Qwen/Qwen2.5-3B-Instruct", 50, 0, 1.0, 1, ["full", "prophetkv"]))
+        for mode in ("full", "prophetkv"):
+            self.assertEqual((f"{d50['summary'][mode]['f1']:.4f}", f"{d50['summary'][mode]['em']:.2f}"), ("0.2918", "0.16"), mode)
+        self.assertEqual(sum(1 for e in d50["examples"] if e["modes"]["full"]["text"] == e["modes"]["prophetkv"]["text"]), 50)
+        self.assertIn("`bench/results/musique_3b_n50_p1.0.json`: both F1 0.2918, EM 0.16", norm)
+
+        for name, p, pk in (("musique_3b_n30_start50_p0.5.json", 0.5, "0.228"),
+                            ("musique_3b_n30_start50_p0.1.json", 0.1, "0.266")):
+            d = _load(name)
+            self.assertEqual((d["model"], d["n"], d["start"], d["p"], d["modes"]),
+                             ("Qwen/Qwen2.5-3B-Instruct", 30, 50, p, ["full", "prophetkv"]), name)
+            self.assertEqual([e["index"] for e in d["examples"]], list(range(50, 80)), name)
+            self.assertEqual((f"{d['summary']['full']['f1']:.3f}", f"{d['summary']['prophetkv']['f1']:.3f}"),
+                             ("0.246", pk), name)
+        self.assertIn("on examples 50\u201379, `p = 0.5` (more recompute than the reuse setting; "
+                      "`bench/results/musique_3b_n30_start50_p0.5.json`) scored ProphetKV F1 0.228 vs full 0.246, "
+                      "`p = 0.2` (pre-fix n150 file) scored 0.303, and `p = 0.1` (`musique_3b_n30_start50_p0.1.json`) "
+                      "scored 0.266 \u2014 non-monotone, consistent with noise at this sample size.", norm)
+
+        old = _load("musique_n150_p02.json")
+        self.assertEqual((old["model"], old["n"], old["start"], old["p"]),
+                         ("Qwen/Qwen2.5-0.5B-Instruct", 150, 0, 0.2))
+        s = old["summary"]
+        self.assertEqual((f"{s['naive']['f1']:.3f}", f"{s['cacheblend']['f1']:.3f}", f"{s['prophetkv']['f1']:.3f}"),
+                         ("0.121", "0.153", "0.147"))
+        oldex = {e["index"]: e for e in old["examples"]}
+        self.assertEqual(sorted(oldex), list(range(150)))
+        self.assertEqual(sum(1 for i in oldex if oldex[i]["modes"]["full"]["text"] == rex[i]["modes"]["full"]["text"]), 150)
+        self.assertIn("`full` outputs identical to the old run 150/150, the reuse paths shifted: old naive 0.121, "
+                      "CacheBlend 0.153, ProphetKV 0.147", norm)
+
 if __name__ == "__main__":
     unittest.main()

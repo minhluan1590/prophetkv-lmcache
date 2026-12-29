@@ -854,12 +854,12 @@ Reading:
 | 0.2 | 1,183 | 0.191 | 0.050 |
 | 0.3 | 1,775 | 0.180 | 0.050 |
 | 0.5 | 2,959 | 0.225 | 0.050 |
-| 1.0 | 5,918 | 0.129 | 0.050 |
+| 1.0 | 5,918 | 0.128 | 0.050 |
 
-At p = 1.0 the outputs equal the full prefill on all 20 examples (F1 0.129),
+At p = 1.0 the outputs equal the full prefill on all 20 examples (F1 0.128),
 as the invariant requires. On the same 20 examples the post-fix full-pipeline
-run gives full 0.129, naive 0.131, CacheBlend 0.185, ProphetKV (p = 0.2)
-0.191. The F1 column at n = 20 is noise (0.129–0.225); the sweep's point is
+run gives full 0.128, naive 0.131, CacheBlend 0.185, ProphetKV (p = 0.2)
+0.191. The F1 column at n = 20 is noise (0.128–0.225); the sweep's point is
 the selected-count column (591 → 5,918) and the p = 1.0 identity.
 
 **Recompute-ratio sweep, Qwen2.5-1.5B-Instruct, Musique n=150**
@@ -1967,8 +1967,8 @@ row only (`h[-1:]`); the per-row result is identical.
 
 | mode | before ms | after ms | change | before peak MB | after peak MB |
 |---|---:|---:|---:|---:|---:|
-| full prefill (control) | 108.99 | 109.30 | 0 | 1336.7 | 1336.7 |
-| naive reuse (control) | 13.09 | 13.12 | 0 | 1141.7 | 1141.7 |
+| full prefill (control) | 108.99 | 109.30 | +0.31 ms (+0.3 %) | 1336.7 | 1336.7 |
+| naive reuse (control) | 13.09 | 13.12 | +0.03 ms (+0.2 %) | 1141.7 | 1141.7 |
 | CacheBlend | 54.58 | 49.71 | −4.87 ms (−8.9 %) | 1587.8 | 1307.9 |
 | ProphetKV | 63.56 | 59.25 | −4.31 ms (−6.8 %) | 1522.3 | 1210.7 |
 
