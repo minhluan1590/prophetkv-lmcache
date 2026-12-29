@@ -22,6 +22,18 @@ class TestStage2BreakdownCli(unittest.TestCase):
                         "--repeats", "5", "--p", "0.3"])
         self.assertEqual((a.index, a.warmups, a.repeats, a.p), (2, 0, 5, 0.3))
 
+    def test_masked_attention_option(self):
+        a = parse_args(["--dataset", "d.json"])
+        self.assertEqual(a.masked_attention, "auto")
+        b = parse_args(["--dataset", "d.json", "--masked-attention", "cudnn"])
+        self.assertEqual(b.masked_attention, "cudnn")
+        c = parse_args(["--dataset", "d.json", "--masked-attention", "default"])
+        self.assertEqual(c.masked_attention, "default")
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm:
+                parse_args(["--dataset", "d.json", "--masked-attention", "bogus"])
+        self.assertEqual(cm.exception.code, 2)
+
     def test_invalid_repeats_or_warmups_exit(self):
         for bad in (["--repeats", "0"], ["--warmups", "-1"]):
             with contextlib.redirect_stderr(io.StringIO()):

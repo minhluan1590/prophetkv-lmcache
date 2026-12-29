@@ -27,6 +27,13 @@ event overhead.
 
 The chunk prefill and the query pass are not timed here; see
 ``bench/timing.py`` and ``bench/stage_profile.py``.
+
+The engine is built with the default ``masked_attention="auto"`` unless
+``--masked-attention`` is given: ``cudnn`` forces the cuDNN masked kernel at
+every shape (the replica's ``_attend`` then calls it at every layer, also at
+0.5B rows <= 400 where ``auto`` takes the default kernel), ``default``
+forces the default SDPA kernel, ``auto`` keeps the engine's row-adaptive
+choice.  The stored JSON records the setting under ``masked_attention``.
 """
 
 from __future__ import annotations
@@ -62,6 +69,8 @@ def parse_args(argv=None):
     ap.add_argument("--p", type=float, default=0.2)
     ap.add_argument("--warmups", type=int, default=2)
     ap.add_argument("--repeats", type=int, default=10)
+    ap.add_argument("--masked-attention", choices=("auto", "cudnn", "default"),
+                    default="auto")
     ap.add_argument("--out", default="")
     args = ap.parse_args(argv)
     if args.repeats < 1:
@@ -179,7 +188,7 @@ def run(args) -> dict:
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
     model.eval()
-    engine = BlendEngine(model)
+    engine = BlendEngine(model, masked_attention=args.masked_attention)
     with open(args.dataset) as f:
         ex = json.load(f)[args.index]
     prefix_ids, chunk_ids, query_ids = build_example_tokens(ex, tok)
