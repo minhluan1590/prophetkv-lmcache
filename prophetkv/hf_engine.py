@@ -123,7 +123,8 @@ class BlendEngine:
         # on CUDA, except on the 0.5B head shape at R <= 400 rows where the
         # default kernel is faster (``prefer_default_kernel``); "default":
         # always the default SDPA kernel (the behaviour before the cuDNN path
-        # was added).
+        # was added); "cudnn": always try the cuDNN kernel on CUDA, at every
+        # shape, skipping the row-adaptive default-kernel exception.
         self.masked_attention = masked_attention
         # Stage I attention path in ``query_pass``: "dense" (default) keeps the
         # float32 probabilities of ``_attend(need_probs=True)``; "bf16" runs

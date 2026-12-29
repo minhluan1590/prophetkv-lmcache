@@ -29,8 +29,13 @@ that sample, so the numbers and the earlier keys match the single-sample
 Stage II masked-attention path: ``auto`` uses the cuDNN kernel when it applies
 (the engine default, with the row-adaptive default-kernel exception for the
 0.5B head shape at <= 400 rows), ``default`` forces the default SDPA kernel and
-``cudnn`` forces cuDNN on CUDA; the JSON records the value the engine reports
-under ``masked_attention``.
+``cudnn`` tries cuDNN on CUDA at every shape; if torch rejects the cuDNN call
+(RuntimeError) the engine falls back to the default kernel for good, so the
+JSON records the option under ``masked_attention`` and what became of it under
+``cudnn_masked`` (None = cuDNN not tried, e.g. no CUDA call reached the masked
+attention; True = cuDNN ran; False = rejected, default kernel used).  The JSON
+also records the wall-clock start (``timestamp``) and the 1/5/15-minute load
+average at the start (``loadavg``).
 
 Scope: these are relative numbers inside this HuggingFace reference engine on
 one GPU; they are not latency predictions for a vLLM/LMCache serving stack
@@ -40,7 +45,9 @@ one GPU; they are not latency predictions for a vLLM/LMCache serving stack
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
+import os
 import pathlib
 import statistics
 import sys
@@ -76,7 +83,8 @@ def parse_args(argv=None):
     ap.add_argument("--masked-attention", choices=("auto", "default", "cudnn"), default="auto",
                     help="Stage II masked-attention kernel: auto = cuDNN when it "
                          "applies (engine default), default = the default SDPA kernel, "
-                         "cudnn = cuDNN forced on every shape")
+                         "cudnn = cuDNN tried on every shape (the JSON's cudnn_masked "
+                         "says whether it ran)")
     ap.add_argument("--out", default="")
     args = ap.parse_args(argv)
     if args.repeats < 1:
@@ -120,9 +128,24 @@ def _time_repeated(fn, device, repeats: int) -> tuple[list[float], int]:
     return samples, peak
 
 
+def run_metadata(engine, started: str, loadavg) -> dict:
+    """Run-level fields of the timing JSON: the masked-attention option and
+    whether the cuDNN kernel was actually used (``cudnn_masked``: None = not
+    tried, True = in use, False = rejected and the default kernel used), the
+    wall-clock start and the load average at the start."""
+    return {
+        "masked_attention": engine.masked_attention,
+        "cudnn_masked": engine._cudnn_masked,
+        "timestamp": started,
+        "loadavg": [round(float(x), 2) for x in loadavg],
+    }
+
+
 def run(args) -> dict:
     if not torch.cuda.is_available():
         raise SystemExit("timing.py needs CUDA (torch.cuda.is_available() is False)")
+    started = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    loadavg = os.getloadavg()
     device = torch.device("cuda")
     modes = [m.strip() for m in args.modes.split(",") if m.strip()]
     tok = AutoTokenizer.from_pretrained(args.model)
@@ -232,7 +255,7 @@ def run(args) -> dict:
         "start": args.start, "p": args.p, "check_layer": args.check_layer,
         "warmups": args.warmups, "repeats": args.repeats,
         "layout": "raw", "softmax_domain": engine.softmax_domain,
-        "masked_attention": engine.masked_attention,
+        **run_metadata(engine, started, loadavg),
         "torch": torch.__version__, "gpu": torch.cuda.get_device_name(device),
         "timing": "torch.cuda.Event around the mode call only (no greedy decode); "
                    "median/p90 pooled over all timed calls of a mode across the examples",

@@ -130,6 +130,34 @@ class TestMaskedAttentionOption(unittest.TestCase):
         self.assertTrue(torch.allclose(out2, ref, atol=1e-6))
 
     @unittest.skipIf(hf_engine._CUDNN_ATTENTION is None, "torch without CUDNN_ATTENTION")
+    def test_cudnn_option_runtime_error_falls_back_and_latches(self):
+        # "cudnn" shares the fallback latch with "auto": after torch rejects
+        # the cuDNN call once, later calls stay on the default kernel and
+        # ``_cudnn_masked`` is False (what bench/timing.py records as
+        # cudnn_masked, so a forced run cannot claim cuDNN silently).
+        eng = BlendEngine(self.model, masked_attention="cudnn")
+        q, k, v, allow = self._inputs()
+        calls = []
+
+        @contextlib.contextmanager
+        def failing_kernel(backends):
+            calls.append(list(backends))
+            raise RuntimeError("No available kernel")
+            yield  # pragma: no cover
+
+        with mock.patch.object(BlendEngine, "_cudnn_masked_usable", _fake_usable), \
+                mock.patch.object(hf_engine, "sdpa_kernel", failing_kernel):
+            out = eng._masked_attention(q, k, v, allow)
+            out2 = eng._masked_attention(q, k, v, allow)
+        self.assertEqual(len(calls), 1)  # the second call did not retry cuDNN
+        self.assertIs(eng._cudnn_masked, False)
+        ref = BlendEngine(self.model, masked_attention="default")._masked_attention(
+            q, k, v, allow
+        )
+        self.assertTrue(torch.allclose(out, ref, atol=1e-6))
+        self.assertTrue(torch.allclose(out2, ref, atol=1e-6))
+
+    @unittest.skipIf(hf_engine._CUDNN_ATTENTION is None, "torch without CUDNN_ATTENTION")
     def test_cudnn_option_forces_cudnn_at_small_rows(self):
         # "cudnn" skips the row-adaptive exception: the gate is open on the
         # 0.5B head shape at R <= 400 rows, and the cuDNN branch is taken.

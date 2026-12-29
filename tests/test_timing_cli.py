@@ -3,8 +3,9 @@
 import contextlib
 import io
 import unittest
+from types import SimpleNamespace
 
-from bench.timing import MODES, parse_args, sample_stats
+from bench.timing import MODES, parse_args, run_metadata, sample_stats
 from bench.timing_sync_check import mean_clocks
 from bench.timing_sync_check import parse_args as sync_parse
 
@@ -52,6 +53,19 @@ class TestTimingCli(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 parse_args(["--dataset", "d.json", "--masked-attention", "CUDA"])
         self.assertEqual(cm.exception.code, 2)
+
+    def test_run_metadata_records_cudnn_state_clock_and_load(self):
+        # the run-level JSON fields: the option, what became of the cuDNN
+        # kernel (None = not tried, True = used, False = rejected), the
+        # wall-clock start and the load average at the start.
+        eng = SimpleNamespace(masked_attention="cudnn", _cudnn_masked=True)
+        self.assertEqual(run_metadata(eng, "2026-12-29T21:30:00+07:00", (5.999, 6.0, 0.251)),
+                         {"masked_attention": "cudnn", "cudnn_masked": True,
+                          "timestamp": "2026-12-29T21:30:00+07:00",
+                          "loadavg": [6.0, 6.0, 0.25]})
+        for state in (None, True, False):
+            eng = SimpleNamespace(masked_attention="auto", _cudnn_masked=state)
+            self.assertIs(run_metadata(eng, "t", (0, 0, 0))["cudnn_masked"], state)
 
 
 class TestSampleStats(unittest.TestCase):
