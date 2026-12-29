@@ -147,8 +147,8 @@ class TestSelectionStats(unittest.TestCase):
         c = out["raw"]["prophetkv"]["0.2"]
         self.assertEqual(c["n"], 3)
         r = c["rel_pos"]
-        self.assertEqual((r["mean"], r["above"], r["below"], r["ties"]),
-                         (round((0.725 + 0.025 + 0.475) / 3, 4), 1, 1, 1))
+        self.assertAlmostEqual(r["mean"], (0.725 + 0.025 + 0.475) / 3, places=12)  # plain mean
+        self.assertEqual((r["above"], r["below"], r["ties"]), (1, 1, 1))
         self.assertEqual(r["sign_p"], sign_test(1, 1))
         self.assertLessEqual(r["ci_low"], r["mean"])
         self.assertGreaterEqual(r["ci_high"], r["mean"])

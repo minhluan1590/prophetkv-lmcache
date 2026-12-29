@@ -179,7 +179,9 @@ def cell_tests(per: list, layouts, ps, rules=RULES, n_boot: int = 2000, seed: in
     are the percentile bootstrap interval of the mean over examples
     (``bench.stats.bootstrap_ci``, ``n_boot`` resamples, deterministic for
     ``seed``).  ``rel_pos`` / ``allow_frac`` hold the mean, CI, counts and
-    p; the mean is rounded to 4 decimals like ``summarize``'s aggregates.
+    p.  The mean and the interval are plain floats, not rounded, so a
+    reader can round once from the value (``summarize`` rounds to 4
+    decimals; ``round(mean, 4)`` equals its aggregate).
     """
     out = {}
     for layout in layouts:
@@ -198,9 +200,9 @@ def cell_tests(per: list, layouts, ps, rules=RULES, n_boot: int = 2000, seed: in
                     below = sum(1 for v, e in zip(vals, exp) if v < e)
                     lo, hi = bootstrap_ci(vals, n_boot=n_boot, seed=seed)
                     cell[stat] = {
-                        "mean": round(sum(vals) / len(vals), 4),
-                        "ci_low": round(lo, 4),
-                        "ci_high": round(hi, 4),
+                        "mean": sum(vals) / len(vals),
+                        "ci_low": lo,
+                        "ci_high": hi,
                         "above": above,
                         "below": below,
                         "ties": len(vals) - above - below,
