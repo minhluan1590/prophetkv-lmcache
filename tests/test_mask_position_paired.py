@@ -308,6 +308,49 @@ class TestAnalyze(unittest.TestCase):
                       "--pairs", "0.02>0.05", "--n-boot", "20"])
         self.assertIn("not a bench/mask_position.py result", str(cm.exception))
 
+    def test_main_reports_malformed_probe_shapes_without_traceback(self):
+        from bench.mask_position_paired import main, merge_files
+
+        def mal(**kw):
+            d = _doc(0, 2)
+            if kw.get("drop_dataset"):
+                del d["dataset"]
+            if "dataset" in kw:
+                d["dataset"] = kw["dataset"]
+            if kw.get("empty_examples"):
+                d["models"]["0.5B"]["examples"] = []
+            if kw.get("no_models"):
+                d.pop("models")
+            if kw.get("no_index"):
+                del d["models"]["0.5B"]["examples"][0]["index"]
+            if kw.get("no_layout"):
+                del d["models"]["0.5B"]["examples"][0]["layout"]
+            if kw.get("no_picks"):
+                del d["models"]["0.5B"]["examples"][0]["picks"]
+            return d
+
+        cases = [
+            (mal(drop_dataset=True), "dataset is not a string: None", "dataset is not a string: None"),
+            (mal(dataset=5), "dataset is not a string: 5", "dataset is not a string: 5"),
+            (mal(empty_examples=True), "0.5B has no examples", "0.5B has no examples"),
+            (mal(no_models=True), "models [] != requested ['0.5B', '1.5B']", "models [] != requested ['0.5B', '1.5B']"),
+            (mal(no_index=True), "malformed example (KeyError: 'index')", "malformed example (KeyError: 'index')"),
+            (mal(no_layout=True), "malformed example (KeyError: 'layout')", "malformed example (KeyError: 'layout')"),
+            (mal(no_picks=True), "'picks'", "malformed probe file (KeyError: 'picks')"),
+            ([1, 2, 3], "not a bench/mask_position.py result", "not a bench/mask_position.py result"),
+        ]
+        for i, (d, merge_msg, main_msg) in enumerate(cases):
+            p = self._write(f"mal{i}.json", d)
+            with self.assertRaises((ValueError, KeyError)) as cm:
+                merge_files([p], MODELS, [("0.02", "0.05")], label="Musique")
+            self.assertIn(merge_msg, str(cm.exception), i)
+            with contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit) as cm:
+                    main(["--models", ",".join(MODELS), "--samples", f"Musique={p}",
+                          "--pairs", "0.02>0.05", "--n-boot", "20"])
+            self.assertIn(main_msg, str(cm.exception), i)
+            self.assertTrue(str(cm.exception).startswith("mask_position_paired.py: "), i)
+
     def test_main_writes_json_and_summary(self):
         from bench.mask_position_paired import main
         pa = self._write("a.json", _doc(0, 2))

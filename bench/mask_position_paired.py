@@ -120,18 +120,32 @@ def merge_files(paths, models, pairs, label=None):
     the stored dataset file name must equal it (case-insensitive)."""
     tags = [model_tag(m) for m in models]
     docs = [json.loads(pathlib.Path(p).read_text()) for p in paths]
+    if not docs:
+        raise ValueError("no sample files given")
     ref = docs[0]
     for path, d in zip(paths, docs):
-        if d.get("tool") != "bench/mask_position.py":
+        if not isinstance(d, dict) or d.get("tool") != "bench/mask_position.py":
             raise ValueError(f"{path}: not a bench/mask_position.py result")
         for k in ("p", "layouts", "check_layer", "rules", "torch", "gpu", "dataset"):
             if d.get(k) != ref.get(k):
                 raise ValueError(f"{path}: files disagree on {k!r}")
-        if sorted(d["models"]) != sorted(tags):
-            raise ValueError(f"{path}: models {sorted(d['models'])} != requested {sorted(tags)}")
+        if not isinstance(ref.get("dataset"), str):
+            raise ValueError(f"{paths[0]}: dataset is not a string: {ref.get('dataset')!r}")
+        for k in ("p", "layouts", "rules"):
+            if not isinstance(ref.get(k), list) or not ref[k]:
+                raise ValueError(f"{paths[0]}: {k} is not a non-empty list")
+        for k in ("check_layer", "torch", "gpu"):
+            if ref.get(k) is None:
+                raise ValueError(f"{paths[0]}: missing {k!r}")
+        models_ok = d.get("models") if isinstance(d.get("models"), dict) else {}
+        if sorted(models_ok) != sorted(tags):
+            raise ValueError(f"{path}: models {sorted(models_ok)} != requested {sorted(tags)}")
         for tag, model in zip(tags, models):
-            if d["models"][tag]["model"] != model:
-                raise ValueError(f"{path}: model for {tag} is {d['models'][tag]['model']!r}, not {model!r}")
+            m = models_ok[tag]
+            if not isinstance(m, dict) or not isinstance(m.get("examples"), list) or not m["examples"]:
+                raise ValueError(f"{path}: {tag} has no examples")
+            if m.get("model") != model:
+                raise ValueError(f"{path}: model for {tag} is {m.get('model')!r}, not {model!r}")
     if label is not None:
         name = pathlib.Path(ref["dataset"]).stem.split("_")[0].lower()
         if name != label.lower():
@@ -145,13 +159,19 @@ def merge_files(paths, models, pairs, label=None):
                 raise ValueError(f"p key {pk!r} not in the files' p list {pkeys}")
     files = []
     for fi, (path, d) in enumerate(zip(paths, docs)):
-        idxs = sorted({e["index"] for e in d["models"][tags[0]]["examples"]})
+        try:
+            idxs = sorted({e["index"] for e in d["models"][tags[0]]["examples"]})
+        except (KeyError, TypeError) as e:
+            raise ValueError(f"{path}: malformed example ({type(e).__name__}: {e})")
         if d.get("n") != len(idxs):
             raise ValueError(f"{path}: n = {d.get('n')} but {len(idxs)} distinct example indices")
         if d.get("start") != idxs[0]:
             raise ValueError(f"{path}: start = {d.get('start')} but example indices begin at {idxs[0]}")
         for tag in tags:
-            got = sorted((e["layout"], e["index"]) for e in d["models"][tag]["examples"])
+            try:
+                got = sorted((e["layout"], e["index"]) for e in d["models"][tag]["examples"])
+            except (KeyError, TypeError) as e:
+                raise ValueError(f"{path}: malformed example ({type(e).__name__}: {e})")
             want = sorted((l, i) for l in layouts for i in idxs)
             if got != want:
                 raise ValueError(f"{path}: {tag} examples are not every (layout, index) of "
@@ -265,6 +285,8 @@ def main(argv=None) -> int:
         result = analyze(samples, models, pairs, n_boot=args.n_boot, seed=args.seed)
     except (ValueError, OSError, json.JSONDecodeError) as e:
         raise SystemExit(f"mask_position_paired.py: {e}")
+    except (KeyError, TypeError, IndexError, AttributeError) as e:
+        raise SystemExit(f"mask_position_paired.py: malformed probe file ({type(e).__name__}: {e})")
 
     def num(v, spec):
         return "n/a" if v is None else format(v, spec)
