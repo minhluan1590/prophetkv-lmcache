@@ -46,9 +46,11 @@ class TestTimingCli(unittest.TestCase):
         self.assertEqual(a.masked_attention, "default")
         a = parse_args(["--dataset", "d.json", "--masked-attention", "auto"])
         self.assertEqual(a.masked_attention, "auto")
+        a = parse_args(["--dataset", "d.json", "--masked-attention", "cudnn"])
+        self.assertEqual(a.masked_attention, "cudnn")
         with contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit) as cm:
-                parse_args(["--dataset", "d.json", "--masked-attention", "cudnn"])
+                parse_args(["--dataset", "d.json", "--masked-attention", "CUDA"])
         self.assertEqual(cm.exception.code, 2)
 
 

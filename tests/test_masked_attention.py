@@ -19,13 +19,18 @@ from tests.test_engine_small import make_model
 
 def _fake_usable(self, q):
     """``_cudnn_masked_usable`` without the ``q.is_cuda`` check."""
+    if self.masked_attention == "cudnn":
+        want = True
+    elif self.masked_attention == "auto":
+        want = not hf_engine.prefer_default_kernel(
+            self.num_heads, self.num_kv_heads, self.head_dim, int(q.shape[1]))
+    else:
+        want = False
     return (
-        self.masked_attention == "auto"
+        want
         and hf_engine.sdpa_kernel is not None
         and hf_engine._CUDNN_ATTENTION is not None
         and self._cudnn_masked is not False
-        and not hf_engine.prefer_default_kernel(
-            self.num_heads, self.num_kv_heads, self.head_dim, int(q.shape[1]))
     )
 
 
@@ -52,7 +57,7 @@ class TestMaskedAttentionOption(unittest.TestCase):
         return q, k, v, allow
 
     def test_invalid_value_raises(self):
-        for bad in ("cudnn", "efficient", ""):
+        for bad in ("CUDA", "efficient", ""):
             with self.assertRaisesRegex(ValueError, "masked_attention"):
                 BlendEngine(self.model, masked_attention=bad)
 
@@ -123,6 +128,31 @@ class TestMaskedAttentionOption(unittest.TestCase):
         )
         self.assertTrue(torch.allclose(out, ref, atol=1e-6))
         self.assertTrue(torch.allclose(out2, ref, atol=1e-6))
+
+    @unittest.skipIf(hf_engine._CUDNN_ATTENTION is None, "torch without CUDNN_ATTENTION")
+    def test_cudnn_option_forces_cudnn_at_small_rows(self):
+        # "cudnn" skips the row-adaptive exception: the gate is open on the
+        # 0.5B head shape at R <= 400 rows, and the cuDNN branch is taken.
+        eng = BlendEngine(self.model, masked_attention="cudnn")
+        self.assertEqual(eng.masked_attention, "cudnn")
+        eng.num_heads, eng.num_kv_heads, eng.head_dim = 14, 2, 64
+        with mock.patch.object(hf_engine, "sdpa_kernel", object()), \
+                mock.patch.object(hf_engine, "_CUDNN_ATTENTION", object()):
+            for rows in (45, 165, 345, 645):
+                self.assertTrue(eng._cudnn_masked_usable(_FakeQ((14, rows, 64))), rows)
+        q, k, v, allow = self._inputs()
+        seen = []
+
+        @contextlib.contextmanager
+        def fake_kernel(backends):
+            seen.append(list(backends))
+            yield
+
+        with mock.patch.object(BlendEngine, "_cudnn_masked_usable", _fake_usable), \
+                mock.patch.object(hf_engine, "sdpa_kernel", fake_kernel):
+            eng._masked_attention(q, k, v, allow)
+        self.assertEqual(seen, [[hf_engine._CUDNN_ATTENTION]])
+        self.assertIs(eng._cudnn_masked, True)
 
     @unittest.skipIf(hf_engine._CUDNN_ATTENTION is None, "torch without CUDNN_ATTENTION")
     def test_default_option_never_tries_cudnn(self):

@@ -25,10 +25,12 @@ that sample, so the numbers and the earlier keys match the single-sample
 ``p90_ms``, ``samples_ms``) and record the engine (``warmups``, ``repeats``,
 ``layout``, ``softmax_domain``, ``masked_attention``, ``torch``, ``gpu``).
 
-``--masked-attention {auto,default}`` (default ``auto``) chooses the Stage II
-masked-attention path: ``auto`` uses the cuDNN kernel when it applies (the
-engine default), ``default`` forces the default SDPA kernel; the JSON records
-the value the engine reports under ``masked_attention``.
+``--masked-attention {auto,default,cudnn}`` (default ``auto``) chooses the
+Stage II masked-attention path: ``auto`` uses the cuDNN kernel when it applies
+(the engine default, with the row-adaptive default-kernel exception for the
+0.5B head shape at <= 400 rows), ``default`` forces the default SDPA kernel and
+``cudnn`` forces cuDNN on CUDA; the JSON records the value the engine reports
+under ``masked_attention``.
 
 Scope: these are relative numbers inside this HuggingFace reference engine on
 one GPU; they are not latency predictions for a vLLM/LMCache serving stack
@@ -71,9 +73,10 @@ def parse_args(argv=None):
                     help="untimed calls per mode on each example's shapes before timing")
     ap.add_argument("--repeats", type=int, default=1,
                     help="timed calls per mode (and per chunk prefill)")
-    ap.add_argument("--masked-attention", choices=("auto", "default"), default="auto",
+    ap.add_argument("--masked-attention", choices=("auto", "default", "cudnn"), default="auto",
                     help="Stage II masked-attention kernel: auto = cuDNN when it "
-                         "applies (engine default), default = the default SDPA kernel")
+                         "applies (engine default), default = the default SDPA kernel, "
+                         "cudnn = cuDNN forced on every shape")
     ap.add_argument("--out", default="")
     args = ap.parse_args(argv)
     if args.repeats < 1:

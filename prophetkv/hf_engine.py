@@ -98,8 +98,8 @@ class BlendEngine:
     ):
         if softmax_domain not in ("context", "full"):
             raise ValueError("softmax_domain must be 'context' or 'full'")
-        if masked_attention not in ("auto", "default"):
-            raise ValueError("masked_attention must be 'auto' or 'default'")
+        if masked_attention not in ("auto", "default", "cudnn"):
+            raise ValueError("masked_attention must be 'auto', 'default' or 'cudnn'")
         if stage1_attention not in ("dense", "bf16"):
             raise ValueError("stage1_attention must be 'dense' or 'bf16'")
         self.model = model
@@ -335,7 +335,9 @@ class BlendEngine:
         ``prefer_default_kernel`` carves out the one measured exception: on
         the 0.5B head shape at R <= 400 rows ``"auto"`` goes straight to the
         default kernel.  ``masked_attention="default"`` always uses the
-        default kernel.
+        default kernel; ``masked_attention="cudnn"`` always tries cuDNN on
+        CUDA, including the small-row 0.5B shapes where ``"auto"`` takes the
+        default kernel (for kernel comparisons at those shapes).
         """
         fn = torch.nn.functional.scaled_dot_product_attention
         if self._cudnn_masked_usable(q):
@@ -356,15 +358,21 @@ class BlendEngine:
 
     def _cudnn_masked_usable(self, q: Tensor) -> bool:
         """Whether to try the cuDNN attention kernel for this call: ``"auto"``
-        on CUDA for shapes outside the row-adaptive default-kernel rule."""
+        on CUDA for shapes outside the row-adaptive default-kernel rule, and
+        ``"cudnn"`` on CUDA for every shape."""
+        if self.masked_attention == "cudnn":
+            want = True
+        elif self.masked_attention == "auto":
+            want = not prefer_default_kernel(self.num_heads, self.num_kv_heads,
+                                             self.head_dim, int(q.shape[1]))
+        else:
+            want = False
         return (
-            self.masked_attention == "auto"
+            want
             and q.is_cuda
             and sdpa_kernel is not None
             and _CUDNN_ATTENTION is not None
             and self._cudnn_masked is not False
-            and not prefer_default_kernel(self.num_heads, self.num_kv_heads,
-                                          self.head_dim, int(q.shape[1]))
         )
 
     # ------------------------------------------------------- chunk KV cache
