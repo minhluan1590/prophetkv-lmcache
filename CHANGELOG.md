@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `c2b467a` docs: test count 459
+- `9de46bf` docs: fold round-34 fresh-eyes review (percentage direction, kernel claim, q-layout check, rounding caveat)
+- `030ff17` bench: q-layout check results for 0.5B, 1.5B and 3B
+- `5317e36` bench: q-layout check for the masked attention op (engine non-contiguous q vs contiguous)
+- `e78317a` docs: refresh CHANGELOG snapshot (323 commits, through 04b2f01)
 - `04b2f01` docs: test count 455
 - `1706c40` docs: Stage II masked-attention scaling — context-width floor, row slope, kernel and context levers
 - `bdabd1f` bench: masked-attention scaling results for 0.5B, 1.5B and 3B (grid + real masks)
