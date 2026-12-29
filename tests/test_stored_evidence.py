@@ -3256,9 +3256,12 @@ class TestStoredEvidence(unittest.TestCase):
                 out.extend(expand(cmd[:m.start()] + alt + cmd[m.end():]))
             return out
 
+        dataset_cmds = {"timing", "run_eval", "first_token_probe", "full_vs_hf",
+                        "stage_profile", "stage2_breakdown", "stage1_breakdown",
+                        "stage1_alt_attention", "stage1_lse_split", "masked_attn_scaling"}
         cmds = [seg for seg in re.findall(r"`([^`]+)`", text)
                 if re.match(r"^bench/[A-Za-z0-9_]+\.py \S", seg)]
-        self.assertGreaterEqual(len(cmds), 15)
+        self.assertGreaterEqual(len(cmds), 16)
         for seg in cmds:
             script = seg.split()[0]
             mod = script[len("bench/"):-len(".py")]
@@ -3272,7 +3275,10 @@ class TestStoredEvidence(unittest.TestCase):
                     self.assertIn("--reference", argv, c)
                     continue
                 self.assertTrue("--model" in argv or "--models" in argv, c)
-                self.assertIn("--dataset", argv, c)
+                if mod in dataset_cmds:
+                    self.assertIn("--dataset", argv, c)
+                else:
+                    self.assertNotIn("--dataset", argv, c)
                 old = sys.argv
                 try:
                     sys.argv = argv
@@ -3403,7 +3409,7 @@ class TestStoredEvidence(unittest.TestCase):
                 fn = f"stage2_breakdown_{tagfile[t]}_example0{'_p0.02' if p == 0.02 else ''}_cudnn.json"
                 bd[(t, p)] = _load(fn)["summary"]["attention"]["mean_ms"]
         opxL = {(t, p): real[t][p]["cudnn"]["mean_ms"] * L[t] for t in tags for p in (0.02, 0.2)}
-        pct_bd = {k: 100 * bd[k] / opxL[k] for k in bd}
+        pct_bd = {k: 100 * opxL[k] / bd[k] for k in bd}
         rem = {(t, p): bd[(t, p)] / L[t] - real[t][p]["cudnn"]["mean_ms"]
                for t in tags for p in (0.02, 0.2)}
         ratio = {(t, s["C"], s["rows"]): s["default"]["mean_ms"] / s["cudnn"]["mean_ms"]
@@ -3449,6 +3455,36 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(f"{v('0.5B', 6005, 45):.2f}", "0.45")
         self.assertEqual(f"{min(big_ratios):.2f}", "1.17")
         self.assertEqual(f"{max(big_ratios):.2f}", "2.60")
+        # further hardcoded literals of the prose, checked against the JSON
+        maxd = max(s["cudnn_vs_default_max_abs_diff"] for t in tags
+                   for s in d["models"][t]["shapes"] + d["models"][t]["real_masks"])
+        self.assertEqual(f"{maxd:.4f}", "0.0039")
+        self.assertEqual((f"{att_seg_002:.2f}", f"{rep_total_002:.2f}"), ("13.07", "18.91"))
+        self.assertEqual((f"{v('1.5B', 6005, 165):.2f}", f"{v('3B', 6005, 165):.2f}"), ("0.34", "0.34"))
+        mx = max((s["cudnn"]["first_ms"], t, s["C"], s["rows"])
+                 for t in tags for s in d["models"][t]["shapes"])
+        self.assertEqual((mx[1], mx[2], mx[3]), ("0.5B", 1500, 45))
+        self.assertEqual(f"{mx[0]:.2f}", "108.22")
+        self.assertEqual((f"{firsts_sorted[0]:.1f}", f"{firsts_sorted[-2]:.1f}"), ("17.8", "21.7"))
+        self.assertEqual(f"{pairs[600] / pairs[45]:.0f}", "7")
+        self.assertEqual((f"{v('0.5B', 6005, 600) - v('0.5B', 6005, 45):.2f}", f"{1246 / 45:.1f}"),
+                         ("0.11", "27.7"))
+        self.assertEqual(f"{sh('0.5B', 6005, 165)['allow_frac']:.2f}", "0.63")
+        self.assertEqual(f"{p002['0.5B']['default']['mean_ms']:.2f}", "0.37")
+        real_sav = (p002["0.5B"]["cudnn"]["mean_ms"] - p002["0.5B"]["default"]["mean_ms"]) * 24
+        self.assertEqual((f"{real_sav:.1f}", f"{100 * real_sav / att_seg_002:.0f}",
+                          f"{100 * real_sav / rep_total_002:.0f}"), ("3.6", "28", "19"))
+        self.assertEqual((f"{p002['0.5B']['cudnn']['mean_ms'] - p002['0.5B']['default']['mean_ms']:.2f}",
+                          f"{dflt_sav_165:.1f}"), ("0.15", "3.8"))
+        self.assertEqual((f"{v('0.5B', 1500, 600, 'default'):.2f}", f"{v('0.5B', 1500, 600):.2f}",
+                          f"{v('0.5B', 3000, 600, 'default'):.2f}", f"{v('0.5B', 3000, 600):.2f}",
+                          f"{v('0.5B', 6005, 600):.2f}", f"{v('0.5B', 6005, 600, 'default'):.2f}"),
+                         ("0.18", "0.19", "0.33", "0.34", "0.56", "0.63"))
+        sm1246 = statistics.fmean(sh("0.5B", 6005, 1246)["cudnn"]["samples_ms"])
+        sm165 = statistics.fmean(sh("0.5B", 6005, 165)["cudnn"]["samples_ms"])
+        self.assertEqual((f"{sm1246 - sm165:.3f}", f"{(sm1246 - sm165) * 24:.2f}"), ("0.025", "0.60"))
+        self.assertEqual((f"{v('0.5B', 6005, 1246) - v('0.5B', 6005, 165):.2f}",
+                          f"{(v('0.5B', 6005, 1246) - v('0.5B', 6005, 165)) * 24:.1f}"), ("0.03", "0.7"))
         # the prose bullets
         b1 = (f"* Context-width part. At fixed rows the cuDNN time scales with C: at "
               f"R = 165 it goes {j3([c1500_165[t] for t in tags], '.2f')} → "
@@ -3461,11 +3497,11 @@ class TestStoredEvidence(unittest.TestCase):
               f"120 selected rows of p = 0.02 add only {j3([add_sel[t] for t in tags], '+.2f')} ms. "
               f"At small rows the op is a function of the context width almost alone.")
         self.assertIn(" ".join(b1.split()), norm)
-        b2 = (f"* Row-count part. At C = 6,005 the time stays flat up to ~600 rows at 1.5B "
-              f"({j3([v('1.5B', 6005, r) for r in (45, 165, 600)], '.2f')} ms for R = 45 / 165 / 600) "
-              f"and to 1,246 at 0.5B ({j3([v('0.5B', 6005, r) for r in (45, 165, 600, 1246)], '.2f')}), "
-              f"then grows: from R = 165 to 3,047 the marginal slope is {j3([rs[t] for t in tags], '.2f')} "
-              f"ms per 1,000 rows at 0.5B / 1.5B / 3B ({j3([v(t, 6005, 165) for t in tags], '.2f')} → "
+        b2 = (f"* Row-count part. At C = 6,005 the time changes little over a wide row range: at "
+              f"0.5B 0.45 / 0.52 / 0.56 / 0.55 ms for R = 45 / 165 / 600 / 1,246 (0.11 ms over 27.7x "
+              f"the rows) and at 1.5B 0.34 / 0.34 / 0.35 ms for R = 45 / 165 / 600, then grows: from "
+              f"R = 165 to 3,047 the marginal slope is {j3([rs[t] for t in tags], '.2f')} ms per "
+              f"1,000 rows at 0.5B / 1.5B / 3B ({j3([v(t, 6005, 165) for t in tags], '.2f')} → "
               f"{j3([v(t, 6005, 3047) for t in tags], '.2f')} ms); over R = 1,246 → 3,047 it is "
               f"{j3([rs2[t] for t in tags], '.2f')} ms per 1,000 rows. The allowed (row, key) pairs "
               f"grow {j3([pairs[r] for r in d['rows']], '.2f')} M over the five row counts (C = 6,005, "
@@ -3496,24 +3532,28 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(" ".join(b3.split()), norm)
         b4 = (f"* Cross-check against the engine breakdown. Per-layer op × layers (24 / 28 / 36) with "
               f"the real masks gives {j3([opxL[k] for k in keys02], '.2f')} ms at p = 0.02 and "
-              f"{j3([opxL[k] for k in keys2], '.2f')} ms at p = 0.2 — {j3([pct_bd[k] for k in keys02], '.1f')} % "
-              f"and {j3([pct_bd[k] for k in keys2], '.1f')} % of the `stage2_breakdown` attention segment "
-              f"({j3([bd[k] for k in keys02], '.2f')} and {j3([bd[k] for k in keys2], '.2f')} ms); the "
-              f"remainder ({j3([rem[k] for k in keys02], '.2f')} and {j3([rem[k] for k in keys2], '.2f')} "
-              f"ms per layer) is `_repeat_kv`, the out reshape and the event pair inside that segment, "
-              f"and the runs are from different sessions.  The row scaling matches: rows 1,246 → 165 cut "
-              f"the uniform-mask op {j3([v(t, 6005, 1246) / v(t, 6005, 165) for t in tags], '.2f')}x "
+              f"{j3([opxL[k] for k in keys2], '.2f')} ms at p = 0.2, which is "
+              f"{j3([pct_bd[k] for k in keys02], '.1f')} % and {j3([pct_bd[k] for k in keys2], '.1f')} % "
+              f"of the `stage2_breakdown` attention segment ({j3([bd[k] for k in keys02], '.2f')} and "
+              f"{j3([bd[k] for k in keys2], '.2f')} ms); the remainder "
+              f"({j3([rem[k] for k in keys02], '.2f')} and {j3([rem[k] for k in keys2], '.2f')} ms per "
+              f"layer) is `_repeat_kv`, the out reshape and the event pair inside that segment, and the "
+              f"runs are from different sessions.  The row scaling matches: rows 1,246 → 165 cut the "
+              f"uniform-mask op {j3([v(t, 6005, 1246) / v(t, 6005, 165) for t in tags], '.2f')}x "
               f"against the breakdown segment's {j3([bd[(t, 0.2)] / bd[(t, 0.02)] for t in tags], '.2f')}x.")
         self.assertIn(" ".join(b4.split()), norm)
-        b5 = (f"* Cheaper kernel. The default SDPA kernel beats cuDNN only for the 0.5B shape at "
-              f"R ≤ 165: at R = 165, C = 6,005 it is 0.36 vs 0.52 ms (0.69x; −0.16 ms per layer), at "
-              f"R = 45 0.36 vs 0.45 ms, and at C = 3,000 / 1,500 0.20 vs 0.29 and 0.12 vs 0.17 ms. If "
-              f"the attention segment scaled 1:1 with the op that is {dflt_sav_165:.1f} ms over 24 "
-              f"layers at R = 165, C = 6,005 — 29 % of the 13.07 ms attention segment and 20 % of the "
-              f"18.91 ms Stage II replica total at p = 0.02 — and 2.2 / 2.2 / 1.2 ms at R = 45, "
-              f"C = 3,000, R = 165, C = 3,000 and R = 165, C = 1,500.  At 0.5B R ≥ 1,246 cuDNN wins "
-              f"again (default/cuDNN {j3([ratio[('0.5B', 6005, 1246)]], '.2f')}x at R = 1,246, "
-              f"{j3([ratio[('0.5B', 6005, 3047)]], '.2f')}x at R = 3,047); at 1.5B and 3B cuDNN is "
+        b5 = (f"* Cheaper kernel. The default SDPA kernel is faster than cuDNN by more than 0.01 ms "
+              f"only for the 0.5B shape at R ≤ 165: at R = 165, C = 6,005 it is 0.36 vs 0.52 ms on the "
+              f"grid (0.69x; −0.16 ms per layer) and 0.37 vs 0.52 ms on the real p = 0.02 mask "
+              f"(−0.15 ms), at R = 45 0.36 vs 0.45 ms, and at C = 3,000 / 1,500 0.20 vs 0.29 and 0.12 "
+              f"vs 0.17 ms. If the attention segment scaled 1:1 with the op that is 3.6 ms over 24 "
+              f"layers on the real p = 0.02 mask — 28 % of the 13.07 ms attention segment and 19 % of "
+              f"the 18.91 ms Stage II replica total (3.8 ms on the grid) — and 2.2 / 2.2 / 1.2 ms at "
+              f"R = 45, C = 3,000, R = 165, C = 3,000 and R = 165, C = 1,500.  At 0.5B R = 600 the "
+              f"default kernel is 0.01 ms faster at C = 1,500 and 3,000 (0.18 vs 0.19, 0.33 vs 0.34 ms) "
+              f"and cuDNN wins at C = 6,005 (0.56 vs 0.63 ms); from R = 1,246 cuDNN wins at every C "
+              f"(default/cuDNN {j3([ratio[('0.5B', 6005, 1246)]], '.2f')}x at R = 1,246, "
+              f"{j3([ratio[('0.5B', 6005, 3047)]], '.2f')}x at R = 3,047).  At 1.5B and 3B cuDNN is "
               f"faster at every shape, the default kernel being {min(big_ratios):.2f}–{max(big_ratios):.2f}x "
               f"slower (1.35x at R = 165, C = 6,005: 0.46 vs 0.34 ms).")
         self.assertIn(" ".join(b5.split()), norm)
@@ -3541,14 +3581,23 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(" ".join(b7.split()), norm)
         b8 = (f"* Agreement. cuDNN was deterministic on every shape (two calls `torch.equal`) and "
               f"agrees with the default kernel to bf16 rounding (max |Δ| 0.0039).  The first cuDNN "
-              f"call on a new (R, S) shape took {firsts_sorted[0]:.1f}–{firsts_sorted[-2]:.1f} ms "
-              f"({firsts_sorted[-1]:.1f} ms once, 0.5B C = 1,500, R = 45) — the one-time plan build; "
-              f"the real-mask shapes reuse grid shapes, so their first call is warm.")
+              f"call on a new (R, S) shape at each model took {firsts_sorted[0]:.1f}–{firsts_sorted[-2]:.1f} ms "
+              f"({firsts_sorted[-1]:.1f} ms once, 0.5B C = 1,500, R = 45) — the one-time plan build, "
+              f"paid per model since the head shape differs; the real-mask shapes reuse grid shapes, "
+              f"so their first call is warm.  The engine passes q as a non-contiguous [H, R, D] view "
+              f"(after `_qkv`'s transpose and `apply_rope`); timing the op with that layout "
+              f"(`bench/masked_attn_q_layout.py --models Qwen/Qwen2.5-{{0.5B,1.5B,3B}}-Instruct --out "
+              f"bench/results/masked_attn_q_layout.json`; `bench/results/masked_attn_q_layout.json`) "
+              f"differs from contiguous q by at most 0.01 ms per layer and gives `torch.equal` "
+              f"outputs, so the remainder above is not a q-layout effect.")
         self.assertIn(" ".join(b8.split()), norm)
         b9 = (f"* Scope: one synthetic op per layer, bf16, random q/k/v, fixed seed 0; real masks from "
               f"Musique example 0 only; a kernel-level probe, not an end-to-end timing; the per-call "
               f"times multiply the per-layer op by the layer count and assume the attention segment "
-              f"scales 1:1 with the op; one example, 10 repeats, one GPU.")
+              f"scales 1:1 with the op; derived differences and slopes subtract the stored 2-dp means "
+              f"and carry ±0.01 ms per layer of rounding (the 0.5B R = 1,246 → 165 drop is 0.025 ms "
+              f"per layer from the stored samples, 0.60 ms over 24 layers, against 0.03 ms / 0.7 ms "
+              f"from the stored means); one example, 10 repeats, one GPU.")
         self.assertIn(" ".join(b9.split()), norm)
         rp = (f"A kernel-level probe of the Stage II masked attention (`bench/masked_attn_scaling.py`, "
               f"one layer's SDPA op) over context widths C = 1,500 / 3,000 / 6,005 and row counts "
@@ -3559,13 +3608,55 @@ class TestStoredEvidence(unittest.TestCase):
               f"{j3([rs2[t] for t in tags], '.2f')} ms per 1,000 rows at 0.5B / 1.5B / 3B. Halving the "
               f"context (6,005 → 3,000) cuts the R = 165 op to "
               f"{j3([v(t, 3000, 165) / v(t, 6005, 165) for t in tags], '.2f')}x. The default SDPA "
-              f"kernel beats cuDNN only at 0.5B for R ≤ 165 (0.36 vs 0.52 ms at R = 165 → at most "
-              f"{dflt_sav_165:.1f} ms over 24 layers); at 1.5B and 3B cuDNN is faster at every shape "
-              f"({min(big_ratios):.2f}–{max(big_ratios):.2f}x slower). The engine's real top-p masks are "
-              f"denser than the grid's uniform selection "
+              f"kernel is faster than cuDNN by more than 0.01 ms only at 0.5B for R ≤ 165 (0.36 vs "
+              f"0.52 ms on the grid at R = 165, 0.37 vs 0.52 on the real p = 0.02 mask → at most "
+              f"3.6 ms over 24 layers if the attention segment scales 1:1); at 1.5B and 3B cuDNN is "
+              f"faster at every shape ({min(big_ratios):.2f}–{max(big_ratios):.2f}x slower). The "
+              f"engine's real top-p masks are denser than the grid's uniform selection "
               f"({j3([p002[t]['allow_frac'] for t in tags], '.2f')} against 0.63 allowed at R = 165) "
               f"and cost up to +0.13 ms per layer more.")
         self.assertIn(rp, readme)
+
+    def test_masked_attn_q_layout_matches_json(self):
+        """The q-layout check: contiguous vs the engine's non-contiguous [H, R, D]
+        view changes the masked attention op by at most 0.01 ms per layer,
+        with identical outputs; FINDINGS says so."""
+        import statistics
+        from bench.latency import percentile
+        q = _load("masked_attn_q_layout.json")
+        norm = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+        self.assertEqual((q["tool"], q["dtype"], q["C"], q["rows"], q["query"]),
+                         ("bench/masked_attn_q_layout.py", "bfloat16", 6005, [165, 1246], 45))
+        self.assertEqual((q["warmups"], q["repeats"], q["kernels"]),
+                         (3, 10, ["cudnn", "default"]))
+        tags = ["0.5B", "1.5B", "3B"]
+        meta = {"0.5B": (14, 2, 64), "1.5B": (12, 2, 128), "3B": (16, 2, 128)}
+        diffs = []
+        for t in tags:
+            m = q["models"][t]
+            self.assertEqual((m["num_heads"], m["num_kv_heads"], m["head_dim"]), meta[t])
+            self.assertEqual([s["rows"] for s in m["shapes"]], [165, 1246])
+            for s in m["shapes"]:
+                self.assertEqual(s["S"], 6050)
+                for kern in ("cudnn", "default"):
+                    k = s[kern]
+                    for lay in ("contiguous", "engine_layout"):
+                        xs = k[lay]["samples_ms"]
+                        self.assertEqual(len(xs), 10)
+                        self.assertEqual(k[lay]["mean_ms"], round(statistics.fmean(xs), 2))
+                        self.assertEqual(k[lay]["median_ms"], round(percentile(xs, 0.5), 2))
+                        self.assertEqual(k[lay]["p90_ms"], round(percentile(xs, 0.9), 2))
+                    self.assertTrue(k["equal"])
+                    self.assertEqual(k["max_abs_diff"], 0.0)
+                    self.assertEqual(k["diff_ms"], round(
+                        k["engine_layout"]["mean_ms"] - k["contiguous"]["mean_ms"], 2))
+                    diffs.append(abs(k["diff_ms"]))
+        self.assertEqual(f"{max(diffs):.2f}", "0.01")
+        self.assertEqual(diffs.count(0.01), 2)
+        self.assertIn("timing the op with that layout (`bench/masked_attn_q_layout.py --models "
+                      "Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --out bench/results/masked_attn_q_layout.json`; "
+                      "`bench/results/masked_attn_q_layout.json`) differs from contiguous q by at most "
+                      "0.01 ms per layer and gives `torch.equal` outputs", norm)
 
 
 if __name__ == "__main__":
