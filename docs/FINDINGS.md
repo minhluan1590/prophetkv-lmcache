@@ -2415,6 +2415,92 @@ Reading:
 * Scope: one example, 20 repeats, one GPU; relative numbers inside this
   engine (same caveat as the timing table above).
 
+**Analytic cost accounting vs measured GPU time at 3B: the rows and pairs
+counts follow the slope of the reuse call with p to about 12 %, miss its
+fixed part, and put ProphetKV below CacheBlend at every p of the sweep where
+the GPU time puts it above** (`bench/cost_vs_timing.py --model
+Qwen/Qwen2.5-3B-Instruct --out bench/results/cost_vs_timing_3b.json`;
+reads the six stored 3B p-sweep runs
+`timing_3b_n1_p{0.02,0.05,0.1,0.2,0.3,0.5}.json` and the 3B raw example-0
+picks of `mask_position_musique_n30_p4.json`; result
+`bench/results/cost_vs_timing_3b.json`).  Analytic counts from
+`bench/cost_model.py` (L = 36, C = 6,005, Q = 45, check_layer = 1; selected
+`floor(p × C)` = 120 / 300 / 600 / 1,201 / 1,801 / 3,002, the counts of the
+sweep); pairs are under the uniform-spread assumption unless marked pos
+(the probe's mean selected index of example 0, `n × (mean_pos + 1)` pairs
+per selected row per layer); time fractions are the measured mean ms of the
+mode over full prefill of the same run.  Fractions of full prefill:
+
+| p | selected | rows CB | rows PKV | pairs CB | pairs PKV | pairs pos CB | pairs pos PKV | time CB | time PKV |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.02 | 120 | 0.0543 | 0.0347 | 0.0613 | 0.0493 | 0.0623 | 0.0515 | 0.0897 | 0.1148 |
+| 0.05 | 300 | 0.0832 | 0.0645 | 0.0900 | 0.0789 | 0.0951 | 0.0937 | 0.1172 | 0.1459 |
+| 0.1 | 600 | 0.1314 | 0.1140 | 0.1379 | 0.1281 | 0.1494 | 0.1596 | 0.1789 | 0.2084 |
+| 0.2 | 1,201 | 0.2280 | 0.2134 | 0.2337 | 0.2267 | 0.2664 | 0.2875 | 0.2839 | 0.3149 |
+| 0.3 | 1,801 | 0.3244 | 0.3126 | 0.3295 | 0.3251 | – | – | 0.3764 | 0.4118 |
+| 0.5 | 3,002 | 0.5174 | 0.5111 | 0.5210 | 0.5221 | – | – | 0.6026 | 0.6436 |
+
+Reading:
+
+* Slope.  Over the six points the measured time is linear in the selected
+  count: least-squares slope 120.244 ms per 1,000 tokens for CacheBlend
+  and 123.789 for ProphetKV (intercept 43.747 / 60.851 ms, R² 0.99922 /
+  0.99935); the four points at p ≥ 0.1 give 120.479 / 124.050 ms (43.274 /
+  60.293 ms, R² 0.99864 / 0.99881), the fit quoted above, so the two
+  below-0.1 points sit on the same line.  The analytic increment per
+  1,000 selected tokens is 35,000 rows for CacheBlend (16.07 % of the
+  217,800 full rows) and 36,000 for ProphetKV (16.53 %), and 105,105,000 /
+  108,108,000 pairs (15.95 % / 16.41 % of full pairs).  Priced at the mean
+  full prefill of the six runs (668.86 ms) the rows give 107.48 / 110.56
+  ms per 1,000 tokens and the pairs 106.68 / 109.73 ms: the measured
+  slope is 11.9 % / 12.0 % above the rows price and 12.7 % / 12.8 % above
+  the pairs price.
+* Level.  At every p the measured time fraction is above both analytic
+  fractions, and the measured line has a fixed part the model lacks.  At
+  p = 0.02 the call is 0.0897 / 0.1148 of full (59.79 / 76.47 ms of
+  666.33 ms) against rows 0.0543 / 0.0347 (36.18 / 23.13 ms) and pairs
+  0.0613 / 0.0493 (40.86 / 32.87 ms); at p = 0.5, 0.6026 / 0.6436
+  (408.01 / 435.73 ms of 677.05 ms) against rows 0.5174 / 0.5111.  The
+  six-point fit's intercepts (43.747 / 60.851 ms) are extrapolations to
+  n = 0, not measured fixed costs; the analytic intercepts priced the same
+  way are 23.42 / 9.95 ms (rows) and 28.22 / 19.82 ms (pairs).  So the
+  measured fixed part exceeds the pairs price by 15.5 ms (CacheBlend) and
+  41.0 ms (ProphetKV); the ProphetKV excess over the rows price (50.9 ms)
+  exceeds CacheBlend's (20.3 ms) by 30.6 ms, about the stage profile's
+  measured Stage I `query_pass` time at 3B (36.8 ms mean in its p = 0.2
+  run, which puts the whole ProphetKV call at 204.7 ms against 209.92 ms
+  here) less the 5.0 ms the rows model already charges Stage I's 1,620
+  rows (0.74 % of full rows; its 9.77M pairs are 1.48 % of full pairs).
+  Stage I reads every layer's whole KV cache with only 45 query rows —
+  memory traffic the arithmetic counters do not see.
+* Ranking.  The rows count puts ProphetKV below CacheBlend whenever
+  n < 4,385 (p < 0.73); at p = 0.1 that is 24,840 against 28,625 rows
+  (−13.2 %).  The uniform pairs put it below for n < 2,753 (p < 0.46)
+  (0.1281 against 0.1379 at p = 0.1) and marginally above at p = 0.5
+  (0.5221 against 0.5210).  Measured, ProphetKV is slower than CacheBlend
+  at every p: +16.68 ms at p = 0.02 (1.28x), +19.46 ms at p = 0.1 (1.16x)
+  and +27.72 ms at p = 0.5 (1.07x).
+* Positions.  The probe's example-0 selections sit late: mean selected
+  index 3,339.4 / 3,908.5 / 3,962.9 / 3,928.3 of 6,005 for ProphetKV at
+  p = 0.02 / 0.05 / 0.1 / 0.2 against 3,156.9 / 3,321.5 / 3,362.3 /
+  3,514.3 for CacheBlend (uniform mean 3,002), i.e. 1.112x / 1.302x /
+  1.320x / 1.308x as many pairs per selected row as the uniform
+  assumption for ProphetKV and 1.052x / 1.106x / 1.120x / 1.171x for
+  CacheBlend.  The pair fraction becomes 0.0515 / 0.0937 / 0.1596 /
+  0.2875 for ProphetKV (+4.5 % / +18.8 % / +24.6 % / +26.8 %) and 0.0623
+  / 0.0951 / 0.1494 / 0.2664 for CacheBlend (+1.6 % / +5.7 % / +8.3 % /
+  +14.0 %); with these positions the pair count puts ProphetKV above
+  CacheBlend at p = 0.1 and 0.2 (0.1596 against 0.1494; 0.2875 against
+  0.2664) but not at p = 0.02 and 0.05 (0.0515 against 0.0623; 0.0937
+  against 0.0951), and it stays below the measured time fraction at all
+  four p.  The row count does not depend on positions.
+* Scope: one example (Musique example 0), one GPU, the six stored 3B
+  p-sweep runs (full prefill 659.64–677.05 ms) and the probe's example-0
+  positions (`mask_position_musique_n30_p4.json`, 3B raw); no new GPU run.
+  Pairs from the probe use the stored 1-decimal `mean_pos`; the analytic
+  ms figures price rows / pairs at the mean full prefill (668.86 ms) or
+  the run's own full; all of it is arithmetic, not a latency model.
+
 **Inside Stage II at p = 0.02: masked attention over the full context is the
 largest stage (Musique example 0, current engine)**
 (`bench/stage2_breakdown.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct

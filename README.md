@@ -377,6 +377,14 @@ This is arithmetic, not latency — kernels and memory bandwidth decide wall
 time, and the engine's stored timings are dominated by Python. A selected row
 still attends to every earlier column, so the attention-pair fraction tracks
 the row fraction instead of collapsing to the Stage I cost.
+Compared with the stored 3B GPU-time p sweep (`bench/cost_vs_timing.py`,
+`bench/results/cost_vs_timing_3b.json`, Musique example 0; FINDINGS §4), the
+analytic counts follow the slope of the reuse call with p (measured 120.24 /
+123.79 ms per 1,000 selected tokens against 107.48 / 110.56 ms priced from
+the rows and 106.68 / 109.73 ms from the pairs) but not its level (measured
+fit intercepts 43.75 / 60.85 ms against 23.42 / 9.95 ms rows and 28.22 /
+19.82 ms pairs), and the rows count ranks ProphetKV below CacheBlend at
+every p of the sweep where the measured GPU time ranks it above.
 
 `bench/timing.py` records `torch.cuda.Event` timings and peak allocated memory
 for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.json`,
