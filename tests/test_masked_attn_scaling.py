@@ -129,5 +129,36 @@ class TestMasks(unittest.TestCase):
         self.assertTrue(torch.equal(stage2_mask(C, Q, T2), allow2))
 
 
+class TestQLayoutCli(unittest.TestCase):
+    def test_defaults(self):
+        from bench.masked_attn_q_layout import parse_args as qparse
+        a = qparse([])
+        self.assertEqual(a.models, "Qwen/Qwen2.5-0.5B-Instruct,"
+                                   "Qwen/Qwen2.5-1.5B-Instruct,"
+                                   "Qwen/Qwen2.5-3B-Instruct")
+        self.assertEqual((a.context, a.rows, a.query), (6005, "165,1246", 45))
+        self.assertEqual((a.warmups, a.repeats, a.seed, a.out), (3, 10, 0, ""))
+
+    def test_invalid_arguments_exit(self):
+        from bench.masked_attn_q_layout import parse_args as qparse
+        for bad in (["--repeats", "0"], ["--warmups", "-1"], ["--rows", "45,10"],
+                    ["--rows", "x"]):
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as cm:
+                    qparse(bad)
+            self.assertEqual(cm.exception.code, 2, bad)
+
+    def test_engine_layout_q(self):
+        from bench.masked_attn_q_layout import engine_layout_q
+        torch.manual_seed(0)
+        q = torch.randn(4, 5, 8)  # [H, R, d] contiguous
+        qe = engine_layout_q(q)
+        self.assertEqual(tuple(qe.shape), (4, 5, 8))
+        self.assertEqual(qe.stride(), (8, 32, 1))
+        self.assertFalse(qe.is_contiguous())
+        self.assertTrue(q.is_contiguous())
+        self.assertTrue(torch.equal(qe, q))
+
+
 if __name__ == "__main__":
     unittest.main()
