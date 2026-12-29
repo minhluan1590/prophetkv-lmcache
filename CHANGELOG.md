@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-30
 
+- `0cd6934` docs: test count 512 in README and CONTRIBUTING
+- `9587c01` docs+test: forced-kernel section in FINDINGS + stored-evidence test
+- `cbd3c1c` bench: kernel_slope.py and its 0.5B result (forced default vs cuDNN slope)
+- `894e9da` results: 0.5B forced-kernel p sweep, cuDNN vs default (8 timing runs)
+- `35d60d0` docs: fold round-50 review nits into the Basis bullet
+- `2f116d3` docs: refresh CHANGELOG snapshot (427 commits, through 1fbd294)
 - `1fbd294` docs: test count 511 in README and CONTRIBUTING
 - `a73aadc` docs+test: state and pin the fit and gap basis (summary vs sample means)
 
