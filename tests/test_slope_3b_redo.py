@@ -1,0 +1,98 @@
+"""CPU tests for the input checks of bench/slope_3b_redo.py (no GPU).
+
+Each test copies the three stored r20 breakdown files to a temporary
+directory, mutates one field of one file, and checks that series_points()
+refuses it with a ValueError (or FileNotFoundError for a missing file).
+"""
+
+import json
+import pathlib
+import shutil
+import tempfile
+import unittest
+
+from bench import slope_3b_redo as s3
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+RES = ROOT / "bench" / "results"
+SUFFIX, WARMUPS, REPEATS = "cudnn_r20", 4, 20
+NAMES = [f"stage2_breakdown_3b_example0_p{p:g}_cudnn_r20.json" for p in s3.PBREAK]
+
+
+class TestSlope3bRedoValidation(unittest.TestCase):
+    def _copy(self, dst):
+        for n in NAMES:
+            shutil.copy(RES / n, dst)
+
+    def _value_error(self, fn_name, fn, contains):
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            self._copy(td)
+            p = td / fn_name
+            d = json.loads(p.read_text())
+            fn(d)
+            p.write_text(json.dumps(d))
+            with self.assertRaises(ValueError) as cm:
+                s3.series_points(td, SUFFIX, WARMUPS, REPEATS)
+            self.assertIn(contains, str(cm.exception))
+
+    def test_clean_copy_passes(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            self._copy(td)
+            pts = s3.series_points(td, SUFFIX, WARMUPS, REPEATS)
+        self.assertEqual([p for p, _, _ in pts], list(s3.PBREAK))
+
+    def test_same_p_rejects_non_numeric(self):
+        self.assertTrue(s3._same_p(0.2, 0.2))
+        for bad in (None, "0.2", True, False, [0.2]):
+            self.assertFalse(s3._same_p(bad, 0.2))
+
+    def test_p_and_metadata(self):
+        fn = NAMES[1]  # p = 0.2
+        self._value_error(fn, lambda d: d.__setitem__("p", None), "p None != 0.2")
+        self._value_error(fn, lambda d: d.__setitem__("p", "0.2"), "p '0.2' != 0.2")
+        self._value_error(fn, lambda d: d.__setitem__("p", True), "p True != 0.2")
+        self._value_error(fn, lambda d: d.__setitem__("repeats", 10), "unexpected metadata")
+        self._value_error(fn, lambda d: d.__setitem__("warmups", 2), "unexpected metadata")
+        self._value_error(fn, lambda d: d.__setitem__("masked_attention", "default"), "unexpected metadata")
+        self._value_error(fn, lambda d: d.__setitem__("model", "other"), "unexpected metadata")
+        self._value_error(fn, lambda d: d.__setitem__("index", 1), "unexpected metadata")
+
+    def test_logits_layers_and_shape(self):
+        fn = NAMES[0]
+        self._value_error(fn, lambda d: d.__setitem__("replica_logits_equal", False),
+                          "replica logits not equal")
+        self._value_error(fn, lambda d: d.__setitem__("replica_max_abs_diff", 0.01),
+                          "replica logits not equal")
+        self._value_error(fn, lambda d: d.__setitem__("n_layers", 24), "n_layers 24 != 36")
+        self._value_error(fn, lambda d: d.__setitem__("C", d["C"] + 1), "differ in C/Q")
+        self._value_error(fn, lambda d: d.__setitem__("Q", d["Q"] + 1), "differ in C/Q")
+        self._value_error(fn, lambda d: d.__setitem__("dataset", "../other.json"),
+                          "different datasets")
+
+    def test_missing_file_is_named(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            self._copy(td)
+            (td / NAMES[2]).unlink()
+            with self.assertRaises(FileNotFoundError) as cm:
+                s3.series_points(td, SUFFIX, WARMUPS, REPEATS)
+            self.assertIn("missing input file", str(cm.exception))
+            self.assertIn(NAMES[2], str(cm.exception))
+
+    def test_n_selected_checked(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            self._copy(td)
+            p = td / NAMES[0]
+            d = json.loads(p.read_text())
+            d["n_selected"] = d["n_selected"] + 1
+            p.write_text(json.dumps(d))
+            with self.assertRaises(ValueError) as cm:
+                s3.analyze_series(td, SUFFIX, WARMUPS, REPEATS)
+            self.assertIn("n_selected", str(cm.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()
