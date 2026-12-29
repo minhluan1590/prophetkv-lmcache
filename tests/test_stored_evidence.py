@@ -3209,10 +3209,57 @@ class TestStoredEvidence(unittest.TestCase):
         ds = data["0.5B"]["dataset"]
         self.assertTrue(all(data[t]["dataset"] == ds for t in tags))
         self.assertEqual(ds, "../ref/cacheblend-ref/inputs/musique_s.json")
-        self.assertIn(f"`bench/stage1_lse_split.py --dataset {ds} --warmups 2 --repeats 10`", text)
+        self.assertIn(f"`bench/stage1_lse_split.py --model Qwen/Qwen2.5-{{0.5B,1.5B,3B}}-Instruct --dataset {ds} --warmups 2 --repeats 10`", text)
         self.assertIn("Stage I attention probes' speedup fields (stored by the probes, from "
                       "their unrounded samples)", text)
         self.assertNotIn("probes' speedup ratios", text)
+    def test_quoted_bench_commands_parse(self):
+        """Every quoted bench command in FINDINGS names a dataset and parses
+        with the script's own argparse (braces like {0.5B,1.5B,3B} are shell
+        expansions)."""
+        import importlib
+        import re
+        import shlex
+        import sys
+
+        text = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+
+        def expand(cmd):
+            m = re.search(r"\{([^{}]*)\}", cmd)
+            if not m:
+                return [cmd]
+            out = []
+            for alt in m.group(1).split(","):
+                out.extend(expand(cmd[:m.start()] + alt + cmd[m.end():]))
+            return out
+
+        cmds = [seg for seg in re.findall(r"`([^`]+)`", text)
+                if re.match(r"^bench/[A-Za-z0-9_]+\.py \S", seg)]
+        self.assertGreaterEqual(len(cmds), 15)
+        for seg in cmds:
+            script = seg.split()[0]
+            mod = script[len("bench/"):-len(".py")]
+            fn = getattr(importlib.import_module(f"bench.{mod}"), "parse_args", None)
+            if fn is None:
+                self.assertEqual(mod, "agreement")
+            for c in expand(seg):
+                argv = shlex.split(c)
+                self.assertEqual(argv[0], script)
+                if fn is None:
+                    self.assertIn("--reference", argv, c)
+                    continue
+                self.assertTrue("--model" in argv or "--models" in argv, c)
+                self.assertIn("--dataset", argv, c)
+                old = sys.argv
+                try:
+                    sys.argv = argv
+                    try:
+                        fn()
+                    except SystemExit as e:
+                        self.fail(f"{c}: parse_args exited {e.code}")
+                finally:
+                    sys.argv = old
+
 
 if __name__ == "__main__":
     unittest.main()

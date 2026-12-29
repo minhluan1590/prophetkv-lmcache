@@ -130,7 +130,9 @@ Interpretation:
   `p = 1.0` reproduces `full` exactly (first 50 examples,
   `bench/results/musique_3b_n50_p1.0.json`: both F1 0.2918, EM 0.16), and on
   GPU `full` logits and per-layer KV equal a plain HF forward bit for bit on
-  0.5B, 1.5B and 3B example 0 (`bench/full_vs_hf.py`,
+  0.5B, 1.5B and 3B example 0 (`bench/full_vs_hf.py --models
+  Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
+  --dataset ../ref/cacheblend-ref/inputs/musique_s.json --index 0`,
   `bench/results/full_vs_hf_example0.json`). So the gap comes from the
   partial-recompute path, not a broken baseline. The per-pair sign test
   shows the 3B excess is not a few large values: ProphetKV beats full on 32
@@ -1623,7 +1625,9 @@ much slower kernel on this GPU → reverted.
 
 **Where ProphetKV's time goes at 0.5B, 1.5B and 3B (Musique example 0,
 p = 0.2, check_layer = 1, current engine)** (`bench/stage_profile.py
---warmups 2 --repeats 10`; `bench/results/stage_profile_{0.5b,1.5b,3b}_example0_cudnn.json`;
+--model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --warmups 2 --repeats 10`;
+`bench/results/stage_profile_{0.5b,1.5b,3b}_example0_cudnn.json`;
 C = 6,005, Q = 45, 1,201 selected tokens; each op warmed twice, then 10 timed
 calls; mean / median / p90 in ms):
 
@@ -1665,7 +1669,9 @@ Reading:
 
 **Inside Stage II: attention vs MLP vs projections at 0.5B, 1.5B and 3B
 (Musique example 0, p = 0.2, current engine)** (`bench/stage2_breakdown.py
---warmups 2 --repeats 10`; `bench/results/stage2_breakdown_{0.5b,1.5b,3b}_example0_cudnn.json`;
+--model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --warmups 2 --repeats 10`;
+`bench/results/stage2_breakdown_{0.5b,1.5b,3b}_example0_cudnn.json`;
 C = 6,005, Q = 45, 1,201 selected tokens, 24 / 28 / 36 layers).  The tool
 repeats the `_partial_forward` loop in a replica with a CUDA event at each
 stage boundary; the replica's logits are `torch.equal` to the engine's own
@@ -1714,7 +1720,9 @@ Reading:
 
 **Inside Stage I: the dense-probs attention vs MLP vs projections at 0.5B,
 1.5B and 3B (Musique example 0, current engine)** (`bench/stage1_breakdown.py
---warmups 2 --repeats 10`; `bench/results/stage1_breakdown_{0.5b,1.5b,3b}_example0_cudnn.json`;
+--model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --warmups 2 --repeats 10`;
+`bench/results/stage1_breakdown_{0.5b,1.5b,3b}_example0_cudnn.json`;
 C = 6,005, Q = 45, 24 / 28 / 36 layers).  The tool repeats the `query_pass`
 loop in a replica with a CUDA event at each stage boundary; the replica's
 logits and alpha tensor are `torch.equal` to the engine's `query_pass`
@@ -1758,8 +1766,10 @@ Reading:
   Same scope as the other timing tables: one example, one GPU.
 
 **Cheaper Stage I attention? Three probes at 0.5B, 1.5B and 3B (Musique
-example 0, current engine)** (`bench/stage1_alt_attention.py --warmups 2
---repeats 10`; `bench/results/stage1_alt_attention_{0.5b,1.5b,3b}_example0_cudnn.json`;
+example 0, current engine)** (`bench/stage1_alt_attention.py --model
+Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --warmups 2 --repeats 10`;
+`bench/results/stage1_alt_attention_{0.5b,1.5b,3b}_example0_cudnn.json`;
 C = 6,005, Q = 45, 24 / 28 / 36 layers).  The Stage I breakdown above puts
 52–55 % of the Stage I time (replica total) in the dense float32 attention
 (`need_probs=True`: float32 `[H, Q, C+Q]` scores, mask and softmax, then
@@ -1889,7 +1899,7 @@ means (bf16 / dense): top-1 probability 0.6006 / 0.5925, entropy 1.4505 /
 entropy 1.2382, gold probability 0.1844.
 
 **Unmasked-flash + query-block LSE split for Stage I attention at 0.5B, 1.5B
-and 3B (Musique example 0, current engine)** (`bench/stage1_lse_split.py
+and 3B (Musique example 0, current engine)** (`bench/stage1_lse_split.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct
 --dataset ../ref/cacheblend-ref/inputs/musique_s.json --warmups 2 --repeats
 10`;
 `bench/results/stage1_lse_split_{0.5b,1.5b,3b}_example0_cudnn.json`;
