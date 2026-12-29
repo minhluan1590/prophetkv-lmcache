@@ -3658,6 +3658,100 @@ class TestStoredEvidence(unittest.TestCase):
                       "`bench/results/masked_attn_q_layout.json`) differs from contiguous q by at most "
                       "0.01 ms per layer and gives `torch.equal` outputs", norm)
 
+    def test_masked_attn_engine_check_matches_json(self):
+        """Engine check at 0.5B p = 0.02: default SDPA kernel vs cuDNN back
+        to back — table, derived numbers and README sentence from the two
+        timing JSONs (round-31 auto run for drift, n = 3 runs for p = 0.2,
+        the scaling probe JSON for the crossover ratios)."""
+        from bench.timing import sample_stats
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        a = _load("timing_0.5b_n1_p0.02_auto.json")
+        b = _load("timing_0.5b_n1_p0.02_default_attn.json")
+        old = _load("timing_0.5b_n1_p0.02.json")
+        for d, mask in ((a, "auto"), (b, "default"), (old, "auto")):
+            self.assertEqual((d["model"], d["n"], d["start"], d["p"], d["warmups"], d["repeats"]),
+                             ("Qwen/Qwen2.5-0.5B-Instruct", 1, 0, 0.02, 2, 20))
+            self.assertEqual(d["masked_attention"], mask)
+            self.assertEqual(d["dataset"], "../ref/cacheblend-ref/inputs/musique_s.json")
+            ex = d["examples"][0]
+            self.assertEqual((ex["index"], ex["C"], ex["Q"]), (0, 6005, 45))
+            for m in ("full", "cacheblend", "prophetkv"):
+                xs = ex["modes"][m]["samples_ms"]
+                self.assertEqual(len(xs), 20)
+                self.assertEqual(d["summary"][m]["mean_ms"], round(sample_stats(xs)["mean"], 2))
+                self.assertEqual(ex["modes"][m]["ms"], d["summary"][m]["mean_ms"])
+            self.assertEqual(d["summary"]["chunks"]["mean_ms"],
+                             round(sample_stats(ex["chunks_samples_ms"])["mean"], 2))
+        sa, sb, so = a["summary"], b["summary"], old["summary"]
+        labels = {"full": "full prefill", "cacheblend": "CacheBlend", "prophetkv": "ProphetKV"}
+        for k in ("full", "cacheblend", "prophetkv"):
+            dlt = sb[k]["mean_ms"] - sa[k]["mean_ms"]
+            sgn = "+" if dlt > 0 else ""
+            row = (f"| {labels[k]} | {sa[k]['mean_ms']:.2f} | {sb[k]['mean_ms']:.2f} | "
+                   f"{sgn}{f'{dlt:.2f}'.replace('-', chr(0x2212))} |")
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        d_cb = sb["cacheblend"]["mean_ms"] - sa["cacheblend"]["mean_ms"]
+        d_pk = sb["prophetkv"]["mean_ms"] - sa["prophetkv"]["mean_ms"]
+        r_cb = sb["cacheblend"]["mean_ms"] / sa["cacheblend"]["mean_ms"]
+        r_pk = sb["prophetkv"]["mean_ms"] / sa["prophetkv"]["mean_ms"]
+        self.assertEqual((f"{abs(d_cb):.2f}", f"{r_cb:.2f}"), ("3.46", "0.85"))
+        self.assertEqual((f"{abs(d_pk):.2f}", f"{r_pk:.2f}"), ("3.70", "0.87"))
+        pkv_full_a = sa["prophetkv"]["mean_ms"] / sa["full"]["mean_ms"]
+        pkv_full_b = sb["prophetkv"]["mean_ms"] / sb["full"]["mean_ms"]
+        self.assertEqual((f"{pkv_full_a:.3f}", f"{pkv_full_b:.3f}"), ("0.249", "0.216"))
+        fu_pct = 100 * (sb["full"]["mean_ms"] / sa["full"]["mean_ms"] - 1)
+        ch_pct = 100 * (sb["chunks"]["mean_ms"] / sa["chunks"]["mean_ms"] - 1)
+        self.assertEqual((f"{fu_pct:+.1f}", f"{ch_pct:+.1f}"), ("+0.5", "+0.3"))
+        drift = [100 * (sa[k]["mean_ms"] / so[k]["mean_ms"] - 1)
+                 for k in ("full", "cacheblend", "prophetkv", "chunks")]
+        self.assertEqual([f"{x:+.2f}" for x in drift], ["+1.69", "+0.58", "+0.52", "+1.63"])
+        # p = 0.2 sign flip (n = 3 runs) and the probe crossover ratios
+        n3c = _load("timing_0.5b_n3_cudnn_r20.json")["summary"]["prophetkv"]["mean_ms"]
+        n3d = _load("timing_0.5b_n3_default_attn.json")["summary"]["prophetkv"]["mean_ms"]
+        self.assertEqual((f"{n3c:.2f}", f"{n3d:.2f}"), ("45.07", "56.64"))
+        self.assertEqual((f"{n3d - n3c:.2f}", f"{100 * (n3d / n3c - 1):.1f}"), ("11.57", "25.7"))
+        sc = _load("masked_attn_scaling.json")
+        r1246 = [s for s in sc["models"]["0.5B"]["shapes"] if s["C"] == 6005 and s["rows"] == 1246][0]
+        r165 = [s for s in sc["models"]["0.5B"]["shapes"] if s["C"] == 6005 and s["rows"] == 165][0]
+        self.assertEqual(f"{r1246['default']['mean_ms'] / r1246['cudnn']['mean_ms']:.2f}", "1.87")
+        self.assertEqual(f"{r165['default']['mean_ms'] / r165['cudnn']['mean_ms']:.2f}", "0.69")
+        self.assertEqual((f"{(0.52 - 0.37) * 24:.1f}", f"{(0.52 - 0.36) * 24:.1f}"), ("3.6", "3.8"))
+        self.assertEqual((f"{r165['cudnn']['mean_ms']:.2f}", f"{r165['default']['mean_ms']:.2f}"), ("0.52", "0.36"))
+        rm = [r for r in sc["models"]["0.5B"]["real_masks"] if r["p"] == 0.02][0]
+        self.assertEqual((f"{rm['cudnn']['mean_ms']:.2f}", f"{rm['default']['mean_ms']:.2f}"), ("0.52", "0.37"))
+        sec = (f"Reading: at p = 0.02 the default SDPA kernel is faster on the whole call by "
+               f"{abs(d_cb):.2f} ms for CacheBlend ({r_cb:.2f}x of the cuDNN time) and {abs(d_pk):.2f} ms "
+               f"for ProphetKV ({r_pk:.2f}x; {pkv_full_b:.3f}x of full against {pkv_full_a:.3f}x with "
+               f"cuDNN). The controls do not call the masked attention and stay within 0.6 % (full "
+               f"{sa['full']['mean_ms']:.2f} → {sb['full']['mean_ms']:.2f} ms {fu_pct:+.1f} %, chunk prefill "
+               f"{sa['chunks']['mean_ms']:.2f} → {sb['chunks']['mean_ms']:.2f} ms {ch_pct:+.1f} %), so the "
+               f"runs are a controlled comparison. The saving matches the scaling probe's op × layers "
+               f"extrapolation at this shape — 3.6 ms from the real-mask op (0.52 vs 0.37 ms × 24 layers) "
+               f"and 3.8 ms from the uniform grid (0.52 vs 0.36 ms) — so the 1:1 assumption held here. At "
+               f"p = 0.2 the earlier n = 3 comparison found the opposite sign (ProphetKV 45.07 ms with cuDNN "
+               f"against 56.64 ms on the default kernel, the default 25.7 % slower), which matches the probe's "
+               f"crossover: at the 1,246-row shape cuDNN is 1.87x faster, at 165 rows the default kernel is "
+               f"0.69x the cuDNN time. The same-session auto run is within 1.7 % of round 31's "
+               f"`timing_0.5b_n1_p0.02.json` auto run (full {sa['full']['mean_ms']:.2f} vs "
+               f"{so['full']['mean_ms']:.2f}, CacheBlend {sa['cacheblend']['mean_ms']:.2f} vs "
+               f"{so['cacheblend']['mean_ms']:.2f}, ProphetKV {sa['prophetkv']['mean_ms']:.2f} vs "
+               f"{so['prophetkv']['mean_ms']:.2f}, chunks {sa['chunks']['mean_ms']:.2f} vs "
+               f"{so['chunks']['mean_ms']:.2f} ms). Peak allocated memory is unchanged for full and "
+               f"CacheBlend ({sa['full']['mean_peak_mb']:.2f} and {sa['cacheblend']['mean_peak_mb']:.2f} MB); "
+               f"ProphetKV peaks {sb['prophetkv']['mean_peak_mb'] - sa['prophetkv']['mean_peak_mb']:.1f} MB "
+               f"higher on the default kernel ({sb['prophetkv']['mean_peak_mb']:.2f} vs "
+               f"{sa['prophetkv']['mean_peak_mb']:.2f} MB). No engine change: the default stays `auto`; a "
+               f"row- and model-dependent kernel choice is a candidate only.")
+        self.assertIn(sec, norm)
+        rp = (f"An engine-level back-to-back check at 0.5B p = 0.02 (`timing_0.5b_n1_p0.02_auto.json` "
+              f"against `timing_0.5b_n1_p0.02_default_attn.json`) confirms the trade: the default kernel is "
+              f"faster on the whole call by {abs(d_cb):.2f} ms on CacheBlend ({r_cb:.2f}x) and {abs(d_pk):.2f} ms "
+              f"on ProphetKV ({r_pk:.2f}x) at p = 0.02, while at p = 0.2 cuDNN was faster on ProphetKV by "
+              f"11.57 ms on the default kernel's time (25.7 % slower).")
+        self.assertIn(rp, readme)
+
 
 if __name__ == "__main__":
     unittest.main()

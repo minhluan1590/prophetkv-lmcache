@@ -2577,6 +2577,53 @@ Reading:
 * Agreement. cuDNN was deterministic on every shape (two calls `torch.equal`) and agrees with the default kernel to bf16 rounding (max |Δ| 0.0039).  The first cuDNN call on a new (R, S) shape at each model took 17.8–21.7 ms (108.2 ms once, 0.5B C = 1,500, R = 45) — the one-time plan build, paid per model since the head shape differs; the real-mask shapes reuse grid shapes, so their first call is warm.  The engine passes q as a non-contiguous [H, R, D] view (after `_qkv`'s transpose and `apply_rope`); timing the op with that layout (`bench/masked_attn_q_layout.py --models Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --out bench/results/masked_attn_q_layout.json`; `bench/results/masked_attn_q_layout.json`) differs from contiguous q by at most 0.01 ms per layer and gives `torch.equal` outputs, so the remainder above is not a q-layout effect.
 * Scope: one synthetic op per layer, bf16, random q/k/v, fixed seed 0; real masks from Musique example 0 only; a kernel-level probe, not an end-to-end timing; the per-call times multiply the per-layer op by the layer count and assume the attention segment scales 1:1 with the op; derived differences and slopes subtract the stored 2-dp means and carry ±0.01 ms per layer of rounding (the 0.5B R = 1,246 → 165 drop is 0.025 ms per layer from the stored samples, 0.60 ms over 24 layers, against 0.03 ms / 0.7 ms from the stored means); one example, 10 repeats, one GPU.
 
+**Engine check at 0.5B, p = 0.02: the default SDPA kernel is faster on
+the whole call; cuDNN wins at p = 0.2** (`bench/timing.py --model
+Qwen/Qwen2.5-0.5B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p 0.02` run with
+`--masked-attention default` and with the engine default `auto` back to
+back; `bench/results/timing_0.5b_n1_p0.02_auto.json`,
+`bench/results/timing_0.5b_n1_p0.02_default_attn.json`; Musique example 0,
+C = 6,005, Q = 45, 120 selected tokens, 20 samples per mode, auto then
+default).  Mean ms per mode:
+
+| mode | auto (cuDNN) ms | default ms | default − auto ms |
+|---|---:|---:|---:|
+| full prefill | 115.80 | 116.43 | +0.63 |
+| CacheBlend | 22.61 | 19.15 | −3.46 |
+| ProphetKV | 28.85 | 25.15 | −3.70 |
+
+Reading: at p = 0.02 the default SDPA kernel is faster on the whole call by
+3.46 ms for CacheBlend (0.85x of the cuDNN time) and
+3.70 ms for ProphetKV (0.87x; 0.216x of full
+against 0.249x with cuDNN).  The controls do not call the masked
+attention and stay within 0.6 % (full 115.80 →
+116.43 ms +0.5 %, chunk prefill
+143.57 → 143.93 ms
++0.3 %), so the runs are a controlled comparison.  The saving
+matches the scaling probe's op × layers extrapolation at this shape —
+3.6 ms from the real-mask op (0.52 vs 0.37 ms × 24 layers)
+and 3.8 ms from the uniform grid (0.52 vs 0.36 ms) — so the 1:1
+assumption held here.  At p = 0.2 the earlier n = 3 comparison found the
+opposite sign (ProphetKV 45.07 ms with cuDNN against 56.64 ms on the default
+kernel, the default 25.7 % slower), which matches the probe's crossover: at
+the 1,246-row shape cuDNN is 1.87x faster, at 165 rows the default kernel is
+0.69x the cuDNN time.  The same-session auto run is within 1.7 % of round
+31's `timing_0.5b_n1_p0.02.json` auto run (full 115.80 vs
+113.87, CacheBlend 22.61 vs
+22.48, ProphetKV 28.85 vs
+28.70, chunks 143.57 vs
+141.27 ms).  Peak allocated memory is unchanged for
+full and CacheBlend (1342.20 and
+1318.70 MB); ProphetKV peaks
+1.7 MB higher on the
+default kernel (1171.00 vs
+1169.30 MB).  No engine change: the default
+stays `auto`; a row- and model-dependent kernel choice is a candidate only.
+* Scope: one example, one GPU, 20 repeats; relative numbers inside this
+engine (same caveat as the timing table above).
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment
