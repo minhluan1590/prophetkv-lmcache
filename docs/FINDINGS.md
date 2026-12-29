@@ -2904,13 +2904,13 @@ default ratio:
 
 Reading:
 
-* Below the switch the default kernel wins: at p = 0.02 (120 rows) default
-  is 6.00 ms (CacheBlend) and 2.73 ms (ProphetKV) faster than cuDNN
-  (medians −6.06 / −2.72); at p = 0.05 (300 rows) by 0.69 / 0.70 ms
-  (medians −0.66 / −0.50).  Above it, at p = 0.1 (600 rows), default is
-  4.13 / 1.61 ms slower (medians +3.03 / +4.29).  The sign flips between
-  p = 0.05 and p = 0.1, as the row-adaptive switch (default at R ≤ 400)
-  assumes.
+* Below the switch the default kernel wins: at p = 0.02 (120 selected
+  tokens, R = 165 rows) default is 6.00 ms (CacheBlend) and 2.73 ms
+  (ProphetKV) faster than cuDNN (medians −6.06 / −2.72); at p = 0.05 (300
+  selected, R = 345 rows) by 0.69 / 0.70 ms (medians −0.66 / −0.50).
+  Above it, at p = 0.1 (600 selected, R = 645 rows), default is 4.13 /
+  1.61 ms slower (medians +3.03 / +4.29).  The sign flips between p = 0.05
+  and p = 0.1, as the row-adaptive switch (default at R ≤ 400) assumes.
 * Against the earlier pair checks: the normal-speed p = 0.02 pair of
   round 35 (auto then chose cuDNN below the switch) gave −3.46 / −3.70 ms
   (full 115.80 / 116.43 ms); round 36, a loaded session too (full

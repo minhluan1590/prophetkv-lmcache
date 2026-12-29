@@ -8231,18 +8231,21 @@ class TestStoredEvidence(unittest.TestCase):
                           f"{dd['prophetkv']['cudnn_default_ratio']:.4f} |", norm)
 
         a, b, c = (res["paired_differences"][k] for k in ("0.02", "0.05", "0.1"))
-        self.assertIn(f"Below the switch the default kernel wins: at p = 0.02 (120 rows) default is "
-                      f"{-a['cacheblend']['default_minus_cudnn_ms']:.2f} ms (CacheBlend) and "
-                      f"{-a['prophetkv']['default_minus_cudnn_ms']:.2f} ms (ProphetKV) faster than cuDNN (medians "
-                      f"{sg(a['cacheblend']['median_difference_ms'])} / {sg(a['prophetkv']['median_difference_ms'])}); "
-                      f"at p = 0.05 (300 rows) by {-b['cacheblend']['default_minus_cudnn_ms']:.2f} / "
+        rows = {p: top_p_count(6005, p) + 45 for p in PS}  # selected + Q query rows
+        self.assertEqual([rows[p] for p in PS], [165, 345, 645])
+        self.assertIn(f"Below the switch the default kernel wins: at p = 0.02 ({top_p_count(6005, 0.02)} selected "
+                      f"tokens, R = {rows[0.02]} rows) default is {-a['cacheblend']['default_minus_cudnn_ms']:.2f} ms "
+                      f"(CacheBlend) and {-a['prophetkv']['default_minus_cudnn_ms']:.2f} ms (ProphetKV) faster than "
+                      f"cuDNN (medians {sg(a['cacheblend']['median_difference_ms'])} / "
+                      f"{sg(a['prophetkv']['median_difference_ms'])}); at p = 0.05 ({top_p_count(6005, 0.05)} selected, "
+                      f"R = {rows[0.05]} rows) by {-b['cacheblend']['default_minus_cudnn_ms']:.2f} / "
                       f"{-b['prophetkv']['default_minus_cudnn_ms']:.2f} ms (medians "
                       f"{sg(b['cacheblend']['median_difference_ms'])} / {sg(b['prophetkv']['median_difference_ms'])}).",
                       norm)
-        self.assertIn(f"Above it, at p = 0.1 (600 rows), default is {c['cacheblend']['default_minus_cudnn_ms']:.2f} / "
-                      f"{c['prophetkv']['default_minus_cudnn_ms']:.2f} ms slower (medians "
-                      f"{sg(c['cacheblend']['median_difference_ms'])} / {sg(c['prophetkv']['median_difference_ms'])}).",
-                      norm)
+        self.assertIn(f"Above it, at p = 0.1 ({top_p_count(6005, 0.1)} selected, R = {rows[0.1]} rows), default is "
+                      f"{c['cacheblend']['default_minus_cudnn_ms']:.2f} / {c['prophetkv']['default_minus_cudnn_ms']:.2f} "
+                      f"ms slower (medians {sg(c['cacheblend']['median_difference_ms'])} / "
+                      f"{sg(c['prophetkv']['median_difference_ms'])}).", norm)
         # Earlier stored pairs: round 35 normal (auto = cuDNN then), round 36
         # loaded (0.05, 0.1), and the round-38 post-switch control (both default).
         pairs = [("timing_0.5b_n1_p0.02_auto.json", "timing_0.5b_n1_p0.02_default_attn.json"),
@@ -8299,11 +8302,11 @@ class TestStoredEvidence(unittest.TestCase):
 
         self.assertIn("On a calmer-load session still at the loaded profile (full 1.34–1.36× normal), 0.5B low-p "
                       "kernel pairs (`bench/lowp_kernel_pairs.py`, `lowp_kernel_pairs_0.5b.json`) give "
-                      "default-minus-cuDNN differences of −6.00 / −2.73 ms at p = 0.02 (120 rows), −0.69 / −0.70 at "
-                      "p = 0.05 (300) and +4.13 / +1.61 at p = 0.1 (600) for CacheBlend / ProphetKV (medians −6.06 / "
-                      "−2.72, −0.66 / −0.50, +3.03 / +4.29) — the sign the row-adaptive switch assumes, against "
-                      "−3.46 / −3.70 at normal speed and −0.85 / −0.96 and +4.32 / +3.49 in the earlier loaded pairs.",
-                      readme)
+                      "default-minus-cuDNN differences of −6.00 / −2.73 ms at p = 0.02 (120 selected tokens), −0.69 / "
+                      "−0.70 at p = 0.05 (300) and +4.13 / +1.61 at p = 0.1 (600) for CacheBlend / ProphetKV (medians "
+                      "−6.06 / −2.72, −0.66 / −0.50, +3.03 / +4.29) — the sign the row-adaptive switch assumes, "
+                      "against −3.46 / −3.70 at normal speed and −0.85 / −0.96 and +4.32 / +3.49 in the earlier loaded "
+                      "pairs.", readme)
 
 if __name__ == "__main__":
     unittest.main()
