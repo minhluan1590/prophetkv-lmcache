@@ -7284,12 +7284,16 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual((f"{S['0.5b']['0.02']['cacheblend'] - line(fs05, 120):.2f}",
                           f"{S['0.5b']['0.02']['prophetkv'] - line(fp02, 120):.2f}"), ("5.16", "5.20"))
 
-        b = (f"Basis. The fits (slopes, intercepts, R\u00b2) and the gaps quoted in this section and the 3B section above use the stored 2-dp summary "
-             f"`mean_ms` of each run, as `bench/cost_vs_timing.py` reads it; the p-sweep sections use the unrounded per-sample means (round-22 convention), "
-             f"and the residuals quoted from them (\"measured sample mean minus line\") are on that basis. Across the three sizes the two bases differ in "
-             f"the four- and six-point fits by at most {ds:.4f} ms per 1,000 in slope (3B ProphetKV four-point: {fs3['slope']:.3f} here against "
-             f"{fm3['slope']:.3f}), {di:.4f} ms in intercept ({fs3['intercept']:.3f} against {fm3['intercept']:.3f}) and {dr:.6f} in R\u00b2, and in the "
-             f"18 gaps by at most {dg:.3f} ms (3B p = 0.2: {g3s:+.2f} against {g3m:+.2f}). At 0.5B the four-point line gives {line(fm05, 300):.2f} ms at "
+        drk = max(fits, key=lambda k: abs(fits[k][1]["r2"] - fits[k][0]["r2"]))
+        self.assertEqual(drk, ("0.5b", "cacheblend", "4"))
+
+        b = (f"Basis. The fits (slopes, intercepts, R\u00b2), the gaps and the table time fractions quoted in this section and the 3B section above use "
+             f"the stored 2-dp summary `mean_ms` of each run, as `bench/cost_vs_timing.py` reads it; in the p-sweep sections the fit prose, the "
+             f"residuals (\"measured sample mean minus line\") and the gap column use the unrounded per-sample means (the mean of the per-call "
+             f"`samples_ms`, not the rounded summary). Across the three sizes the two bases differ in the four- and six-point fits by at most {ds:.4f} ms "
+             f"per 1,000 in slope (3B ProphetKV four-point: {fs3['slope']:.3f} here against {fm3['slope']:.3f}), {di:.4f} ms in intercept "
+             f"({fs3['intercept']:.3f} against {fm3['intercept']:.3f}) and {dr:.6f} in R\u00b2 (0.5B CacheBlend four-point), and in the 18 gaps by at "
+             f"most {dg:.3f} ms (3B p = 0.2: {g3s:+.2f} against {g3m:+.2f}). At 0.5B the four-point line gives {line(fm05, 300):.2f} ms at "
              f"p = 0.05 on the sample-mean fit (residual +{r05s:.2f}) and {line(fs05, 300):.2f} ms on the summary fit (+{r05f:.2f}); at p = 0.02 it is "
              f"17.32 on both, residuals +{r02:.2f} / +{r02p:.2f} either way.")
         self.assertIn(b, norm)
