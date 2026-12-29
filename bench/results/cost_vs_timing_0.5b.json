@@ -1,0 +1,238 @@
+{
+ "tool": "bench/cost_vs_timing.py",
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "num_layers": 24,
+ "check_layer": 1,
+ "C": 6005,
+ "Q": 45,
+ "warmups": 2,
+ "repeats": 20,
+ "torch": "2.12.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "full": {
+  "rows": 145200,
+  "pairs": 439302600
+ },
+ "files": [
+  "bench/results/timing_0.5b_n1_p0.02.json",
+  "bench/results/timing_0.5b_n1_p0.05.json",
+  "bench/results/timing_0.5b_n1_p0.1.json",
+  "bench/results/timing_0.5b_n1_p0.2.json",
+  "bench/results/timing_0.5b_n1_p0.3.json",
+  "bench/results/timing_0.5b_n1_p0.5.json"
+ ],
+ "probe": "bench/results/mask_position_musique_n30_p4.json",
+ "probe_example": 0,
+ "points": [
+  {
+   "p": 0.02,
+   "selected": 120,
+   "full_ms": 113.87,
+   "cacheblend_ms": 22.48,
+   "prophetkv_ms": 28.7,
+   "rows_frac": {
+    "cacheblend": 0.0678,
+    "prophetkv": 0.0347
+   },
+   "pairs_frac": {
+    "cacheblend": 0.0747,
+    "prophetkv": 0.0493
+   },
+   "time_frac": {
+    "cacheblend": 0.1974,
+    "prophetkv": 0.252
+   },
+   "mean_pos": {
+    "cacheblend": 2799.5,
+    "prophetkv": 4477.6
+   },
+   "pairs_frac_pos": {
+    "cacheblend": 0.0735,
+    "prophetkv": 0.059
+   }
+  },
+  {
+   "p": 0.05,
+   "selected": 300,
+   "full_ms": 114.89,
+   "cacheblend_ms": 25.42,
+   "prophetkv_ms": 31.7,
+   "rows_frac": {
+    "cacheblend": 0.0963,
+    "prophetkv": 0.0645
+   },
+   "pairs_frac": {
+    "cacheblend": 0.103,
+    "prophetkv": 0.0789
+   },
+   "time_frac": {
+    "cacheblend": 0.2213,
+    "prophetkv": 0.2759
+   },
+   "mean_pos": {
+    "cacheblend": 2946.8,
+    "prophetkv": 4645.7
+   },
+   "pairs_frac_pos": {
+    "cacheblend": 0.1022,
+    "prophetkv": 0.1058
+   }
+  },
+  {
+   "p": 0.1,
+   "selected": 600,
+   "full_ms": 113.29,
+   "cacheblend_ms": 29.24,
+   "prophetkv_ms": 35.91,
+   "rows_frac": {
+    "cacheblend": 0.1438,
+    "prophetkv": 0.114
+   },
+   "pairs_frac": {
+    "cacheblend": 0.1502,
+    "prophetkv": 0.1281
+   },
+   "time_frac": {
+    "cacheblend": 0.2581,
+    "prophetkv": 0.317
+   },
+   "mean_pos": {
+    "cacheblend": 3009.6,
+    "prophetkv": 4434.3
+   },
+   "pairs_frac_pos": {
+    "cacheblend": 0.1504,
+    "prophetkv": 0.175
+   }
+  },
+  {
+   "p": 0.2,
+   "selected": 1201,
+   "full_ms": 114.24,
+   "cacheblend_ms": 37.18,
+   "prophetkv_ms": 45.76,
+   "rows_frac": {
+    "cacheblend": 0.239,
+    "prophetkv": 0.2134
+   },
+   "pairs_frac": {
+    "cacheblend": 0.2447,
+    "prophetkv": 0.2267
+   },
+   "time_frac": {
+    "cacheblend": 0.3255,
+    "prophetkv": 0.4006
+   },
+   "mean_pos": {
+    "cacheblend": 3155.8,
+    "prophetkv": 4189.7
+   },
+   "pairs_frac_pos": {
+    "cacheblend": 0.2544,
+    "prophetkv": 0.3046
+   }
+  },
+  {
+   "p": 0.3,
+   "selected": 1801,
+   "full_ms": 114.67,
+   "cacheblend_ms": 51.51,
+   "prophetkv_ms": 59.77,
+   "rows_frac": {
+    "cacheblend": 0.3341,
+    "prophetkv": 0.3126
+   },
+   "pairs_frac": {
+    "cacheblend": 0.339,
+    "prophetkv": 0.3251
+   },
+   "time_frac": {
+    "cacheblend": 0.4492,
+    "prophetkv": 0.5212
+   }
+  },
+  {
+   "p": 0.5,
+   "selected": 3002,
+   "full_ms": 115.14,
+   "cacheblend_ms": 77.53,
+   "prophetkv_ms": 88.3,
+   "rows_frac": {
+    "cacheblend": 0.5243,
+    "prophetkv": 0.5111
+   },
+   "pairs_frac": {
+    "cacheblend": 0.5279,
+    "prophetkv": 0.5221
+   },
+   "time_frac": {
+    "cacheblend": 0.6734,
+    "prophetkv": 0.7669
+   }
+  }
+ ],
+ "fit": {
+  "cacheblend": {
+   "slope_ms_per_1000": 19.049,
+   "intercept_ms": 18.26,
+   "r2": 0.98755,
+   "slope_ms_per_1000_p10_plus": 20.606,
+   "intercept_ms_p10_plus": 14.845,
+   "r2_p10_plus": 0.99198
+  },
+  "prophetkv": {
+   "slope_ms_per_1000": 20.628,
+   "intercept_ms": 24.208,
+   "r2": 0.99066,
+   "slope_ms_per_1000_p10_plus": 22.165,
+   "intercept_ms_p10_plus": 20.841,
+   "r2_p10_plus": 0.99496
+  }
+ },
+ "mean_full_ms": 114.35,
+ "marginal": {
+  "rows_per_1000": {
+   "cacheblend": 23000,
+   "prophetkv": 24000
+  },
+  "rows_frac_per_1000": {
+   "cacheblend": 0.1584,
+   "prophetkv": 0.16529
+  },
+  "rows_ms_per_1000": {
+   "cacheblend": 18.11,
+   "prophetkv": 18.9
+  },
+  "pairs_per_1000_uniform": {
+   "cacheblend": 69069000.0,
+   "prophetkv": 72072000.0
+  },
+  "pairs_frac_per_1000_uniform": {
+   "cacheblend": 0.15722,
+   "prophetkv": 0.16406
+  },
+  "pairs_ms_per_1000_uniform": {
+   "cacheblend": 17.98,
+   "prophetkv": 18.76
+  }
+ },
+ "intercept_analytic": {
+  "rows": {
+   "cacheblend": 7085,
+   "prophetkv": 2160
+  },
+  "pairs": {
+   "cacheblend": 24543255,
+   "prophetkv": 13020480
+  },
+  "rows_ms": {
+   "cacheblend": 5.58,
+   "prophetkv": 1.7
+  },
+  "pairs_ms": {
+   "cacheblend": 6.39,
+   "prophetkv": 3.39
+  }
+ }
+}
