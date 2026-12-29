@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `3a46b4a` docs: test count 479
+- `4b1f1f4` docs: position bias across p = 0.02 / 0.05 / 0.1 / 0.2 — ProphetKV's lean peaks at p = 0.05–0.1, CacheBlend's rises monotonically
+- `4fa1855` bench: mask_position p-curve results — p = 0.02 / 0.05 / 0.1 / 0.2 on the same 30 examples per cell (Musique, WikiMQA)
+- `b842833` docs: fold round-39 fresh-eyes review (sign-p bound, Holm family, n=10/n=30 reconciliation, CacheBlend wording, 11.57 ms scope, qualifier pins)
+- `dfa043f` docs: refresh CHANGELOG snapshot (362 commits, through 506abb7)
 - `506abb7` docs: test count 478
 - `51d87c2` docs: position bias with 30 examples per cell — ProphetKV late in all 24 cells, CacheBlend's p = 0.2 lean grows with model size
 - `30844ef` bench: cell_tests keeps the plain float mean (round once from it)
