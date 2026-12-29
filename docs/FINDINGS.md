@@ -3018,6 +3018,118 @@ Reading:
   (2 C) (0.4999 at these C; stored to 6 dp, the value compared); rel_pos says
   nothing by itself about answer quality.
 
+**Position bias on a second sample (examples 30–59): the p-curve directions
+replicate, with ProphetKV's per-model means 0.007–0.013 higher than on the
+first sample** (`bench/mask_position.py --models
+Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 30 --start 30 --p
+0.02,0.05,0.1,0.2 --layouts raw,chat --out
+bench/results/mask_position_musique_ex30_n30_p4.json` and the same with
+`--dataset ../ref/cacheblend-ref/inputs/wikimqa_s.json --out
+bench/results/mask_position_wikimqa_ex30_n30_p4.json`; the probe, models,
+layouts and p of the p-curve section on the next 30 consecutive examples of
+each dataset, indices 30–59, none shared with examples 0–29). Per cell the
+sign test compares rel_pos with the example's own `uniform_rel_pos` as in the
+p-curve section (exact two-sided, `bench.stats.sign_test`; no ties).
+
+ProphetKV mean relative selected position on the second sample (uniform
+0.500), 30 examples per cell:
+
+| model | dataset | layout | p = 0.02 | p = 0.05 | p = 0.1 | p = 0.2 |
+|---|---|---:|---:|---:|---:|---:|
+| 0.5B | Musique | raw | 0.732 | 0.749 | 0.733 | 0.686 |
+| 0.5B | Musique | chat | 0.755 | 0.758 | 0.726 | 0.677 |
+| 1.5B | Musique | raw | 0.588 | 0.636 | 0.651 | 0.639 |
+| 1.5B | Musique | chat | 0.636 | 0.658 | 0.649 | 0.626 |
+| 3B | Musique | raw | 0.545 | 0.609 | 0.624 | 0.624 |
+| 3B | Musique | chat | 0.577 | 0.619 | 0.614 | 0.604 |
+| 0.5B | WikiMQA | raw | 0.731 | 0.747 | 0.732 | 0.690 |
+| 0.5B | WikiMQA | chat | 0.738 | 0.745 | 0.718 | 0.673 |
+| 1.5B | WikiMQA | raw | 0.579 | 0.632 | 0.654 | 0.642 |
+| 1.5B | WikiMQA | chat | 0.619 | 0.654 | 0.647 | 0.627 |
+| 3B | WikiMQA | raw | 0.543 | 0.610 | 0.628 | 0.629 |
+| 3B | WikiMQA | chat | 0.575 | 0.627 | 0.627 | 0.617 |
+
+CacheBlend mean relative selected position on the second sample (uniform
+0.500), 30 examples per cell:
+
+| model | dataset | layout | p = 0.02 | p = 0.05 | p = 0.1 | p = 0.2 |
+|---|---|---:|---:|---:|---:|---:|
+| 0.5B | Musique | raw | 0.509 | 0.518 | 0.527 | 0.546 |
+| 0.5B | Musique | chat | 0.499 | 0.512 | 0.525 | 0.543 |
+| 1.5B | Musique | raw | 0.506 | 0.521 | 0.540 | 0.563 |
+| 1.5B | Musique | chat | 0.497 | 0.514 | 0.533 | 0.556 |
+| 3B | Musique | raw | 0.533 | 0.549 | 0.571 | 0.588 |
+| 3B | Musique | chat | 0.511 | 0.533 | 0.556 | 0.577 |
+| 0.5B | WikiMQA | raw | 0.497 | 0.512 | 0.530 | 0.552 |
+| 0.5B | WikiMQA | chat | 0.490 | 0.504 | 0.526 | 0.547 |
+| 1.5B | WikiMQA | raw | 0.504 | 0.530 | 0.548 | 0.569 |
+| 1.5B | WikiMQA | chat | 0.488 | 0.519 | 0.543 | 0.564 |
+| 3B | WikiMQA | raw | 0.531 | 0.552 | 0.570 | 0.584 |
+| 3B | WikiMQA | chat | 0.513 | 0.539 | 0.556 | 0.573 |
+
+Reading:
+
+* ProphetKV is late in all 48 cells on the second sample too: rel_pos
+  0.543–0.758 (lowest WikiMQA 3B raw at p = 0.02, 0.5427; highest Musique 0.5B
+  chat at p = 0.05, 0.7585), sign p ≤ 5.8 × 10⁻⁸ in every cell (largest the
+  three 29/30 cells, all at p = 0.02: Musique 3B raw, WikiMQA 1.5B chat and
+  WikiMQA 3B raw; Holm over the 48 cells leaves the largest adjusted p at 1.7 × 10⁻⁷). All 30 examples lie above the expectation in 45 of the 48 cells (9
+  of 12 at p = 0.02, and 12 of 12 at each of p = 0.05, 0.1 and 0.2); the other
+  three have 29/30.
+
+* The p-curve shape repeats: rel_pos rises from p = 0.02 to p = 0.05 in all 12
+  cells (+0.004 to +0.068), the cell maximum sits at p = 0.05 (7 cells), 0.1
+  (3 cells) or 0.2 (2 cells: Musique 3B raw and WikiMQA 3B raw, which rise at
+  every step; no cell peaks at p = 0.02), and rel_pos falls from that maximum
+  to p = 0.2 in 10 of 12 cells (by 0.010 to 0.082). Per-model means at p =
+  0.02 / 0.05 / 0.1 / 0.2 (mean of the four cells): 0.5B 0.739 / 0.750 / 0.727
+  / 0.681; 1.5B 0.606 / 0.645 / 0.650 / 0.633; 3B 0.560 / 0.616 / 0.623 /
+  0.618: the peak is at p = 0.05 for 0.5B and at p = 0.1 for 1.5B and 3B, as
+  in the first sample.
+
+* Model size at each p: the per-model mean order 0.5B > 1.5B > 3B holds at all
+  four p, and the 0.5B range lies above the 1.5B range at every p (0.731–0.755
+  against 0.579–0.636 at p = 0.02). The 1.5B and 3B ranges are disjoint at p =
+  0.02, 0.05 and 0.1 (1.5B bottom 0.5795, 0.6318 and 0.6475 against 3B top
+  0.5770, 0.6266 and 0.6279) and overlap slightly at p = 0.2 (0.6260 against
+  0.6291); the first sample was disjoint at p = 0.05 and by only 0.0001 at p =
+  0.02.
+
+* CacheBlend's rel_pos rises monotonically with p in all 12 cells and its 3B
+  range lies above both others at every p (0.511–0.533 against 0.488–0.509 at
+  p = 0.02). Per-model means at p = 0.02 / 0.05 / 0.1 / 0.2 (0.5B / 1.5B /
+  3B): 0.499 / 0.499 / 0.522, 0.511 / 0.521 / 0.543, 0.527 / 0.541 / 0.563,
+  0.547 / 0.563 / 0.581. The sign test reaches p < 0.05 in 3 of 12 cells at p
+  = 0.02 (all at 3B), 10 of 12 at p = 0.05 (largest p 0.20), 12 of 12 at p =
+  0.1 (largest p 8.4 × 10⁻⁶; 27–30 of 30 examples above) and 12 of 12 at p =
+  0.2 (largest p 8.7 × 10⁻⁷; 28–30 above; 8 cells all 30/30 against 12 in the
+  first sample).
+
+* ProphetKV's set is later than CacheBlend's in all 48 cells: the within-cell
+  gap is 0.012–0.255 at p = 0.02 (the two 3B raw cells, effectively tied at
+  0.007 and 0.001 in the first sample, are 0.0124 and 0.0115 here),
+  0.059–0.246 at p = 0.05, 0.053–0.205 at p = 0.1 and 0.027–0.139 at p = 0.2.
+
+* Sample-to-sample shift: ProphetKV's 12 per-model means (model × p) are all
+  higher than on examples 0–29, by 0.007 to 0.013 (e.g. 0.5B at p = 0.05:
+  0.750 against 0.737; 0.5B at p = 0.2: 0.681 against 0.668), and 40 of 48
+  cell means are higher (by up to 0.030; the other 8 are lower by up to
+  0.006). CacheBlend's per-model means differ by −0.006 to +0.004: lower at
+  0.5B and 3B at all four p (by 0.003 to 0.006) and higher at 1.5B at all four
+  p (by 0.0005 to 0.004).
+
+* Scope: 30 consecutive examples per cell (Musique 30–59; WikiMQA 30–59; none
+  shared with the 0–29 first sample; not a random sample), one GPU,
+  deterministic selections (no timing recorded); the sign tests treat examples
+  as independent, and the 30 examples are shared across p within a cell, so
+  the cells are not independent either; C varies 5,489–6,763 (Musique) and
+  5,675–7,020 (WikiMQA), Q 16–61 and 16–60; the uniform expectation is each
+  example's exact (C − 1) / (2 C) (0.4999 at these C; stored to 6 dp, the
+  value compared); rel_pos says nothing by itself about answer quality; same
+  checkpoints and GPU as the first sample, so this repeats the probe on new
+  examples, not a new engine.
+
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,
 `bench/first_token_probe.py`; paired tables from

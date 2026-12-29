@@ -4977,5 +4977,313 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(rp, readme)
 
 
+    def test_mask_position_replication_matches_json(self):
+        """Selection-position probe on a second sample (examples 30–59) across
+        p = 0.02 / 0.05 / 0.1 / 0.2: metadata, disjointness from the first
+        sample, tables, bullets, README sentence."""
+        from bench.mask_position import cell_tests, summarize
+        from bench.stats import holm
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        M = ["0.5B", "1.5B", "3B"]
+        L = ["raw", "chat"]
+        P = ["0.02", "0.05", "0.1", "0.2"]
+        RULES = ["prophetkv", "cacheblend"]
+        DS = ("Musique", "WikiMQA")
+        data, pri, tests, tests_pri = {}, {}, {}, {}
+        for name, key in (("Musique", "musique"), ("WikiMQA", "wikimqa")):
+            d = _load(f"mask_position_{key}_ex30_n30_p4.json")
+            pr = _load(f"mask_position_{key}_n30_p4.json")
+            data[name], pri[name] = d, pr
+            self.assertEqual(d["tool"], "bench/mask_position.py")
+            self.assertEqual((d["n"], d["start"], d["p"], d["layouts"], d["check_layer"], d["rules"]),
+                             (30, 30, [0.02, 0.05, 0.1, 0.2], ["raw", "chat"], 1, ["prophetkv", "cacheblend"]))
+            self.assertEqual((d["torch"], d["gpu"]),
+                             ("2.12.1+cu130", "NVIDIA GeForce RTX 5080 Laptop GPU"))
+            self.assertTrue(d["dataset"].endswith("musique_s.json" if name == "Musique" else "wikimqa_s.json"))
+            self.assertEqual(sorted(d["models"]), ["0.5B", "1.5B", "3B"])
+            tests[name] = {}
+            tests_pri[name] = {}
+            for tag in M:
+                m = d["models"][tag]
+                self.assertEqual(m["model"], f"Qwen/Qwen2.5-{tag}-Instruct")
+                self.assertEqual(len(m["examples"]), 60)
+                for layout in L:
+                    self.assertEqual([e["index"] for e in m["examples"] if e["layout"] == layout],
+                                     list(range(30, 60)))
+                self.assertEqual(m["summary"], summarize(m["examples"], L, [0.02, 0.05, 0.1, 0.2]))
+                tests[name][tag] = cell_tests(m["examples"], L, [0.02, 0.05, 0.1, 0.2])
+                tests_pri[name][tag] = cell_tests(pr["models"][tag]["examples"], L, [0.02, 0.05, 0.1, 0.2])
+                for layout in L:
+                    for rule in RULES:
+                        for pk in P:
+                            c = tests[name][tag][layout][rule][pk]
+                            self.assertEqual(c["n"], 30)
+                            self.assertEqual(round(c["rel_pos"]["mean"], 4),
+                                             m["summary"][layout][rule][pk]["rel_pos"])
+                            self.assertEqual(round(c["allow_frac"]["mean"], 4),
+                                             m["summary"][layout][rule][pk]["allow_frac"])
+                # the replication sample (30–59) is disjoint from the first (0–29)
+                self.assertEqual({e["index"] for e in pr["models"][tag]["examples"]}, set(range(30)))
+                self.assertEqual({e["index"] for e in m["examples"]} & set(range(30)), set())
+            ref = [(e["layout"], e["index"], e["C"], e["Q"]) for e in d["models"]["0.5B"]["examples"]]
+            for tag in ("1.5B", "3B"):
+                self.assertEqual([(e["layout"], e["index"], e["C"], e["Q"])
+                                  for e in d["models"][tag]["examples"]], ref)
+
+        def T(ds, tag, l, rule, pk):
+            return tests[ds][tag][l][rule][pk]["rel_pos"]
+
+        def TP(ds, tag, l, rule, pk):
+            return tests_pri[ds][tag][l][rule][pk]["rel_pos"]
+
+        def sci(x):
+            m, e = f"{x:.1e}".split("e")
+            sup = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+            return f"{m} × 10{str(int(e)).translate(sup)}"
+
+        def pm(x):
+            return f"{x:+.3f}".replace("-", "\u2212")
+
+        order = [(tag, ds, l) for ds in DS for tag in M for l in L]
+        for rule in RULES:
+            for tag, ds, l in order:
+                row = (f"| {tag} | {ds} | {l} | "
+                       + " | ".join(f"{T(ds, tag, l, rule, pk)['mean']:.3f}" for pk in P) + " |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+
+        cells = [(ds, tag, l) for ds in DS for tag in M for l in L]
+        pkv_all = [T(ds, tag, l, "prophetkv", pk)["mean"] for ds, tag, l in cells for pk in P]
+        pkv_min, pkv_max = min(pkv_all), max(pkv_all)
+        mincell = min(((ds, tag, l, pk) for ds, tag, l in cells for pk in P),
+                      key=lambda k: T(*k[:3], "prophetkv", k[3])["mean"])
+        maxcell = max(((ds, tag, l, pk) for ds, tag, l in cells for pk in P),
+                      key=lambda k: T(*k[:3], "prophetkv", k[3])["mean"])
+        self.assertEqual(mincell, ("WikiMQA", "3B", "raw", "0.02"))
+        self.assertEqual(maxcell, ("Musique", "0.5B", "chat", "0.05"))
+        self.assertEqual((f"{pkv_min:.3f}", f"{pkv_max:.3f}"), ("0.543", "0.758"))
+        pkv_ps = [T(ds, tag, l, "prophetkv", pk)["sign_p"] for ds, tag, l in cells for pk in P]
+        pkv_pmax = max(pkv_ps)
+        pkv_holm_max = max(holm(pkv_ps))
+        # every cell has at least 29 of 30 above; the three 29/30 cells are all
+        # at p = 0.02 and carry the largest sign p (29/30: p = 62 / 2**30)
+        part = [(ds, tag, l, pk, T(ds, tag, l, "prophetkv", pk)["above"]) for ds, tag, l in cells for pk in P
+                if T(ds, tag, l, "prophetkv", pk)["above"] != 30]
+        self.assertEqual(len(part), 3)
+        self.assertTrue(all(c[4] == 29 and c[3] == "0.02" for c in part))
+        self.assertEqual({c[0] for c in part}, set(DS))
+        n29 = part
+        n29_desc = ", ".join(f"{c[0]} {c[1]} {c[2]}" for c in n29[:-1]) + f" and {n29[-1][0]} {n29[-1][1]} {n29[-1][2]}"
+        self.assertEqual(n29_desc, "Musique 3B raw, WikiMQA 1.5B chat and WikiMQA 3B raw")
+        for c in part:
+            self.assertEqual(T(*c[:3], "prophetkv", c[3])["sign_p"], pkv_pmax)
+        self.assertAlmostEqual(pkv_pmax, 62 / 2 ** 30, places=15)
+        self.assertEqual(pkv_holm_max, 3 * pkv_pmax)
+        all30 = {pk: sum(1 for ds, tag, l in cells if T(ds, tag, l, "prophetkv", pk)["above"] == 30) for pk in P}
+        self.assertEqual(all30, {"0.02": 9, "0.05": 12, "0.1": 12, "0.2": 12})
+        self.assertEqual(sum(all30.values()), 45)
+
+        # p-curve shape on the second sample
+        rises = {(ds, tag, l): T(ds, tag, l, "prophetkv", "0.05")["mean"] - T(ds, tag, l, "prophetkv", "0.02")["mean"]
+                 for ds, tag, l in cells}
+        self.assertTrue(all(v > 0 for v in rises.values()))
+        self.assertEqual((f"{min(rises.values()):.3f}", f"{max(rises.values()):.3f}"), ("0.004", "0.068"))
+        peak = {k: P[max(range(4), key=lambda i: T(*k, "prophetkv", P[i])["mean"])] for k in cells}
+        peak_counts = {pk: sum(1 for k in cells if peak[k] == pk) for pk in P}
+        self.assertEqual(peak_counts, {"0.02": 0, "0.05": 7, "0.1": 3, "0.2": 2})
+        peak_02 = [k for k in cells if peak[k] == "0.2"]
+        self.assertEqual(peak_02, [("Musique", "3B", "raw"), ("WikiMQA", "3B", "raw")])
+        for k in peak_02:
+            v = [T(*k, "prophetkv", pk)["mean"] for pk in P]
+            self.assertTrue(all(v[i] < v[i + 1] for i in range(3)))
+        drops = [T(ds, tag, l, "prophetkv", "0.2")["mean"]
+                 - max(T(ds, tag, l, "prophetkv", pk)["mean"] for pk in P) for ds, tag, l in cells]
+        neg_d = [d for d in drops if d < 0]
+        self.assertEqual(len(neg_d), 10)
+        self.assertEqual((f"{min(-d for d in neg_d):.3f}", f"{max(-d for d in neg_d):.3f}"), ("0.010", "0.082"))
+
+        def fourmean(tbl, pk, rule, tag):
+            return sum(tbl(ds, tag, l, rule, pk)["mean"] for ds in DS for l in L) / 4.0
+
+        def rng(tbl, pk, rule, tag):
+            v = [tbl(ds, tag, l, rule, pk)["mean"] for ds in DS for l in L]
+            return min(v), max(v)
+
+        pkv_means = {pk: [fourmean(T, pk, "prophetkv", t) for t in M] for pk in P}
+        pkv_ranges = {(pk, t): rng(T, pk, "prophetkv", t) for pk in P for t in M}
+        pri_pkv_means = {pk: [fourmean(TP, pk, "prophetkv", t) for t in M] for pk in P}
+        self.assertEqual([f"{pkv_means[pk][i]:.3f}" for pk in P for i in range(3)],
+                         ["0.739", "0.606", "0.560", "0.750", "0.645", "0.616",
+                          "0.727", "0.650", "0.623", "0.681", "0.633", "0.618"])
+        for pk in P:
+            self.assertTrue(pkv_means[pk][0] > pkv_means[pk][1] > pkv_means[pk][2])
+        for pk in P:
+            self.assertGreater(pkv_ranges[(pk, "0.5B")][0], pkv_ranges[(pk, "1.5B")][1])
+        d3 = {}
+        for pk in P:
+            a = pkv_ranges[(pk, "1.5B")][0]
+            b = pkv_ranges[(pk, "3B")][1]
+            d3[pk] = (a, b, a > b)
+        self.assertTrue(all(d3[pk][2] for pk in ("0.02", "0.05", "0.1")))
+        self.assertFalse(d3["0.2"][2])
+        d3p = {}
+        for pk in P:
+            a = rng(TP, pk, "prophetkv", "1.5B")[0]
+            b = rng(TP, pk, "prophetkv", "3B")[1]
+            d3p[pk] = (a, b, a - b)
+        self.assertEqual(f"{d3p['0.02'][2]:.4f}", "0.0001")
+        self.assertGreater(d3p["0.05"][2], 0)
+
+        cb_means = {pk: [fourmean(T, pk, "cacheblend", t) for t in M] for pk in P}
+        pri_cb_means = {pk: [fourmean(TP, pk, "cacheblend", t) for t in M] for pk in P}
+        cb_ranges = {(pk, t): rng(T, pk, "cacheblend", t) for pk in P for t in M}
+        self.assertEqual([f"{cb_means[pk][i]:.3f}" for pk in P for i in range(3)],
+                         ["0.499", "0.499", "0.522", "0.511", "0.521", "0.543",
+                          "0.527", "0.541", "0.563", "0.547", "0.563", "0.581"])
+        cb_inc = sum(1 for ds, tag, l in cells
+                     if all(T(ds, tag, l, "cacheblend", P[i])["mean"] < T(ds, tag, l, "cacheblend", P[i + 1])["mean"]
+                            for i in range(3)))
+        self.assertEqual(cb_inc, 12)
+        for pk in P:
+            self.assertGreater(cb_ranges[(pk, "3B")][0], cb_ranges[(pk, "0.5B")][1])
+            self.assertGreater(cb_ranges[(pk, "3B")][0], cb_ranges[(pk, "1.5B")][1])
+        cb_sig = {pk: sum(1 for ds, tag, l in cells if T(ds, tag, l, "cacheblend", pk)["sign_p"] < 0.05) for pk in P}
+        self.assertEqual(cb_sig, {"0.02": 3, "0.05": 10, "0.1": 12, "0.2": 12})
+        cb_maxp = {pk: max(T(ds, tag, l, "cacheblend", pk)["sign_p"] for ds, tag, l in cells) for pk in P}
+        cb_above_min = {pk: min(T(ds, tag, l, "cacheblend", pk)["above"] for ds, tag, l in cells) for pk in P}
+        cb_above_max = {pk: max(T(ds, tag, l, "cacheblend", pk)["above"] for ds, tag, l in cells) for pk in P}
+        cb_all30 = {pk: sum(1 for ds, tag, l in cells if T(ds, tag, l, "cacheblend", pk)["above"] == 30) for pk in P}
+        self.assertEqual(cb_all30, {"0.02": 0, "0.05": 2, "0.1": 6, "0.2": 8})
+        sig02 = [(ds, tag, l) for ds, tag, l in cells if T(ds, tag, l, "cacheblend", "0.02")["sign_p"] < 0.05]
+        self.assertEqual(len(sig02), 3)
+        sig02_tags = " and ".join(t for t in M if any(tag == t for _, tag, _ in sig02))
+        self.assertEqual(sig02_tags, "3B")
+        cb02_other = (min(cb_ranges[("0.02", "0.5B")][0], cb_ranges[("0.02", "1.5B")][0]),
+                      max(cb_ranges[("0.02", "0.5B")][1], cb_ranges[("0.02", "1.5B")][1]))
+
+        gaps = {pk: {k: T(*k, "prophetkv", pk)["mean"] - T(*k, "cacheblend", pk)["mean"] for k in cells} for pk in P}
+        self.assertTrue(all(g > 0 for pk in P for g in gaps[pk].values()))
+        gap02_3b_raw = {ds: gaps["0.02"][(ds, "3B", "raw")] for ds in DS}
+
+        # per-model means, second sample minus first sample
+        pkv_diff = [pkv_means[pk][i] - pri_pkv_means[pk][i] for pk in P for i in range(3)]
+        cb_diff = [cb_means[pk][i] - pri_cb_means[pk][i] for pk in P for i in range(3)]
+        cb_diff_by_tag = {t: [cb_means[pk][i] - pri_cb_means[pk][i] for pk in P] for i, t in enumerate(M)}
+        self.assertTrue(all(d > 0 for d in pkv_diff))
+        self.assertEqual((f"{min(pkv_diff):.3f}", f"{max(pkv_diff):.3f}"), ("0.007", "0.013"))
+        self.assertTrue(all(d < 0 for d in cb_diff_by_tag["0.5B"] + cb_diff_by_tag["3B"]))
+        self.assertTrue(all(d > 0 for d in cb_diff_by_tag["1.5B"]))
+        cb_lo = min(-d for d in cb_diff_by_tag["0.5B"] + cb_diff_by_tag["3B"])
+        cb_hi = max(-d for d in cb_diff_by_tag["0.5B"] + cb_diff_by_tag["3B"])
+        cell_diff_pkv = [T(ds, tag, l, "prophetkv", pk)["mean"] - TP(ds, tag, l, "prophetkv", pk)["mean"]
+                         for ds, tag, l in cells for pk in P]
+        self.assertEqual(sum(1 for d in cell_diff_pkv if d > 0), 40)
+
+        cr = {}
+        for ds in DS:
+            ex = data[ds]["models"]["0.5B"]["examples"]
+            cr[ds] = (min(e["C"] for e in ex), max(e["C"] for e in ex),
+                      min(e["Q"] for e in ex), max(e["Q"] for e in ex))
+        self.assertEqual(cr["Musique"], (5489, 6763, 16, 61))
+        self.assertEqual(cr["WikiMQA"], (5675, 7020, 16, 60))
+
+        heading = ("**Position bias on a second sample (examples 30–59): the p-curve directions replicate, "
+                   "with ProphetKV's per-model means 0.007–0.013 higher than on the first sample**")
+        self.assertEqual(norm.count(heading), 1)
+        body = ("(`bench/mask_position.py --models Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,"
+                "Qwen/Qwen2.5-3B-Instruct --dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 30 --start 30 --p "
+                "0.02,0.05,0.1,0.2 --layouts raw,chat --out bench/results/mask_position_musique_ex30_n30_p4.json` and the "
+                "same with `--dataset ../ref/cacheblend-ref/inputs/wikimqa_s.json --out "
+                "bench/results/mask_position_wikimqa_ex30_n30_p4.json`; the probe, models, layouts and p of the p-curve "
+                "section on the next 30 consecutive examples of each dataset, indices 30–59, none shared with examples "
+                "0–29). Per cell the sign test compares rel_pos with the example's own `uniform_rel_pos` as in the p-curve "
+                "section (exact two-sided, `bench.stats.sign_test`; no ties).")
+        self.assertIn(heading + " " + body, norm)
+        self.assertEqual(norm.count("ProphetKV mean relative selected position on the second sample (uniform 0.500), 30 examples per cell:"), 1)
+        self.assertEqual(norm.count("CacheBlend mean relative selected position on the second sample (uniform 0.500), 30 examples per cell:"), 1)
+
+        b1 = (
+            f"ProphetKV is late in all 48 cells on the second sample too: rel_pos {pkv_min:.3f}–{pkv_max:.3f} (lowest "
+            f"{mincell[0]} {mincell[1]} {mincell[2]} at p = {mincell[3]}, {pkv_min:.4f}; highest {maxcell[0]} {maxcell[1]} "
+            f"{maxcell[2]} at p = {maxcell[3]}, {pkv_max:.4f}), sign p ≤ {sci(pkv_pmax)} in every cell (largest the "
+            f"three 29/30 cells, all at p = 0.02: {n29_desc}; Holm over the 48 cells leaves the largest adjusted p at "
+            f"{sci(pkv_holm_max)}). All 30 examples lie above the expectation in {sum(all30.values())} of the 48 cells "
+            f"({all30['0.02']} of 12 at p = 0.02, and 12 of 12 at each of p = 0.05, 0.1 and 0.2); the other three have 29/30.")
+        self.assertIn(b1, norm)
+        b2 = (
+            f"The p-curve shape repeats: rel_pos rises from p = 0.02 to p = 0.05 in all 12 cells (+{min(rises.values()):.3f} "
+            f"to +{max(rises.values()):.3f}), the cell maximum sits at p = 0.05 ({peak_counts['0.05']} cells), 0.1 "
+            f"({peak_counts['0.1']} cells) or 0.2 ({peak_counts['0.2']} cells: " + " and ".join(f"{k[0]} {k[1]} {k[2]}" for k in peak_02)
+            + f", which rise at every step; no cell peaks at p = 0.02), and rel_pos falls from that maximum to p = 0.2 in "
+            f"{len(neg_d)} of 12 cells (by {min(-d for d in neg_d):.3f} to {max(-d for d in neg_d):.3f}). Per-model means at "
+            f"p = 0.02 / 0.05 / 0.1 / 0.2 (mean of the four cells): 0.5B "
+            f"{pkv_means['0.02'][0]:.3f} / {pkv_means['0.05'][0]:.3f} / {pkv_means['0.1'][0]:.3f} / {pkv_means['0.2'][0]:.3f}; "
+            f"1.5B {pkv_means['0.02'][1]:.3f} / {pkv_means['0.05'][1]:.3f} / {pkv_means['0.1'][1]:.3f} / {pkv_means['0.2'][1]:.3f}; "
+            f"3B {pkv_means['0.02'][2]:.3f} / {pkv_means['0.05'][2]:.3f} / {pkv_means['0.1'][2]:.3f} / {pkv_means['0.2'][2]:.3f}: "
+            f"the peak is at p = 0.05 for 0.5B and at p = 0.1 for 1.5B and 3B, as in the first sample.")
+        self.assertIn(b2, norm)
+        b3 = (
+            f"Model size at each p: the per-model mean order 0.5B > 1.5B > 3B holds at all four p, and the 0.5B range lies "
+            f"above the 1.5B range at every p ({pkv_ranges[('0.02', '0.5B')][0]:.3f}–{pkv_ranges[('0.02', '0.5B')][1]:.3f} "
+            f"against {pkv_ranges[('0.02', '1.5B')][0]:.3f}–{pkv_ranges[('0.02', '1.5B')][1]:.3f} at p = 0.02). The 1.5B and 3B "
+            f"ranges are disjoint at p = 0.02, 0.05 and 0.1 (1.5B bottom {d3['0.02'][0]:.4f}, {d3['0.05'][0]:.4f} and "
+            f"{d3['0.1'][0]:.4f} against 3B top {d3['0.02'][1]:.4f}, {d3['0.05'][1]:.4f} and {d3['0.1'][1]:.4f}) and overlap "
+            f"slightly at p = 0.2 ({d3['0.2'][0]:.4f} against {d3['0.2'][1]:.4f}); the first sample was disjoint at p = 0.05 "
+            f"and by only {d3p['0.02'][2]:.4f} at p = 0.02.")
+        self.assertIn(b3, norm)
+        b4 = (
+            f"CacheBlend's rel_pos rises monotonically with p in all {cb_inc} cells and its 3B range lies above both others at "
+            f"every p ({cb_ranges[('0.02', '3B')][0]:.3f}–{cb_ranges[('0.02', '3B')][1]:.3f} against {cb02_other[0]:.3f}–"
+            f"{cb02_other[1]:.3f} at p = 0.02). Per-model means at p = 0.02 / 0.05 / 0.1 / 0.2 (0.5B / 1.5B / 3B): "
+            f"{cb_means['0.02'][0]:.3f} / {cb_means['0.02'][1]:.3f} / {cb_means['0.02'][2]:.3f}, {cb_means['0.05'][0]:.3f} / "
+            f"{cb_means['0.05'][1]:.3f} / {cb_means['0.05'][2]:.3f}, {cb_means['0.1'][0]:.3f} / {cb_means['0.1'][1]:.3f} / "
+            f"{cb_means['0.1'][2]:.3f}, {cb_means['0.2'][0]:.3f} / {cb_means['0.2'][1]:.3f} / {cb_means['0.2'][2]:.3f}. The sign "
+            f"test reaches p < 0.05 in {cb_sig['0.02']} of 12 cells at p = 0.02 (all at {sig02_tags}), {cb_sig['0.05']} of 12 at "
+            f"p = 0.05 (largest p {cb_maxp['0.05']:.2f}), 12 of 12 at p = 0.1 (largest p {sci(cb_maxp['0.1'])}; "
+            f"{cb_above_min['0.1']}–{cb_above_max['0.1']} of 30 examples above) and 12 of 12 at p = 0.2 (largest p "
+            f"{sci(cb_maxp['0.2'])}; {cb_above_min['0.2']}–{cb_above_max['0.2']} above; {cb_all30['0.2']} cells all 30/30 "
+            f"against 12 in the first sample).")
+        self.assertIn(b4, norm)
+        b5 = (
+            f"ProphetKV's set is later than CacheBlend's in all 48 cells: the within-cell gap is {min(gaps['0.02'].values()):.3f}–"
+            f"{max(gaps['0.02'].values()):.3f} at p = 0.02 (the two 3B raw cells, effectively tied at 0.007 and 0.001 in the "
+            f"first sample, are {gap02_3b_raw['Musique']:.4f} and {gap02_3b_raw['WikiMQA']:.4f} here), "
+            f"{min(gaps['0.05'].values()):.3f}–{max(gaps['0.05'].values()):.3f} at p = 0.05, "
+            f"{min(gaps['0.1'].values()):.3f}–{max(gaps['0.1'].values()):.3f} at p = 0.1 and "
+            f"{min(gaps['0.2'].values()):.3f}–{max(gaps['0.2'].values()):.3f} at p = 0.2.")
+        self.assertIn(b5, norm)
+        b6 = (
+            f"Sample-to-sample shift: ProphetKV's 12 per-model means (model × p) are all higher than on examples 0–29, by "
+            f"{min(pkv_diff):.3f} to {max(pkv_diff):.3f} (e.g. 0.5B at p = 0.05: {pkv_means['0.05'][0]:.3f} against "
+            f"{pri_pkv_means['0.05'][0]:.3f}; 0.5B at p = 0.2: {pkv_means['0.2'][0]:.3f} against {pri_pkv_means['0.2'][0]:.3f}), "
+            f"and {sum(1 for d in cell_diff_pkv if d > 0)} of 48 cell means are higher (by up to {max(cell_diff_pkv):.3f}; the "
+            f"other {sum(1 for d in cell_diff_pkv if d <= 0)} are lower by up to {-min(cell_diff_pkv):.3f}). CacheBlend's "
+            f"per-model means differ by {pm(min(cb_diff))} to {pm(max(cb_diff))}: lower at 0.5B and 3B at all four p (by "
+            f"{cb_lo:.3f} to {cb_hi:.3f}) and higher at 1.5B at all four p (by {min(cb_diff_by_tag['1.5B']):.4f} to "
+            f"{max(cb_diff_by_tag['1.5B']):.3f}).")
+        self.assertIn(b6, norm)
+        b7 = (
+            f"Scope: 30 consecutive examples per cell (Musique 30–59; WikiMQA 30–59; none shared with the 0–29 first "
+            f"sample; not a random sample), one GPU, deterministic selections (no timing recorded); the sign tests treat "
+            f"examples as independent, and the 30 examples are shared across p within a cell, so the cells are not "
+            f"independent either; C varies {cr['Musique'][0]:,}–{cr['Musique'][1]:,} (Musique) and "
+            f"{cr['WikiMQA'][0]:,}–{cr['WikiMQA'][1]:,} (WikiMQA), Q {cr['Musique'][2]}–{cr['Musique'][3]} and "
+            f"{cr['WikiMQA'][2]}–{cr['WikiMQA'][3]}; the uniform expectation is each example's exact (C − 1) / (2 C) "
+            f"(0.4999 at these C; stored to 6 dp, the value compared); rel_pos says nothing by itself about answer quality; "
+            f"same checkpoints and GPU as the first sample, so this repeats the probe on new examples, not a new engine.")
+        self.assertIn(b7, norm)
+        rp2 = (
+            f"On the next 30 examples of each dataset (indices 30–59; `mask_position_musique_ex30_n30_p4.json`, "
+            f"`mask_position_wikimqa_ex30_n30_p4.json`) the same probe gives the same directions: ProphetKV is late in all "
+            f"48 cells ({pkv_min:.3f}–{pkv_max:.3f}, sign p < 0.001), its per-model means "
+            f"{pkv_means['0.02'][0]:.3f} / {pkv_means['0.05'][0]:.3f} / {pkv_means['0.1'][0]:.3f} / {pkv_means['0.2'][0]:.3f} "
+            f"(0.5B), {pkv_means['0.02'][1]:.3f} / {pkv_means['0.05'][1]:.3f} / {pkv_means['0.1'][1]:.3f} / "
+            f"{pkv_means['0.2'][1]:.3f} (1.5B) and {pkv_means['0.02'][2]:.3f} / {pkv_means['0.05'][2]:.3f} / "
+            f"{pkv_means['0.1'][2]:.3f} / {pkv_means['0.2'][2]:.3f} (3B) are {min(pkv_diff):.3f}–{max(pkv_diff):.3f} above "
+            f"those of examples 0–29 and peak at p = 0.05 (0.5B) and p = 0.1 (1.5B, 3B), CacheBlend's rel_pos rises "
+            f"monotonically in all 12 cells with 3B latest at every p, and ProphetKV is later than CacheBlend in all 48 cells.")
+        self.assertIn(rp2, readme)
+
 if __name__ == "__main__":
     unittest.main()
