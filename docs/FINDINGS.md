@@ -2732,6 +2732,67 @@ Reading:
 * The expected gain is the one measured back-to-back in rounds 35–36: default faster by 3.46 / 3.70 ms at p = 0.02 (normal session) and 0.85 / 0.96 ms at p = 0.05; this session was loaded, so its absolute times do not measure the gain. Nothing changes for R > 400 or for the 1.5B / 3B head shapes (cuDNN faster at every measured shape); the threshold 400 sits between the measured default win at 345 rows and the cuDNN win at 645 rows.
 * Scope: one example, one GPU, 20 repeats, loaded session; the auto and default runs of a pair are back to back in the same session.
 
+**Forced-kernel pairs on the current engine at 0.5B, p = 0.05 and p = 0.1: the
+crossover replicates in a second loaded-profile session, and auto lands on
+the kernel the row-adaptive rule names** (`bench/timing.py --model
+Qwen/Qwen2.5-0.5B-Instruct --dataset ../ref/cacheblend-ref/inputs/musique_s.json
+--n 1 --start 0 --modes full,cacheblend,prophetkv --warmups 2 --repeats 20 --p
+0.05 --masked-attention {cudnn,default,auto}` and the same with `--p 0.1`;
+`bench/results/timing_0.5b_n1_p{0.05,0.1}_kernel_{cudnn,default,auto}.json`;
+Musique example 0, C = 6,005, Q = 45, R = 345 / 645 rows, 20 samples per mode;
+at each p the three runs went cudnn, default, auto back to back).
+`--masked-attention cudnn` forces the cuDNN kernel on every shape
+(`masked_attention="cudnn"`, added for this check): after the row-adaptive
+switch `auto` takes the default kernel at p = 0.05 (R = 345 ≤ 400) and cuDNN
+at p = 0.1, so the cuDNN path at R = 345 can only be timed with the kernel
+forced.  Mean ms per mode:
+
+| p | run | full ms | CacheBlend ms | ProphetKV ms | chunks ms | R* CacheBlend | R* ProphetKV | ProphetKV peak MB |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.05 | `--masked-attention cudnn` | 155.63 | 29.09 | 39.31 | 192.44 | 1.52 | 1.65 | 1175.1 |
+| 0.05 | `--masked-attention default` | 155.70 | 28.54 | 37.98 | 193.70 | 1.52 | 1.65 | 1178.5 |
+| 0.05 | `--masked-attention auto` | 156.25 | 28.63 | 38.13 | 194.22 | 1.52 | 1.64 | 1178.5 |
+| 0.1 | `--masked-attention cudnn` | 156.51 | 37.46 | 48.89 | 194.30 | 1.63 | 1.81 | 1183.9 |
+| 0.1 | `--masked-attention default` | 156.83 | 41.60 | 52.61 | 193.98 | 1.68 | 1.86 | 1190.3 |
+| 0.1 | `--masked-attention auto` | 157.20 | 37.86 | 48.48 | 193.93 | 1.63 | 1.78 | 1183.9 |
+
+Reading:
+
+* Session: full prefill runs 155.63–157.20 ms, the loaded profile of rounds
+  36 and 38 (155.62–158.78 ms), not the ~115 ms of round 35 — the machine
+  was not at normal speed in this session either (load average 6–9 on 24
+  cores during the runs).  This is therefore a replication of the round-36
+  crossover in a new session with the kernel forced, not the normal-speed
+  re-check; that re-check stays open.
+* At p = 0.05 (R = 345) the default kernel is again faster: by 0.55 ms on
+  CacheBlend (28.54 against 29.09 ms; 0.98x of the cuDNN time) and 1.33 ms
+  on ProphetKV (37.98 against 39.31 ms; 0.97x); round 36 measured 0.85 /
+  0.96 ms.  The controls move little (full +0.07 ms = +0.04 %, chunks
+  +1.26 ms = +0.65 %), and the order of the pair (cudnn then default) puts
+  that drift against the default run, so the saving is not a drift artefact.
+* At p = 0.1 (R = 645) cuDNN is again faster: the default kernel is 4.14 ms
+  slower on CacheBlend (41.60 against 37.46 ms; 1.11x the cuDNN time) and
+  3.72 ms slower on ProphetKV (52.61 against 48.89 ms; 1.08x); round 36
+  measured 4.32 / 3.49 ms.  Controls: full +0.32 ms (+0.20 %), chunks
+  −0.32 ms (−0.16 %).
+* auto lands on the kernel the row-adaptive rule names.  At p = 0.05 auto
+  matches the default run (difference from default: CacheBlend +0.09 ms,
+  ProphetKV +0.15 ms; ProphetKV peak 1178.5 MB, the default-path value,
+  against 1175.1 MB with cuDNN forced).  At p = 0.1 auto matches the cuDNN
+  run (difference from cuDNN: CacheBlend +0.40 ms, ProphetKV −0.41 ms;
+  peak 1183.9 MB, the cuDNN value, against 1190.3 MB on the default path).
+* In break-even terms (`R* = chunks / (full − mode)`): at p = 0.05 cuDNN
+  1.52 / 1.65 and default 1.52 / 1.65 queries (default − cuDNN +0.002 /
+  −0.009); at p = 0.1 cuDNN 1.63 / 1.81 and default 1.68 / 1.86 (+0.051 /
+  +0.056) (CacheBlend / ProphetKV) — the same directions as the round-43
+  set-1 pairs.
+* Scope: one example (Musique example 0), one GPU, 20 repeats after 2
+  warm-ups per mode; at each p the three runs are same-session and back to
+  back in the order cudnn, default, auto; the session is the loaded profile
+  (full 155.63–157.20 ms), so absolute times do not compare with round 35's
+  ~115 ms session; `--masked-attention cudnn` is a forced kernel path added
+  for this comparison (the engine default `auto` is unchanged).
+
 **Break-even query count on the default kernel: the row-adaptive switch lowers
 it at the 0.5B shapes it covers; outside them the default kernel raises it**
 (`R* = chunks / (full − mode)`, the number of queries per document set that

@@ -396,6 +396,7 @@ On the break-even query count against one chunk prefill (`R* = chunks / (full �
 kernel lowers R* (CacheBlend / ProphetKV) by 0.061 / 0.074 queries at p = 0.02 (R = 165) and
 0.002 / 0.005 at p = 0.05 (R = 345) but raises it by 0.056 / 0.055 at p = 0.1 (R = 645) and by
 0.20–0.47 queries at p = 0.2 (n = 3, all three sizes) (FINDINGS §4).
+With the kernel forced (`--masked-attention cudnn`), a second loaded-profile session (full 155.6–157.2 ms) replicates the crossover: the default kernel is faster by 0.55 / 1.33 ms at p = 0.05 (R = 345) and cuDNN is faster by 4.14 / 3.72 ms at p = 0.1 (R = 645), with `auto` matching the default run at p = 0.05 and the cuDNN run at p = 0.1; the normal-speed re-check (~115 ms session) is still open (FINDINGS §4).
 
 On the current engine, timed to completion (`bench/timing.py --model
 Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset

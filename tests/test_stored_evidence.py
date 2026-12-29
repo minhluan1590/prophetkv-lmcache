@@ -6112,5 +6112,148 @@ class TestStoredEvidence(unittest.TestCase):
               f"0.1 → 0.2 negative and significant in 10 cells, while CacheBlend rises at every adjacent step in 12 of 12 cells (36 of 36, Holm < 0.05 in all).")
         self.assertIn(rd, readme)
 
+    def test_masked_attn_kernel_crossover_second_session_matches_json(self):
+        """Forced-kernel pairs on the current engine at 0.5B p = 0.05 / 0.1:
+        metadata of the six kernel runs, samples vs summary, the table rows,
+        differences, ratios, peaks, R*, the bullets, README and DECISIONS."""
+        from bench.timing import sample_stats
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        dec = " ".join((ROOT / "docs" / "DECISIONS.md").read_text().split())
+        D = {}
+        for p in ("0.05", "0.1"):
+            for k in ("cudnn", "default", "auto"):
+                name = f"timing_0.5b_n1_p{p}_kernel_{k}.json"
+                d = _load(name)
+                self.assertEqual((d["model"], d["n"], d["start"], d["warmups"], d["repeats"], d["p"],
+                                  d["masked_attention"], d["layout"], d["softmax_domain"], d["dataset"],
+                                  d["check_layer"], d["torch"], d["gpu"]),
+                                 ("Qwen/Qwen2.5-0.5B-Instruct", 1, 0, 2, 20, float(p), k, "raw", "context",
+                                  "../ref/cacheblend-ref/inputs/musique_s.json", 1, "2.12.1+cu130",
+                                  "NVIDIA GeForce RTX 5080 Laptop GPU"), name)
+                ex = d["examples"][0]
+                self.assertEqual((len(d["examples"]), ex["index"], ex["C"], ex["Q"]), (1, 0, 6005, 45))
+                pooled = {"chunks": ex["chunks_samples_ms"]}
+                for m in ("full", "cacheblend", "prophetkv"):
+                    pooled[m] = ex["modes"][m]["samples_ms"]
+                for m, xs in pooled.items():
+                    self.assertEqual(len(xs), 20, (name, m))
+                    self.assertEqual(d["summary"][m]["mean_ms"], round(sample_stats(xs)["mean"], 2), (name, m))
+                D[(p, k)] = d["summary"]
+
+        def S(p, k):
+            return D[(p, k)]
+
+        def rstar(p, k, m):
+            s = S(p, k)
+            return s["chunks"]["mean_ms"] / (s["full"]["mean_ms"] - s[m]["mean_ms"])
+
+        for p in ("0.05", "0.1"):
+            for k in ("cudnn", "default", "auto"):
+                s = S(p, k)
+                row = (f"| {p} | `--masked-attention {k}` | {s['full']['mean_ms']:.2f} | {s['cacheblend']['mean_ms']:.2f} | "
+                       f"{s['prophetkv']['mean_ms']:.2f} | {s['chunks']['mean_ms']:.2f} | {rstar(p, k, 'cacheblend'):.2f} | "
+                       f"{rstar(p, k, 'prophetkv'):.2f} | {s['prophetkv']['mean_peak_mb']:.1f} |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+
+        def fm(x, nd=2):
+            return f"{x:+.{nd}f}".replace("-", "\u2212")
+
+        def diff(p, a, b):
+            return {m: round(S(p, a)[m]["mean_ms"] - S(p, b)[m]["mean_ms"], 2) for m in ("full", "cacheblend", "prophetkv", "chunks")}
+
+        self.assertEqual(diff("0.05", "default", "cudnn"), {"full": 0.07, "cacheblend": -0.55, "prophetkv": -1.33, "chunks": 1.26})
+        self.assertEqual(diff("0.1", "default", "cudnn"), {"full": 0.32, "cacheblend": 4.14, "prophetkv": 3.72, "chunks": -0.32})
+        self.assertEqual(diff("0.05", "auto", "default"), {"full": 0.55, "cacheblend": 0.09, "prophetkv": 0.15, "chunks": 0.52})
+        self.assertEqual(diff("0.1", "auto", "cudnn"), {"full": 0.69, "cacheblend": 0.4, "prophetkv": -0.41, "chunks": -0.37})
+        pk = {p: tuple(S(p, k)["prophetkv"]["mean_peak_mb"] for k in ("cudnn", "default", "auto")) for p in ("0.05", "0.1")}
+        self.assertEqual(pk, {"0.05": (1175.1, 1178.5, 1178.5), "0.1": (1183.9, 1190.3, 1183.9)})
+        self.assertEqual(pk["0.05"][2], pk["0.05"][1])
+        self.assertEqual(pk["0.1"][2], pk["0.1"][0])
+        fulls = [S(p, k)["full"]["mean_ms"] for p in ("0.05", "0.1") for k in ("cudnn", "default", "auto")]
+        self.assertEqual((f"{min(fulls):.2f}", f"{max(fulls):.2f}"), ("155.63", "157.20"))
+        # differences quoted in the bullets
+        d05, d01 = diff("0.05", "default", "cudnn"), diff("0.1", "default", "cudnn")
+        a05, a01 = diff("0.05", "auto", "default"), diff("0.1", "auto", "cudnn")
+        self.assertEqual((f"{abs(d05['cacheblend']):.2f}", f"{abs(d05['prophetkv']):.2f}",
+                          f"{S('0.05', 'default')['cacheblend']['mean_ms']:.2f}", f"{S('0.05', 'cudnn')['cacheblend']['mean_ms']:.2f}",
+                          f"{S('0.05', 'default')['cacheblend']['mean_ms'] / S('0.05', 'cudnn')['cacheblend']['mean_ms']:.2f}",
+                          f"{S('0.05', 'default')['prophetkv']['mean_ms']:.2f}", f"{S('0.05', 'cudnn')['prophetkv']['mean_ms']:.2f}",
+                          f"{S('0.05', 'default')['prophetkv']['mean_ms'] / S('0.05', 'cudnn')['prophetkv']['mean_ms']:.2f}"),
+                         ("0.55", "1.33", "28.54", "29.09", "0.98", "37.98", "39.31", "0.97"))
+        self.assertEqual((f"{d05['full']:.2f}", f"{d05['full'] / S('0.05', 'cudnn')['full']['mean_ms'] * 100:.2f}",
+                          f"{d05['chunks']:.2f}", f"{d05['chunks'] / S('0.05', 'cudnn')['chunks']['mean_ms'] * 100:.2f}"),
+                         ("0.07", "0.04", "1.26", "0.65"))
+        self.assertEqual((f"{d01['cacheblend']:.2f}", f"{d01['prophetkv']:.2f}",
+                          f"{S('0.1', 'default')['cacheblend']['mean_ms']:.2f}", f"{S('0.1', 'cudnn')['cacheblend']['mean_ms']:.2f}",
+                          f"{S('0.1', 'default')['cacheblend']['mean_ms'] / S('0.1', 'cudnn')['cacheblend']['mean_ms']:.2f}",
+                          f"{S('0.1', 'default')['prophetkv']['mean_ms']:.2f}", f"{S('0.1', 'cudnn')['prophetkv']['mean_ms']:.2f}",
+                          f"{S('0.1', 'default')['prophetkv']['mean_ms'] / S('0.1', 'cudnn')['prophetkv']['mean_ms']:.2f}"),
+                         ("4.14", "3.72", "41.60", "37.46", "1.11", "52.61", "48.89", "1.08"))
+        self.assertEqual((f"{d01['full']:.2f}", f"{d01['full'] / S('0.1', 'cudnn')['full']['mean_ms'] * 100:.2f}",
+                          f"{d01['chunks']:.2f}", f"{d01['chunks'] / S('0.1', 'cudnn')['chunks']['mean_ms'] * 100:.2f}"),
+                         ("0.32", "0.20", "-0.32", "-0.16"))
+        # R* pins
+        rr = {(p, k, m): rstar(p, k, m) for p in ("0.05", "0.1") for k in ("cudnn", "default") for m in ("cacheblend", "prophetkv")}
+        self.assertEqual([f"{rr[k]:.4f}" for k in (("0.05", "cudnn", "cacheblend"), ("0.05", "cudnn", "prophetkv"),
+                                                   ("0.05", "default", "cacheblend"), ("0.05", "default", "prophetkv"),
+                                                   ("0.1", "cudnn", "cacheblend"), ("0.1", "cudnn", "prophetkv"))],
+                         ["1.5208", "1.6544", "1.5233", "1.6454", "1.6321", "1.8054"])
+        self.assertEqual([f"{rr[k]:.4f}" for k in (("0.1", "default", "cacheblend"), ("0.1", "default", "prophetkv"))],
+                         ["1.6834", "1.8613"])
+        rd = {p: [rr[(p, "default", m)] - rr[(p, "cudnn", m)] for m in ("cacheblend", "prophetkv")] for p in ("0.05", "0.1")}
+        self.assertEqual((fm(rd["0.05"][0], 3), fm(rd["0.05"][1], 3), fm(rd["0.1"][0], 3), fm(rd["0.1"][1], 3)),
+                         ("+0.002", "\u22120.009", "+0.051", "+0.056"))
+
+        b1 = ("Session: full prefill runs 155.63–157.20 ms, the loaded profile of rounds 36 and 38 (155.62–158.78 ms), not the ~115 ms of round 35 — "
+              "the machine was not at normal speed in this session either (load average 6–9 on 24 cores during the runs). This is therefore a "
+              "replication of the round-36 crossover in a new session with the kernel forced, not the normal-speed re-check; that re-check stays open.")
+        self.assertIn(b1, norm)
+        b2 = (f"At p = 0.05 (R = 345) the default kernel is again faster: by {abs(d05['cacheblend']):.2f} ms on CacheBlend "
+              f"({S('0.05', 'default')['cacheblend']['mean_ms']:.2f} against {S('0.05', 'cudnn')['cacheblend']['mean_ms']:.2f} ms; "
+              f"{S('0.05', 'default')['cacheblend']['mean_ms'] / S('0.05', 'cudnn')['cacheblend']['mean_ms']:.2f}x of the cuDNN time) and "
+              f"{abs(d05['prophetkv']):.2f} ms on ProphetKV ({S('0.05', 'default')['prophetkv']['mean_ms']:.2f} against "
+              f"{S('0.05', 'cudnn')['prophetkv']['mean_ms']:.2f} ms; {S('0.05', 'default')['prophetkv']['mean_ms'] / S('0.05', 'cudnn')['prophetkv']['mean_ms']:.2f}x); "
+              f"round 36 measured 0.85 / 0.96 ms. The controls move little (full {fm(d05['full'])} ms = {fm(d05['full'] / S('0.05', 'cudnn')['full']['mean_ms'] * 100)} %, "
+              f"chunks {fm(d05['chunks'])} ms = {fm(d05['chunks'] / S('0.05', 'cudnn')['chunks']['mean_ms'] * 100)} %), and the order of the pair (cudnn then "
+              f"default) puts that drift against the default run, so the saving is not a drift artefact.")
+        self.assertIn(b2, norm)
+        b3 = (f"At p = 0.1 (R = 645) cuDNN is again faster: the default kernel is {d01['cacheblend']:.2f} ms slower on CacheBlend "
+              f"({S('0.1', 'default')['cacheblend']['mean_ms']:.2f} against {S('0.1', 'cudnn')['cacheblend']['mean_ms']:.2f} ms; "
+              f"{S('0.1', 'default')['cacheblend']['mean_ms'] / S('0.1', 'cudnn')['cacheblend']['mean_ms']:.2f}x the cuDNN time) and "
+              f"{d01['prophetkv']:.2f} ms slower on ProphetKV ({S('0.1', 'default')['prophetkv']['mean_ms']:.2f} against "
+              f"{S('0.1', 'cudnn')['prophetkv']['mean_ms']:.2f} ms; {S('0.1', 'default')['prophetkv']['mean_ms'] / S('0.1', 'cudnn')['prophetkv']['mean_ms']:.2f}x); "
+              f"round 36 measured 4.32 / 3.49 ms. Controls: full {fm(d01['full'])} ms ({fm(d01['full'] / S('0.1', 'cudnn')['full']['mean_ms'] * 100)} %), "
+              f"chunks {fm(d01['chunks'])} ms ({fm(d01['chunks'] / S('0.1', 'cudnn')['chunks']['mean_ms'] * 100)} %).")
+        self.assertIn(b3, norm)
+        b4 = (f"auto lands on the kernel the row-adaptive rule names. At p = 0.05 auto matches the default run (difference from default: CacheBlend "
+              f"{fm(a05['cacheblend'])} ms, ProphetKV {fm(a05['prophetkv'])} ms; ProphetKV peak {pk['0.05'][2]:.1f} MB, the default-path value, against "
+              f"{pk['0.05'][0]:.1f} MB with cuDNN forced). At p = 0.1 auto matches the cuDNN run (difference from cuDNN: CacheBlend {fm(a01['cacheblend'])} ms, "
+              f"ProphetKV {fm(a01['prophetkv'])} ms; peak {pk['0.1'][2]:.1f} MB, the cuDNN value, against {pk['0.1'][1]:.1f} MB on the default path).")
+        self.assertIn(b4, norm)
+        b5 = (f"In break-even terms (`R* = chunks / (full − mode)`): at p = 0.05 cuDNN {rstar('0.05', 'cudnn', 'cacheblend'):.2f} / "
+              f"{rstar('0.05', 'cudnn', 'prophetkv'):.2f} and default {rstar('0.05', 'default', 'cacheblend'):.2f} / "
+              f"{rstar('0.05', 'default', 'prophetkv'):.2f} queries (default − cuDNN {fm(rd['0.05'][0], 3)} / {fm(rd['0.05'][1], 3)}); at p = 0.1 cuDNN "
+              f"{rstar('0.1', 'cudnn', 'cacheblend'):.2f} / {rstar('0.1', 'cudnn', 'prophetkv'):.2f} and default "
+              f"{rstar('0.1', 'default', 'cacheblend'):.2f} / {rstar('0.1', 'default', 'prophetkv'):.2f} "
+              f"({fm(rd['0.1'][0], 3)} / {fm(rd['0.1'][1], 3)}) (CacheBlend / ProphetKV) — the same directions as the round-43 set-1 pairs.")
+        self.assertIn(b5, norm)
+        b6 = ("Scope: one example (Musique example 0), one GPU, 20 repeats after 2 warm-ups per mode; at each p the three runs are same-session and back "
+              "to back in the order cudnn, default, auto; the session is the loaded profile (full 155.63–157.20 ms), so absolute times do not compare "
+              "with round 35's ~115 ms session; `--masked-attention cudnn` is a forced kernel path added for this comparison (the engine default "
+              "`auto` is unchanged).")
+        self.assertIn(b6, norm)
+        rdme = ("With the kernel forced (`--masked-attention cudnn`), a second loaded-profile session (full 155.6–157.2 ms) replicates the crossover: "
+                "the default kernel is faster by 0.55 / 1.33 ms at p = 0.05 (R = 345) and cuDNN is faster by 4.14 / 3.72 ms at p = 0.1 (R = 645), "
+                "with `auto` matching the default run at p = 0.05 and the cuDNN run at p = 0.1; the normal-speed re-check (~115 ms session) is still "
+                "open (FINDINGS §4).")
+        self.assertIn(rdme, readme)
+        self.assertIn("| 23 | forcing the cuDNN masked-attention kernel | not stated | `masked_attention=\"cudnn\"` tries cuDNN on CUDA at every shape, "
+                      "skipping the row-adaptive default-kernel exception; `auto` and `default` are unchanged; `bench/timing.py --masked-attention cudnn` |",
+                      dec)
+        self.assertIn("replicated with the kernel forced in a second loaded-profile session (full 155.6–157.2 ms): default faster by 0.55 / 1.33 ms at "
+                      "R = 345, cuDNN faster by 4.14 / 3.72 ms at R = 645, auto on the expected kernel at both (FINDINGS §4) |", dec)
+
 if __name__ == "__main__":
     unittest.main()
