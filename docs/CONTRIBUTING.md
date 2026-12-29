@@ -7,7 +7,7 @@ that comes from a stored result file.
 
 ```bash
 python -m pip install "torch" "transformers>=4.57,<5"   # CPU is enough
-python -m unittest discover -s tests -v                  # 495 tests, ~10 s
+python -m unittest discover -s tests -v                  # 497 tests, ~10 s
 python bench/analyze.py bench/results/musique_3b_n150_p02_cudnn.json   # tables
 ```
 
