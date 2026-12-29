@@ -466,6 +466,8 @@ of the 18.91 / 23.09 / 38.02 ms Stage II total (69.1 / 47.7 / 41.8 %), while
 MLP is 73.1 / 65.0 / 62.6 % of the drop from p = 0.2 (1,201 → 120 selected
 tokens).
 
+A kernel-level probe of the Stage II masked attention (`bench/masked_attn_scaling.py`, one layer's SDPA op) over context widths C = 1,500 / 3,000 / 6,005 and row counts R = 45 / 165 / 600 / 1,246 / 3,047 shows why the 0.5B attention barely falls with p: at C = 6,005 the 45 query rows alone take 0.45 / 0.34 / 0.34 ms per layer (86.5 / 100.0 / 100.0 % of the R = 165 time, 0.52 / 0.34 / 0.34 ms), and above R = 1,246 the marginal row cost is 0.32 / 0.62 / 0.83 ms per 1,000 rows at 0.5B / 1.5B / 3B. Halving the context (6,005 → 3,000) cuts the R = 165 op to 0.56 / 0.59 / 0.59x. The default SDPA kernel beats cuDNN only at 0.5B for R ≤ 165 (0.36 vs 0.52 ms at R = 165 → at most 3.8 ms over 24 layers); at 1.5B and 3B cuDNN is faster at every shape (1.17–2.60x slower). The engine's real top-p masks are denser than the grid's uniform selection (0.81 / 0.71 / 0.67 against 0.63 allowed at R = 165) and cost up to +0.13 ms per layer more.
+
 ## LMCache integration
 
 `integration/lmcache/` holds the LMCache side of the replacement. Today the

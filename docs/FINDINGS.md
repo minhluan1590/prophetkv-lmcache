@@ -2490,6 +2490,92 @@ Reading:
 * Scope: one example, 10 repeats, one GPU; relative numbers inside this
   engine (same caveat as the timing table above).
 
+**How the Stage II masked attention scales with rows and context width
+at 0.5B, 1.5B and 3B (kernel-level probe, Musique example 0 shapes)**
+(`bench/masked_attn_scaling.py --models
+Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --index 0 --out
+bench/results/masked_attn_scaling.json`;
+`bench/results/masked_attn_scaling.json`; torch 2.12.1+cu130, RTX 5080
+Laptop GPU, bf16, Q = 45 query rows, 3 warm-ups, 10 timed calls per shape,
+seed 0).  One layer's masked SDPA call on random q/k/v of each model's real
+head shape (14 × 64 at 0.5B, 12 × 128 at 1.5B, 16 × 128 at 3B; K/V repeated
+to the full head count first as `_attend` does) with the `_partial_forward`
+mask `allow[i, j] = col_pos[j] <= row_pos[i]` over C context columns + the
+45 query columns.  Grid: C = 1,500 / 3,000 / 6,005 context keys × R = 45 /
+165 / 600 / 1,246 / 3,047 rows (0 / 120 / 555 / 1,201 / 3,002 selected
+context tokens + the 45 query rows; a pair with more selected tokens than C
+is skipped).  The grid mask takes the selected positions as a uniform random
+sample of the context; the engine's real mask on Musique example 0 is
+measured separately below.  cuDNN is the engine's default kernel
+(`masked_attention="auto"`, `bench/results/timing_*_default_attn.json`
+against the cuDNN run); the default-kernel rows are the plain
+`scaled_dot_product_attention` call that `masked_attention="default"` runs.
+Mean ms per layer, cuDNN kernel:
+
+| model | rows R | C = 1,500 | C = 3,000 | C = 6,005 |
+|---|---:|---:|---:|---:|
+| Qwen2.5-0.5B | 45 | 0.16 | 0.28 | 0.45 |
+| Qwen2.5-0.5B | 165 | 0.17 | 0.29 | 0.52 |
+| Qwen2.5-0.5B | 600 | 0.19 | 0.34 | 0.56 |
+| Qwen2.5-0.5B | 1,246 | 0.20 | 0.34 | 0.55 |
+| Qwen2.5-0.5B | 3,047 | — | — | 1.13 |
+| Qwen2.5-1.5B | 45 | 0.12 | 0.19 | 0.34 |
+| Qwen2.5-1.5B | 165 | 0.12 | 0.20 | 0.34 |
+| Qwen2.5-1.5B | 600 | 0.12 | 0.20 | 0.35 |
+| Qwen2.5-1.5B | 1,246 | 0.28 | 0.48 | 0.75 |
+| Qwen2.5-1.5B | 3,047 | — | — | 1.86 |
+| Qwen2.5-3B | 45 | 0.11 | 0.19 | 0.34 |
+| Qwen2.5-3B | 165 | 0.12 | 0.20 | 0.34 |
+| Qwen2.5-3B | 600 | 0.21 | 0.37 | 0.68 |
+| Qwen2.5-3B | 1,246 | 0.38 | 0.68 | 1.09 |
+| Qwen2.5-3B | 3,047 | — | — | 2.58 |
+
+Mean ms per layer, default SDPA kernel:
+
+| model | rows R | C = 1,500 | C = 3,000 | C = 6,005 |
+|---|---:|---:|---:|---:|
+| Qwen2.5-0.5B | 45 | 0.11 | 0.19 | 0.36 |
+| Qwen2.5-0.5B | 165 | 0.12 | 0.20 | 0.36 |
+| Qwen2.5-0.5B | 600 | 0.18 | 0.33 | 0.63 |
+| Qwen2.5-0.5B | 1,246 | 0.28 | 0.53 | 1.03 |
+| Qwen2.5-0.5B | 3,047 | — | — | 2.35 |
+| Qwen2.5-1.5B | 45 | 0.14 | 0.24 | 0.45 |
+| Qwen2.5-1.5B | 165 | 0.14 | 0.25 | 0.46 |
+| Qwen2.5-1.5B | 600 | 0.26 | 0.47 | 0.91 |
+| Qwen2.5-1.5B | 1,246 | 0.49 | 0.91 | 1.84 |
+| Qwen2.5-1.5B | 3,047 | — | — | 4.65 |
+| Qwen2.5-3B | 45 | 0.14 | 0.24 | 0.46 |
+| Qwen2.5-3B | 165 | 0.14 | 0.24 | 0.46 |
+| Qwen2.5-3B | 600 | 0.37 | 0.68 | 1.34 |
+| Qwen2.5-3B | 1,246 | 0.72 | 1.35 | 2.70 |
+| Qwen2.5-3B | 3,047 | — | — | 5.97 |
+
+Real selection masks of the engine (Musique example 0, `select_top_p` on the
+fused 0.5B / 1.5B / 3B `query_pass` alphas) against the uniform-mask grid at
+the same (C = 6,005, R) shape:
+
+| model | p | rows R | allowed, real mask | allowed, grid | mean selected position | cuDNN real ms | cuDNN grid ms | default real ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-0.5B | 0.02 | 165 | 0.8101 | 0.6317 | 4,477.6 | 0.52 | 0.52 | 0.37 |
+| Qwen2.5-0.5B | 0.2 | 1,246 | 0.7036 | 0.5127 | 4,189.7 | 0.55 | 0.55 | 1.03 |
+| Qwen2.5-1.5B | 0.02 | 165 | 0.7067 | 0.6317 | 3,617.2 | 0.38 | 0.34 | 0.50 |
+| Qwen2.5-1.5B | 0.2 | 1,246 | 0.6854 | 0.5127 | 4,075.1 | 0.77 | 0.75 | 1.84 |
+| Qwen2.5-3B | 0.02 | 165 | 0.6733 | 0.6317 | 3,339.4 | 0.39 | 0.34 | 0.53 |
+| Qwen2.5-3B | 0.2 | 1,246 | 0.6620 | 0.5127 | 3,928.3 | 1.22 | 1.09 | 2.73 |
+
+Reading:
+
+* Context-width part. At fixed rows the cuDNN time scales with C: at R = 165 it goes 0.17 / 0.12 / 0.12 → 0.29 / 0.20 / 0.20 → 0.52 / 0.34 / 0.34 ms from C = 1,500 to 3,000 to 6,005 — 0.078 / 0.049 / 0.049 ms per 1,000 context keys at 0.5B / 1.5B / 3B (from the 1,500 → 6,005 endpoints; the R = 45 rows give 0.064 / 0.049 / 0.051). The 45 query rows alone (R = 45, 0 selected) already cost 0.45 / 0.34 / 0.34 ms at C = 6,005 — 86.5 / 100.0 / 100.0 % of the R = 165 time — so the 120 selected rows of p = 0.02 add only +0.07 / +0.00 / +0.00 ms. At small rows the op is a function of the context width almost alone.
+* Row-count part. At C = 6,005 the time stays flat up to ~600 rows at 1.5B (0.34 / 0.34 / 0.35 ms for R = 45 / 165 / 600) and to 1,246 at 0.5B (0.45 / 0.52 / 0.56 / 0.55), then grows: from R = 165 to 3,047 the marginal slope is 0.21 / 0.53 / 0.78 ms per 1,000 rows at 0.5B / 1.5B / 3B (0.52 / 0.34 / 0.34 → 1.13 / 1.86 / 2.58 ms); over R = 1,246 → 3,047 it is 0.32 / 0.62 / 0.83 ms per 1,000 rows. The allowed (row, key) pairs grow 0.27 / 0.63 / 1.93 / 3.86 / 9.18 M over the five row counts (C = 6,005, grid mask), yet 1.5B moves 0.34 → 0.35 ms from R = 45 to 600 (7x the pairs): the cost is step-like in the shape, not a per-pair rate. Weighted by heads × head_dim the throughput is the same at R = 3,047 (8.2 / 14.1 / 18.8 G of allowed pairs × head_dim in 1.13 / 1.86 / 2.58 ms = 7.3 / 7.6 / 7.3 G per ms), but at R = 165 the 0.5B op is slower than the two larger models despite less work (1.1 / 2.8 / 3.8 G per ms): a kernel overhead at the small-row 0.5B shape.
+* The real masks are denser than uniform. The engine's top-p selection biases towards later context positions: at p = 0.02 the mean selected position is 4,477.6 / 3,617.2 / 3,339.4 out of 6,005 (allowed fraction 0.8101 / 0.7067 / 0.6733 against the grid's 0.6317 / 0.6317 / 0.6317), and at p = 0.2 it is 4,189.7 / 4,075.1 / 3,928.3 (0.7036 / 0.6854 / 0.6620 against 0.5127 / 0.5127 / 0.5127).  The same op with those real masks costs 0.52 / 0.38 / 0.39 ms at p = 0.02 and 0.55 / 0.77 / 1.22 ms at p = 0.2 — +0.00 / +0.04 / +0.05 and +0.00 / +0.02 / +0.13 ms against the uniform-mask grid at the same shape (default kernel at p = 0.02: 0.37 / 0.50 / 0.53 ms; p = 0.2: 1.03 / 1.84 / 2.73 ms). The density changes the time by at most 0.13 ms per layer and leaves the shape dependence unchanged.
+* Cross-check against the engine breakdown. Per-layer op × layers (24 / 28 / 36) with the real masks gives 12.48 / 10.64 / 14.04 ms at p = 0.02 and 13.20 / 21.56 / 43.92 ms at p = 0.2 — 104.7 / 103.6 / 113.1 % and 111.6 / 114.2 / 113.0 % of the `stage2_breakdown` attention segment (13.07 / 11.02 / 15.88 and 14.73 / 24.62 / 49.63 ms); the remainder (0.02 / 0.01 / 0.05 and 0.06 / 0.11 / 0.16 ms per layer) is `_repeat_kv`, the out reshape and the event pair inside that segment, and the runs are from different sessions.  The row scaling matches: rows 1,246 → 165 cut the uniform-mask op 1.06 / 2.21 / 3.21x against the breakdown segment's 1.13 / 2.23 / 3.13x.
+* Cheaper kernel. The default SDPA kernel beats cuDNN only for the 0.5B shape at R ≤ 165: at R = 165, C = 6,005 it is 0.36 vs 0.52 ms (0.69x; −0.16 ms per layer), at R = 45 0.36 vs 0.45 ms, and at C = 3,000 / 1,500 0.20 vs 0.29 and 0.12 vs 0.17 ms. If the attention segment scaled 1:1 with the op that is 3.8 ms over 24 layers at R = 165, C = 6,005 — 29 % of the 13.07 ms attention segment and 20 % of the 18.91 ms Stage II replica total at p = 0.02 — and 2.2 / 2.2 / 1.2 ms at R = 45, C = 3,000, R = 165, C = 3,000 and R = 165, C = 1,500.  At 0.5B R ≥ 1,246 cuDNN wins again (default/cuDNN 1.87x at R = 1,246, 2.08x at R = 3,047); at 1.5B and 3B cuDNN is faster at every shape, the default kernel being 1.17–2.60x slower (1.35x at R = 165, C = 6,005: 0.46 vs 0.34 ms).
+* Smaller context. At R = 165, cutting C from 6,005 to 3,000 cuts the cuDNN op to 0.56 / 0.59 / 0.59x (0.29 / 0.20 / 0.20 ms; −5.5 / −3.9 / −5.0 ms over the layers), and to C = 1,500 to 0.33 / 0.35 / 0.35x (−8.4 / −6.2 / −7.9 ms). At R = 1,246 the same halving (6,005 → 3,000) gives 0.62 / 0.64 / 0.62x (0.55 / 0.75 / 1.09 → 0.34 / 0.48 / 0.68 ms) and C = 1,500 gives 0.36 / 0.37 / 0.35x: the context-width term is present at every row count.
+* Smaller p (fewer rows). From R = 1,246 to 165 at C = 6,005 the cuDNN op falls 0.03 / 0.41 / 0.75 ms per layer at 0.5B / 1.5B / 3B (0.7 / 11.5 / 27.0 ms over the layers); from R = 3,047 to 165 it falls 0.61 / 1.52 / 2.24 ms per layer (14.6 / 42.6 / 80.6 ms). At 0.5B the row part is hidden under a ~0.45 ms context-width floor at these row counts, which is why its attention barely falls from p = 0.2 to p = 0.02 in the breakdown while 1.5B and 3B fall by more than half.
+* Agreement. cuDNN was deterministic on every shape (two calls `torch.equal`) and agrees with the default kernel to bf16 rounding (max |Δ| 0.0039).  The first cuDNN call on a new (R, S) shape took 17.8–21.7 ms (108.2 ms once, 0.5B C = 1,500, R = 45) — the one-time plan build; the real-mask shapes reuse grid shapes, so their first call is warm.
+* Scope: one synthetic op per layer, bf16, random q/k/v, fixed seed 0; real masks from Musique example 0 only; a kernel-level probe, not an end-to-end timing; the per-call times multiply the per-layer op by the layer count and assume the attention segment scales 1:1 with the op; one example, 10 repeats, one GPU.
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment
