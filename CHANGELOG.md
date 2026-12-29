@@ -5,8 +5,15 @@ commit dates).  The list is refreshed periodically: the newest entry is the
 commit at the time of the last refresh, and commits made after it are not
 listed yet.
 
+## 2026-12-30
+
+- `1fbd294` docs: test count 511 in README and CONTRIBUTING
+- `a73aadc` docs+test: state and pin the fit and gap basis (summary vs sample means)
+
 ## 2026-12-29
 
+- `d8dc36f` docs: fold round-49 fresh-eyes review
+- `47141d2` docs: refresh CHANGELOG snapshot (423 commits, through 70bd8af)
 - `70bd8af` docs: test count 510 in README and CONTRIBUTING
 - `d90763d` docs+test: pin the 13 stored results no test opened; fix two rounding slips
 - `215168f` docs: fold round-48 fresh-eyes review
