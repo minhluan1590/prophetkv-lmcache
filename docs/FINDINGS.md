@@ -2710,6 +2710,100 @@ prefill.
   and the probe's load is not recorded; the slopes are not calibrated to
   normal speed.
 
+**Where the excess slope sits: the masked-attention segment (same-session
+Stage II breakdown at p = 0.02 / 0.2 / 0.5; 0.5B and 1.5B, 3B mixed;
+loaded session)** (`bench/stage2_breakdown.py --model
+Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --index 0 --p {0.02,0.2,0.5}
+--warmups 2 --repeats 10 --masked-attention cudnn --out
+bench/results/stage2_breakdown_{0.5b,1.5b,3b}_example0_p{0.02,0.2,0.5}_cudnn_sweep.json`;
+`bench/timing.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.02,0.2,0.5}
+--masked-attention cudnn --out
+bench/results/timing_{0.5b,1.5b,3b}_n1_p{0.02,0.2,0.5}_cudnn_sweep.json`;
+`bench/slope_decomp.py`; `bench/results/slope_decomp.json`).  Nine
+breakdown runs 01:43:12–01:45:52 and nine whole-call timing runs
+01:46:59–01:53:09 on 30 Dec 2026 (run log; the timing files' stored
+timestamps 01:47:02–01:51:53), loaded profile: full prefill 155.46–156.00
+ms at 0.5B, 433.18–435.01 ms at 1.5B, 891.85–895.84 ms at 3B against the
+normal-speed 114.35 / 328.79 / 668.86 ms (1.32–1.36×); the stored
+timing runs' 1-minute load average 6.15–8.99; `masked_attention="cudnn"`
+(`cudnn_masked` true) in every run.  Musique example 0, C = 6,005,
+Q = 45, 24 / 28 / 36 layers, check_layer 1.  Every breakdown replica
+reproduces the engine's `_partial_forward` logits (`torch.equal`,
+max |Δ| 0.0).  The three points span two ranges of selected tokens: low
+120 → 1,201 (dn = 1.081 thousand) and high 1,201 → 3,002 (dn = 1.801
+thousand).  Stage II slopes in ms per 1,000 selected tokens, from the
+10-repeat means of the same-session breakdown runs:
+
+| stage | 0.5B low | 0.5B high | 1.5B low | 1.5B high | 3B low | 3B high |
+|---|---:|---:|---:|---:|---:|---:|
+| attention (`_attend`, cuDNN masked) | 5.83 | 12.12 | 18.04 | 26.89 | 39.13 | 44.79 |
+| MLP + post-attention norm + residual | 13.89 | 14.99 | 47.74 | 50.67 | 100.34 | 106.52 |
+| q/k/v projections + input norm + RoPE | 2.37 | 2.36 | 5.68 | 6.47 | 11.50 | 12.14 |
+| o_proj + residual | 0.80 | 0.92 | 2.49 | 2.85 | 6.07 | 5.95 |
+| KV scatter + setup + lm_head | 0.37 | 0.02 | 0.42 | 0.21 | 0.13 | 0.21 |
+| replica total | 23.26 | 30.42 | 74.37 | 87.10 | 157.17 | 169.62 |
+
+Same-session whole-call slopes over the same two ranges (`timing.py`
+summary `mean_ms`), next to the breakdown replica total:
+
+| model | CacheBlend low | CacheBlend high | ProphetKV low | ProphetKV high | replica total low | replica total high |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.5B | 24.96 | 30.38 | 25.11 | 32.18 | 23.26 | 30.42 |
+| 1.5B | 69.68 | 86.39 | 73.22 | 88.45 | 74.37 | 87.10 |
+| 3B | 161.63 | 156.13 | 164.82 | 160.39 | 157.17 | 169.62 |
+
+Reading:
+
+* Same-session rise.  At 0.5B and 1.5B the whole-call slope rises from
+  the low to the high range: CacheBlend +5.42 / +16.71 ms/1k, ProphetKV
+  +7.08 / +15.23, and the replica total by nearly the same amounts
+  (+7.17 / +12.74; session whole-call minus breakdown total −4.69 to
+  +1.85 ms/1k across the 0.5B and 1.5B rows).  At 3B the same-session
+  measures disagree — replica total +12.45 ± 5.27, the engine's own
+  `_partial_forward` recorded in the same breakdown runs −11.81,
+  whole-call timing −5.50 / −4.43 — and the normal-speed sweep's 3B rise
+  is +1.71 / +1.93, so no attribution is made at 3B.
+* The rise is the attention segment.  Low to high, the attention slope
+  goes 5.83 → 12.12 ms/1k at 0.5B (+6.29 ± 0.96, t 6.6) and 18.04 →
+  26.89 at 1.5B (+8.85 ± 0.77, t 11.5): 88 % and 69 % of the replica-total
+  rise (+7.17 ± 2.08, +12.74 ± 2.43).  The MLP slope rises +1.11 ± 0.86
+  and +2.93 ± 1.39 (t 1.3, 2.1); q/k/v −0.01 ± 0.17 and +0.79 ± 0.19;
+  o_proj +0.11 ± 0.06 and +0.37 ± 0.08.  SEs are within-run only (sd / √10
+  of the two endpoint runs' 10 repeats, in quadrature, over dn); the
+  per-repeat samples also drift — the 0.5B p = 0.02 replica total is
+  22.39–23.28 ms in its first four repeats against 18.93–19.47 in the
+  last six, and 3B p = 0.2 alternates 207.37–247.52 ms — so between-run
+  uncertainty is larger than these SEs.
+* Probe.  The normal-speed cuDNN kernel probe (masked-attention scaling
+  section) gives the attention marginal 0.67 → 7.73 ms/1k (0.5B) and
+  10.62 → 17.26 (1.5B), a rise of +7.06 / +6.64: the same order as the
+  attention segment's +6.29 / +8.85.  The probe's level is not comparable
+  (a separate normal-speed session measuring the bare op: 0.67 against
+  5.83 at the low shape).
+* Normal-speed ranges and the rows price.  On the six normal-speed
+  timing files the same two ranges give 15.78 → 23.62 ms/1k (0.5B
+  ProphetKV), 56.11 → 66.05 (1.5B), 123.45 → 125.38 (3B); CacheBlend
+  13.60 → 22.40, 54.86 → 63.18, 119.76 → 121.47.  Subtracting the probe's
+  attention marginal (ProphetKV 0.67 → 7.73, 10.62 → 17.26, 24.98 →
+  29.78; CacheBlend 0.64 → 7.41, 10.24 → 16.64, 24.28 → 28.96) leaves
+  15.12 → 15.89, 45.49 → 48.79, 98.47 → 95.60 (ProphetKV) and 12.96 →
+  15.00, 44.62 → 46.54, 95.48 → 92.51 (CacheBlend): 0.72–0.90 of the rows
+  price (18.90 / 54.35 / 110.56 and 18.11 / 52.40 / 107.48) in all twelve
+  cells.  On this accounting the base under the slope is nearly constant
+  across the two ranges and below the rows price, while the
+  masked-attention marginal is the part that rises with selected tokens;
+  the four-point fits of the cost-vs-timing section (p ≥ 0.1) sit mostly
+  in the range where that marginal is large.
+* Limits.  Loaded session (full 1.32–1.36× normal); breakdown runs
+  (01:43–01:46) and timing runs (01:47–01:53) are two sessions minutes
+  apart; 10 (breakdown) and 20 (timing) repeats, no repeat runs;
+  within-run SEs only; the probe is a separate normal-speed session
+  whose load is not recorded; per-repeat samples drift inside some runs
+  (above); the 3B endpoints disagree.
+
 **Inside Stage II at p = 0.02: masked attention over the full context is the
 largest stage (Musique example 0, current engine)**
 (`bench/stage2_breakdown.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct
