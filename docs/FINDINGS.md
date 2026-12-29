@@ -2613,6 +2613,19 @@ Reading:
   Pairs from the probe use the stored 1-decimal `mean_pos`; the analytic
   ms figures price rows / pairs at the mean full prefill (114.35 / 328.79
   ms) or the run's own full; all of it is arithmetic, not a latency model.
+* Basis.  The fits (slopes, intercepts, R²) and the gaps quoted in this
+  section and the 3B section above use the stored 2-dp summary `mean_ms`
+  of each run, as `bench/cost_vs_timing.py` reads it; the p-sweep sections
+  use the unrounded per-sample means (round-22 convention), and the
+  residuals quoted from them ("measured sample mean minus line") are on
+  that basis.  Across the three sizes the two bases differ in the four-
+  and six-point fits by at most 0.0036 ms per 1,000 in slope (3B
+  ProphetKV four-point: 124.050 here against 124.054), 0.0076 ms in
+  intercept (60.293 against 60.285) and 0.000009 in R², and in the 18 gaps
+  by at most 0.008 ms (3B p = 0.2: +20.67 against +20.66).  At 0.5B the
+  four-point line gives 21.02 ms at p = 0.05 on the sample-mean fit
+  (residual +4.40) and 21.03 ms on the summary fit (+4.39); at p = 0.02
+  it is 17.32 on both, residuals +5.16 / +5.20 either way.
 
 **Inside Stage II at p = 0.02: masked attention over the full context is the
 largest stage (Musique example 0, current engine)**

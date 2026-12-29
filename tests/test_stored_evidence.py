@@ -7221,5 +7221,78 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("`full` outputs identical to the old run 150/150, the reuse paths shifted: old naive 0.121, "
                       "CacheBlend 0.153, ProphetKV 0.147", norm)
 
+    def test_fit_basis_sample_vs_summary_means(self):
+        """The cost-vs-timing fits and gaps (stored 2-dp summary means) vs
+        the p-sweep fits and residuals (unrounded per-sample means): the
+        two bases agree to the bounds quoted in the Basis bullet."""
+        import statistics
+        from bench.cost_vs_timing import fit_line
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        tags = ("0.5b", "1.5b", "3b")
+        NS = [120, 300, 600, 1201, 1801, 3002]
+        ps = ["0.02", "0.05", "0.1", "0.2", "0.3", "0.5"]
+        S, M = {}, {}
+        for tag in tags:
+            S[tag], M[tag] = {}, {}
+            for p in ps:
+                d = _load(f"timing_{tag}_n1_p{p}.json")
+                ex = d["examples"][0]
+                S[tag][p] = {m: d["summary"][m]["mean_ms"] for m in ("cacheblend", "prophetkv")}
+                M[tag][p] = {m: statistics.fmean(ex["modes"][m]["samples_ms"]) for m in ("cacheblend", "prophetkv")}
+                for m in ("cacheblend", "prophetkv"):
+                    self.assertEqual(d["summary"][m]["mean_ms"], round(M[tag][p][m], 2), (tag, p, m))
+        fits = {}
+        for tag in tags:
+            xs = [n / 1000.0 for n in NS]
+            for rule in ("cacheblend", "prophetkv"):
+                for name, sl in (("6", slice(0, 6)), ("4", slice(2, 6))):
+                    fs = fit_line(xs[sl], [S[tag][p][rule] for p in ps[sl]])
+                    fm = fit_line(xs[sl], [M[tag][p][rule] for p in ps[sl]])
+                    fits[(tag, rule, name)] = (fs, fm)
+        ds = max(abs(fm["slope"] - fs["slope"]) for fs, fm in fits.values())
+        di = max(abs(fm["intercept"] - fs["intercept"]) for fs, fm in fits.values())
+        dr = max(abs(fm["r2"] - fs["r2"]) for fs, fm in fits.values())
+        self.assertEqual((f"{ds:.4f}", f"{di:.4f}", f"{dr:.6f}"), ("0.0036", "0.0076", "0.000009"))
+        fs3, fm3 = fits[("3b", "prophetkv", "4")]
+        self.assertEqual((f"{fs3['slope']:.3f}", f"{fm3['slope']:.3f}"), ("124.050", "124.054"))
+        self.assertEqual((f"{fs3['intercept']:.3f}", f"{fm3['intercept']:.3f}"), ("60.293", "60.285"))
+
+        gaps = {}
+        for tag in tags:
+            for p in ps:
+                gs = S[tag][p]["prophetkv"] - S[tag][p]["cacheblend"]
+                gm = M[tag][p]["prophetkv"] - M[tag][p]["cacheblend"]
+                gaps[(tag, p)] = (gs, gm)
+        self.assertEqual(len(gaps), 18)
+        dg = max(abs(gm - gs) for gs, gm in gaps.values())
+        self.assertEqual(f"{dg:.3f}", "0.008")
+        g3s, g3m = gaps[("3b", "0.2")]
+        self.assertEqual((f"{g3s:+.2f}", f"{g3m:+.2f}"), ("+20.67", "+20.66"))
+
+        def line(f, n):
+            return f["intercept"] + f["slope"] * n / 1000.0
+        fs05, fm05 = fits[("0.5b", "cacheblend", "4")]
+        fp02, fp02m = fits[("0.5b", "prophetkv", "4")]
+        self.assertEqual((f"{line(fm05, 300):.2f}", f"{line(fs05, 300):.2f}"), ("21.02", "21.03"))
+        self.assertEqual((f"{line(fm05, 120):.2f}", f"{line(fs05, 120):.2f}"), ("17.32", "17.32"))
+        r05s = M["0.5b"]["0.05"]["cacheblend"] - line(fm05, 300)
+        r05f = S["0.5b"]["0.05"]["cacheblend"] - line(fs05, 300)
+        r02 = M["0.5b"]["0.02"]["cacheblend"] - line(fm05, 120)
+        r02p = M["0.5b"]["0.02"]["prophetkv"] - line(fp02m, 120)
+        self.assertEqual((f"{r05s:.2f}", f"{r05f:.2f}", f"{r02:.2f}", f"{r02p:.2f}"), ("4.40", "4.39", "5.16", "5.20"))
+        self.assertEqual((f"{S['0.5b']['0.02']['cacheblend'] - line(fs05, 120):.2f}",
+                          f"{S['0.5b']['0.02']['prophetkv'] - line(fp02, 120):.2f}"), ("5.16", "5.20"))
+
+        b = (f"Basis. The fits (slopes, intercepts, R\u00b2) and the gaps quoted in this section and the 3B section above use the stored 2-dp summary "
+             f"`mean_ms` of each run, as `bench/cost_vs_timing.py` reads it; the p-sweep sections use the unrounded per-sample means (round-22 convention), "
+             f"and the residuals quoted from them (\"measured sample mean minus line\") are on that basis. Across the three sizes the two bases differ in "
+             f"the four- and six-point fits by at most {ds:.4f} ms per 1,000 in slope (3B ProphetKV four-point: {fs3['slope']:.3f} here against "
+             f"{fm3['slope']:.3f}), {di:.4f} ms in intercept ({fs3['intercept']:.3f} against {fm3['intercept']:.3f}) and {dr:.6f} in R\u00b2, and in the "
+             f"18 gaps by at most {dg:.3f} ms (3B p = 0.2: {g3s:+.2f} against {g3m:+.2f}). At 0.5B the four-point line gives {line(fm05, 300):.2f} ms at "
+             f"p = 0.05 on the sample-mean fit (residual +{r05s:.2f}) and {line(fs05, 300):.2f} ms on the summary fit (+{r05f:.2f}); at p = 0.02 it is "
+             f"17.32 on both, residuals +{r02:.2f} / +{r02p:.2f} either way.")
+        self.assertIn(b, norm)
+
 if __name__ == "__main__":
     unittest.main()
