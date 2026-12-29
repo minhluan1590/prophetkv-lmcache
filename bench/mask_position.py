@@ -173,8 +173,9 @@ def cell_tests(per: list, layouts, ps, rules=RULES, n_boot: int = 2000, seed: in
 
     Each example's ``rel_pos`` (``allow_frac``) is compared with its own
     uniform expectation ``uniform_rel_pos`` (``uniform_allow_frac``): "above"
-    counts examples with a larger value, "below" a smaller one (exact ties
-    would be dropped).  ``sign_p`` is the exact two-sided sign test of
+    counts examples with a larger value, "below" a smaller one (an exact tie
+    lands in the returned ``ties`` field and is excluded from the sign test;
+    ``above`` + ``below`` + ``ties`` = ``n``).  ``sign_p`` is the exact two-sided sign test of
     ``bench.stats.sign_test`` on above vs below; ``ci_low`` / ``ci_high``
     are the percentile bootstrap interval of the mean over examples
     (``bench.stats.bootstrap_ci``, ``n_boot`` resamples, deterministic for

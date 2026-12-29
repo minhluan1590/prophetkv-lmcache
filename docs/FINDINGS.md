@@ -2648,7 +2648,9 @@ between the two** (`bench/timing.py --model Qwen/Qwen2.5-0.5B-Instruct
 default` back to back; `bench/results/timing_0.5b_n1_p0.05_auto.json`,
 `timing_0.5b_n1_p0.05_default_attn.json`, `timing_0.5b_n1_p0.1_auto.json`,
 `timing_0.5b_n1_p0.1_default_attn.json`; Musique example 0, C = 6,005,
-Q = 45, 300 / 600 selected tokens = 345 / 645 rows, 20 samples per mode).
+Q = 45, 300 / 600 selected tokens = 345 / 645 rows, 20 samples per mode; both
+runs predate the row-adaptive change below, so `auto (cuDNN)` is the
+kernel `auto` took then).
 Mean ms per mode:
 
 | p | mode | auto (cuDNN) ms | default ms | default − auto ms |
@@ -2788,11 +2790,11 @@ Reading:
 * CacheBlend's HKVD set behaves differently: at p = 0.02 it is near uniform (rel_pos 0.486–0.550; no cell has all 10 examples above 0.500), and at p = 0.2 it is mildly late in every cell (0.542–0.592; all 10 examples above 0.500 in all 12 cells). ProphetKV's set sits later than CacheBlend's in all 12 cells at p = 0.2 (gap 0.012–0.134) and in 11 of 12 at p = 0.02 (the exception a tie at 0.550, Musique 3B raw); the gap is smallest at 3B.
 * The Stage II mask density follows the position lean. For ProphetKV, allow_frac exceeds the uniform-spread expectation at every cell: at p = 0.02 by +0.029 (3B WikiMQA raw, 0.660 against 0.631) to +0.215 (0.5B Musique chat, 0.788 against 0.573), and at p = 0.2 by +0.079 to +0.177. For CacheBlend at p = 0.02 the difference stays within ±0.036 of the expectation (−0.012 at 1.5B Musique chat to +0.036 at 3B Musique raw), and it is +0.041 to +0.088 at p = 0.2.
 * Cross-checks. Raw example 0 is the masked-attention scaling probe's example, and its six ProphetKV (model, p) selections reproduce the stored real-mask entries exactly: mean selected position 4,477.6 / 3,617.2 / 3,339.4 at p = 0.02 and 4,189.7 / 4,075.1 / 3,928.3 at p = 0.2, allow_frac 0.8101 / 0.7067 / 0.6733 and 0.7036 / 0.6854 / 0.6620 (`masked_attn_scaling.json`). On the first 10 Musique examples at 0.5B, raw, p = 0.2 the mean rel_pos is 0.6855 (ProphetKV) / 0.5519 (CacheBlend), matching the stored 30-example indices (`musique_0.5b_n30_p02_indices.json`) over the same first 10 examples and agreeing with its 30-example means (0.682 / 0.555, the overlap paragraph above).
-* Scope: 10 consecutive examples per cell from example 0 (Musique 0–9; WikiMQA 0–9; not a random sample, no uncertainty estimate), one GPU, deterministic selections (no timing recorded, no repeats); C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), Q 15–54; the uniform columns are exact expectations for a uniformly random subset of the same size, not measured baselines; rel_pos and allow_frac describe which tokens are selected and say nothing by themselves about answer quality.
+* Scope: 10 consecutive examples per cell from example 0 (Musique 0–9; WikiMQA 0–9; not a random sample, no uncertainty estimate), one GPU, deterministic selections (no timing recorded, no repeats); C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), Q 15–54; the uniform columns are exact expectations for a uniformly random subset of the same size, not measured baselines; rel_pos and allow_frac describe which tokens are selected and say nothing by themselves about answer quality. The n = 30 section below re-measures the same cells with a per-cell sign test; it supersedes this 10-example description where they differ (CacheBlend at p = 0.02 is slightly late at 3B there, 0.519–0.542).
 
 **Position bias with 30 examples per cell: ProphetKV's late lean holds in all
-24 cells; CacheBlend's p = 0.2 lean grows with model size as ProphetKV's
-shrinks** (`bench/mask_position.py --models
+24 cells; CacheBlend's p = 0.2 lean is largest at 3B as ProphetKV's shrinks
+with model size** (`bench/mask_position.py --models
 Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
 --dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 30 --start 0 --p
 0.02,0.2 --layouts raw,chat --out
@@ -2800,12 +2802,18 @@ bench/results/mask_position_musique_n30.json` and the same with `--dataset
 ../ref/cacheblend-ref/inputs/wikimqa_s.json --out
 bench/results/mask_position_wikimqa_n30.json`; the probe and settings of the n
 = 10 run above with 30 consecutive examples from example 0; the first 10
-examples reproduce the stored n = 10 values exactly). Per cell, "above" counts
-the examples whose rel_pos exceeds their own uniform expectation
-`uniform_rel_pos`, "sign p" is the exact two-sided sign test over above vs
-below (`bench.stats.sign_test`; no ties occur), and the 95 % interval is the
-percentile bootstrap of the mean over the 30 examples
-(`bench.stats.bootstrap_ci`, 2,000 resamples, seed 0).
+examples reproduce the stored n = 10 values exactly). This section re-measures
+the same cells with a per-cell sign test and supersedes the 10-example
+description where the two differ: CacheBlend at p = 0.02 is slightly late at
+3B here (the 0.550 Musique 3B raw mean above is the first 10 of the 30
+examples, which average 0.542). Per cell, "above" counts the examples whose
+rel_pos exceeds their own uniform expectation `uniform_rel_pos`, "sign p" is
+the exact two-sided sign test over above vs below (`bench.stats.sign_test`; no
+ties occur). The 95 % interval is the percentile bootstrap of the mean over
+the 30 examples (`bench.stats.bootstrap_ci`, 2,000 resamples, seed 0); the
+intervals are narrow: every ProphetKV cell's interval lies above 0.500 (lowest
+bound 0.521, WikiMQA 3B raw [0.521, 0.550]) and the widest is WikiMQA 1.5B
+chat [0.578, 0.623] (half-width 0.0226).
 
 Mean relative selected position over the 30 examples (uniform 0.500; PKV below
 = ProphetKV, CB = CacheBlend):
@@ -2846,11 +2854,13 @@ Reading:
 
 * ProphetKV's fused-alpha top-p set sits late in all 24 cells: mean rel_pos
   0.534–0.746 (lowest WikiMQA 3B raw 0.534, highest Musique 0.5B chat 0.746),
-  sign p ≤ 0.016 in every cell (largest WikiMQA 3B raw, 22/30 above; Holm over
-  the 24 cells leaves the largest adjusted p at 0.016). All 30 examples lie
-  above the expectation in 20 of the 24 cells (all 12 at p = 0.2, 8 of 12 at p
-  = 0.02); the four partial cells are WikiMQA at p = 0.02: 1.5B raw 28/30,
-  1.5B chat 27/30, 3B raw 22/30, 3B chat 25/30.
+  sign p ≤ 0.0162 in every cell (largest WikiMQA 3B raw, 22/30 above, p
+  0.0161; Holm over the 24 ProphetKV cells leaves the largest adjusted p at
+  0.0161 and the next largest at 0.00065; in a pooled 48-test family with the
+  24 CacheBlend cells that cell's adjusted p would be 0.177). All 30 examples
+  lie above the expectation in 20 of the 24 cells (all 12 at p = 0.2, 8 of 12
+  at p = 0.02); the four partial cells are WikiMQA at p = 0.02: 1.5B raw
+  28/30, 1.5B chat 27/30, 3B raw 22/30, 3B chat 25/30.
 
 * The model-size order holds at p = 0.02: per-model means 0.731 / 0.596 /
   0.553 at 0.5B / 1.5B / 3B (mean of the four cells each) and disjoint cell
@@ -2870,9 +2880,11 @@ Reading:
   slightly late at 3B (4 cells, 0.519–0.542: Musique raw 27/30 and WikiMQA raw
   25/30 p < 0.001, WikiMQA chat 21/30 p 0.043, Musique chat 20/30 p 0.099). At
   p = 0.2 all 30 examples are above the expectation in all 12 cells (sign p <
-  0.001), means 0.546–0.595, and the lean grows with model size: per-model
-  means 0.551 / 0.562 / 0.584 at 0.5B / 1.5B / 3B (ranges 0.546–0.555,
-  0.555–0.571, 0.573–0.595), the opposite direction to ProphetKV's.
+  0.001), means 0.546–0.595, and the lean is largest at 3B: per-model means
+  0.551 / 0.562 / 0.584 at 0.5B / 1.5B / 3B (ranges 0.546–0.555, 0.555–0.571,
+  0.573–0.595; the 3B range lies above both others and the 0.5B and 1.5B
+  ranges overlap slightly, 0.5555 against 0.5550), the opposite direction to
+  ProphetKV's.
 
 * ProphetKV's set sits later than CacheBlend's in all 24 cells. At p = 0.02
   the within-cell gap is 0.001–0.249 (0.217–0.249 at 0.5B, 0.066–0.140 at
@@ -2897,10 +2909,10 @@ Reading:
   WikiMQA 0–29; not a random sample), one GPU, deterministic selections (no
   timing recorded); the sign test treats examples as independent, which
   consecutive examples may not be; C varies 5,579–6,283 (Musique) and
-  5,444–6,748 (WikiMQA), Q 16–50 and 15–58; the uniform columns are exact
-  expectations for a uniformly random subset of the same size, not measured
-  baselines; rel_pos and allow_frac say nothing by themselves about answer
-  quality.
+  5,444–6,748 (WikiMQA), Q 16–50 and 15–58; each example's uniform expectation
+  is the exact (C − 1) / (2 C) for a uniformly random subset of the same size
+  (0.500 at these C), not a measured baseline; rel_pos and allow_frac say
+  nothing by themselves about answer quality.
 
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,

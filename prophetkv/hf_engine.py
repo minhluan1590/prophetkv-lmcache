@@ -69,8 +69,9 @@ __all__ = ["BlendEngine", "prefer_default_kernel"]
 # engine whole-call back to back: p = 0.02 (R = 165) default faster by
 # 3.46 / 3.70 ms on CacheBlend / ProphetKV, p = 0.05 (R = 345) by
 # 0.85 / 0.96 ms, p = 0.1 (R = 645) cuDNN faster by 4.32 / 3.49 ms, p = 0.2
-# (n = 3, R 1,205–1,246) cuDNN faster by 11.57 ms on ProphetKV (mean of
-# the three examples; 11.97 ms at R = 1,246).  At 1.5B and 3B
+# (n = 3, R 1,205–1,246) cuDNN faster by 11.57 ms on ProphetKV (difference
+# of the n = 3 summary means 56.64 vs 45.07; per example 11.97 / 10.70 /
+# 12.07 ms at R = 1,246 / 1,205 / 1,229).  At 1.5B and 3B
 # cuDNN is faster at every measured shape.  The rule below uses the default
 # kernel for that head shape at R <= 400 rows (between the measured
 # default-win point R = 345 and the cuDNN-win point R = 645).

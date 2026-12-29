@@ -3798,7 +3798,9 @@ class TestStoredEvidence(unittest.TestCase):
               f"against `timing_0.5b_n1_p0.02_default_attn.json`) confirms the trade: the default kernel is "
               f"faster on the whole call by {abs(d_cb):.2f} ms on CacheBlend ({r_cb:.2f}x) and {abs(d_pk):.2f} ms "
               f"on ProphetKV ({r_pk:.2f}x) at p = 0.02, while at p = 0.2 cuDNN was faster on ProphetKV by "
-              f"{n3d - n3c:.2f} ms (the default kernel {100 * (n3d / n3c - 1):.1f} % slower: {n3d:.2f} vs {n3c:.2f} ms).")
+              f"{n3d - n3c:.2f} ms (n = 3 examples, R 1,205–1,246; the difference of the summary means "
+              f"{n3d:.2f} vs {n3c:.2f} ms, per example 11.97 / 10.70 / 12.07 ms; the default kernel "
+              f"{100 * (n3d / n3c - 1):.1f} % slower).")
         self.assertIn(rp, readme)
 
     def test_masked_attn_engine_check_crossover_matches_json(self):
@@ -3852,6 +3854,8 @@ class TestStoredEvidence(unittest.TestCase):
             "|---|---:|---:|---:|---:|\n"), 1)
         self.assertIn("Musique example 0, C = 6,005, Q = 45, 300 / 600 selected tokens = 345 / 645 rows, "
                       "20 samples per mode", norm)
+        self.assertIn("20 samples per mode; both runs predate the row-adaptive change below, so `auto (cuDNN)` "
+                      "is the kernel `auto` took then", norm)
         s05a, s05b = data[("0.05", "auto")]["summary"], data[("0.05", "default")]["summary"]
         s1a, s1b = data[("0.1", "auto")]["summary"], data[("0.1", "default")]["summary"]
 
@@ -4230,7 +4234,10 @@ class TestStoredEvidence(unittest.TestCase):
               "sample, no uncertainty estimate), one GPU, deterministic selections (no timing recorded, no repeats); "
               "C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), Q 15–54; the uniform columns are exact "
               "expectations for a uniformly random subset of the same size, not measured baselines; rel_pos and "
-              "allow_frac describe which tokens are selected and say nothing by themselves about answer quality.")
+              "allow_frac describe which tokens are selected and say nothing by themselves about answer quality. "
+              "The n = 30 section below re-measures the same cells with a per-cell sign test; it supersedes this "
+              "10-example description where they differ (CacheBlend at p = 0.02 is slightly late at 3B there, "
+              "0.519–0.542).")
         self.assertIn(b6, norm)
         mus_c = [e["C"] for e in data["Musique"]["models"]["0.5B"]["examples"]]
         wik_c = [e["C"] for e in data["WikiMQA"]["models"]["0.5B"]["examples"]]
@@ -4368,7 +4375,8 @@ class TestStoredEvidence(unittest.TestCase):
                       "rows", dec)
         self.assertIn("default faster by 3.46 / 3.70 ms at R = 165 (p = 0.02), 0.85 / 0.96 ms at R = 345 "
                       "(p = 0.05); cuDNN faster by 4.32 / 3.49 ms at R = 645 (p = 0.1) and 11.57 ms on "
-                      "ProphetKV at p = 0.2 (n = 3 examples, R 1,205–1,246; 11.97 ms at R = 1,246)", dec)
+                      "ProphetKV at p = 0.2 (difference of the n = 3 summary means 56.64 vs 45.07, R 1,205–1,246; "
+                      "per example 11.97 / 10.70 / 12.07 ms)", dec)
         n3a = _load("timing_0.5b_n3_cudnn_r20.json")
         n3b = _load("timing_0.5b_n3_default_attn.json")
         n3c = n3a["summary"]["prophetkv"]["mean_ms"]
@@ -4378,9 +4386,22 @@ class TestStoredEvidence(unittest.TestCase):
         # (R = 1,246) the ProphetKV gap is 11.97 ms
         rs_n3 = [top_p_count(e["C"], 0.2) + e["Q"] for e in n3a["examples"]]
         self.assertEqual((rs_n3, min(rs_n3), max(rs_n3)), ([1246, 1205, 1229], 1205, 1246))
-        g0 = (n3b["examples"][0]["modes"]["prophetkv"]["ms"]
-              - n3a["examples"][0]["modes"]["prophetkv"]["ms"])
-        self.assertEqual(f"{g0:.2f}", "11.97")
+        gaps_n3 = [b["modes"]["prophetkv"]["ms"] - a["modes"]["prophetkv"]["ms"]
+                   for a, b in zip(n3a["examples"], n3b["examples"])]
+        self.assertEqual([f"{g:.2f}" for g in gaps_n3], ["11.97", "10.70", "12.07"])
+        # 11.57 is the difference of the stored 2-dp summary means
+        # (56.64 - 45.07); the mean of the per-example gaps is 11.5777
+        self.assertEqual(f"{sum(gaps_n3) / 3:.2f}", "11.58")
+        self.assertEqual((f"{n3d:.2f}", f"{n3c:.2f}", f"{n3d - n3c:.2f}"), ("56.64", "45.07", "11.57"))
+        # qualifiers added by the round-39 review fold are pinned too
+        self.assertIn("That describes the engine before the row-adaptive change: since it, `\"auto\"` uses the "
+                      "default kernel for the 0.5B head shape at R ≤ 400 rows — see the row-adaptive kernel "
+                      "section below.", norm)
+        self.assertIn("At the time of this probe cuDNN was the kernel that `masked_attention=\"auto\"` took "
+                      "(`bench/results/timing_*_default_attn.json` against the cuDNN run; since the row-adaptive "
+                      "change below, `\"auto\"` uses the default kernel for the 0.5B head shape at R ≤ 400 rows, "
+                      "the small-R rows here); the default-kernel rows are the plain `scaled_dot_product_attention` "
+                      "call that `masked_attention=\"default\"` runs.", norm)
 
     def test_mask_position_n30_matches_json(self):
         """Selection-position probe with 30 examples per cell (Musique and
@@ -4484,12 +4505,27 @@ class TestStoredEvidence(unittest.TestCase):
         pkv_max_cell = max(pkv_cells, key=lambda k: T(k[0], k[1], k[2], "prophetkv", k[3])["mean"])
         pkv_ps = [T(ds, tag, l, "prophetkv", pk)["sign_p"] for ds, tag, l, pk in pkv_cells]
         pkv_pmax = max(pkv_ps)
-        pkv_holm_max = max(holm(pkv_ps))
+        adj24 = holm(pkv_ps)
+        pkv_holm_max = max(adj24)
+        pkv_holm_next = sorted(adj24)[-2]
+        all_ps = pkv_ps + [T(ds, tag, l, "cacheblend", pk)["sign_p"] for ds, tag, l, pk in pkv_cells]
+        adj48 = holm(all_ps)
+        adj48_worst = adj48[all_ps.index(pkv_pmax)]
+        pkv_pmax_bound = math.ceil(pkv_pmax * 10000 - 1e-12) / 10000
+        pkv_holm_bound = math.ceil(pkv_holm_max * 10000 - 1e-12) / 10000
+        self.assertLessEqual(pkv_pmax, pkv_pmax_bound)
+        self.assertLess(pkv_holm_next, pkv_holm_max)
+        self.assertGreater(adj48_worst, 0.05)  # pooled 48-test family would not clear the bar
         self.assertLess(pkv_holm_max, 0.05)
         all30 = [k for k in pkv_cells if T(*k[:3], "prophetkv", k[3])["above"] == 30]
         part = [k for k in pkv_cells if T(*k[:3], "prophetkv", k[3])["above"] != 30]
         part_txt = ", ".join(f"{tag} {l} {T(ds, tag, l, 'prophetkv', pk)['above']}/30"
                              for ds, tag, l, pk in part)
+        ci_cells = [(ds, tag, l, pk, T(ds, tag, l, "prophetkv", pk)) for ds, tag, l, pk in pkv_cells]
+        ci_low_min_cell = min(ci_cells, key=lambda c: c[4]["ci_low"])
+        ci_widest = max(ci_cells, key=lambda c: c[4]["ci_high"] - c[4]["ci_low"])
+        ci_widest_half = (ci_widest[4]["ci_high"] - ci_widest[4]["ci_low"]) / 2.0
+        self.assertGreater(min(c[4]["ci_low"] for c in ci_cells), 0.5)
 
         def model_mean(ds, pk, rule, tag):
             return sum(T(ds, tag, l, rule, pk)["mean"] for l in L) / 2.0
@@ -4555,18 +4591,38 @@ class TestStoredEvidence(unittest.TestCase):
             cr[ds] = (min(e["C"] for e in ex), max(e["C"] for e in ex),
                       min(e["Q"] for e in ex), max(e["Q"] for e in ex))
 
-        heading = ("**Position bias with 30 examples per cell: ProphetKV's late lean holds in all 24 cells; CacheBlend's p = 0.2 lean grows with model size as ProphetKV's shrinks**")
+        heading = ("**Position bias with 30 examples per cell: ProphetKV's late lean holds in all 24 cells; CacheBlend's "
+                   "p = 0.2 lean is largest at 3B as ProphetKV's shrinks with model size**")
         self.assertEqual(norm.count(heading), 1)
-        body = ('(`bench/mask_position.py --models Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct --dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 30 --start 0 --p 0.02,0.2 --layouts raw,chat --out bench/results/mask_position_musique_n30.json` and the same with `--dataset ../ref/cacheblend-ref/inputs/wikimqa_s.json --out bench/results/mask_position_wikimqa_n30.json`; the probe and settings of the n = 10 run above with 30 consecutive examples from example 0; the first 10 examples reproduce the stored n = 10 values exactly). Per cell, "above" counts the examples whose rel_pos exceeds their own uniform expectation `uniform_rel_pos`, "sign p" is the exact two-sided sign test over above vs below (`bench.stats.sign_test`; no ties occur), and the 95 % interval is the percentile bootstrap of the mean over the 30 examples (`bench.stats.bootstrap_ci`, 2,000 resamples, seed 0).')
+        body = (
+            "(`bench/mask_position.py --models "
+            "Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct --dataset "
+            "../ref/cacheblend-ref/inputs/musique_s.json --n 30 --start 0 --p 0.02,0.2 --layouts raw,chat --out "
+            "bench/results/mask_position_musique_n30.json` and the same with `--dataset "
+            "../ref/cacheblend-ref/inputs/wikimqa_s.json --out bench/results/mask_position_wikimqa_n30.json`; the probe and "
+            "settings of the n = 10 run above with 30 consecutive examples from example 0; the first 10 examples reproduce "
+            "the stored n = 10 values exactly). This section re-measures the same cells with a per-cell sign test and "
+            "supersedes the 10-example description where the two differ: CacheBlend at p = 0.02 is slightly late at 3B here "
+            "(the 0.550 Musique 3B raw mean above is the first 10 of the 30 examples, which average 0.542). Per cell, "
+            '"above" counts the examples whose rel_pos exceeds their own uniform expectation `uniform_rel_pos`, "sign p" '
+            "is the exact two-sided sign test over above vs below (`bench.stats.sign_test`; no ties occur). The 95 % "
+            "interval is the percentile bootstrap of the mean over the 30 examples (`bench.stats.bootstrap_ci`, 2,000 "
+            "resamples, seed 0); the intervals are narrow: every ProphetKV cell's interval lies above 0.500 (lowest bound "
+            f"{ci_low_min_cell[4]['ci_low']:.3f}, {ci_low_min_cell[0]} {ci_low_min_cell[1]} {ci_low_min_cell[2]} "
+            f"[{ci_low_min_cell[4]['ci_low']:.3f}, {ci_low_min_cell[4]['ci_high']:.3f}]) and the widest is "
+            f"{ci_widest[0]} {ci_widest[1]} {ci_widest[2]} "
+            f"[{ci_widest[4]['ci_low']:.3f}, {ci_widest[4]['ci_high']:.3f}] (half-width {ci_widest_half:.4f}).")
         self.assertIn(heading + " " + body, norm)
         b1 = (
             f"ProphetKV's fused-alpha top-p set sits late in all 24 cells: mean rel_pos {pkv_min:.3f}–{pkv_max:.3f} "
             f"(lowest {pkv_min_cell[0]} {pkv_min_cell[1]} {pkv_min_cell[2]} {pkv_min:.3f}, highest {pkv_max_cell[0]} "
-            f"{pkv_max_cell[1]} {pkv_max_cell[2]} {pkv_max:.3f}), sign p ≤ {pkv_pmax:.3f} in every cell (largest "
+            f"{pkv_max_cell[1]} {pkv_max_cell[2]} {pkv_max:.3f}), sign p ≤ {pkv_pmax_bound:.4f} in every cell (largest "
             f"{pkv_min_cell[0]} {pkv_min_cell[1]} {pkv_min_cell[2]}, {T(*pkv_min_cell[:3], 'prophetkv', pkv_min_cell[3])['above']}/30 "
-            f"above; Holm over the 24 cells leaves the largest adjusted p at {pkv_holm_max:.3f}). All 30 examples lie above "
-            f"the expectation in {len(all30)} of the 24 cells (all 12 at p = 0.2, {len(all30) - 12} of 12 at p = 0.02); "
-            f"the four partial cells are WikiMQA at p = 0.02: {part_txt}.")
+            f"above, p {pkv_pmax:.4f}; Holm over the 24 ProphetKV cells leaves the largest adjusted p at {pkv_holm_max:.4f} "
+            f"and the next largest at {pkv_holm_next:.5f}; in a pooled 48-test family with the 24 CacheBlend cells that "
+            f"cell's adjusted p would be {adj48_worst:.3f}). All 30 examples lie above the expectation in {len(all30)} of "
+            f"the 24 cells (all 12 at p = 0.2, {len(all30) - 12} of 12 at p = 0.02); the four partial cells are WikiMQA at "
+            f"p = 0.02: {part_txt}.")
         self.assertIn(b1, norm)
         b2 = (
             f"The model-size order holds at p = 0.02: per-model means {pkv02_means[0]:.3f} / {pkv02_means[1]:.3f} / "
@@ -4602,11 +4658,12 @@ class TestStoredEvidence(unittest.TestCase):
             f"{lo_max:.3f}, sign p {lo_pmin:.2f}–{lo_pmax:.2f}, {lo_amin}–{lo_amax} of 30 examples "
             f"above) and slightly late at 3B (4 cells, {b3_min:.3f}–{b3_max:.3f}: Musique raw 27/30 and WikiMQA "
             f"raw 25/30 p < 0.001, WikiMQA chat 21/30 p 0.043, Musique chat 20/30 p 0.099). At p = 0.2 all 30 examples are "
-            f"above the expectation in all 12 cells (sign p < 0.001), means {min(cb2_rel):.3f}–{max(cb2_rel):.3f}, and the lean "
-            f"grows with model size: per-model means {cb2_means[0]:.3f} / {cb2_means[1]:.3f} / {cb2_means[2]:.3f} at 0.5B / "
-            f"1.5B / 3B (ranges {cb2_ranges[0][0]:.3f}–{cb2_ranges[0][1]:.3f}, {cb2_ranges[1][0]:.3f}–"
-            f"{cb2_ranges[1][1]:.3f}, {cb2_ranges[2][0]:.3f}–{cb2_ranges[2][1]:.3f}), the opposite direction to "
-            f"ProphetKV's.")
+            f"above the expectation in all 12 cells (sign p < 0.001), means {min(cb2_rel):.3f}–{max(cb2_rel):.3f}, and "
+            f"the lean is largest at 3B: per-model means {cb2_means[0]:.3f} / {cb2_means[1]:.3f} / {cb2_means[2]:.3f} at "
+            f"0.5B / 1.5B / 3B (ranges {cb2_ranges[0][0]:.3f}–{cb2_ranges[0][1]:.3f}, {cb2_ranges[1][0]:.3f}–"
+            f"{cb2_ranges[1][1]:.3f}, {cb2_ranges[2][0]:.3f}–{cb2_ranges[2][1]:.3f}; the 3B range lies above both others "
+            f"and the 0.5B and 1.5B ranges overlap slightly, {cb2_ranges[0][1]:.4f} against {cb2_ranges[1][0]:.4f}), the "
+            f"opposite direction to ProphetKV's.")
         self.assertIn(b3, norm)
         g02 = [g for t in M for g in gap[("0.02", t)]]
         g2 = [g for t in M for g in gap[("0.2", t)]]
@@ -4639,18 +4696,19 @@ class TestStoredEvidence(unittest.TestCase):
             f"one GPU, deterministic selections (no timing recorded); the sign test treats examples as independent, "
             f"which consecutive examples may not be; C varies {cr['Musique'][0]:,}–{cr['Musique'][1]:,} (Musique) and "
             f"{cr['WikiMQA'][0]:,}–{cr['WikiMQA'][1]:,} (WikiMQA), Q {cr['Musique'][2]}–{cr['Musique'][3]} and "
-            f"{cr['WikiMQA'][2]}–{cr['WikiMQA'][3]}; the uniform columns are exact expectations for a uniformly random "
-            f"subset of the same size, not measured baselines; rel_pos and allow_frac say nothing by themselves about "
-            f"answer quality.")
+            f"{cr['WikiMQA'][2]}–{cr['WikiMQA'][3]}; each example's uniform expectation is the exact (C − 1) / (2 C) for a "
+            f"uniformly random subset of the same size (0.500 at these C), not a measured baseline; rel_pos and allow_frac "
+            f"say nothing by themselves about answer quality.")
         self.assertIn(b7, norm)
         rp = (
             f"On 30 consecutive examples per cell (`mask_position_musique_n30.json`, "
-            f"`mask_position_wikimqa_n30.json`) every ProphetKV cell is still late ({pkv_min:.3f}–{pkv_max:.3f}; exact "
-            f"sign test p ≤ {pkv_pmax:.3f} in all 24 cells, Holm-adjusted ≤ {pkv_holm_max:.3f}), the lean shrinks with "
-            f"model size at p = 0.02 (per-model means {pkv02_means[0]:.3f} / {pkv02_means[1]:.3f} / {pkv02_means[2]:.3f}) "
-            f"while CacheBlend's p = 0.2 lean grows ({cb2_means[0]:.3f} / {cb2_means[1]:.3f} / {cb2_means[2]:.3f}) and "
-            f"its p = 0.02 set is uniform at 0.5B / 1.5B ({lo_min:.3f}–{lo_max:.3f}) but slightly late at 3B "
-            f"({b3_min:.3f}–{b3_max:.3f}).")
+            f"`mask_position_wikimqa_n30.json`; per-cell sign tests, which supersede the 10-example description where the "
+            f"two differ) every ProphetKV cell is still late ({pkv_min:.3f}–{pkv_max:.3f}; exact sign test p ≤ "
+            f"{pkv_pmax_bound:.4f} in all 24 ProphetKV cells, Holm over those 24 cells ≤ {pkv_holm_bound:.4f}), the lean "
+            f"shrinks with model size at p = 0.02 (per-model means {pkv02_means[0]:.3f} / {pkv02_means[1]:.3f} / "
+            f"{pkv02_means[2]:.3f}) while CacheBlend's p = 0.2 lean is largest at 3B ({cb2_means[0]:.3f} / "
+            f"{cb2_means[1]:.3f} / {cb2_means[2]:.3f}) and its p = 0.02 set is uniform at 0.5B / 1.5B ({lo_min:.3f}–"
+            f"{lo_max:.3f}) but slightly late at 3B ({b3_min:.3f}–{b3_max:.3f}).")
         self.assertIn(rp, readme)
 
 
