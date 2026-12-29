@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `c093491` docs: test count 480
+- `404b238` docs: mask_position replication on examples 30–59 — FINDINGS section, README sentence, stored-evidence test
+- `6a355c3` bench: mask_position replication on examples 30–59, both datasets, p = 0.02 / 0.05 / 0.1 / 0.2
+- `71a854b` docs: fold round-40 fresh-eyes review (p = 0.02 disjointness wording, non-tautological bound checks, derived bullet phrases, uniform-expectation wording)
+- `82413fb` docs: refresh CHANGELOG snapshot (367 commits, through 3a46b4a)
 - `3a46b4a` docs: test count 479
 - `4b1f1f4` docs: position bias across p = 0.02 / 0.05 / 0.1 / 0.2 — ProphetKV's lean peaks at p = 0.05–0.1, CacheBlend's rises monotonically
 - `4fa1855` bench: mask_position p-curve results — p = 0.02 / 0.05 / 0.1 / 0.2 on the same 30 examples per cell (Musique, WikiMQA)
