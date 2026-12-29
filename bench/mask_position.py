@@ -55,6 +55,7 @@ if str(ROOT) not in sys.path:
 
 from bench.common import build_chat_example_tokens, build_example_tokens  # noqa: E402
 from bench.masked_attn_scaling import model_tag  # noqa: E402
+from bench.stats import bootstrap_ci, sign_test  # noqa: E402
 from prophetkv.hf_engine import BlendEngine  # noqa: E402
 
 RULES = ("prophetkv", "cacheblend")
@@ -103,6 +104,11 @@ def parse_args(argv=None):
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     if not models:
         ap.error("--models must name at least one model")
+    tags = [model_tag(m) for m in models]
+    if len(set(tags)) != len(tags):
+        # result["models"] is keyed by the tag, so a repeat would silently
+        # overwrite the first run
+        ap.error("--models entries must have distinct model tags (e.g. no duplicate size)")
     return args
 
 
@@ -159,6 +165,48 @@ def summarize(per: list, layouts, ps) -> dict:
                           "allow_frac", "uniform_allow_frac"):
                     agg[k] = round(sum(v[k] for v in vals) / len(vals), 4)
                 out[layout][rule][pk] = agg
+    return out
+
+
+def cell_tests(per: list, layouts, ps, rules=RULES, n_boot: int = 2000, seed: int = 0) -> dict:
+    """Per (layout, rule, p) cell over examples: sign test and bootstrap CI.
+
+    Each example's ``rel_pos`` (``allow_frac``) is compared with its own
+    uniform expectation ``uniform_rel_pos`` (``uniform_allow_frac``): "above"
+    counts examples with a larger value, "below" a smaller one (exact ties
+    would be dropped).  ``sign_p`` is the exact two-sided sign test of
+    ``bench.stats.sign_test`` on above vs below; ``ci_low`` / ``ci_high``
+    are the percentile bootstrap interval of the mean over examples
+    (``bench.stats.bootstrap_ci``, ``n_boot`` resamples, deterministic for
+    ``seed``).  ``rel_pos`` / ``allow_frac`` hold the mean, CI, counts and
+    p; the mean is rounded to 4 decimals like ``summarize``'s aggregates.
+    """
+    out = {}
+    for layout in layouts:
+        rows = [r for r in per if r["layout"] == layout]
+        out[layout] = {}
+        for rule in rules:
+            out[layout][rule] = {}
+            for p in ps:
+                pk = f"{p:g}"
+                cell = {"n": len(rows)}
+                for stat, uni in (("rel_pos", "uniform_rel_pos"),
+                                  ("allow_frac", "uniform_allow_frac")):
+                    vals = [r["picks"][rule][pk][stat] for r in rows]
+                    exp = [r["picks"][rule][pk][uni] for r in rows]
+                    above = sum(1 for v, e in zip(vals, exp) if v > e)
+                    below = sum(1 for v, e in zip(vals, exp) if v < e)
+                    lo, hi = bootstrap_ci(vals, n_boot=n_boot, seed=seed)
+                    cell[stat] = {
+                        "mean": round(sum(vals) / len(vals), 4),
+                        "ci_low": round(lo, 4),
+                        "ci_high": round(hi, 4),
+                        "above": above,
+                        "below": below,
+                        "ties": len(vals) - above - below,
+                        "sign_p": sign_test(above, below),
+                    }
+                out[layout][rule][pk] = cell
     return out
 
 

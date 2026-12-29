@@ -29,7 +29,10 @@ class TestMaskPositionCli(unittest.TestCase):
                     ["--p", "0"], ["--p", "1.5"], ["--p", "x"], ["--p", ""],
                     ["--layouts", "raw,fancy"], ["--models", ""], ["--models", ", ,"],
                     ["--layouts", "raw,raw"], ["--p", "0.5,0.5"],
-                    ["--p", "0.12345678,0.12345679"]):
+                    ["--p", "0.12345678,0.12345679"],
+                    # --models entries must not share model_tag: the tag keys the results
+                    ["--models", "Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-0.5B"],
+                    ["--models", "Qwen/Qwen2.5-3B-Instruct,Qwen/Qwen2.5-3B-Instruct"]):
             with contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as cm:
                     mparse(bad)
@@ -126,6 +129,36 @@ class TestSelectionStats(unittest.TestCase):
         self.assertEqual(s["chat"]["cacheblend"]["0.2"]["n"], 1)
         self.assertEqual(s["chat"]["cacheblend"]["0.2"]["rel_pos"],
                          per[2]["picks"]["cacheblend"]["0.2"]["rel_pos"])
+
+    def test_cell_tests_sign_counts_and_ci(self):
+        from bench.mask_position import cell_tests, selection_stats
+        from bench.stats import sign_test
+        C, Q = 20, 4
+        # rel_pos 0.725 (above uniform 0.475), 0.025 (below), 0.475 (exact tie);
+        # allow_frac: T = [10, 19] and [0, 1] sit above / below the uniform
+        # expectation 111/144, T = [9, 10] equals it (111/144).
+        sets = [[10, 19], [0, 1], [9, 10]]
+        per = [{"index": i, "layout": "raw", "C": C, "Q": Q,
+                "picks": {"prophetkv": {"0.2": selection_stats(C, Q, T)},
+                          "cacheblend": {"0.2": selection_stats(C, Q, T)}}}
+               for i, T in enumerate(sets)]
+        out = cell_tests(per, ["raw"], [0.2], n_boot=200)
+        self.assertEqual(out, cell_tests(per, ["raw"], [0.2], n_boot=200))  # seed fixed
+        c = out["raw"]["prophetkv"]["0.2"]
+        self.assertEqual(c["n"], 3)
+        r = c["rel_pos"]
+        self.assertEqual((r["mean"], r["above"], r["below"], r["ties"]),
+                         (round((0.725 + 0.025 + 0.475) / 3, 4), 1, 1, 1))
+        self.assertEqual(r["sign_p"], sign_test(1, 1))
+        self.assertLessEqual(r["ci_low"], r["mean"])
+        self.assertGreaterEqual(r["ci_high"], r["mean"])
+        a = c["allow_frac"]
+        self.assertEqual((a["above"], a["below"], a["ties"], a["sign_p"]), (1, 1, 1, 1.0))
+        # six all-above examples: exact two-sided sign p = 2 / 2^6
+        per6 = [per[0]] * 6
+        r6 = cell_tests(per6, ["raw"], [0.2], n_boot=50)["raw"]["prophetkv"]["0.2"]["rel_pos"]
+        self.assertEqual((r6["above"], r6["below"], r6["ties"]), (6, 0, 0))
+        self.assertEqual((r6["sign_p"], sign_test(6, 0)), (2 / 64, 2 / 64))
 
 
 def query_rows_allowed_ref(C, Q):
