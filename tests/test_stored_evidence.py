@@ -6140,6 +6140,8 @@ class TestStoredEvidence(unittest.TestCase):
                 for m, xs in pooled.items():
                     self.assertEqual(len(xs), 20, (name, m))
                     self.assertEqual(d["summary"][m]["mean_ms"], round(sample_stats(xs)["mean"], 2), (name, m))
+                for m in ("full", "cacheblend", "prophetkv"):
+                    self.assertEqual(d["summary"][m]["mean_peak_mb"], ex["modes"][m]["peak_mb"], (name, m))
                 D[(p, k)] = d["summary"]
 
         def S(p, k):
