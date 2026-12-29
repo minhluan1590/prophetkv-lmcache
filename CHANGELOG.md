@@ -7,6 +7,15 @@ listed yet.
 
 ## 2026-12-30
 
+- `1af8d74` docs: test count 544 in README and CONTRIBUTING
+- `ed45ecc` fix: ProphetKVSelector rejects an empty query, validates shapes, optional scaling
+- `c761cdf` fix: engine audit — full() mask mapping only for full-only layer_types, Stage I absolute-position mask, int check_layer
+- `322b42d` docs: test count 536 in README and CONTRIBUTING
+- `3982a94` test: negative tests for slope_3b_redo input checks
+- `26966fc` fix: fold round-54 review — endpoint two-point slopes, example/dataset checks, CLI n, wording
+- `d0c81cb` docs: selected tokens vs rows in the low-p pair bullet (R = 165 / 345 / 645 rows)
+- `4354224` docs: fix round-54 pair attribution — the round-35 loaded 'pair' is the round-38 post-switch control (default vs default)
+- `61c0d9c` docs: refresh CHANGELOG snapshot (456 commits, through 4316394)
 - `4316394` docs: test count 528 in README and CONTRIBUTING
 - `90c32e8` docs+test: 0.5B low-p kernel pairs section in FINDINGS + README sentence + stored-evidence and validation tests
 - `c832fe8` bench: lowp_kernel_pairs.py — paired default-minus-cuDNN differences and probe prediction
