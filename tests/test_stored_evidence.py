@@ -5833,6 +5833,7 @@ class TestStoredEvidence(unittest.TestCase):
         cell): the third-sample probe files, the 90-example paired JSON
         recomputed from the source probes, the tables, bullets and the
         README sentence."""
+        from bench.mask_position import summarize
         from bench.stats import compare, holm
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         norm = " ".join(text.split())
@@ -5845,6 +5846,7 @@ class TestStoredEvidence(unittest.TestCase):
         DS = ["Musique", "WikiMQA"]
         PAIRS = ["0.02>0.05", "0.05>0.1", "0.1>0.2"]
         SFX = ["n30_p4", "ex30_n30_p4", "ex60_n30_p4"]
+        LAYERS = {"0.5B": 24, "1.5B": 28, "3B": 36}
         d = _load("mask_position_rise_paired90.json")
         self.assertEqual(d["tool"], "bench/mask_position_paired.py")
         self.assertEqual(d["pairs"], PAIRS)
@@ -5853,13 +5855,14 @@ class TestStoredEvidence(unittest.TestCase):
                                        "1.5B": "Qwen/Qwen2.5-1.5B-Instruct",
                                        "3B": "Qwen/Qwen2.5-3B-Instruct"})
         self.assertEqual(list(d["datasets"]), DS)
-        levels, levels60 = {}, {}
+        levels, levels60, merged_all = {}, {}, {}
         for label, key in (("Musique", "musique"), ("WikiMQA", "wikimqa")):
             ds = d["datasets"][label]
             self.assertEqual((ds["n"], ds["start"], ds["layouts"], ds["rules"]),
                              (90, 0, ["raw", "chat"], ["prophetkv", "cacheblend"]))
             self.assertEqual(ds["dataset"], f"../ref/cacheblend-ref/inputs/{key}_s.json")
-            self.assertEqual([f["path"] for f in ds["files"]], [f"bench/results/mask_position_{key}_{s}.json" for s in SFX])
+            want = [f"bench/results/mask_position_{key}_{s}.json" for s in SFX]
+            self.assertEqual([f["path"] for f in ds["files"]], want)
             self.assertEqual([(f["n"], f["start"], f["indices"]) for f in ds["files"]],
                              [(30, 0, list(range(0, 30))), (30, 30, list(range(30, 60))), (30, 60, list(range(60, 90)))])
             docs = [_load(f"mask_position_{key}_{s}.json") for s in SFX]
@@ -5870,7 +5873,11 @@ class TestStoredEvidence(unittest.TestCase):
                 self.assertEqual((doc["torch"], doc["gpu"], doc["dataset"]),
                                  ("2.12.1+cu130", "NVIDIA GeForce RTX 5080 Laptop GPU", ds["dataset"]))
                 for tag in M:
-                    self.assertEqual(doc["models"][tag]["model"], f"Qwen/Qwen2.5-{tag}-Instruct")
+                    m = doc["models"][tag]
+                    self.assertEqual(m["model"], f"Qwen/Qwen2.5-{tag}-Instruct")
+                    self.assertEqual(m["num_layers"], LAYERS[tag])
+                    self.assertEqual(sorted({e["index"] for e in m["examples"]}), list(range(30 * fi, 30 * fi + 30)))
+                    self.assertEqual(m["summary"], summarize(m["examples"], L, [0.02, 0.05, 0.1, 0.2]))
             for tag in M:
                 merged = {}
                 for doc in docs:
@@ -5880,6 +5887,7 @@ class TestStoredEvidence(unittest.TestCase):
                         merged[k] = e
                 self.assertEqual(len(merged), 180)
                 self.assertEqual(sorted({i for (_, i) in merged}), list(range(90)))
+                merged_all[(label, tag)] = merged
                 for layout in L:
                     for pk in P:
                         v90 = [merged[(layout, i)]["picks"]["prophetkv"][pk]["rel_pos"] for i in range(90)]
@@ -5902,11 +5910,17 @@ class TestStoredEvidence(unittest.TestCase):
                                 lo, hi = 30 * fi, 30 * fi + 30
                                 c2 = compare(b[lo:hi], a[lo:hi], n_boot=2000, seed=0)
                                 bf = cell["by_file"][fi]
+                                self.assertEqual(bf["path"], want[fi])
                                 self.assertEqual(bf["indices"], list(range(lo, hi)))
                                 for k in ("mean", "se", "t", "p", "ci_low", "ci_high", "sign_p"):
                                     self.assertAlmostEqual(bf[k], c2[k], places=12, msg=(label, tag, layout, rule, pair, fi, k))
                                 for k in ("n", "wins", "losses", "ties"):
                                     self.assertEqual(bf[k], c2[k])
+        for label in DS:
+            for ly in L:
+                for i in range(90):
+                    shape = {(merged_all[(label, t)][(ly, i)]["C"], merged_all[(label, t)][(ly, i)]["Q"]) for t in M}
+                    self.assertEqual(len(shape), 1, (label, ly, i))
         for rule in RULES:
             for pair in PAIRS:
                 keys = [(l, t, ly) for l in DS for t in M for ly in L]
@@ -5961,6 +5975,29 @@ class TestStoredEvidence(unittest.TestCase):
                             row.append(f"{sg(c['mean'])} ({fp2g(c['p'])})")
                     line = "| " + " | ".join(row) + " |"
                     self.assertEqual(text.count(line + "\n"), 1, line)
+        a90 = text.index("**Paired tests of the p-curve steps over all three samples")
+        sec90 = text[a90:text.index("**Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique", a90)]
+        head1 = ("| dataset | model | layout | Δ | SE | t | p | 95 % CI | W/L/T | sign p |\n"
+                 "|---|---|---:|---:|---:|---:|---:|---|---:|---:|")
+        head2 = ("| dataset | model | layout | PKV 0.02→0.05 | PKV 0.05→0.1 | PKV 0.1→0.2 | CB 0.02→0.05 | "
+                 "CB 0.05→0.1 | CB 0.1→0.2 |\n|---|---|---:|---:|---:|---:|---:|---:|---:|")
+        self.assertEqual(sec90.count(head1), 1)
+        self.assertEqual(sec90.count(head2), 1)
+        head3 = ("| dataset | model | layout | sample | examples | Δ | SE | t | p | W/L/T |\n"
+                 "|---|---|---|---:|---|---:|---:|---:|---:|---:|")
+        self.assertEqual(sec90.count(head3), 1)
+        mus = ",".join(f"bench/results/mask_position_musique_{s}.json" for s in SFX)
+        wik = ",".join(f"bench/results/mask_position_wikimqa_{s}.json" for s in SFX)
+        heading = ("**Paired tests of the p-curve steps over all three samples (90 examples per cell): ProphetKV's 0.02 → 0.05 rise is "
+                   "significant in 10 of 12 cells, the same two 0.5B chat cells excepted; the third sample agrees with the replication on "
+                   "WikiMQA 0.5B chat, where the pooled 90 is still not significant** (`bench/mask_position_paired.py --models "
+                   "Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct --samples "
+                   f"Musique={mus} WikiMQA={wik} --out bench/results/mask_position_rise_paired90.json`; CPU, reads the three stored samples")
+        self.assertEqual(norm.count(heading), 1)
+        for cap in ("ProphetKV rise from p = 0.02 to p = 0.05, paired per example over all three samples (90 examples per cell; Δ = rel_pos(0.05) − rel_pos(0.02)):",
+                    "The two 0.5B chat cells by sample (Δ = rel_pos(0.05) − rel_pos(0.02); samples of 30 examples each; `pooled` is the 90-example result of the table above):",
+                    "Adjacent steps, pooled over all three samples (mean Δ over 90 examples, normal-approximation p in parentheses; PKV = ProphetKV, CB = CacheBlend):"):
+            self.assertEqual(norm.count(cap), 1, cap)
 
         # pins and bullets
         self.assertEqual(sum(1 for k in cells if p12[k]["mean"] > 0), 12)
@@ -5991,7 +6028,7 @@ class TestStoredEvidence(unittest.TestCase):
         same3 = sum(1 for k in cells if len({BF(*k, "prophetkv", "0.02>0.05", i)["mean"] > 0 for i in range(3)}) == 1)
         all3 = [k for k in sig if all(BF(*k, "prophetkv", "0.02>0.05", i)["p"] < 0.05 for i in range(3))]
         self.assertEqual((same3, len(all3), [k for k in sig if k not in all3]), (10, 9, [wr]))
-        b2 = (f"The sign flip between the first two samples in WikiMQA 0.5B chat is settled by the third sample: the sample means are "
+        b2 = (f"The sign flip between the first two samples in WikiMQA 0.5B chat is followed by a third sample that agrees with the replication: the sample means are "
               f"{sg(f[0]['mean'])} (p {fp3(f[0]['p'])}), {sg(f[1]['mean'])} (p {fp3(f[1]['p'])}) and {sg(f[2]['mean'])} (p {fp3(f[2]['p'])}). Two of the three "
               f"samples are positive and of similar size, but the pooled 90-example mean {sg(wc['mean'])} is still not significant "
               f"(p {fp3(wc['p'])}; sign p {fp3(wc['sign_p'])}). Musique 0.5B chat is near zero in all three samples ({sg(m[0]['mean'])}, "
@@ -6024,9 +6061,9 @@ class TestStoredEvidence(unittest.TestCase):
         m32, w32 = pv2[("Musique", "3B", "raw")], pv2[("WikiMQA", "3B", "raw")]
         self.assertEqual((sg(m32["mean"]), fp3(m32["p"]), sg(w32["mean"]), fp3(w32["p"]), f"{w32['holm_p']:.3f}"),
                          ("−0.0004", "0.706", "+0.0029", "0.033", "0.066"))
-        b4 = (f"0.1 → 0.2 over 90: negative in 11 of 12 cells — significant in 10 (by {min(nv):.4f} to {max(nv):.4f}; "
-              f"|t| ≥ {min(abs(pv2[k]['t']) for k in negsig):.2f}; Holm < 0.05 in 10) — and flat at Musique 3B raw ({sg(m32['mean'])}, p {fp3(m32['p'])}); "
-              f"rises slightly at WikiMQA 3B raw ({sg(w32['mean'])}, p {fp3(w32['p'])}, Holm {w32['holm_p']:.3f}).")
+        b4 = (f"0.1 → 0.2 over 90: negative and significant in 10 of 12 cells (by {min(nv):.4f} to {max(nv):.4f}; "
+              f"|t| ≥ {min(abs(pv2[k]['t']) for k in negsig):.2f}; Holm < 0.05 in 10); another is negative but flat (Musique 3B raw, "
+              f"{sg(m32['mean'])}, p {fp3(m32['p'])}) and WikiMQA 3B raw rises slightly ({sg(w32['mean'])}, p {fp3(w32['p'])}, Holm {w32['holm_p']:.3f}).")
         self.assertIn(b4, norm)
         pk90 = {k: max(P, key=lambda pk: levels[(*k, pk)]) for k in cells}
         pk60 = {k: max(P, key=lambda pk: levels60[(*k, pk)]) for k in cells}

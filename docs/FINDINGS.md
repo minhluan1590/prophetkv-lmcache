@@ -3357,7 +3357,7 @@ and takes, per example, rel_pos(later p) − rel_pos(earlier p) on the same
 layout and rule. Per cell: mean Δ, SE, t, normal-approximation p, 95 %
 percentile bootstrap CI (2,000 resamples, seed 0), W/L/T and the exact
 sign-test p (`bench.stats.compare`); `holm_p` adjusts the pooled p over the 12
-cells of the same (rule, step), both datasets and all models and layouts).
+cells of the same (rule, step), both datasets and all models and layouts.
 The third sample's probe files are `mask_position_musique_ex60_n30_p4.json`
 and `mask_position_wikimqa_ex60_n30_p4.json` (same probe, models, layouts and
 p as the earlier two samples, `--n 30 --start 60`).
@@ -3421,8 +3421,8 @@ Reading:
   insignificant: Musique +0.0001 (t +0.03, p 0.972, 50/40/0) and WikiMQA
   +0.0037 (t +1.61, p 0.107, 54/36/0, sign p 0.073).
 * The sign flip between the first two samples in WikiMQA 0.5B chat is
-  settled by the third sample: the sample means are −0.0039 (p 0.363),
-  +0.0074 (p 0.012) and +0.0075 (p 0.072). Two of the three samples are
+  followed by a third sample that agrees with the replication: the sample
+  means are −0.0039 (p 0.363), +0.0074 (p 0.012) and +0.0075 (p 0.072). Two of the three samples are
   positive and of similar size, but the pooled 90-example mean +0.0037 is
   still not significant (p 0.107; sign p 0.073). Musique 0.5B chat is near
   zero in all three samples (+0.0017, +0.0040, −0.0055; pooled +0.0001).
@@ -3434,10 +3434,10 @@ Reading:
   +0.0216, p < 0.001), falls in the 0.5B cells (4) and the 1.5B chat cells
   (2) (−0.0062 to −0.0316) and is flat at 3B chat (Musique −0.0026, p 0.058;
   WikiMQA +0.0002, p 0.905); p < 0.05 and Holm < 0.05 in 10 of 12 cells.
-* 0.1 → 0.2 over 90: negative in 11 of 12 cells — significant in 10 (by
-  0.0063 to 0.0501; |t| ≥ 4.08; Holm < 0.05 in 10) — and flat at Musique
-  3B raw (−0.0004, p 0.706); rises slightly at WikiMQA 3B raw (+0.0029,
-  p 0.033, Holm 0.066).
+* 0.1 → 0.2 over 90: negative and significant in 10 of 12 cells (by 0.0063
+  to 0.0501; |t| ≥ 4.08; Holm < 0.05 in 10); another is negative but flat
+  (Musique 3B raw, −0.0004, p 0.706) and WikiMQA 3B raw rises slightly
+  (+0.0029, p 0.033, Holm 0.066).
 * Pooled over 90 examples the ProphetKV rel_pos peak sits at p = 0.05 in 7
   cells, p = 0.1 in 4 and p = 0.2 in 1. Against the 60-example peak counts
   (8 / 3 / 1) one cell moves: WikiMQA 3B chat, from 0.05 to 0.1, where
