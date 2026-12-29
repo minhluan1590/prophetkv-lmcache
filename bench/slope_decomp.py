@@ -101,6 +101,13 @@ def _rel(path: pathlib.Path) -> str:
         return str(path)
 
 
+def _same_p(value, p) -> bool:
+    """True when a stored p equals p; a missing or non-numeric value is not equal."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return abs(float(value) - p) <= 1e-12
+
+
 def _load(path: pathlib.Path) -> dict:
     try:
         with open(path) as f:
@@ -121,7 +128,7 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path) -> dict:
                     d.get("warmups"), d.get("repeats"))
             if meta != (model, 0, "cudnn", 2, 10):
                 raise ValueError(f"{fn.name}: unexpected metadata {meta}")
-            if abs(float(d.get("p", -1)) - p) > 1e-12:
+            if not _same_p(d.get("p"), p):
                 raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
             if not d.get("replica_logits_equal"):
                 raise ValueError(f"{fn.name}: replica logits not equal to the engine")
@@ -147,7 +154,7 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path) -> dict:
             want = (model, 1, 0, "raw", "context", "auto", CHECK_LAYER, 2, 20)
             if meta != want:
                 raise ValueError(f"{fn.name}: unexpected metadata {meta}")
-            if abs(float(d.get("p", -1)) - p) > 1e-12:
+            if not _same_p(d.get("p"), p):
                 raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
             if len(d["examples"]) != 1:
                 raise ValueError(f"{fn.name}: expected 1 example")
@@ -237,7 +244,7 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path) -> dict:
                     d.get("check_layer"), d.get("warmups"), d.get("repeats"))
             if meta != (model, 1, 0, "raw", "context", "cudnn", CHECK_LAYER, 2, 20):
                 raise ValueError(f"{fn.name}: unexpected metadata {meta}")
-            if abs(float(d.get("p", -1)) - p) > 1e-12:
+            if not _same_p(d.get("p"), p):
                 raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
             if len(d["examples"]) != 1:
                 raise ValueError(f"{fn.name}: expected 1 example")

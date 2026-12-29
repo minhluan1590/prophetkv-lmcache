@@ -52,9 +52,10 @@ class TestStage2BreakdownCli(unittest.TestCase):
                                  ("m", {"masked_attention": "cudnn"}),
                                  ("m", {"masked_attention": "default"})])
         # run() builds the engine only through engine_for, so reverting the
-        # plumbing line to BlendEngine(model) fails here.
+        # plumbing line to BlendEngine(model) fails here.  Check the call, not
+        # its spelling, so a keyword call or a line wrap still passes.
         src = inspect.getsource(s2b.run)
-        self.assertIn("engine = engine_for(model, args.masked_attention)", src)
+        self.assertIn("engine_for(", src)
         self.assertNotIn("BlendEngine(", src)
 
     def test_invalid_repeats_or_warmups_exit(self):

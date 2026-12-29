@@ -7770,8 +7770,22 @@ class TestStoredEvidence(unittest.TestCase):
         ase05, ase15 = M["0.5B"]["jump_se"]["attention"], M["1.5B"]["jump_se"]["attention"]
         tj05, tj15 = j["0.5B"]["replica_total"], j["1.5B"]["replica_total"]
         tse05, tse15 = M["0.5B"]["jump_se"]["replica_total"], M["1.5B"]["jump_se"]["replica_total"]
-        sh05, sh15 = aj05 / tj05 * 100, aj15 / tj15 * 100
-        self.assertEqual((f"{sh05:.0f}", f"{sh15:.0f}"), ("88", "69"))
+        # Shares from the unrounded jumps (the section's rounding note): from the
+        # rounded jumps 8.85 / 12.74 gives 69.47 -> 69 %, unrounded gives 69.506 -> 70 %.
+        def raw_jump(tag, seg):
+            xs = {p6: _load(f"stage2_breakdown_{tag}_example0_p{p6}_cudnn_sweep.json")
+                  for p6 in ("0.02", "0.2", "0.5")}
+            dns = {"low": (xs["0.2"]["n_selected"] - xs["0.02"]["n_selected"]) / 1000,
+                   "high": (xs["0.5"]["n_selected"] - xs["0.2"]["n_selected"]) / 1000}
+
+            def sl(k, a, b):
+                if seg == "replica_total":
+                    return (xs[b]["replica_total"]["mean_ms"] - xs[a]["replica_total"]["mean_ms"]) / dns[k]
+                return (xs[b]["summary"][seg]["mean_ms"] - xs[a]["summary"][seg]["mean_ms"]) / dns[k]
+            return sl("high", "0.2", "0.5") - sl("low", "0.02", "0.2")
+        sh05 = raw_jump("0.5b", "attention") / raw_jump("0.5b", "replica_total") * 100
+        sh15 = raw_jump("1.5b", "attention") / raw_jump("1.5b", "replica_total") * 100
+        self.assertEqual((f"{sh05:.0f}", f"{sh15:.0f}"), ("88", "70"))
         self.assertIn(f"Low to high, the attention slope goes {lo05:.2f} → {hi05:.2f} ms/1k at 0.5B "
                       f"({sg(aj05)} ± {ase05:.2f}, t {aj05 / ase05:.1f}) and {lo15:.2f} → {hi15:.2f} at 1.5B "
                       f"({sg(aj15)} ± {ase15:.2f}, t {aj15 / ase15:.1f}): {sh05:.0f} % and {sh15:.0f} % of the "
@@ -7841,11 +7855,34 @@ class TestStoredEvidence(unittest.TestCase):
             gaps.append((att["low"]["attention"] - pm_["low"]["prophetkv"],
                          att["high"]["attention"] - pm_["high"]["prophetkv"]))
         self.assertEqual([f"{x:.2f}" for gp in gaps for x in gp], ["5.16", "4.39", "7.42", "9.63"])
+        # Rescaled view: the breakdown segment is loaded-session; divide by the
+        # session's own full-prefill factor (mean session full / normal mean_full).
+        facs = {}
+        for l in ("0.5B", "1.5B"):
+            fs = [pt["full_ms"] for pt in M[l]["session_timing"]["points"]]
+            facs[l] = round(sum(fs) / len(fs) / M[l]["timing"]["mean_full_ms"], 2)
+        self.assertEqual(facs, {"0.5B": 1.36, "1.5B": 1.32})
+        sc_seg, sc_res = {}, {}
+        for l in ("0.5B", "1.5B"):
+            att = M[l]["breakdown"]["slopes"]
+            pm_ = M[l]["probe_attention"]["marginal_ms_per_1000"]
+            sc_seg[l] = (att["low"]["attention"] / facs[l], att["high"]["attention"] / facs[l])
+            sc_res[l] = (sc_seg[l][0] - pm_["low"]["prophetkv"], sc_seg[l][1] - pm_["high"]["prophetkv"])
+        self.assertEqual([f"{x:.1f}" for l in ("0.5B", "1.5B") for x in sc_seg[l]],
+                         ["4.3", "8.9", "13.7", "20.4"])
+        self.assertEqual([f"{x:.1f}" for l in ("0.5B", "1.5B") for x in sc_res[l]],
+                         ["3.6", "1.2", "3.0", "3.1"])
         self.assertIn(f"The subtraction removes only the bare masked-attention op: the breakdown's attention segment "
                       f"(a separate, loaded session) is {lo05:.2f} → {hi05:.2f} ms/1k (0.5B) and {lo15:.2f} → "
-                      f"{hi15:.2f} (1.5B) against the probe's {pm05l:.2f} → {pm05h:.2f} and {pm15l:.2f} → "
-                      f"{pm15h:.2f}, so {gaps[0][1]:.1f}–{gaps[0][0]:.1f} (0.5B) and {gaps[1][0]:.1f}–{gaps[1][1]:.1f} "
-                      f"(1.5B) ms/1k of the segment's slope stays inside the base.", norm)
+                      f"{hi15:.2f} (1.5B), against the probe's {pm05l:.2f} → {pm05h:.2f} and {pm15l:.2f} → "
+                      f"{pm15h:.2f}. Taking the loaded-session segment as measured leaves {gaps[0][0]:.1f} → "
+                      f"{gaps[0][1]:.1f} (0.5B) and {gaps[1][0]:.1f} → {gaps[1][1]:.1f} (1.5B) ms/1k above the probe's "
+                      f"level; divided by the session's full-prefill factor ({facs['0.5B']:.2f} / "
+                      f"{facs['1.5B']:.2f}) the segment would be about {sc_seg['0.5B'][0]:.1f} → "
+                      f"{sc_seg['0.5B'][1]:.1f} and {sc_seg['1.5B'][0]:.1f} → {sc_seg['1.5B'][1]:.1f}, leaving roughly "
+                      f"{sc_res['0.5B'][0]:.1f} → {sc_res['0.5B'][1]:.1f} (0.5B) and {sc_res['1.5B'][0]:.1f} → "
+                      f"{sc_res['1.5B'][1]:.1f} (1.5B) ms/1k — a scaled estimate, not a same-session difference (the "
+                      f"probe's level is not comparable across sessions).", norm)
         b3 = [M["3B"]["base_over_rows_price"][k][r] for k in ("low", "high") for r in ("cacheblend", "prophetkv")]
         self.assertEqual((f"{min(b3):.2f}", f"{max(b3):.2f}"), ("0.86", "0.89"))
         self.assertIn("On this accounting at 0.5B and 1.5B the base under the slope is nearly constant across the two "
@@ -7865,9 +7902,13 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{ase15:.2f} ms/1k, {sh05:.0f} % and {sh15:.0f} % of the replica-total rise {sg(tj05)} / "
                       f"{sg(tj15)}; the kernel probe's attention marginal rises {sg(j['0.5B']['probe_prophetkv'])} / "
                       f"{sg(j['1.5B']['probe_prophetkv'])} ms/1k), and subtracting the probe's level marginal "
-                      f"({pm05l:.2f} → {pm05h:.2f} and {pm15l:.2f} → {pm15h:.2f} ms/1k) from the normal-speed slopes "
-                      f"leaves a base of {min(br):.2f}–{max(br):.2f} of the rows price in all twelve cells; at 3B the "
-                      f"same-session measures disagree.", readme)
+                      f"(ProphetKV {pm05l:.2f} → {pm05h:.2f} and {pm15l:.2f} → {pm15h:.2f}; CacheBlend "
+                      f"{PM['0.5B']['probe_attention']['marginal_ms_per_1000']['low']['cacheblend']:.2f} → "
+                      f"{PM['0.5B']['probe_attention']['marginal_ms_per_1000']['high']['cacheblend']:.2f} and "
+                      f"{PM['1.5B']['probe_attention']['marginal_ms_per_1000']['low']['cacheblend']:.2f} → "
+                      f"{PM['1.5B']['probe_attention']['marginal_ms_per_1000']['high']['cacheblend']:.2f} ms/1k) from "
+                      f"the normal-speed slopes leaves a base of {min(br):.2f}–{max(br):.2f} of the rows price in all "
+                      f"twelve cells; at 3B the same-session measures disagree.", readme)
 
     def test_slope_3b_redo_match_findings(self):
         """3B redo of the same-session breakdown sweep: slope_3b_redo.json

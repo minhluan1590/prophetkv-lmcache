@@ -2773,7 +2773,7 @@ Reading:
   is +1.71 / +1.93, so no attribution is made at 3B.
 * The rise is the attention segment.  Low to high, the attention slope
   goes 5.83 → 12.12 ms/1k at 0.5B (+6.29 ± 1.23, t 5.1) and 18.04 →
-  26.89 at 1.5B (+8.85 ± 0.95, t 9.3): 88 % and 69 % of the replica-total
+  26.89 at 1.5B (+8.85 ± 0.95, t 9.3): 88 % and 70 % of the replica-total
   rise (+7.17 ± 2.68, +12.74 ± 3.06).  The MLP slope rises +1.11 ± 1.12
   and +2.93 ± 1.75 (t 1.0, 1.7); q/k/v −0.01 ± 0.22 and +0.79 ± 0.23;
   o_proj +0.11 ± 0.07 and +0.37 ± 0.10.  SEs are within-run only (sd / √10
@@ -2801,15 +2801,21 @@ Reading:
   price (18.90 / 54.35 / 110.56 and 18.11 / 52.40 / 107.48) in all twelve
   cells.  The subtraction removes only the bare masked-attention op: the
   breakdown's attention segment (a separate, loaded session) is 5.83 →
-  12.12 ms/1k (0.5B) and 18.04 → 26.89 (1.5B) against the probe's 0.67 →
-  7.73 and 10.62 → 17.26, so 4.4–5.2 (0.5B) and 7.4–9.6 (1.5B) ms/1k of
-  the segment's slope stays inside the base.  On this accounting at 0.5B
-  and 1.5B the base under the slope is nearly constant across the two
-  ranges and below the rows price, while the masked-attention marginal is
-  the part that rises with selected tokens; at 3B the ratio is of the
-  same order (0.86–0.89) but the same-session measures do not support
-  attributing the rise there.  The four-point fits of the cost-vs-timing
-  section (p ≥ 0.1) sit mostly in the range where that marginal is large.
+  12.12 ms/1k (0.5B) and 18.04 → 26.89 (1.5B), against the probe's 0.67 →
+  7.73 and 10.62 → 17.26.  Taking the loaded-session segment as measured
+  leaves 5.2 → 4.4 (0.5B) and 7.4 → 9.6 (1.5B) ms/1k above the probe's
+  level; divided by the session's full-prefill factor (1.36 / 1.32) the
+  segment would be about 4.3 → 8.9 and 13.7 → 20.4, leaving roughly 3.6 →
+  1.2 (0.5B) and 3.0 → 3.1 (1.5B) ms/1k — a scaled estimate, not a
+  same-session difference (the probe's level is not comparable across
+  sessions).  On this
+  accounting at 0.5B and 1.5B the base under the slope is nearly constant
+  across the two ranges and below the rows price, while the
+  masked-attention marginal is the part that rises with selected tokens;
+  at 3B the ratio is of the same order (0.86–0.89) but the same-session
+  measures do not support attributing the rise there.  The four-point fits
+  of the cost-vs-timing section (p ≥ 0.1) sit mostly in the range where
+  that marginal is large.
 * Limits.  Loaded session (full 1.32–1.36× normal); breakdown runs
   (01:43–01:46) and timing runs (01:47–01:53) are two sessions minutes
   apart; 10 (breakdown) and 20 (timing) repeats, no repeat runs;
