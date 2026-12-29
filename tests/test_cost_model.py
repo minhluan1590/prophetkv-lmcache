@@ -66,6 +66,25 @@ class TestProphetKV(unittest.TestCase):
         with self.assertRaises(ValueError):
             cm.prophetkv_cost(1, 10, 2, 0.2, selected=[-1, 0])
 
+    def test_mean_pos_selected_pairs(self):
+        # C=16, p=0.25 -> n=4; mean selected index 8.0 -> 4 * 9 = 36 pairs
+        c = cm.prophetkv_cost(3, 16, 5, 0.25, mean_pos=8.0)
+        self.assertEqual(c["pairs"], 3 * (95 + 4 * 9.0 + 95))
+        c2 = cm.cacheblend_cost(3, 16, 5, 0.25, check_layer=1, mean_pos=8.0)
+        self.assertEqual(c2["pairs"], 231 + 2 * (4 * 9.0 + 95))
+        # mean_pos = (C - 1) / 2 reproduces the uniform-spread assumption
+        self.assertAlmostEqual(cm._selected_pairs(16, 4, mean_pos=7.5),
+                               cm._selected_pairs(16, 4))
+
+    def test_mean_pos_validation_and_exclusivity(self):
+        with self.assertRaises(ValueError):
+            cm.prophetkv_cost(1, 10, 2, 0.2, selected=[0, 1], mean_pos=5.0)
+        for bad in (-0.5, 10.0, float("nan")):
+            with self.assertRaises(ValueError):
+                cm.prophetkv_cost(1, 10, 2, 0.2, mean_pos=bad)
+        with self.assertRaises(ValueError):
+            cm.cacheblend_cost(1, 10, 2, 0.2, check_layer=0, mean_pos=-1.0)
+
     def test_rows_monotone_in_p(self):
         rows = [cm.prophetkv_cost(4, 100, 5, p)["rows"] for p in (0.0, 0.1, 0.2, 0.5, 1.0)]
         self.assertEqual(rows, sorted(rows))
