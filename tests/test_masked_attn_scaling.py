@@ -175,6 +175,33 @@ class TestQLayoutCli(unittest.TestCase):
         self.assertEqual(out.stride(), (d, h * d, 1))
         self.assertTrue(torch.equal(out, apply_rope(q.contiguous(), cos[None], sin[None])))
 
+    def test_engine_qkv_returns_transposed_non_contiguous_q(self):
+        """BlendEngine._qkv (q.transpose(0, 1)) and apply_rope give the q
+        strides (d, H*d, 1) that engine_layout_q reproduces; k/v are
+        [Hkv, R, d] views."""
+        from transformers import Qwen2Config, Qwen2ForCausalLM
+        from prophetkv.hf_engine import BlendEngine
+        from prophetkv.rope import apply_rope
+        from bench.masked_attn_q_layout import engine_layout_q
+        torch.manual_seed(0)
+        cfg = Qwen2Config(vocab_size=64, hidden_size=64, intermediate_size=128,
+                          num_hidden_layers=2, num_attention_heads=4,
+                          num_key_value_heads=2, max_position_embeddings=64)
+        engine = BlendEngine(Qwen2ForCausalLM(cfg).eval())
+        x = torch.randn(5, 64)  # [R, hidden]
+        q, k, v = engine._qkv(engine.layers[0], x)
+        self.assertEqual(tuple(q.shape), (4, 5, 16))
+        self.assertEqual(q.stride(), (16, 64, 1))
+        self.assertFalse(q.is_contiguous())
+        self.assertEqual(q.stride(), engine_layout_q(q.contiguous()).stride())
+        cos = torch.randn(5, 16)
+        sin = torch.randn(5, 16)
+        qr = apply_rope(q, cos[None], sin[None])
+        self.assertEqual(qr.stride(), (16, 64, 1))
+        self.assertTrue(torch.equal(qr, apply_rope(q.contiguous(), cos[None], sin[None])))
+        self.assertEqual(tuple(k.shape), (2, 5, 16))
+        self.assertEqual(tuple(v.shape), (2, 5, 16))
+
 
 if __name__ == "__main__":
     unittest.main()

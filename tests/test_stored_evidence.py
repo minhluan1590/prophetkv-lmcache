@@ -3575,8 +3575,9 @@ class TestStoredEvidence(unittest.TestCase):
               f"uniform-mask op {j3([v(t, 6005, 1246) / v(t, 6005, 165) for t in tags], '.2f')}x "
               f"against the breakdown segment's {j3([bd[(t, 0.2)] / bd[(t, 0.02)] for t in tags], '.2f')}x.")
         self.assertIn(" ".join(b4.split()), norm)
-        b5 = (f"* Cheaper kernel. The default SDPA kernel is faster than cuDNN by more than 0.01 ms "
-              f"only for the 0.5B shape at R ≤ 165: at R = 165, C = 6,005 it is 0.36 vs 0.52 ms on the "
+        b5 = (f"* Cheaper kernel. On the probe's grid the default SDPA kernel is faster than cuDNN by "
+              f"more than 0.01 ms only for the 0.5B shape at R = 45 or 165: at R = 165, C = 6,005 it is "
+              f"0.36 vs 0.52 ms on the "
               f"grid (0.69x; −0.16 ms per layer) and 0.37 vs 0.52 ms on the real p = 0.02 mask "
               f"(−0.15 ms), at R = 45 0.36 vs 0.45 ms, and at C = 3,000 / 1,500 0.20 vs 0.29 and 0.12 "
               f"vs 0.17 ms. If the attention segment scaled 1:1 with the op that is 3.6 ms over 24 "
@@ -3588,7 +3589,10 @@ class TestStoredEvidence(unittest.TestCase):
               f"(default/cuDNN {j3([ratio[('0.5B', 6005, 1246)]], '.2f')}x at R = 1,246, "
               f"{j3([ratio[('0.5B', 6005, 3047)]], '.2f')}x at R = 3,047).  At 1.5B and 3B cuDNN is "
               f"faster at every shape, the default kernel being {min(big_ratios):.2f}–{max(big_ratios):.2f}x "
-              f"slower (1.35x at R = 165, C = 6,005: 0.46 vs 0.34 ms).")
+              f"slower (1.35x at R = 165, C = 6,005: 0.46 vs 0.34 ms).  The engine checks at 0.5B extend "
+              f"the default-kernel side to R = 345 (p = 0.05, faster by 0.85 / 0.96 ms) and find cuDNN "
+              f"faster at R = 645 (p = 0.1); the grid has cuDNN faster at R = 600 for C = 6,005 and from "
+              f"R = 1,246 at every C.")
         self.assertIn(" ".join(b5.split()), norm)
         b6 = (f"* Smaller context. At R = 165, cutting C from 6,005 to 3,000 cuts the cuDNN op to "
               f"{j3([v(t, 3000, 165) / v(t, 6005, 165) for t in tags], '.2f')}x "
@@ -3640,11 +3644,12 @@ class TestStoredEvidence(unittest.TestCase):
               f"{j3([r165[t] for t in tags], '.2f')} ms), and above R = 1,246 the marginal row cost is "
               f"{j3([rs2[t] for t in tags], '.2f')} ms per 1,000 rows at 0.5B / 1.5B / 3B. Halving the "
               f"context (6,005 → 3,000) cuts the R = 165 op to "
-              f"{j3([v(t, 3000, 165) / v(t, 6005, 165) for t in tags], '.2f')}x. The default SDPA "
-              f"kernel is faster than cuDNN by more than 0.01 ms only at 0.5B for R ≤ 165 (0.36 vs "
-              f"0.52 ms on the grid at R = 165, 0.37 vs 0.52 on the real p = 0.02 mask → 3.6 ms "
-              f"over 24 layers on the real mask and 3.8 ms on the grid if the attention segment "
-              f"scales 1:1); at 1.5B and 3B cuDNN is "
+              f"{j3([v(t, 3000, 165) / v(t, 6005, 165) for t in tags], '.2f')}x. On the probe's grid "
+              f"the default SDPA kernel is faster than cuDNN by more than 0.01 ms only at 0.5B for "
+              f"R = 45 or 165 (0.36 vs 0.52 ms on the grid at R = 165, 0.37 vs 0.52 on the real "
+              f"p = 0.02 mask → 3.6 ms over 24 layers on the real mask and 3.8 ms on the grid if the "
+              f"attention segment scales 1:1; the engine check below extends this to R = 345 at "
+              f"p = 0.05 and finds cuDNN faster from R = 645 at p = 0.1); at 1.5B and 3B cuDNN is "
               f"faster at every shape ({min(big_ratios):.2f}–{max(big_ratios):.2f}x slower). The "
               f"engine's real top-p masks are denser than the grid's uniform selection "
               f"({j3([p002[t]['allow_frac'] for t in tags], '.2f')} against 0.63 allowed at R = 165) "
@@ -3841,6 +3846,11 @@ class TestStoredEvidence(unittest.TestCase):
                 row = (f"| {p} | {labels[k]} | {sa[k]['mean_ms']:.2f} | {sb[k]['mean_ms']:.2f} | "
                        f"{sgn}{f'{dlt:.2f}'.replace('-', chr(0x2212))} |")
                 self.assertEqual(text.count(row + "\n"), 1, row)
+        self.assertEqual(text.count(
+            "| p | mode | auto (cuDNN) ms | default ms | default − auto ms |\n"
+            "|---|---:|---:|---:|---:|\n"), 1)
+        self.assertIn("Musique example 0, C = 6,005, Q = 45, 300 / 600 selected tokens = 345 / 645 rows, "
+                      "20 samples per mode", norm)
         s05a, s05b = data[("0.05", "auto")]["summary"], data[("0.05", "default")]["summary"]
         s1a, s1b = data[("0.1", "auto")]["summary"], data[("0.1", "default")]["summary"]
 
@@ -3878,6 +3888,8 @@ class TestStoredEvidence(unittest.TestCase):
                          ["+37.94", "+27.33", "+36.31", "+37.61"])
         ctrl_drift = [drift[p][k] for p in ("0.05", "0.1") for k in ("full", "chunks")]
         self.assertEqual(f"{min(ctrl_drift):.0f}\u2013{max(ctrl_drift):.0f}", "35\u201338")
+        mode_drift = [drift[p][k] for p in ("0.05", "0.1") for k in ("cacheblend", "prophetkv")]
+        self.assertEqual(f"{min(mode_drift):.0f}\u2013{max(mode_drift):.0f}", "15\u201336")
         self.assertEqual(s05a["full"]["mean_peak_mb"], s05b["full"]["mean_peak_mb"])
         self.assertEqual(s05a["cacheblend"]["mean_peak_mb"], s05b["cacheblend"]["mean_peak_mb"])
         self.assertEqual(s1a["full"]["mean_peak_mb"], s1b["full"]["mean_peak_mb"])
@@ -3905,18 +3917,23 @@ class TestStoredEvidence(unittest.TestCase):
             f"{fm(ctrl['0.05']['full'])} / {fm(ctrl['0.1']['full'])} %, chunk prefill "
             f"{fm(ctrl['0.05']['chunks'])} / {fm(ctrl['0.1']['chunks'])} %), so each auto/default pair is a "
             f"controlled comparison; the crossover at C = 6,005 lies between p = 0.05 and p = 0.1 (the probe's "
-            f"row grid bracketed it between R = 165 and 600). This session ran 35\u201338 % slower than round 31's "
-            f"auto runs (full {s05a['full']['mean_ms']:.2f} / {s1a['full']['mean_ms']:.2f} ms against "
+            f"row grid bracketed it between R = 165 and 600). This session's controls ran 35\u201338 % slower than "
+            f"round 31's auto runs (full {s05a['full']['mean_ms']:.2f} / {s1a['full']['mean_ms']:.2f} ms against "
             f"{olds['0.05']['full']['mean_ms']:.2f} / {olds['0.1']['full']['mean_ms']:.2f}; chunk prefill "
             f"{s05a['chunks']['mean_ms']:.2f} / {s1a['chunks']['mean_ms']:.2f} against "
-            f"{olds['0.05']['chunks']['mean_ms']:.2f} / {olds['0.1']['chunks']['mean_ms']:.2f} ms): the machine was loaded, so "
-            f"only the same-session pairs are compared. Peak allocated memory is unchanged for full and CacheBlend "
+            f"{olds['0.05']['chunks']['mean_ms']:.2f} / {olds['0.1']['chunks']['mean_ms']:.2f} ms) and the "
+            f"masked-attention modes 15\u201336 % slower (CacheBlend {drift['0.05']['cacheblend']:+.2f} / "
+            f"{drift['0.1']['cacheblend']:+.2f} %, ProphetKV {drift['0.05']['prophetkv']:+.2f} / "
+            f"{drift['0.1']['prophetkv']:+.2f} % at p = 0.05 / 0.1): the machine was loaded, so only the same-session "
+            f"pairs are compared. Peak allocated memory is unchanged for full and CacheBlend "
             f"({s05a['full']['mean_peak_mb']:.2f} and {s05a['cacheblend']['mean_peak_mb']:.2f} MB); ProphetKV peaks "
             f"{g05:.1f} / {g1:.1f} MB higher on the default kernel at p = 0.05 / 0.1 "
             f"({s05b['prophetkv']['mean_peak_mb']:.1f} vs {s05a['prophetkv']['mean_peak_mb']:.1f}, "
             f"{s1b['prophetkv']['mean_peak_mb']:.1f} vs {s1a['prophetkv']['mean_peak_mb']:.1f} MB). With the p = 0.02 result "
-            f"(default faster by {p02_cb:.2f} / {p02_pk:.2f} ms) this leaves no single row threshold for a kernel "
-            f"switch: at 0.5B the default kernel wins at p = 0.02 and p = 0.05 and loses at p = 0.1 and above.")
+            f"(default faster by {p02_cb:.2f} / {p02_pk:.2f} ms) there is no single model-independent row threshold "
+            f"for a kernel switch: at 0.5B the default kernel wins at p = 0.02 and p = 0.05 and loses at p = 0.1 "
+            f"(and at p = 0.2, the earlier n = 3 run); the 1.5B and 3B shapes showed no default-kernel win at any "
+            f"measured shape.")
         self.assertIn(prose1, norm)
         self.assertIn("* Scope: one example, one GPU, 20 repeats, loaded machine; relative numbers inside this "
                       "session.", norm)
@@ -3931,7 +3948,8 @@ class TestStoredEvidence(unittest.TestCase):
               f"`timing_0.5b_n1_p0.1_auto.json` / `_default_attn.json`) puts the switch between them: the default "
               f"kernel still wins at p = 0.05 ({abs(d_cb05):.2f} / {abs(d_pk05):.2f} ms on CacheBlend / ProphetKV) "
               f"and loses at p = 0.1 ({d_cb1:.2f} / {d_pk1:.2f} ms slower, {r_cb1:.2f}x / {r_pk1:.2f}x), so a kernel "
-              f"switch would be only for p \u2264 0.05 at 0.5B.")
+              f"switch would be only for p \u2264 0.05 at 0.5B (the 1.5B and 3B shapes showed no default-kernel win "
+              f"at any measured shape).")
         self.assertIn(rp, readme)
 
 
@@ -3979,6 +3997,10 @@ class TestStoredEvidence(unittest.TestCase):
                                 ua = (n * (e["C"] + 1) / 2.0 + e["Q"] * (e["C"] + 1)
                                       + e["Q"] * (e["Q"] - 1) // 2) / ((n + e["Q"]) * (e["C"] + e["Q"]))
                                 self.assertEqual(s["uniform_allow_frac"], round(ua, 6))
+                                self.assertLessEqual(abs(s["mean_pos"] - s["rel_pos"] * e["C"]), 0.06)
+                                qp = e["Q"] * (e["C"] + 1) + e["Q"] * (e["Q"] - 1) // 2
+                                est = (n * s["mean_pos"] + n + qp) / ((n + e["Q"]) * (e["C"] + e["Q"]))
+                                self.assertLessEqual(abs(s["allow_frac"] - est), 1e-5)
                 self.assertEqual(m["summary"], summarize(m["examples"], ["raw", "chat"], [0.02, 0.2]))
             ref = [(e["layout"], e["index"], e["C"], e["Q"]) for e in d["models"]["0.5B"]["examples"]]
             for tag in ("1.5B", "3B"):
@@ -4088,18 +4110,49 @@ class TestStoredEvidence(unittest.TestCase):
             f"in {pk02_all + pk2_all} of the 24 cells; the two exceptions are 3B WikiMQA at p = 0.02 (9 of 10 in raw "
             f"and chat, the lowest example {min_wiki_3b:.3f}).")
         self.assertIn(b1, norm)
+        def mm(ds, tag):
+            return (S(ds, tag, "raw", "prophetkv", "0.2")["rel_pos"]
+                    + S(ds, tag, "chat", "prophetkv", "0.2")["rel_pos"]) / 2
+
+        mus2 = " / ".join(f"{mm('Musique', t):.3f}" for t in M)
+        wik2 = " / ".join(f"{mm('WikiMQA', t):.3f}" for t in M)
+        self.assertEqual((mus2, wik2), ("0.675 / 0.630 / 0.609", "0.655 / 0.619 / 0.596"))
+        self.assertGreaterEqual(mr("0.5B", "0.02")[0], mr("1.5B", "0.02")[1])
+        self.assertGreaterEqual(mr("1.5B", "0.02")[0], mr("3B", "0.02")[1])
+        self.assertLess(mr("0.5B", "0.2")[0], mr("1.5B", "0.2")[1])
+        self.assertLess(mr("1.5B", "0.2")[0], mr("3B", "0.2")[1])
+        p2_overlap = "(" + ranges_p2.replace(" / ", ", ") + ")"
         b2 = (
-            f"The lean is largest at 0.5B and smaller at larger models: at p = 0.02 the cell range is {ranges_p02} at "
-            f"0.5B / 1.5B / 3B; at p = 0.2, {ranges_p2}. Dataset and layout do not reverse it: raw → chat shifts "
-            f"rel_pos by at most {max_abs:.3f} with mixed sign (0.5B Musique p = 0.02 raw 0.726 → chat 0.754; 1.5B "
-            f"Musique p = 0.02 raw 0.582 → chat 0.622; 0.5B WikiMQA p = 0.2 raw 0.675 → chat 0.635), and WikiMQA "
-            f"gives the same order as Musique.")
+            f"On the per-model means the lean is largest at 0.5B and smallest at 3B: at p = 0.02 the cell ranges "
+            f"are disjoint ({ranges_p02} at 0.5B / 1.5B / 3B); at p = 0.2 the per-model means are {mus2} (Musique) and {wik2} "
+            f"(WikiMQA) and the cell ranges overlap slightly {p2_overlap}. Dataset and layout do not reverse it: "
+            f"raw → chat shifts rel_pos by at most {max_abs:.3f} with mixed sign (0.5B Musique p = 0.02 raw 0.726 "
+            f"→ chat 0.754; 1.5B Musique p = 0.02 raw 0.582 → chat 0.622; 0.5B WikiMQA p = 0.2 raw 0.675 → chat "
+            f"0.635), and WikiMQA gives the same per-model order as Musique.")
         self.assertIn(b2, norm)
+        gaps2 = [(S(ds, t_, l, "prophetkv", "0.2")["rel_pos"] - S(ds, t_, l, "cacheblend", "0.2")["rel_pos"],
+                  ds, t_, l) for ds in data for t_ in M for l in L]
+        self.assertTrue(all(g[0] > 0 for g in gaps2))
+        gap2min = min(g[0] for g in gaps2)
+        gap2max = max(g[0] for g in gaps2)
+        self.assertEqual((f"{gap2min:.3f}", f"{gap2max:.3f}"), ("0.012", "0.134"))
+        gaps02 = [(S(ds, t_, l, "prophetkv", "0.02")["rel_pos"] - S(ds, t_, l, "cacheblend", "0.02")["rel_pos"],
+                   ds, t_, l) for ds in data for t_ in M for l in L]
+        pos02 = [g for g in gaps02 if g[0] > 0]
+        neg02 = [g for g in gaps02 if g[0] <= 0]
+        self.assertEqual((len(pos02), len(neg02)), (11, 1))
+        self.assertEqual((neg02[0][1], neg02[0][2], neg02[0][3]), ("Musique", "3B", "raw"))
+        self.assertEqual((f"{S('Musique', '3B', 'raw', 'prophetkv', '0.02')['rel_pos']:.3f}",
+                          f"{S('Musique', '3B', 'raw', 'cacheblend', '0.02')['rel_pos']:.3f}"), ("0.550", "0.550"))
+        for pk_g, gapset in (("0.2", gaps2), ("0.02", gaps02)):
+            by_model = {tm: [g[0] for g in gapset if g[2] == tm] for tm in M}
+            self.assertEqual(min(by_model, key=lambda tm: min(by_model[tm])), "3B", pk_g)
         b3 = (
             f"CacheBlend's HKVD set behaves differently: at p = 0.02 it is near uniform (rel_pos {min(cb02):.3f}–"
             f"{max(cb02):.3f}; no cell has all 10 examples above 0.500), and at p = 0.2 it is mildly late in every "
-            f"cell ({min(cb2):.3f}–{max(cb2):.3f}; all 10 examples above 0.500 in all 12 cells), far short of "
-            f"ProphetKV's lean.")
+            f"cell ({min(cb2):.3f}–{max(cb2):.3f}; all 10 examples above 0.500 in all 12 cells). ProphetKV's set "
+            f"sits later than CacheBlend's in all 12 cells at p = 0.2 (gap {gap2min:.3f}–{gap2max:.3f}) and in 11 "
+            f"of 12 at p = 0.02 (the exception a tie at 0.550, Musique 3B raw); the gap is smallest at 3B.")
         self.assertIn(b3, norm)
         self.assertEqual((f"{S('WikiMQA', '3B', 'raw', 'prophetkv', '0.02')['allow_frac']:.3f}",
                           f"{S('WikiMQA', '3B', 'raw', 'prophetkv', '0.02')['uniform_allow_frac']:.3f}",
@@ -4116,6 +4169,17 @@ class TestStoredEvidence(unittest.TestCase):
             f"±0.036 of the expectation (−0.012 at 1.5B Musique chat to +0.036 at 3B Musique raw), and it is +0.041 "
             f"to +0.088 at p = 0.2.")
         self.assertIn(b4, norm)
+        def extreme(rule, pk, fn):
+            cells = [(delta(ds, t_, l, rule, pk), ds, t_, l) for ds in data for t_ in M for l in L]
+            return fn(cells)
+        self.assertEqual(extreme("prophetkv", "0.02", min)[1:], ("WikiMQA", "3B", "raw"))
+        self.assertEqual(extreme("prophetkv", "0.02", max)[1:], ("Musique", "0.5B", "chat"))
+        self.assertEqual(extreme("prophetkv", "0.2", min)[1:], ("WikiMQA", "3B", "chat"))
+        self.assertEqual(extreme("prophetkv", "0.2", max)[1:], ("Musique", "0.5B", "raw"))
+        self.assertEqual(extreme("cacheblend", "0.02", min)[1:], ("Musique", "1.5B", "chat"))
+        self.assertEqual(extreme("cacheblend", "0.02", max)[1:], ("Musique", "3B", "raw"))
+        self.assertEqual(extreme("cacheblend", "0.2", min)[1:], ("WikiMQA", "0.5B", "chat"))
+        self.assertEqual(extreme("cacheblend", "0.2", max)[1:], ("Musique", "3B", "raw"))
         ms = _load("masked_attn_scaling.json")
         pos = {"0.02": [], "0.2": []}
         afs = {"0.02": [], "0.2": []}
@@ -4136,6 +4200,9 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(" / ".join(afs["0.02"]) + " and " + " / ".join(afs["0.2"]),
                          "0.8101 / 0.7067 / 0.6733 and 0.7036 / 0.6854 / 0.6620")
         ov = _load("musique_0.5b_n30_p02_indices.json")
+        self.assertEqual((ov["model"], ov["n"], ov["start"], ov["p"], ov["check_layer"]),
+                         ("Qwen/Qwen2.5-0.5B-Instruct", 30, 0, 0.2, 1))
+        self.assertEqual([e["index"] for e in ov["examples"]], list(range(30)))
 
         def mrp(idxs, C):
             return sum(idxs) / (len(idxs) * C)
@@ -4158,11 +4225,11 @@ class TestStoredEvidence(unittest.TestCase):
             f"(`musique_0.5b_n30_p02_indices.json`) over the same first 10 examples and agreeing with its 30-example "
             f"means (0.682 / 0.555, the overlap paragraph above).")
         self.assertIn(b5, norm)
-        b6 = ("* Scope: 10 examples per cell from example 0 (Musique 0–9; WikiMQA 0–9), one GPU, deterministic "
-              "selections (no timing recorded, no repeats); C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), "
-              "Q 15–54; the uniform columns are exact expectations for a uniformly spread subset of the same size, "
-              "not measured baselines; rel_pos and allow_frac describe which tokens are selected and say nothing by "
-              "themselves about answer quality.")
+        b6 = ("* Scope: 10 consecutive examples per cell from example 0 (Musique 0–9; WikiMQA 0–9; not a random "
+              "sample, no uncertainty estimate), one GPU, deterministic selections (no timing recorded, no repeats); "
+              "C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), Q 15–54; the uniform columns are exact "
+              "expectations for a uniformly random subset of the same size, not measured baselines; rel_pos and "
+              "allow_frac describe which tokens are selected and say nothing by themselves about answer quality.")
         self.assertIn(b6, norm)
         mus_c = [e["C"] for e in data["Musique"]["models"]["0.5B"]["examples"]]
         wik_c = [e["C"] for e in data["WikiMQA"]["models"]["0.5B"]["examples"]]
@@ -4175,8 +4242,9 @@ class TestStoredEvidence(unittest.TestCase):
             f"show ProphetKV's fused-alpha top-p set leaning late in the context in every setting (mean relative "
             f"position {min(pkv_rel):.3f}–{max(pkv_rel):.3f} against 0.500 uniform), most at 0.5B "
             f"({mr('0.5B', '0.02')[0]:.3f}–{mr('0.5B', '0.02')[1]:.3f} at p = 0.02) and least at 3B "
-            f"({mr('3B', '0.02')[0]:.3f}–{mr('3B', '0.02')[1]:.3f}), while CacheBlend's HKVD set is near uniform at "
-            f"p = 0.02 ({min(cb02):.3f}–{max(cb02):.3f}) and mildly late at p = 0.2 ({min(cb2):.3f}–{max(cb2):.3f}); "
+            f"({mr('3B', '0.02')[0]:.3f}–{mr('3B', '0.02')[1]:.3f} at p = 0.02), while CacheBlend's HKVD set is near "
+            f"uniform at p = 0.02 ({min(cb02):.3f}–{max(cb02):.3f}) and mildly late at p = 0.2 ({min(cb2):.3f}–"
+            f"{max(cb2):.3f}; ProphetKV's set sits later in all 12 cells at p = 0.2 and in 11 of 12 at p = 0.02); "
             f"ProphetKV's Stage II mask is therefore denser than a uniform sample of the same size (allow_frac "
             f"{js(min(pk_allow_02))} to {js(max(pk_allow_02))} above the uniform-spread expectation at p = 0.02).")
         self.assertIn(rp, readme)

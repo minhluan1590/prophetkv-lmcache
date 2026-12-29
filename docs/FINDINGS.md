@@ -2575,7 +2575,7 @@ Reading:
 * Row-count part. At C = 6,005 the time changes little over a wide row range: at 0.5B 0.45 / 0.52 / 0.56 / 0.55 ms for R = 45 / 165 / 600 / 1,246 (0.11 ms over 27.7x the rows) and at 1.5B 0.34 / 0.34 / 0.35 ms for R = 45 / 165 / 600, then grows: from R = 165 to 3,047 the marginal slope is 0.21 / 0.53 / 0.78 ms per 1,000 rows at 0.5B / 1.5B / 3B (0.52 / 0.34 / 0.34 → 1.13 / 1.86 / 2.58 ms); over R = 1,246 → 3,047 it is 0.32 / 0.62 / 0.83 ms per 1,000 rows. The allowed (row, key) pairs grow 0.27 / 0.63 / 1.93 / 3.86 / 9.18 M over the five row counts (C = 6,005, grid mask), yet 1.5B moves 0.34 → 0.35 ms from R = 45 to 600 (7x the pairs): the cost is step-like in the shape, not a per-pair rate. Weighted by heads × head_dim the throughput is the same at R = 3,047 (8.2 / 14.1 / 18.8 G of allowed pairs × head_dim in 1.13 / 1.86 / 2.58 ms = 7.3 / 7.6 / 7.3 G per ms), but at R = 165 the 0.5B op is slower than the two larger models despite less work (1.1 / 2.8 / 3.8 G per ms): a kernel overhead at the small-row 0.5B shape.
 * The real masks are denser than uniform. The engine's top-p selection biases towards later context positions: at p = 0.02 the mean selected position is 4,477.6 / 3,617.2 / 3,339.4 out of 6,005 (allowed fraction 0.8101 / 0.7067 / 0.6733 against the grid's 0.6317 / 0.6317 / 0.6317), and at p = 0.2 it is 4,189.7 / 4,075.1 / 3,928.3 (0.7036 / 0.6854 / 0.6620 against 0.5127 / 0.5127 / 0.5127).  The same op with those real masks costs 0.52 / 0.38 / 0.39 ms at p = 0.02 and 0.55 / 0.77 / 1.22 ms at p = 0.2 — +0.00 / +0.04 / +0.05 and +0.00 / +0.02 / +0.13 ms against the uniform-mask grid at the same shape (default kernel at p = 0.02: 0.37 / 0.50 / 0.53 ms; p = 0.2: 1.03 / 1.84 / 2.73 ms). The density changes the time by at most 0.13 ms per layer and leaves the shape dependence unchanged.
 * Cross-check against the engine breakdown. Per-layer op × layers (24 / 28 / 36) with the real masks gives 12.48 / 10.64 / 14.04 ms at p = 0.02 and 13.20 / 21.56 / 43.92 ms at p = 0.2, which is 95.5 / 96.6 / 88.4 % and 89.6 / 87.6 / 88.5 % of the `stage2_breakdown` attention segment (13.07 / 11.02 / 15.88 and 14.73 / 24.62 / 49.63 ms); the remainder (0.02 / 0.01 / 0.05 and 0.06 / 0.11 / 0.16 ms per layer) is `_repeat_kv`, the out reshape and the event pair inside that segment, and the runs are from different sessions.  The row scaling matches: rows 1,246 → 165 cut the uniform-mask op 1.06 / 2.21 / 3.21x against the breakdown segment's 1.13 / 2.23 / 3.13x.
-* Cheaper kernel. The default SDPA kernel is faster than cuDNN by more than 0.01 ms only for the 0.5B shape at R ≤ 165: at R = 165, C = 6,005 it is 0.36 vs 0.52 ms on the grid (0.69x; −0.16 ms per layer) and 0.37 vs 0.52 ms on the real p = 0.02 mask (−0.15 ms), at R = 45 0.36 vs 0.45 ms, and at C = 3,000 / 1,500 0.20 vs 0.29 and 0.12 vs 0.17 ms. If the attention segment scaled 1:1 with the op that is 3.6 ms over 24 layers on the real p = 0.02 mask — 28 % of the 13.07 ms attention segment and 19 % of the 18.91 ms Stage II replica total (3.8 ms on the grid) — and 2.2 / 2.2 / 1.2 ms at R = 45, C = 3,000, R = 165, C = 3,000 and R = 165, C = 1,500.  At 0.5B R = 600 the default kernel is 0.01 ms faster at C = 1,500 and 3,000 (0.18 vs 0.19, 0.33 vs 0.34 ms) and cuDNN wins at C = 6,005 (0.56 vs 0.63 ms); from R = 1,246 cuDNN wins at every C (default/cuDNN 1.87x at R = 1,246, 2.08x at R = 3,047).  At 1.5B and 3B cuDNN is faster at every shape, the default kernel being 1.17–2.60x slower (1.35x at R = 165, C = 6,005: 0.46 vs 0.34 ms).
+* Cheaper kernel. On the probe's grid the default SDPA kernel is faster than cuDNN by more than 0.01 ms only for the 0.5B shape at R = 45 or 165: at R = 165, C = 6,005 it is 0.36 vs 0.52 ms on the grid (0.69x; −0.16 ms per layer) and 0.37 vs 0.52 ms on the real p = 0.02 mask (−0.15 ms), at R = 45 0.36 vs 0.45 ms, and at C = 3,000 / 1,500 0.20 vs 0.29 and 0.12 vs 0.17 ms. If the attention segment scaled 1:1 with the op that is 3.6 ms over 24 layers on the real p = 0.02 mask — 28 % of the 13.07 ms attention segment and 19 % of the 18.91 ms Stage II replica total (3.8 ms on the grid) — and 2.2 / 2.2 / 1.2 ms at R = 45, C = 3,000, R = 165, C = 3,000 and R = 165, C = 1,500.  At 0.5B R = 600 the default kernel is 0.01 ms faster at C = 1,500 and 3,000 (0.18 vs 0.19, 0.33 vs 0.34 ms) and cuDNN wins at C = 6,005 (0.56 vs 0.63 ms); from R = 1,246 cuDNN wins at every C (default/cuDNN 1.87x at R = 1,246, 2.08x at R = 3,047).  At 1.5B and 3B cuDNN is faster at every shape, the default kernel being 1.17–2.60x slower (1.35x at R = 165, C = 6,005: 0.46 vs 0.34 ms).  The engine checks at 0.5B extend the default-kernel side to R = 345 (p = 0.05, faster by 0.85 / 0.96 ms) and find cuDNN faster at R = 645 (p = 0.1); the grid has cuDNN faster at R = 600 for C = 6,005 and from R = 1,246 at every C.
 * Smaller context. At R = 165, cutting C from 6,005 to 3,000 cuts the cuDNN op to 0.56 / 0.59 / 0.59x (0.29 / 0.20 / 0.20 ms; −5.5 / −3.9 / −5.0 ms over the layers), and to C = 1,500 to 0.33 / 0.35 / 0.35x (−8.4 / −6.2 / −7.9 ms). At R = 1,246 the same halving (6,005 → 3,000) gives 0.62 / 0.64 / 0.62x (0.55 / 0.75 / 1.09 → 0.34 / 0.48 / 0.68 ms) and C = 1,500 gives 0.36 / 0.37 / 0.35x: the context-width term is present at every row count.
 * Smaller p (fewer rows). From R = 1,246 to 165 at C = 6,005 the cuDNN op falls 0.03 / 0.41 / 0.75 ms per layer at 0.5B / 1.5B / 3B (0.7 / 11.5 / 27.0 ms over the layers); from R = 3,047 to 165 it falls 0.61 / 1.52 / 2.24 ms per layer (14.6 / 42.6 / 80.6 ms). At 0.5B the row part is hidden under a ~0.45 ms context-width floor at these row counts, which is why its attention barely falls from p = 0.2 to p = 0.02 in the breakdown while 1.5B and 3B fall by more than half.
 * Agreement. cuDNN was deterministic on every shape (two calls `torch.equal`) and agrees with the default kernel to bf16 rounding (max |Δ| 0.0039).  The first cuDNN call on a new (R, S) shape at each model took 17.8–21.7 ms (108.2 ms once, 0.5B C = 1,500, R = 45) — the one-time plan build, paid per model since the head shape differs; the real-mask shapes reuse grid shapes, so their first call is warm.  The engine passes q as a non-contiguous [H, R, D] view (after `_qkv`'s transpose and `apply_rope`); timing the op with that layout (`bench/masked_attn_q_layout.py --models Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct --out bench/results/masked_attn_q_layout.json`; `bench/results/masked_attn_q_layout.json`) differs from contiguous q by at most 0.01 ms per layer and gives `torch.equal` outputs, so the remainder above is not a q-layout effect.
@@ -2644,6 +2644,8 @@ default` back to back; `bench/results/timing_0.5b_n1_p0.05_auto.json`,
 Q = 45, 300 / 600 selected tokens = 345 / 645 rows, 20 samples per mode).
 Mean ms per mode:
 
+| p | mode | auto (cuDNN) ms | default ms | default − auto ms |
+|---|---:|---:|---:|---:|
 | 0.05 | full prefill | 155.62 | 155.89 | +0.27 |
 | 0.05 | CacheBlend | 29.35 | 28.50 | −0.85 |
 | 0.05 | ProphetKV | 39.49 | 38.53 | −0.96 |
@@ -2655,30 +2657,34 @@ Reading: at p = 0.05 (345 rows) the default kernel is still faster on the
 whole call, by 0.85 ms on CacheBlend (0.97x; −2.90 %) and 0.96 ms on
 ProphetKV (0.98x; −2.43 %); at p = 0.1 (645 rows) cuDNN is faster again: the
 default kernel is 4.32 ms slower on CacheBlend (1.12x) and 3.49 ms slower on
-ProphetKV (1.07x).  The controls stay within 0.8 % (full +0.17 / +0.24 %,
+ProphetKV (1.07x). The controls stay within 0.8 % (full +0.17 / +0.24 %,
 chunk prefill +0.73 / +0.04 %), so each auto/default pair is a controlled
 comparison; the crossover at C = 6,005 lies between p = 0.05 and p = 0.1
-(the probe's row grid bracketed it between R = 165 and 600).  This session
-ran 35–38 % slower than round 31's auto runs (full 155.62 / 156.27 ms
-against 114.89 / 113.29; chunk prefill 192.84 / 193.81 against 142.06 /
-140.84 ms): the machine was loaded, so only the same-session pairs are
-compared.  Peak allocated memory is unchanged for full and CacheBlend
-(1342.20 and 1318.70 MB); ProphetKV peaks 3.4 / 6.4 MB higher on the default
-kernel at p = 0.05 / 0.1 (1178.5 vs 1175.1, 1190.3 vs 1183.9 MB).  With the
-p = 0.02 result (default faster by 3.46 / 3.70 ms) this leaves no single row
-threshold for a kernel switch: at 0.5B the default kernel wins at p = 0.02
-and p = 0.05 and loses at p = 0.1 and above.
+(the probe's row grid bracketed it between R = 165 and 600). This session's
+controls ran 35–38 % slower than round 31's auto runs (full 155.62 / 156.27
+ms against 114.89 / 113.29; chunk prefill 192.84 / 193.81 against 142.06 /
+140.84 ms) and the masked-attention modes 15–36 % slower (CacheBlend +15.46
+/ +27.33 %, ProphetKV +24.57 / +36.31 % at p = 0.05 / 0.1): the machine was
+loaded, so only the same-session pairs are compared. Peak allocated memory
+is unchanged for full and CacheBlend (1342.20 and 1318.70 MB); ProphetKV
+peaks 3.4 / 6.4 MB higher on the default kernel at p = 0.05 / 0.1 (1178.5 vs
+1175.1, 1190.3 vs 1183.9 MB). With the p = 0.02 result (default faster by
+3.46 / 3.70 ms) there is no single model-independent row threshold for a
+kernel switch: at 0.5B the default kernel wins at p = 0.02 and p = 0.05 and
+loses at p = 0.1 (and at p = 0.2, the earlier n = 3 run); the 1.5B and 3B
+shapes showed no default-kernel win at any measured shape.
 * Scope: one example, one GPU, 20 repeats, loaded machine; relative numbers
 inside this session.
 
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment
-0.419 (both sets have 1,187.5 tokens on average). The two rules agree on about
-a quarter of the union only — they are not proxies of each other. Mean
+0.419 (both sets have 1,187.5 tokens on average). The two rules agree on
+about a quarter of the union only — they are not proxies of each other. Mean
 relative position of a selected token: ProphetKV 0.682, CacheBlend 0.555, so
 on this subset ProphetKV's query-attention rule leans towards later context
-tokens while HKVD's V-deviation leans earlier.
+tokens while HKVD's V-deviation is only slightly late (the mask-position
+section below finds the same pattern across settings).
 
 **Position bias of the selection rules across settings: ProphetKV's
 fused-alpha top-p set sits late in the context everywhere; CacheBlend's HKVD
@@ -2692,7 +2698,8 @@ layouts × 2 p × 2 rules per dataset, selections taken from the engine's own
 `prophetkv` / `cacheblend` calls, no timing recorded). `rel_pos` is the mean
 selected index / C (the `bench/overlap.py` metric; uniform expectation (C −
 1) / (2C) = 0.500); `allow_frac` is the mean density of the Stage II mask,
-against the uniform-spread expectation for the same |T|.
+against the uniform-spread expectation for the same |T| (a uniformly random
+subset of the same size).
 
 Mean relative selected position over the 10 examples (uniform 0.500; PKV
 below = ProphetKV, CB = CacheBlend):
@@ -2713,7 +2720,7 @@ below = ProphetKV, CB = CacheBlend):
 | 3B | WikiMQA | chat | 0.558 | 0.521 | 0.581 | 0.569 |
 
 Mean Stage II mask density `allow_frac` (the uniform column is the
-expectation for a uniformly spread subset of the same size; it is the same
+expectation for a uniformly random subset of the same size; it is the same
 for both rules):
 
 | model | dataset | layout | p = 0.02 PKV | p = 0.02 CB | uniform | p = 0.2 PKV | p = 0.2 CB | uniform |
@@ -2734,11 +2741,11 @@ for both rules):
 Reading:
 
 * ProphetKV's fused-alpha top-p set leans late in all 24 setting cells (3 models × 2 datasets × 2 layouts × 2 p): rel_pos 0.540–0.754 against the uniform 0.500, and the upper-half share 0.559–0.782 against 0.500. All 10 examples sit above 0.500 in 22 of the 24 cells; the two exceptions are 3B WikiMQA at p = 0.02 (9 of 10 in raw and chat, the lowest example 0.469).
-* The lean is largest at 0.5B and smaller at larger models: at p = 0.02 the cell range is 0.725–0.754 / 0.582–0.622 / 0.540–0.573 at 0.5B / 1.5B / 3B; at p = 0.2, 0.635–0.685 / 0.603–0.644 / 0.581–0.623. Dataset and layout do not reverse it: raw → chat shifts rel_pos by at most 0.041 with mixed sign (0.5B Musique p = 0.02 raw 0.726 → chat 0.754; 1.5B Musique p = 0.02 raw 0.582 → chat 0.622; 0.5B WikiMQA p = 0.2 raw 0.675 → chat 0.635), and WikiMQA gives the same order as Musique.
-* CacheBlend's HKVD set behaves differently: at p = 0.02 it is near uniform (rel_pos 0.486–0.550; no cell has all 10 examples above 0.500), and at p = 0.2 it is mildly late in every cell (0.542–0.592; all 10 examples above 0.500 in all 12 cells), far short of ProphetKV's lean.
+* On the per-model means the lean is largest at 0.5B and smallest at 3B: at p = 0.02 the cell ranges are disjoint (0.725–0.754 / 0.582–0.622 / 0.540–0.573 at 0.5B / 1.5B / 3B); at p = 0.2 the per-model means are 0.675 / 0.630 / 0.609 (Musique) and 0.655 / 0.619 / 0.596 (WikiMQA) and the cell ranges overlap slightly (0.635–0.685, 0.603–0.644, 0.581–0.623). Dataset and layout do not reverse it: raw → chat shifts rel_pos by at most 0.041 with mixed sign (0.5B Musique p = 0.02 raw 0.726 → chat 0.754; 1.5B Musique p = 0.02 raw 0.582 → chat 0.622; 0.5B WikiMQA p = 0.2 raw 0.675 → chat 0.635), and WikiMQA gives the same per-model order as Musique.
+* CacheBlend's HKVD set behaves differently: at p = 0.02 it is near uniform (rel_pos 0.486–0.550; no cell has all 10 examples above 0.500), and at p = 0.2 it is mildly late in every cell (0.542–0.592; all 10 examples above 0.500 in all 12 cells). ProphetKV's set sits later than CacheBlend's in all 12 cells at p = 0.2 (gap 0.012–0.134) and in 11 of 12 at p = 0.02 (the exception a tie at 0.550, Musique 3B raw); the gap is smallest at 3B.
 * The Stage II mask density follows the position lean. For ProphetKV, allow_frac exceeds the uniform-spread expectation at every cell: at p = 0.02 by +0.029 (3B WikiMQA raw, 0.660 against 0.631) to +0.215 (0.5B Musique chat, 0.788 against 0.573), and at p = 0.2 by +0.079 to +0.177. For CacheBlend at p = 0.02 the difference stays within ±0.036 of the expectation (−0.012 at 1.5B Musique chat to +0.036 at 3B Musique raw), and it is +0.041 to +0.088 at p = 0.2.
 * Cross-checks. Raw example 0 is the masked-attention scaling probe's example, and its six ProphetKV (model, p) selections reproduce the stored real-mask entries exactly: mean selected position 4,477.6 / 3,617.2 / 3,339.4 at p = 0.02 and 4,189.7 / 4,075.1 / 3,928.3 at p = 0.2, allow_frac 0.8101 / 0.7067 / 0.6733 and 0.7036 / 0.6854 / 0.6620 (`masked_attn_scaling.json`). On the first 10 Musique examples at 0.5B, raw, p = 0.2 the mean rel_pos is 0.6855 (ProphetKV) / 0.5519 (CacheBlend), matching the stored 30-example indices (`musique_0.5b_n30_p02_indices.json`) over the same first 10 examples and agreeing with its 30-example means (0.682 / 0.555, the overlap paragraph above).
-* Scope: 10 examples per cell from example 0 (Musique 0–9; WikiMQA 0–9), one GPU, deterministic selections (no timing recorded, no repeats); C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), Q 15–54; the uniform columns are exact expectations for a uniformly spread subset of the same size, not measured baselines; rel_pos and allow_frac describe which tokens are selected and say nothing by themselves about answer quality.
+* Scope: 10 consecutive examples per cell from example 0 (Musique 0–9; WikiMQA 0–9; not a random sample, no uncertainty estimate), one GPU, deterministic selections (no timing recorded, no repeats); C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), Q 15–54; the uniform columns are exact expectations for a uniformly random subset of the same size, not measured baselines; rel_pos and allow_frac describe which tokens are selected and say nothing by themselves about answer quality.
 
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,
