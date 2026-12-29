@@ -7,6 +7,10 @@ listed yet.
 
 ## 2026-12-29
 
+- `cc1d9f5` docs: test count 461
+- `c4c87bd` docs: engine check at 0.5B p = 0.05 and 0.1 — default kernel wins at 0.05, cuDNN at 0.1; loaded-session drift disclosed
+- `7bf795c` bench: 0.5B SDPA-kernel crossover timing JSONs (p = 0.05 and 0.1, auto vs default, back to back)
+- `e7024dc` docs: refresh CHANGELOG snapshot (334 commits, through 165cedc)
 - `165cedc` docs: fold round-33 fresh-eyes review (slope wording, brace-expansion checks, stage-profile range exception, stricter pins)
 - `caf80dc` docs: refresh CHANGELOG snapshot (332 commits, through 396e387)
 - `396e387` docs: test count 460
