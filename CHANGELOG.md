@@ -7,6 +7,8 @@ listed yet.
 
 ## 2026-12-29
 
+- `165cedc` docs: fold round-33 fresh-eyes review (slope wording, brace-expansion checks, stage-profile range exception, stricter pins)
+- `caf80dc` docs: refresh CHANGELOG snapshot (332 commits, through 396e387)
 - `396e387` docs: test count 460
 - `8c373aa` docs: engine check at 0.5B p = 0.02 — default SDPA kernel is faster on the whole call (3.46 / 3.70 ms), cuDNN at p = 0.2
 - `2e8e66b` bench: 0.5B p = 0.02 engine timing with auto (cuDNN) and default masked-attention kernels, back to back
