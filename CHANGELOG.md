@@ -7,6 +7,14 @@ listed yet.
 
 ## 2026-12-30
 
+- `945e105` docs: test count 514 in README and CONTRIBUTING
+- `c2ce677` docs+test: same-session Stage II breakdown sweep section + stored-evidence test
+- `21cb1cc` bench: slope_decomp.py and its result (where the p-sweep slope goes)
+- `16b426b` results: same-session whole-call timing p-sweep at 0.02 / 0.2 / 0.5, cuDNN forced
+- `7cd60e9` results: Stage II breakdown p-sweep at 0.02 / 0.2 / 0.5, cuDNN forced (9 runs)
+- `6dbc456` bench: stage2_breakdown.py --masked-attention option (auto|cudnn|default)
+- `8b17a9b` docs: fold round-51 fresh-eyes review
+- `97b8938` docs: refresh CHANGELOG snapshot (433 commits, through 0cd6934)
 - `0cd6934` docs: test count 512 in README and CONTRIBUTING
 - `9587c01` docs+test: forced-kernel section in FINDINGS + stored-evidence test
 - `cbd3c1c` bench: kernel_slope.py and its 0.5B result (forced default vs cuDNN slope)
