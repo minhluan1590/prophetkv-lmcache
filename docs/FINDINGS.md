@@ -2790,6 +2790,118 @@ Reading:
 * Cross-checks. Raw example 0 is the masked-attention scaling probe's example, and its six ProphetKV (model, p) selections reproduce the stored real-mask entries exactly: mean selected position 4,477.6 / 3,617.2 / 3,339.4 at p = 0.02 and 4,189.7 / 4,075.1 / 3,928.3 at p = 0.2, allow_frac 0.8101 / 0.7067 / 0.6733 and 0.7036 / 0.6854 / 0.6620 (`masked_attn_scaling.json`). On the first 10 Musique examples at 0.5B, raw, p = 0.2 the mean rel_pos is 0.6855 (ProphetKV) / 0.5519 (CacheBlend), matching the stored 30-example indices (`musique_0.5b_n30_p02_indices.json`) over the same first 10 examples and agreeing with its 30-example means (0.682 / 0.555, the overlap paragraph above).
 * Scope: 10 consecutive examples per cell from example 0 (Musique 0–9; WikiMQA 0–9; not a random sample, no uncertainty estimate), one GPU, deterministic selections (no timing recorded, no repeats); C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), Q 15–54; the uniform columns are exact expectations for a uniformly random subset of the same size, not measured baselines; rel_pos and allow_frac describe which tokens are selected and say nothing by themselves about answer quality.
 
+**Position bias with 30 examples per cell: ProphetKV's late lean holds in all
+24 cells; CacheBlend's p = 0.2 lean grows with model size as ProphetKV's
+shrinks** (`bench/mask_position.py --models
+Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 30 --start 0 --p
+0.02,0.2 --layouts raw,chat --out
+bench/results/mask_position_musique_n30.json` and the same with `--dataset
+../ref/cacheblend-ref/inputs/wikimqa_s.json --out
+bench/results/mask_position_wikimqa_n30.json`; the probe and settings of the n
+= 10 run above with 30 consecutive examples from example 0; the first 10
+examples reproduce the stored n = 10 values exactly). Per cell, "above" counts
+the examples whose rel_pos exceeds their own uniform expectation
+`uniform_rel_pos`, "sign p" is the exact two-sided sign test over above vs
+below (`bench.stats.sign_test`; no ties occur), and the 95 % interval is the
+percentile bootstrap of the mean over the 30 examples
+(`bench.stats.bootstrap_ci`, 2,000 resamples, seed 0).
+
+Mean relative selected position over the 30 examples (uniform 0.500; PKV below
+= ProphetKV, CB = CacheBlend):
+
+| model | dataset | layout | p = 0.02 PKV | p = 0.02 CB | p = 0.2 PKV | p = 0.2 CB |
+|---|---|---:|---:|---:|---:|---:|
+| 0.5B | Musique | raw | 0.727 | 0.509 | 0.682 | 0.555 |
+| 0.5B | Musique | chat | 0.746 | 0.497 | 0.663 | 0.552 |
+| 1.5B | Musique | raw | 0.587 | 0.494 | 0.641 | 0.560 |
+| 1.5B | Musique | chat | 0.626 | 0.486 | 0.620 | 0.555 |
+| 3B | Musique | raw | 0.550 | 0.542 | 0.625 | 0.595 |
+| 3B | Musique | chat | 0.571 | 0.519 | 0.602 | 0.584 |
+| 0.5B | WikiMQA | raw | 0.728 | 0.510 | 0.676 | 0.550 |
+| 0.5B | WikiMQA | chat | 0.722 | 0.498 | 0.651 | 0.546 |
+| 1.5B | WikiMQA | raw | 0.571 | 0.505 | 0.630 | 0.571 |
+| 1.5B | WikiMQA | chat | 0.601 | 0.494 | 0.607 | 0.564 |
+| 3B | WikiMQA | raw | 0.534 | 0.533 | 0.616 | 0.583 |
+| 3B | WikiMQA | chat | 0.556 | 0.519 | 0.594 | 0.573 |
+
+Examples above the uniform expectation (of 30) and the exact sign p:
+
+| model | dataset | layout | p = 0.02 PKV | p = 0.02 CB | p = 0.2 PKV | p = 0.2 CB |
+|---|---|---:|---:|---:|---:|---:|
+| 0.5B | Musique | raw | 30/30 (<0.001) | 18/30 (0.362) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 0.5B | Musique | chat | 30/30 (<0.001) | 12/30 (0.362) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 1.5B | Musique | raw | 30/30 (<0.001) | 13/30 (0.585) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 1.5B | Musique | chat | 30/30 (<0.001) | 11/30 (0.200) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 3B | Musique | raw | 30/30 (<0.001) | 27/30 (<0.001) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 3B | Musique | chat | 30/30 (<0.001) | 20/30 (0.099) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 0.5B | WikiMQA | raw | 30/30 (<0.001) | 19/30 (0.200) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 0.5B | WikiMQA | chat | 30/30 (<0.001) | 16/30 (0.856) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 1.5B | WikiMQA | raw | 28/30 (<0.001) | 16/30 (0.856) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 1.5B | WikiMQA | chat | 27/30 (<0.001) | 12/30 (0.362) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 3B | WikiMQA | raw | 22/30 (0.016) | 25/30 (<0.001) | 30/30 (<0.001) | 30/30 (<0.001) |
+| 3B | WikiMQA | chat | 25/30 (<0.001) | 21/30 (0.043) | 30/30 (<0.001) | 30/30 (<0.001) |
+
+Reading:
+
+* ProphetKV's fused-alpha top-p set sits late in all 24 cells: mean rel_pos
+  0.534–0.746 (lowest WikiMQA 3B raw 0.534, highest Musique 0.5B chat 0.746),
+  sign p ≤ 0.016 in every cell (largest WikiMQA 3B raw, 22/30 above; Holm over
+  the 24 cells leaves the largest adjusted p at 0.016). All 30 examples lie
+  above the expectation in 20 of the 24 cells (all 12 at p = 0.2, 8 of 12 at p
+  = 0.02); the four partial cells are WikiMQA at p = 0.02: 1.5B raw 28/30,
+  1.5B chat 27/30, 3B raw 22/30, 3B chat 25/30.
+
+* The model-size order holds at p = 0.02: per-model means 0.731 / 0.596 /
+  0.553 at 0.5B / 1.5B / 3B (mean of the four cells each) and disjoint cell
+  ranges (0.722–0.746 / 0.571–0.626 / 0.534–0.571; the 1.5B bottom 0.5711 and
+  the 3B top 0.5710 meet at the rounding boundary). At p = 0.2 the per-model
+  means are 0.668 / 0.624 / 0.609; the 0.5B range (0.651–0.682) is above the
+  1.5B range (0.607–0.641) and the 1.5B and 3B ranges overlap (3B
+  0.594–0.625). Layout shifts are small and change sign with p: at p = 0.02
+  raw → chat raises rel_pos in 5 of 6 (dataset, model) pairs by 0.020–0.039
+  (WikiMQA 0.5B −0.005); at p = 0.2 it lowers it in all 6 pairs by
+  0.019–0.025. Dataset does not change the per-model order at either p
+  (Musique 0.736 / 0.606 / 0.560 and WikiMQA 0.725 / 0.586 / 0.545 at p =
+  0.02; 0.673 / 0.631 / 0.613 and 0.664 / 0.618 / 0.605 at p = 0.2).
+
+* CacheBlend's HKVD set is near uniform at p = 0.02 for 0.5B and 1.5B (8
+  cells, 0.486–0.510, sign p 0.20–0.86, 11–19 of 30 examples above) and
+  slightly late at 3B (4 cells, 0.519–0.542: Musique raw 27/30 and WikiMQA raw
+  25/30 p < 0.001, WikiMQA chat 21/30 p 0.043, Musique chat 20/30 p 0.099). At
+  p = 0.2 all 30 examples are above the expectation in all 12 cells (sign p <
+  0.001), means 0.546–0.595, and the lean grows with model size: per-model
+  means 0.551 / 0.562 / 0.584 at 0.5B / 1.5B / 3B (ranges 0.546–0.555,
+  0.555–0.571, 0.573–0.595), the opposite direction to ProphetKV's.
+
+* ProphetKV's set sits later than CacheBlend's in all 24 cells. At p = 0.02
+  the within-cell gap is 0.001–0.249 (0.217–0.249 at 0.5B, 0.066–0.140 at
+  1.5B, 0.001–0.052 at 3B; the two 3B raw cells are effectively tied, 0.007
+  Musique and 0.001 WikiMQA). At p = 0.2 it is 0.018–0.127 (0.105–0.127 at
+  0.5B, 0.043–0.081 at 1.5B, 0.018–0.033 at 3B), smallest at 3B, where
+  ProphetKV's lean is smallest and CacheBlend's largest.
+
+* The Stage II mask density follows. ProphetKV's allow_frac exceeds the
+  uniform-spread expectation in every cell: by +0.024 (WikiMQA 3B raw) to
+  +0.209 (Musique 0.5B chat) at p = 0.02 and by +0.092 to +0.174 at p = 0.2.
+  CacheBlend's stays within −0.012 to +0.030 of the expectation at p = 0.02 (7
+  of 12 cells above) and is +0.045 to +0.091 at p = 0.2 (all 30 examples above
+  in every cell).
+
+* Cross-checks: the first 10 examples of every cell reproduce the n = 10 JSON
+  fields exactly; the 0.5B Musique raw p = 0.2 mean over all 30 examples is
+  0.682 (ProphetKV) / 0.555 (CacheBlend), equal to the 30-example means of the
+  stored indices quoted in the overlap paragraph above (0.682 / 0.555).
+
+* Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
+  WikiMQA 0–29; not a random sample), one GPU, deterministic selections (no
+  timing recorded); the sign test treats examples as independent, which
+  consecutive examples may not be; C varies 5,579–6,283 (Musique) and
+  5,444–6,748 (WikiMQA), Q 16–50 and 15–58; the uniform columns are exact
+  expectations for a uniformly random subset of the same size, not measured
+  baselines; rel_pos and allow_frac say nothing by themselves about answer
+  quality.
+
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,
 `bench/first_token_probe.py`; paired tables from
