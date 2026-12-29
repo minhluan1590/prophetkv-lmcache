@@ -210,8 +210,8 @@
  },
  "difference": {
   "slope_ms_per_1000": {
-   "cacheblend": 13.517999999999997,
-   "prophetkv": 13.625999999999998
+   "cacheblend": 13.518,
+   "prophetkv": 13.626
   },
   "fit": {
    "cacheblend": {

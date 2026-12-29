@@ -2674,9 +2674,10 @@ prefill.
   slope is 0.2521 against 0.7094 ms per 1,000 rows, × 24 layers = 6.05
   against 17.02 ms/1k, a predicted difference of +10.97 ms/1k.  The
   measured +13.52 / +13.63 is 1.23 / 1.24× the unscaled prediction;
-  scaled by the session's full-prefill inflation (157.12 / 114.35 = 1.37,
-  the mean full over the eight runs) the prediction is 15.07 ms/1k and
-  the measured difference 0.90× of it for both rules.
+  scaled by the session's full-prefill inflation as if the probe ran at
+  normal speed (157.12 / 114.35 = 1.37, the mean full over the eight
+  runs) the prediction is 15.07 ms/1k and the measured difference 0.90×
+  of it for both rules.
   The probe stores no timestamp or load average, so its own session
   state is not recorded.  Its per-layer difference (default − cuDNN) at
   rows 45 / 165 / 600 / 1,246 / 3,047 is −0.09 / −0.16 / +0.07 / +0.48 /
@@ -2695,11 +2696,14 @@ prefill.
   the row-adaptive switch, while on the current engine `auto` takes the
   default kernel at R ≤ 400 (those two shapes, R = 165 / 345).  The
   probe puts default below cuDNN at rows 45 and 165 and the difference
-  line has a negative intercept, the direction of the earlier whole-call
-  checks at p = 0.02 and p = 0.05 (default faster by 3.46 / 3.70 ms and
-  0.85 / 0.96 ms; sections above, separate sessions).  The four points
-  here start at p = 0.1, so the difference line is not fitted below it;
-  the cause of the remaining cuDNN excess stays open.
+  line has a negative intercept; the earlier whole-call checks at
+  p = 0.02 and p = 0.05 put default ahead too (faster by 3.46 / 3.70 ms
+  and 0.85 / 0.96 ms; sections above, separate sessions).  The four
+  points here start at p = 0.1, so the difference line is not fitted
+  below it; extrapolated to p = 0.02 and p = 0.05 it gives −2.88 / −0.45
+  ms (CacheBlend) and −1.31 / +1.14 ms (ProphetKV), against those
+  checks' −3.46 / −0.85 and −3.70 / −0.96 ms — the same sign in three of
+  the four cells; the cause of the remaining cuDNN excess stays open.
 * Limits.  One loaded session (full 156.90 / 157.34 ms, 1.37× the normal
   114.35 ms); one run per (p, kernel) of 20 timed calls after 2 warm-ups,
   no repeat runs; the probe and these runs are separate stored sessions

@@ -5,10 +5,11 @@ Usage (from the repo root, CPU):
 
     python bench/kernel_slope.py --out bench/results/kernel_slope_0.5b.json
 
-The cost-vs-timing section finds the 0.5B / 1.5B sweep slopes 12-17 %
-above the rows price of a selected token.  One candidate is the masked-
-attention kernel: at 0.5B ``auto`` takes the default kernel at small
-row counts (R <= 400, i.e. p = 0.02 and 0.05) and cuDNN above it, and the
+The cost-vs-timing section finds the 0.5B and 1.5B four-point sweep
+slopes 13-17 % above the rows price of a selected token (3B: 12 %).
+One candidate is the masked-attention kernel: at 0.5B ``auto`` takes the
+default kernel at small row counts (R <= 400, i.e. p = 0.02 and 0.05)
+and cuDNN above it, and the
 stored kernel probe ``bench/results/masked_attn_scaling.json`` puts the
 default kernel's per-layer masked-attention time above cuDNN's as R
 grows.  This script reads the eight stored timing files
@@ -134,6 +135,8 @@ def build(model: str, res_dir: pathlib.Path, probe_path: pathlib.Path,
         raise ValueError(f"model {model} not found in probe {probe_path}")
     if probe.get("query") != Q:
         raise ValueError(f"probe query {probe.get('query')!r} != timing Q {Q}")
+    if probe.get("dataset") not in (None, dataset):
+        raise ValueError(f"probe dataset {probe.get('dataset')!r} != timing dataset {dataset!r}")
     L = int(entry["num_layers"])
     shapes = {}
     for sh in entry["shapes"]:
@@ -151,6 +154,8 @@ def build(model: str, res_dir: pathlib.Path, probe_path: pathlib.Path,
     full = cm.full_cost(L, C, Q)
     by_kernel = {}
     kernels = {}
+    raw_fits = {}
+    raw_ratios = {}
     for k in KERNELS:
         kp = [(p, fn, d) for kk, p, fn, d, _ in raw if kk == k]
         pts = []
@@ -172,14 +177,16 @@ def build(model: str, res_dir: pathlib.Path, probe_path: pathlib.Path,
         mean_full = sum(pt["full_ms"] for pt in pts) / len(pts)
         rows_ms = {"cacheblend": (L - check_layer) * 1000 / full["rows"] * mean_full,
                    "prophetkv": L * 1000 / full["rows"] * mean_full}
+        raw_ratio = {r: fits[r]["slope"] / rows_ms[r] for r in RULES}
+        raw_fits[k] = fits
+        raw_ratios[k] = raw_ratio
         kernels[k] = {
             "mean_full_ms": round(mean_full, 2),
             "fit": {r: {"slope_ms_per_1000": round(fits[r]["slope"], 3),
                         "intercept_ms": round(fits[r]["intercept"], 3),
                         "r2": round(fits[r]["r2"], 5)} for r in RULES},
             "rows_ms_per_1000": {r: round(rows_ms[r], 2) for r in RULES},
-            "slope_ratio_to_rows": {r: round(fits[r]["slope"] / rows_ms[r], 4)
-                                    for r in RULES},
+            "slope_ratio_to_rows": {r: round(raw_ratio[r], 4) for r in RULES},
         }
         by_kernel[k] = pts
 
@@ -198,8 +205,8 @@ def build(model: str, res_dir: pathlib.Path, probe_path: pathlib.Path,
             if k == "default":
                 row["difference_ms"] = {r: round(dsel[r][i], 2) for r in RULES}
             points.append(row)
-    diff = {r: kernels["default"]["fit"][r]["slope_ms_per_1000"]
-            - kernels["cudnn"]["fit"][r]["slope_ms_per_1000"] for r in RULES}
+    diff = {r: round(raw_fits["default"][r]["slope"] - raw_fits["cudnn"][r]["slope"], 3)
+            for r in RULES}
     return {
         "tool": "bench/kernel_slope.py",
         "model": model,
@@ -220,9 +227,8 @@ def build(model: str, res_dir: pathlib.Path, probe_path: pathlib.Path,
             "fit": {r: {"slope_ms_per_1000": round(diff_fit[r]["slope"], 3),
                         "intercept_ms": round(diff_fit[r]["intercept"], 3),
                         "r2": round(diff_fit[r]["r2"], 5)} for r in RULES},
-            "slope_ratio_to_rows": {r: round(
-                kernels["default"]["slope_ratio_to_rows"][r]
-                - kernels["cudnn"]["slope_ratio_to_rows"][r], 4) for r in RULES},
+            "slope_ratio_to_rows": {r: round(raw_ratios["default"][r]
+                                             - raw_ratios["cudnn"][r], 4) for r in RULES},
         },
         "probe_fit": {
             "per_layer_slope_ms_per_1000": {k: round(probe_fit[k] / L, 4) for k in KERNELS},

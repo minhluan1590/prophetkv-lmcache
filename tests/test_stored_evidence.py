@@ -7333,9 +7333,16 @@ class TestStoredEvidence(unittest.TestCase):
                 self.assertEqual(d["examples"][0]["C"], 6005)
                 s = d["summary"]
                 rows.append((p, cm.top_p_count(6005, p), s["full"]["mean_ms"],
-                             s["cacheblend"]["mean_ms"], s["prophetkv"]["mean_ms"]))
+                             s["cacheblend"]["mean_ms"], s["prophetkv"]["mean_ms"],
+                             d["timestamp"], d["loadavg"]))
             pts[k] = rows
         self.assertEqual([pt["kernel"] for pt in res["points"]], ["cudnn"] * 4 + ["default"] * 4)
+        for k in ("cudnn", "default"):
+            rp = [pt for pt in res["points"] if pt["kernel"] == k]
+            for r, pt in zip(pts[k], rp):
+                self.assertEqual((pt["p"], pt["selected"], pt["full_ms"], pt["cacheblend_ms"],
+                                  pt["prophetkv_ms"], pt["timestamp"], pt["loadavg"]),
+                                 (r[0], r[1], r[2], r[3], r[4], r[5], r[6]))
 
         # Per-kernel fits, rows price and ratio recomputed from the files.
         for k in ("cudnn", "default"):
@@ -7370,6 +7377,14 @@ class TestStoredEvidence(unittest.TestCase):
             self.assertEqual((f"{f['slope']:.3f}", f"{f['intercept']:.3f}", f"{f['r2']:.5f}"),
                              (f"{got['slope_ms_per_1000']:.3f}", f"{got['intercept_ms']:.3f}",
                               f"{got['r2']:.5f}"))
+        # Difference of slopes and of the ratios, from the unrounded fits.
+        for rule, layers, idx in (("cacheblend", 23, 3), ("prophetkv", 24, 4)):
+            sc = fit_line(xs, [r[idx] for r in pts["cudnn"]])["slope"]
+            sd = fit_line(xs, [r[idx] for r in pts["default"]])["slope"]
+            rc0 = sc / (layers * 1000 / res["full"]["rows"] * sum(r[2] for r in pts["cudnn"]) / 4.0)
+            rd0 = sd / (layers * 1000 / res["full"]["rows"] * sum(r[2] for r in pts["default"]) / 4.0)
+            self.assertEqual(f"{res['difference']['slope_ms_per_1000'][rule]:.3f}", f"{sd - sc:.3f}")
+            self.assertEqual(f"{res['difference']['slope_ratio_to_rows'][rule]:.4f}", f"{rd0 - rc0:.4f}")
 
         # Kernel probe: per-layer lines x 24 layers.
         probe = _load("masked_attn_scaling.json")
@@ -7442,19 +7457,31 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{pf['attention_slope_ms_per_1000']['default']:.2f} ms/1k, a predicted difference of "
                       f"{sg(pf['predicted_difference_ms_per_1000'])} ms/1k.", norm)
         predv = pf["predicted_difference_ms_per_1000"]
-        cvt = _load("cost_vs_timing_0.5b.json")
-        full_norm = cvt["mean_full_ms"]
+        # Normal-speed 0.5B sweep, recomputed from the six p-sweep files.
+        ps6 = ("0.02", "0.05", "0.1", "0.2", "0.3", "0.5")
+        nf, ncb_s, npk_s = [], [], []
+        for p6 in ps6:
+            s6 = _load(f"timing_0.5b_n1_p{p6}.json")["summary"]
+            nf.append(s6["full"]["mean_ms"])
+            ncb_s.append(s6["cacheblend"]["mean_ms"])
+            npk_s.append(s6["prophetkv"]["mean_ms"])
+        full_norm = sum(nf) / 6.0
+        xs6 = [cm.top_p_count(6005, float(p6)) / 1000.0 for p6 in ps6[2:]]
+        ncb = fit_line(xs6, ncb_s[2:])["slope"] / (23 * 1000 / res["full"]["rows"] * full_norm)
+        npk = fit_line(xs6, npk_s[2:])["slope"] / (24 * 1000 / res["full"]["rows"] * full_norm)
+        self.assertEqual((f"{full_norm:.2f}", f"{ncb:.3f}", f"{npk:.3f}"), ("114.35", "1.138", "1.173"))
         allfull = sum(pt["full_ms"] for pt in res["points"]) / 8.0
         infl = allfull / full_norm
-        self.assertEqual((f"{full_norm:.2f}", f"{allfull:.2f}", f"{infl:.2f}"), ("114.35", "157.12", "1.37"))
+        self.assertEqual((f"{allfull:.2f}", f"{infl:.2f}"), ("157.12", "1.37"))
         spred = predv * infl
         self.assertEqual(f"{spred:.2f}", "15.07")
         self.assertEqual((f"{dcb / predv:.2f}", f"{dpk / predv:.2f}"), ("1.23", "1.24"))
         self.assertEqual((f"{dcb / spred:.2f}", f"{dpk / spred:.2f}"), ("0.90", "0.90"))
         self.assertIn(f"The measured {sg(dcb)} / {sg(dpk)} is {dcb / predv:.2f} / {dpk / predv:.2f}× the unscaled "
-                      f"prediction; scaled by the session's full-prefill inflation ({allfull:.2f} / {full_norm:.2f} = "
-                      f"{infl:.2f}, the mean full over the eight runs) the prediction is {spred:.2f} ms/1k and the "
-                      f"measured difference {dcb / spred:.2f}× of it for both rules.", norm)
+                      f"prediction; scaled by the session's full-prefill inflation as if the probe ran at normal "
+                      f"speed ({allfull:.2f} / {full_norm:.2f} = {infl:.2f}, the mean full over the eight runs) the "
+                      f"prediction is {spred:.2f} ms/1k and the measured difference {dcb / spred:.2f}× of it for both "
+                      f"rules.", norm)
 
         rows5 = (45, 165, 600, 1246, 3047)
         d5 = [shs[r]["default"]["mean_ms"] - shs[r]["cudnn"]["mean_ms"] for r in rows5]
@@ -7468,9 +7495,6 @@ class TestStoredEvidence(unittest.TestCase):
 
         rc = res["kernels"]["cudnn"]["slope_ratio_to_rows"]
         rp = res["kernels"]["default"]["slope_ratio_to_rows"]
-        ncb = cvt["fit"]["cacheblend"]["slope_ms_per_1000_p10_plus"] / cvt["marginal"]["rows_ms_per_1000"]["cacheblend"]
-        npk = cvt["fit"]["prophetkv"]["slope_ms_per_1000_p10_plus"] / cvt["marginal"]["rows_ms_per_1000"]["prophetkv"]
-        self.assertEqual((f"{ncb:.3f}", f"{npk:.3f}"), ("1.138", "1.173"))
         above_c = f"{(rc['cacheblend'] - 1) * 100:.1f}"
         above_p = f"{(rc['prophetkv'] - 1) * 100:.1f}"
         self.assertEqual((above_c, above_p), ("17.1", "13.3"))
@@ -7491,11 +7515,21 @@ class TestStoredEvidence(unittest.TestCase):
                           a["prophetkv"]["mean_ms"] - d["prophetkv"]["mean_ms"])
         self.assertEqual(tuple(f"{x:.2f}" for x in earlier["0.02"]), ("3.46", "3.70"))
         self.assertEqual(tuple(f"{x:.2f}" for x in earlier["0.05"]), ("0.85", "0.96"))
+        ex = {r: [um(f"{df[r]['slope_ms_per_1000'] * n / 1000.0 + df[r]['intercept_ms']:+.2f}")
+                  for n in (120, 300)] for r in ("cacheblend", "prophetkv")}
+        self.assertEqual(ex["cacheblend"], ["\u22122.88", "\u22120.45"])
+        self.assertEqual(ex["prophetkv"], ["\u22121.31", "+1.14"])
+        e02c, e02p = earlier["0.02"]
+        e05c, e05p = earlier["0.05"]
+        checks = f"{um(f'{-e02c:.2f}')} / {um(f'{-e05c:.2f}')} and {um(f'{-e02p:.2f}')} / {um(f'{-e05p:.2f}')} ms"
+        self.assertEqual(checks, "\u22123.46 / \u22120.85 and \u22123.70 / \u22120.96 ms")
         self.assertIn("probe puts default below cuDNN at rows 45 and 165 and the difference line has a negative "
-                      "intercept, the direction of the earlier whole-call checks at p = 0.02 and p = 0.05 (default "
-                      f"faster by {earlier['0.02'][0]:.2f} / {earlier['0.02'][1]:.2f} ms and "
-                      f"{earlier['0.05'][0]:.2f} / {earlier['0.05'][1]:.2f} ms; sections above, separate sessions). "
-                      "The four points here start at p = 0.1, so the difference line is not fitted below it; the "
+                      "intercept; the earlier whole-call checks at p = 0.02 and p = 0.05 put default ahead too "
+                      f"(faster by {e02c:.2f} / {e02p:.2f} ms and {e05c:.2f} / {e05p:.2f} ms; sections above, "
+                      "separate sessions). The four points here start at p = 0.1, so the difference line is not "
+                      f"fitted below it; extrapolated to p = 0.02 and p = 0.05 it gives {ex['cacheblend'][0]} / "
+                      f"{ex['cacheblend'][1]} ms (CacheBlend) and {ex['prophetkv'][0]} / {ex['prophetkv'][1]} ms "
+                      f"(ProphetKV), against those checks' {checks} — the same sign in three of the four cells; the "
                       "cause of the remaining cuDNN excess stays open.", norm)
 
         readme = " ".join((ROOT / "README.md").read_text().split())
