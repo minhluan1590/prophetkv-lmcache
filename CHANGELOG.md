@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `6e33f4b` docs: test count 508 in README and CONTRIBUTING
+- `1ce644f` docs: cost-vs-timing at 0.5B and 1.5B in FINDINGS + a stored-evidence test
+- `905afda` bench: cost_vs_timing for 0.5B and 1.5B — analytic cost counts vs the stored p sweeps
+- `f5277b7` docs: fold round-47 fresh-eyes review (drift/R* wording, README pairs in the loaded profile, set-2 auto note, test cleanup)
+- `5c849cf` docs: refresh CHANGELOG snapshot (414 commits, through b10db1b)
 - `b10db1b` docs: test count 507
 - `01ae246` docs: same-session default / cuDNN pairs at p = 0.2, n = 3 — FINDINGS section, README sentence, stored-evidence test
 - `cf727ad` bench: same-session p = 0.2 n = 3 default / cuDNN kernel pairs at 0.5B, 1.5B and 3B
