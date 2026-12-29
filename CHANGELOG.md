@@ -7,6 +7,10 @@ listed yet.
 
 ## 2026-12-29
 
+- `874812a` docs: test count 442
+- `a90d507` docs: inside Stage II at p = 0.02 — masked attention over the full context is the largest stage
+- `76eb64b` bench: Stage II breakdown at p = 0.02 for 0.5B, 1.5B and 3B
+- `f870caa` docs: refresh CHANGELOG snapshot (306 commits, through 78d7b96)
 - `78d7b96` docs: test count 441
 - `7de77d0` docs: fold round-30 fresh-eyes review (timing commands, convention sentence, bf16 LSE test)
 - `330967d` docs: refresh CHANGELOG snapshot (304 commits, through 9f3848d)
