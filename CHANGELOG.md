@@ -7,6 +7,10 @@ listed yet.
 
 ## 2026-12-29
 
+- `9f3848d` docs: test count 440
+- `7dd7dd9` docs: GPU-time p sweep below p = 0.1 (0.5B, 1.5B, 3B) — line holds at 1.5B/3B, over-predicts the saving at 0.5B
+- `7f84b34` bench: p = 0.02 and p = 0.05 GPU-time points at 0.5B, 1.5B and 3B
+- `35c5236` docs: refresh CHANGELOG snapshot (300 commits, through 8acd488)
 - `8acd488` docs: test count 439
 - `f21311b` docs: fold rounds 28-29 fresh-eyes review (5 wording nits, float64 LSE test)
 - `1c11a97` docs: GPU-time p sweep at 0.5B and 1.5B — slopes scale with model size
