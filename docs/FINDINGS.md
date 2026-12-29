@@ -2005,8 +2005,8 @@ kernel section below.)
 
 | mode | before ms | after ms | change | before peak MB | after peak MB |
 |---|---:|---:|---:|---:|---:|
-| full prefill (control) | 109.30 | 110.81 | 0 | 1336.7 | 1336.7 |
-| naive reuse (control) | 13.12 | 12.68 | 0 | 1141.7 | 1141.9 |
+| full prefill (control) | 109.30 | 110.81 | +1.51 ms (+1 %) | 1336.7 | 1336.7 |
+| naive reuse (control) | 13.12 | 12.68 | −0.44 ms (−3 %) | 1141.7 | 1141.9 |
 | CacheBlend | 49.71 | 39.21 | −10.50 ms (−21 %) | 1307.9 | 1308.1 |
 | ProphetKV | 59.25 | 47.70 | −11.55 ms (−19 %) | 1210.7 | 1202.9 |
 
