@@ -2227,6 +2227,81 @@ Reading:
 * Scope: one example, 20 repeats, one GPU; relative numbers inside this
   engine (same caveat as the timing table above).
 
+**GPU-time p sweep at 0.5B and 1.5B: the partial-reuse slope scales with model
+size (Musique example 0, current engine)**
+(`bench/timing.py --n 1 --start 0 --modes full,cacheblend,prophetkv
+--warmups 2 --repeats 20 --p {0.1,0.2,0.3,0.5}` at Qwen2.5-0.5B-Instruct and
+Qwen2.5-1.5B-Instruct; `bench/results/timing_{0.5b,1.5b}_n1_p{0.1,0.2,0.3,0.5}.json`;
+C = 6,005, Q = 45, 20 timed calls per mode and p after 2 warm-ups).  The
+selected token count at each p is example 0 of the stored sweep for that size
+(`musique_{0.5b,1.5b}_n150_sweep_p*.json`: `selected` 600 / 1,201 / 1,801 /
+3,002 for both rules, the same counts as 3B — the selected count is
+`floor(p × C)`):
+
+| model | p | selected | full prefill ms | CacheBlend ms | ProphetKV ms | CacheBlend / full | ProphetKV / full | ProphetKV − CacheBlend ms | R* CacheBlend | R* ProphetKV |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-0.5B | 0.1 | 600 | 113.29 | 29.24 | 35.91 | 0.258 | 0.317 | +6.67 | 1.68 | 1.82 |
+| Qwen2.5-0.5B | 0.2 | 1,201 | 114.24 | 37.18 | 45.76 | 0.325 | 0.401 | +8.59 | 1.83 | 2.06 |
+| Qwen2.5-0.5B | 0.3 | 1,801 | 114.67 | 51.51 | 59.77 | 0.449 | 0.521 | +8.26 | 2.25 | 2.59 |
+| Qwen2.5-0.5B | 0.5 | 3,002 | 115.14 | 77.53 | 88.30 | 0.673 | 0.767 | +10.78 | 3.79 | 5.31 |
+| Qwen2.5-1.5B | 0.1 | 600 | 327.32 | 67.37 | 77.71 | 0.206 | 0.237 | +10.34 | 1.40 | 1.46 |
+| Qwen2.5-1.5B | 0.2 | 1,201 | 328.27 | 93.97 | 105.55 | 0.286 | 0.322 | +11.58 | 1.56 | 1.65 |
+| Qwen2.5-1.5B | 0.3 | 1,801 | 330.45 | 131.95 | 146.01 | 0.399 | 0.442 | +14.06 | 1.86 | 2.00 |
+| Qwen2.5-1.5B | 0.5 | 3,002 | 331.69 | 207.75 | 224.50 | 0.626 | 0.677 | +16.75 | 2.98 | 3.45 |
+
+R* is the break-even query count against one chunk prefill (`chunks ms /
+(full − mode)`; chunk prefill 140.84 / 141.33 / 142.08 / 142.54 ms at 0.5B
+and 363.65 / 366.40 / 368.50 / 369.82 ms at 1.5B, at p = 0.1 / 0.2 / 0.3 /
+0.5).
+
+Reading:
+
+* On GPU time the partial-reuse call grows about linearly with the number
+  of selected tokens at both smaller sizes, on four points as at 3B:
+  least-squares slope 20.6 ms per 1,000 selected tokens for CacheBlend and
+  22.2 ms per 1,000 for ProphetKV at 0.5B (R² 0.9920 and 0.9950), and 59.4
+  and 62.1 ms per 1,000 at 1.5B (R² 0.9954 and 0.9957).  Against the 3B
+  slopes above (120.5 and 124.1 ms per 1,000) the slope rises 2.9x and
+  2.0x for CacheBlend and 2.8x and 2.0x for ProphetKV across parameter
+  counts that rise 3x (0.5B to 1.5B) and 2x (1.5B to 3B).  At p = 0.3 both
+  rules sit below the fitted line at both sizes (0.5B: CacheBlend −0.4 ms,
+  ProphetKV −1.0 ms; 1.5B: CacheBlend −2.2 ms, ProphetKV −1.8 ms), and the
+  marginal slopes across the three intervals are 13.2 / 23.9 / 21.7 ms
+  per 1,000 tokens for CacheBlend and 16.4 / 23.3 / 23.8 for ProphetKV at
+  0.5B, 44.3 / 63.3 / 63.1 and 46.3 / 67.4 / 65.4 at 1.5B.  The fitted
+  intercepts, 14.8 / 27.2 / 43.3 ms for CacheBlend and 20.8 / 35.9 / 60.3 ms
+  for ProphetKV at 0.5B / 1.5B / 3B, are extrapolations from the
+  600–3,002-token range — effective intercepts, not a measured fixed cost;
+  ProphetKV's is larger than the Stage I `query_pass` time alone from the
+  stage profile above at every size (20.8 vs 12.9 ms at 0.5B, 35.9 vs
+  21.4 ms at 1.5B, 60.3 vs 36.8 ms at 3B).
+* At p = 0.1 the call is 0.26x / 0.32x of full prefill at 0.5B and 0.21x /
+  0.24x at 1.5B (CacheBlend / ProphetKV; 3.9x / 3.2x and 4.9x / 4.2x
+  faster); even at p = 0.5 (half the context recomputed) the two rules are
+  0.67x / 0.77x of full at 0.5B (1.5x / 1.3x faster) and 0.63x / 0.68x at
+  1.5B (1.6x / 1.5x faster).  ProphetKV is 1.23x / 1.23x / 1.16x / 1.14x
+  the CacheBlend time at p = 0.1 / 0.2 / 0.3 / 0.5 at 0.5B and 1.15x /
+  1.12x / 1.11x / 1.08x at 1.5B.  The gap widens overall with p (+6.7 to
+  +10.8 ms at 0.5B, +10.3 to +16.7 ms at 1.5B) though not monotonically
+  at 0.5B (+8.59 ms at p = 0.2, +8.26 ms at p = 0.3, 0.33 ms narrower);
+  the slope differences are about 1.6 ms per 1,000 selected tokens at
+  0.5B and 2.7 ms at 1.5B (3.6 ms at 3B).
+* The break-even query count against the one-time chunk prefill grows with
+  p at both sizes: 1.68 / 1.83 / 2.25 / 3.79 queries for CacheBlend and
+  1.82 / 2.06 / 2.59 / 5.31 for ProphetKV at 0.5B, 1.40 / 1.56 / 1.86 /
+  2.98 and 1.46 / 1.65 / 2.00 / 3.45 at 1.5B (p = 0.1 / 0.2 / 0.3 / 0.5).
+* The p = 0.2 run agrees with the example-0 row of the n = 3 timing run
+  (at 0.5B full 114.66, CacheBlend 37.21, ProphetKV 45.82, chunks
+  142.09 ms within 0.53 %, and at 1.5B full 329.58, CacheBlend 94.04,
+  ProphetKV 105.06, chunks 366.30 ms within 0.47 %).  There is a drift
+  across the four sequential runs: full prefill (which does not depend on
+  p) rises from 113.29 to 115.14 ms (+1.6 %) at 0.5B and from 327.32 to
+  331.69 ms (+1.3 %) at 1.5B, and the chunk prefill from 140.84 to
+  142.54 ms (+1.2 %) and from 363.65 to 369.82 ms (+1.7 %), so the ratios
+  to the same run's full prefill are the more stable reading.
+* Scope: one example, 20 repeats, one GPU; relative numbers inside this
+  engine (same caveat as the timing table above).
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment

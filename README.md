@@ -445,6 +445,12 @@ CacheBlend at 0.18 / 0.28 / 0.38 / 0.60x of full prefill and ProphetKV at
 both grow roughly linearly with the selected count (120–124 ms per 1,000
 tokens, R² > 0.998), and the break-even against chunk prefill rises from
 1.31 / 1.36 to 2.75 / 3.07 queries.
+The same sweep at 0.5B and 1.5B (`timing_{0.5b,1.5b}_n1_p{0.1,0.2,0.3,0.5}.json`)
+puts ProphetKV at 0.32 / 0.40 / 0.52 / 0.77x of full at 0.5B and 0.24 / 0.32 /
+0.44 / 0.68x at 1.5B (CacheBlend 0.26 / 0.33 / 0.45 / 0.67x and 0.21 / 0.29 /
+0.40 / 0.63x); slopes 22.2 and 62.1 ms per 1,000 selected tokens (CacheBlend
+20.6 and 59.4), and the ProphetKV break-even rises from 1.82 to 5.31 queries at
+0.5B and 1.46 to 3.45 at 1.5B.
 
 ## LMCache integration
 
