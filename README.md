@@ -404,7 +404,12 @@ ms/1k, 88 % and 69 % of the replica-total rise +7.17 / +12.74; the kernel
 probe's attention marginal rises +7.06 / +6.64 ms/1k), and subtracting
 the probe's level marginal (0.67 → 7.73 and 10.62 → 17.26 ms/1k) from
 the normal-speed slopes leaves a base of 0.72–0.90 of the rows price in
-all twelve cells; at 3B the same-session measures disagree.
+all twelve cells; at 3B the same-session measures disagree. A 3B redo
+(`bench/slope_3b_redo.py`, `slope_3b_redo.json`: the same settings with the
+p order reversed, and a 20-repeat series under rising load) gives
+replica-total jumps +12.45 ± 6.65, +11.40 ± 10.53 and −11.80 ± 9.14 ms/1k
+(per-repeat medians +8.24, −1.17, −7.22) and attention jumps +5.66 ± 2.02,
++5.25 ± 3.08 and +1.22 ± 2.72, so 3B stays unattributed.
 
 `bench/timing.py` records `torch.cuda.Event` timings and peak allocated memory
 for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.json`,

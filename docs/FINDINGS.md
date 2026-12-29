@@ -2817,6 +2817,59 @@ Reading:
   whose load is not recorded; per-repeat samples drift inside some runs
   (above); the 3B endpoints disagree.
 
+**3B redo of the same-session breakdown sweep: the disagreement does not
+settle (two more series; rising load)** (`bench/slope_3b_redo.py`;
+`bench/results/slope_3b_redo.json`; breakdown files
+`bench/results/stage2_breakdown_3b_example0_p{0.02,0.2,0.5}_cudnn_{redo,r20}.json`;
+`bench/stage2_breakdown.py --model Qwen/Qwen2.5-3B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --index 0 --p {0.02,0.2,0.5}
+--warmups {2,4} --repeats {10,20} --masked-attention cudnn`).  The round-52
+3B series above (2 warm-ups, 10 repeats, p order 0.02 / 0.2 / 0.5; load
+10.80–11.52 in its launcher log) is recomputed next to two new 3B series on
+30 Dec 2026: `redo`, the same settings with the p order reversed
+(0.5 / 0.2 / 0.02; runs 03:45:28–03:46:57), and `r20`, longer (4 warm-ups,
+20 repeats, forward order; runs 03:47:11–03:48:36).  The launcher log's
+1-minute load average at run start rose 13.24 → 32.42 across the six runs
+(the breakdown files carry no timestamp or load).  Musique example 0,
+C = 6,005, Q = 45, 36 layers, cuDNN masked attention, replica logits
+`torch.equal` to the engine in every run.  High-minus-low jumps in ms per
+1,000 selected tokens: mean-based with the within-run jump SE (as in the
+section above), then the same jump from the per-repeat medians (no SE):
+
+| series (warm-ups, repeats) | replica total | engine `_partial_forward` | attention | MLP | q/k/v |
+|---|---:|---:|---:|---:|---:|
+| sweep (2, 10) | +12.45 ± 6.65 | −11.81 ± 8.42 | +5.66 ± 2.02 | +6.18 ± 3.83 | +0.64 ± 0.48 |
+| redo (2, 10) | +11.40 ± 10.53 | +0.67 ± 9.78 | +5.25 ± 3.08 | +5.68 ± 6.24 | +0.57 ± 0.75 |
+| r20 (4, 20) | −11.80 ± 9.14 | −6.48 ± 5.14 | +1.22 ± 2.72 | −1.81 ± 4.47 | −9.32 ± 5.40 |
+| sweep, medians | +8.24 | −17.61 | +4.25 | +3.96 | +0.30 |
+| redo, medians | −1.17 | +1.07 | +1.68 | −1.80 | −0.31 |
+| r20, medians | −7.22 | −1.11 | +2.60 | +0.44 | −1.23 |
+
+Reading (o_proj jumps, mean-based: −0.12 ± 0.24, −0.15 ± 0.37, −1.85 ± 0.77;
+median-based: −0.25, −0.56, −0.90 ms/1k):
+
+* The replica-total jump does not replicate across the three series: +12.45
+  ± 6.65, +11.40 ± 10.53 and −11.80 ± 9.14 (means), +8.24, −1.17 and −7.22
+  (medians).  The two 10-repeat series agree on the mean-based jumps; the
+  20-repeat series under the heaviest load gives the opposite sign, and the
+  medians of the same three series disagree in sign among themselves.
+* The attention-segment jump is +5.66 ± 2.02 (sweep), +5.25 ± 3.08 (redo)
+  and +1.22 ± 2.72 (r20); from the medians +4.25, +1.68 and +2.60.  It is
+  positive in sign in every cell but never larger than twice its SE except
+  in the round-52 sweep.
+* Spikes.  The r20 runs (load 23–32) contain single-repeat GPU stalls: r20
+  p = 0.2 repeat 11 has qkv_rope 87.96 ms against its 18.29 ms median (total
+  304.04 against 237.02); r20 p = 0.02 repeat 8 has total 83.31 against
+  55.28; r20 p = 0.5 repeat 10 has setup 15.11 ms against 0.94 (repeat 1
+  total 579.25 against 526.80).  The r20 qkv_rope jump −9.32 ± 5.40 is
+  those spikes: its median-based value is −1.23.  In the round-52 sweep
+  3B p = 0.02 the replica total itself moves 48.0–66.8 ms across repeats
+  (max 66.81; the engine's own samples reach 78.74).
+* No attribution at 3B.  Across three series and two estimators the 3B
+  same-session jumps change sign and size; the round-52 verdict stands —
+  the 3B same-session breakdown does not resolve whether the slope rises
+  with p on this loaded machine.
+
 **Inside Stage II at p = 0.02: masked attention over the full context is the
 largest stage (Musique example 0, current engine)**
 (`bench/stage2_breakdown.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct

@@ -7869,5 +7869,198 @@ class TestStoredEvidence(unittest.TestCase):
                       f"leaves a base of {min(br):.2f}–{max(br):.2f} of the rows price in all twelve cells; at 3B the "
                       f"same-session measures disagree.", readme)
 
+    def test_slope_3b_redo_match_findings(self):
+        """3B redo of the same-session breakdown sweep: slope_3b_redo.json
+        recomputed from the nine 3B breakdown files (sweep, redo, r20); the
+        FINDINGS section and README sentence that quote it."""
+        import statistics
+        from bench.cost_model import top_p_count
+        from bench.slope_3b_redo import build
+        res = _load("slope_3b_redo.json")
+        self.assertEqual(build(RES), res)  # script and stored JSON agree
+        self.assertEqual((res["model"], res["index"], res["layers"], res["C"], res["Q"]),
+                         ("Qwen/Qwen2.5-3B-Instruct", 0, 36, 6005, 45))
+        self.assertEqual(res["ranges"], {"low": [0.02, 0.2], "high": [0.2, 0.5]})
+        S = res["series"]
+        self.assertEqual(list(S), ["sweep", "redo", "r20"])
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+
+        def um(s):
+            return s.replace("-", "\u2212")
+
+        def sg(x, nd=2):
+            return um(f"{x:+.{nd}f}")
+
+        def se_mean(xs):
+            return statistics.stdev(xs) / math.sqrt(len(xs))
+
+        segs = ("setup", "qkv_rope", "kv_scatter", "attention", "o_proj", "mlp", "lm_head")
+        suffixes = {"sweep": "cudnn_sweep", "redo": "cudnn_redo", "r20": "cudnn_r20"}
+        wr = {"sweep": (2, 10), "redo": (2, 10), "r20": (4, 20)}
+        ranges = {"low": ("0.02", "0.2"), "high": ("0.2", "0.5")}
+        keys = ("replica_total", "engine_partial") + segs
+        for name, suf in suffixes.items():
+            s = S[name]
+            self.assertEqual((s["warmups"], s["repeats"]), wr[name])
+            bd = {}
+            for p6 in ("0.02", "0.2", "0.5"):
+                d = _load(f"stage2_breakdown_3b_example0_p{p6}_{suf}.json")
+                self.assertEqual((d["model"], d["masked_attention"], d["warmups"], d["repeats"],
+                                  d["n_layers"], d["C"], d["Q"]),
+                                 ("Qwen/Qwen2.5-3B-Instruct", "cudnn", *wr[name], 36, 6005, 45))
+                self.assertEqual(d["p"], float(p6))
+                self.assertTrue(d["replica_logits_equal"])
+                self.assertEqual(d["replica_max_abs_diff"], 0.0)
+                self.assertEqual(d["n_selected"], top_p_count(6005, d["p"]))
+                bd[p6] = d
+            sel = {p6: bd[p6]["n_selected"] for p6 in ("0.02", "0.2", "0.5")}
+            self.assertEqual(sel, {"0.02": 120, "0.2": 1201, "0.5": 3002})
+            dn = {"low": (sel["0.2"] - sel["0.02"]) / 1000, "high": (sel["0.5"] - sel["0.2"]) / 1000}
+            for pt, p6 in zip(s["points"], ("0.02", "0.2", "0.5")):
+                self.assertEqual((pt["p"], pt["selected"]), (float(p6), bd[p6]["n_selected"]))
+                self.assertEqual(pt["replica_total_ms"], bd[p6]["replica_total"]["mean_ms"])
+                self.assertEqual(pt["engine_partial_ms"], bd[p6]["engine_partial"]["mean_ms"])
+                self.assertEqual(pt["segments"], {g: bd[p6]["summary"][g]["mean_ms"] for g in segs})
+
+            def mean(p6, k):
+                if k == "replica_total":
+                    return bd[p6]["replica_total"]["mean_ms"]
+                if k == "engine_partial":
+                    return bd[p6]["engine_partial"]["mean_ms"]
+                return bd[p6]["summary"][k]["mean_ms"]
+
+            def median(p6, k):
+                if k == "replica_total":
+                    return bd[p6]["replica_total"]["median_ms"]
+                if k == "engine_partial":
+                    return bd[p6]["engine_partial"]["median_ms"]
+                return bd[p6]["summary"][k]["median_ms"]
+
+            def samples(p6, k):
+                if k == "replica_total":
+                    return bd[p6]["replica_total_samples_ms"]
+                if k == "engine_partial":
+                    return bd[p6]["engine_partial_samples_ms"]
+                return bd[p6]["samples_ms"][k]
+
+            for k, (a, b) in ranges.items():
+                for key in keys:
+                    sl = (mean(b, key) - mean(a, key)) / dn[k]
+                    self.assertEqual(f"{s['slopes'][k][key]:.2f}", f"{sl:.2f}", (name, k, key))
+                    se = math.sqrt(se_mean(samples(a, key)) ** 2 + se_mean(samples(b, key)) ** 2) / dn[k]
+                    self.assertEqual(f"{s['slope_se'][k][key]:.2f}", f"{se:.2f}", (name, k, key))
+                    msl = (median(b, key) - median(a, key)) / dn[k]
+                    self.assertEqual(f"{s['median_slopes'][k][key]:.2f}", f"{msl:.2f}", (name, k, key))
+            for key in keys:
+                j = ((mean("0.5", key) - mean("0.2", key)) / dn["high"]
+                     - (mean("0.2", key) - mean("0.02", key)) / dn["low"])
+                self.assertEqual(f"{s['jumps_high_minus_low'][key]:.2f}", f"{j:.2f}", (name, key))
+                mj = ((median("0.5", key) - median("0.2", key)) / dn["high"]
+                      - (median("0.2", key) - median("0.02", key)) / dn["low"])
+                self.assertEqual(f"{s['median_jumps_high_minus_low'][key]:.2f}", f"{mj:.2f}", (name, key))
+                if key in ("replica_total", "engine_partial", "attention", "mlp", "qkv_rope", "o_proj"):
+                    jse = math.sqrt((se_mean(samples("0.02", key)) / dn["low"]) ** 2
+                                    + (se_mean(samples("0.2", key))
+                                       * (1 / dn["low"] + 1 / dn["high"])) ** 2
+                                    + (se_mean(samples("0.5", key)) / dn["high"]) ** 2)
+                    self.assertEqual(f"{s['jump_se'][key]:.2f}", f"{jse:.2f}", (name, key))
+            for p6 in ("0.02", "0.2", "0.5"):
+                for key, xs in (("replica_total", bd[p6]["replica_total_samples_ms"]),
+                                ("engine_partial", bd[p6]["engine_partial_samples_ms"])):
+                    h = len(xs) // 2
+                    dr = s["drift"][f"{float(p6):g}"][key]
+                    self.assertEqual(dr["first_half_mean_ms"], round(statistics.fmean(xs[:h]), 2))
+                    self.assertEqual(dr["second_half_mean_ms"], round(statistics.fmean(xs[h:]), 2))
+                    self.assertEqual(dr["max_ms"], max(xs))
+
+        # The sweep series is the round-52 3B breakdown: same numbers as slope_decomp.json.
+        sd = _load("slope_decomp.json")["models"]["3B"]
+        for key in ("replica_total", "engine_partial", "attention", "mlp", "qkv_rope", "o_proj"):
+            self.assertEqual(S["sweep"]["jumps_high_minus_low"][key], sd["jumps_high_minus_low"][key])
+        for key in sd["jump_se"]:
+            self.assertEqual(S["sweep"]["jump_se"][key], sd["jump_se"][key])
+        for k in ("low", "high"):
+            for key in keys:
+                self.assertEqual(S["sweep"]["slopes"][k][key], sd["breakdown"]["slopes"][k][key])
+
+        # FINDINGS section.
+        self.assertIn("3B redo of the same-session breakdown sweep: the disagreement does not settle (two more "
+                      "series; rising load)", norm)
+        self.assertIn("| series (warm-ups, repeats) | replica total | engine `_partial_forward` | attention | MLP | "
+                      "q/k/v |", norm)
+        for name, lab in (("sweep", "sweep (2, 10)"), ("redo", "redo (2, 10)"), ("r20", "r20 (4, 20)")):
+            j = S[name]["jumps_high_minus_low"]
+            e = S[name]["jump_se"]
+            self.assertIn(f"| {lab} | {sg(j['replica_total'])} ± {e['replica_total']:.2f} | "
+                          f"{sg(j['engine_partial'])} ± {e['engine_partial']:.2f} | "
+                          f"{sg(j['attention'])} ± {e['attention']:.2f} | {sg(j['mlp'])} ± {e['mlp']:.2f} | "
+                          f"{sg(j['qkv_rope'])} ± {e['qkv_rope']:.2f} |", norm)
+            mj = S[name]["median_jumps_high_minus_low"]
+            self.assertIn(f"| {name}, medians | {sg(mj['replica_total'])} | {sg(mj['engine_partial'])} | "
+                          f"{sg(mj['attention'])} | {sg(mj['mlp'])} | {sg(mj['qkv_rope'])} |", norm)
+        oj = {n: S[n]["jumps_high_minus_low"]["o_proj"] for n in ("sweep", "redo", "r20")}
+        oe = {n: S[n]["jump_se"]["o_proj"] for n in ("sweep", "redo", "r20")}
+        om = {n: S[n]["median_jumps_high_minus_low"]["o_proj"] for n in ("sweep", "redo", "r20")}
+        self.assertIn(f"Reading (o_proj jumps, mean-based: {sg(oj['sweep'])} ± {oe['sweep']:.2f}, "
+                      f"{sg(oj['redo'])} ± {oe['redo']:.2f}, {sg(oj['r20'])} ± {oe['r20']:.2f}; median-based: "
+                      f"{sg(om['sweep'])}, {sg(om['redo'])}, {sg(om['r20'])} ms/1k):", norm)
+        names = ("sweep", "redo", "r20")
+        jt = [S[n]["jumps_high_minus_low"]["replica_total"] for n in names]
+        et = [S[n]["jump_se"]["replica_total"] for n in names]
+        mt = [S[n]["median_jumps_high_minus_low"]["replica_total"] for n in names]
+        self.assertEqual((f"{jt[0]:.2f}", f"{jt[1]:.2f}", f"{jt[2]:.2f}"), ("12.45", "11.40", "-11.80"))
+        self.assertEqual((f"{mt[0]:.2f}", f"{mt[1]:.2f}", f"{mt[2]:.2f}"), ("8.24", "-1.17", "-7.22"))
+        self.assertIn(f"The replica-total jump does not replicate across the three series: {sg(jt[0])} ± "
+                      f"{et[0]:.2f}, {sg(jt[1])} ± {et[1]:.2f} and {sg(jt[2])} ± {et[2]:.2f} (means), {sg(mt[0])}, "
+                      f"{sg(mt[1])} and {sg(mt[2])} (medians).", norm)
+        ja = [S[n]["jumps_high_minus_low"]["attention"] for n in names]
+        ea = [S[n]["jump_se"]["attention"] for n in names]
+        ma = [S[n]["median_jumps_high_minus_low"]["attention"] for n in names]
+        self.assertIn(f"The attention-segment jump is {sg(ja[0])} ± {ea[0]:.2f} (sweep), {sg(ja[1])} ± "
+                      f"{ea[1]:.2f} (redo) and {sg(ja[2])} ± {ea[2]:.2f} (r20); from the medians {sg(ma[0])}, "
+                      f"{sg(ma[1])} and {sg(ma[2])}.", norm)
+        # Spikes quoted in the Spikes bullet (raw samples).
+        r20_02 = _load("stage2_breakdown_3b_example0_p0.2_cudnn_r20.json")
+        q = r20_02["samples_ms"]["qkv_rope"]
+        t = r20_02["replica_total_samples_ms"]
+        iq = q.index(max(q))
+        self.assertEqual(iq, 10)
+        self.assertIn(f"r20 p = 0.2 repeat {iq + 1} has qkv_rope {q[iq]:.2f} ms against its "
+                      f"{r20_02['summary']['qkv_rope']['median_ms']:.2f} ms median (total {t[iq]:.2f} against "
+                      f"{r20_02['replica_total']['median_ms']:.2f})", norm)
+        r20_002 = _load("stage2_breakdown_3b_example0_p0.02_cudnn_r20.json")
+        t = r20_002["replica_total_samples_ms"]
+        self.assertIn(f"r20 p = 0.02 repeat {t.index(max(t)) + 1} has total {max(t):.2f} against "
+                      f"{r20_002['replica_total']['median_ms']:.2f}", norm)
+        r20_05 = _load("stage2_breakdown_3b_example0_p0.5_cudnn_r20.json")
+        su = r20_05["samples_ms"]["setup"]
+        t5 = r20_05["replica_total_samples_ms"]
+        self.assertEqual(su.index(max(su)), 9)
+        self.assertIn(f"r20 p = 0.5 repeat {su.index(max(su)) + 1} has setup {max(su):.2f} ms against "
+                      f"{r20_05['summary']['setup']['median_ms']:.2f} (repeat 1 total {t5[0]:.2f} against "
+                      f"{r20_05['replica_total']['median_ms']:.2f})", norm)
+        sw002 = _load("stage2_breakdown_3b_example0_p0.02_cudnn_sweep.json")
+        tr = sw002["replica_total_samples_ms"]
+        self.assertIn(f"3B p = 0.02 the replica total itself moves {min(tr):.1f}–{max(tr):.1f} ms across repeats "
+                      f"(max {max(tr):.2f}; the engine's own samples reach "
+                      f"{max(sw002['engine_partial_samples_ms']):.2f})", norm)
+        self.assertIn("Across three series and two estimators the 3B same-session jumps change sign and size; "
+                      "the round-52 verdict stands — the 3B same-session breakdown does not resolve whether the "
+                      "slope rises with p on this loaded machine.", norm)
+        # Provenance pieces (launcher-log values, not in the JSONs).
+        self.assertIn("The launcher log's 1-minute load average at run start rose 13.24 → 32.42 across the six "
+                      "runs", norm)
+        self.assertIn("runs 03:45:28–03:46:57", norm)
+        self.assertIn("runs 03:47:11–03:48:36", norm)
+
+        self.assertIn(f"A 3B redo (`bench/slope_3b_redo.py`, `slope_3b_redo.json`: the same settings with the p "
+                      f"order reversed, and a 20-repeat series under rising load) gives replica-total jumps "
+                      f"{sg(jt[0])} ± {et[0]:.2f}, {sg(jt[1])} ± {et[1]:.2f} and {sg(jt[2])} ± {et[2]:.2f} ms/1k "
+                      f"(per-repeat medians {sg(mt[0])}, {sg(mt[1])}, {sg(mt[2])}) and attention jumps {sg(ja[0])} ± "
+                      f"{ea[0]:.2f}, {sg(ja[1])} ± {ea[1]:.2f} and {sg(ja[2])} ± {ea[2]:.2f}, so 3B stays "
+                      f"unattributed.", readme)
+
 if __name__ == "__main__":
     unittest.main()
