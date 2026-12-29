@@ -7,6 +7,10 @@ listed yet.
 
 ## 2026-12-29
 
+- `70bd8af` docs: test count 510 in README and CONTRIBUTING
+- `d90763d` docs+test: pin the 13 stored results no test opened; fix two rounding slips
+- `215168f` docs: fold round-48 fresh-eyes review
+- `41580f8` docs: refresh CHANGELOG snapshot (419 commits, through 6e33f4b)
 - `6e33f4b` docs: test count 508 in README and CONTRIBUTING
 - `1ce644f` docs: cost-vs-timing at 0.5B and 1.5B in FINDINGS + a stored-evidence test
 - `905afda` bench: cost_vs_timing for 0.5B and 1.5B — analytic cost counts vs the stored p sweeps
