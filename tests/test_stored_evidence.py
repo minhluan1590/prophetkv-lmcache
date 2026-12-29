@@ -4985,6 +4985,7 @@ class TestStoredEvidence(unittest.TestCase):
         from bench.stats import holm
         text = (ROOT / "docs" / "FINDINGS.md").read_text()
         norm = " ".join(text.split())
+        self.assertNotIn("* * ", text)
         readme = " ".join((ROOT / "README.md").read_text().split())
         M = ["0.5B", "1.5B", "3B"]
         L = ["raw", "chat"]
@@ -5001,7 +5002,8 @@ class TestStoredEvidence(unittest.TestCase):
                              (30, 30, [0.02, 0.05, 0.1, 0.2], ["raw", "chat"], 1, ["prophetkv", "cacheblend"]))
             self.assertEqual((d["torch"], d["gpu"]),
                              ("2.12.1+cu130", "NVIDIA GeForce RTX 5080 Laptop GPU"))
-            self.assertTrue(d["dataset"].endswith("musique_s.json" if name == "Musique" else "wikimqa_s.json"))
+            self.assertEqual(d["dataset"], "../ref/cacheblend-ref/inputs/musique_s.json" if name == "Musique"
+                             else "../ref/cacheblend-ref/inputs/wikimqa_s.json")
             self.assertEqual(sorted(d["models"]), ["0.5B", "1.5B", "3B"])
             tests[name] = {}
             tests_pri[name] = {}
@@ -5020,6 +5022,7 @@ class TestStoredEvidence(unittest.TestCase):
                         for pk in P:
                             c = tests[name][tag][layout][rule][pk]
                             self.assertEqual(c["n"], 30)
+                            self.assertEqual(c["rel_pos"]["ties"], 0)
                             self.assertEqual(round(c["rel_pos"]["mean"], 4),
                                              m["summary"][layout][rule][pk]["rel_pos"])
                             self.assertEqual(round(c["allow_frac"]["mean"], 4),
@@ -5049,6 +5052,8 @@ class TestStoredEvidence(unittest.TestCase):
         order = [(tag, ds, l) for ds in DS for tag in M for l in L]
         for rule in RULES:
             for tag, ds, l in order:
+                # rounded once from the cell_tests mean (unrounded); the stored 4-dp
+                # summary field would round 7 of the 96 cells the other way
                 row = (f"| {tag} | {ds} | {l} | "
                        + " | ".join(f"{T(ds, tag, l, rule, pk)['mean']:.3f}" for pk in P) + " |")
                 self.assertEqual(text.count(row + "\n"), 1, row)
@@ -5155,6 +5160,9 @@ class TestStoredEvidence(unittest.TestCase):
         cb_above_max = {pk: max(T(ds, tag, l, "cacheblend", pk)["above"] for ds, tag, l in cells) for pk in P}
         cb_all30 = {pk: sum(1 for ds, tag, l in cells if T(ds, tag, l, "cacheblend", pk)["above"] == 30) for pk in P}
         self.assertEqual(cb_all30, {"0.02": 0, "0.05": 2, "0.1": 6, "0.2": 8})
+        pri_cb_all30 = {pk: sum(1 for ds, tag, l in cells
+                                if TP(ds, tag, l, "cacheblend", pk)["above"] == 30) for pk in P}
+        self.assertEqual(pri_cb_all30["0.2"], 12)
         sig02 = [(ds, tag, l) for ds, tag, l in cells if T(ds, tag, l, "cacheblend", "0.02")["sign_p"] < 0.05]
         self.assertEqual(len(sig02), 3)
         sig02_tags = " and ".join(t for t in M if any(tag == t for _, tag, _ in sig02))
@@ -5243,7 +5251,7 @@ class TestStoredEvidence(unittest.TestCase):
             f"p = 0.05 (largest p {cb_maxp['0.05']:.2f}), 12 of 12 at p = 0.1 (largest p {sci(cb_maxp['0.1'])}; "
             f"{cb_above_min['0.1']}–{cb_above_max['0.1']} of 30 examples above) and 12 of 12 at p = 0.2 (largest p "
             f"{sci(cb_maxp['0.2'])}; {cb_above_min['0.2']}–{cb_above_max['0.2']} above; {cb_all30['0.2']} cells all 30/30 "
-            f"against 12 in the first sample).")
+            f"against {pri_cb_all30['0.2']} in the first sample).")
         self.assertIn(b4, norm)
         b5 = (
             f"ProphetKV's set is later than CacheBlend's in all 48 cells: the within-cell gap is {min(gaps['0.02'].values()):.3f}–"

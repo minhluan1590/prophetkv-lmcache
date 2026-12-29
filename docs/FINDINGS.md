@@ -2905,7 +2905,7 @@ Reading:
   0.682 (ProphetKV) / 0.555 (CacheBlend), equal to the 30-example means of the
   stored indices quoted in the overlap paragraph above (0.682 / 0.555).
 
-* * Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
+* Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
   WikiMQA 0–29; not a random sample), one GPU, deterministic selections (no
   timing recorded); the sign test treats examples as independent, which
   consecutive examples may not be; C varies 5,579–6,283 (Musique) and
@@ -2986,7 +2986,7 @@ Reading:
   29/30 (4 cells: WikiMQA 1.5B chat and 3B chat at p = 0.05 and 0.1), 28/30,
   27/30, 25/30 and 22/30 (the partial cells of the n = 30 section).
 
-* * Model size at each p: the per-model mean order 0.5B > 1.5B > 3B holds at
+* Model size at each p: the per-model mean order 0.5B > 1.5B > 3B holds at
   all four p, the 0.5B range lies above the 1.5B range at every p (0.718–0.750
   against 0.620–0.650 at p = 0.05 and 0.691–0.731 against 0.621–0.657 at p =
   0.1), and the 1.5B and 3B ranges are disjoint at p = 0.05 (1.5B bottom
@@ -3009,7 +3009,7 @@ Reading:
   0.007 and 0.001), 0.043–0.233 at p = 0.05, 0.040–0.196 at p = 0.1 and
   0.018–0.127 at p = 0.2.
 
-* * Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
+* Scope: 30 consecutive examples per cell from example 0 (Musique 0–29;
   WikiMQA 0–29; not a random sample), one GPU, deterministic selections (no
   timing recorded); p = 0.05 and 0.1 are the new points and p = 0.02 and 0.2
   reproduce the n = 30 JSONs exactly; the sign tests treat examples as
@@ -3072,11 +3072,12 @@ Reading:
 
 * ProphetKV is late in all 48 cells on the second sample too: rel_pos
   0.543–0.758 (lowest WikiMQA 3B raw at p = 0.02, 0.5427; highest Musique 0.5B
-  chat at p = 0.05, 0.7585), sign p ≤ 5.8 × 10⁻⁸ in every cell (largest the
+  chat at p = 0.05, 0.7585), sign p ≤ 5.8 × 10⁻⁸ in every cell (largest the
   three 29/30 cells, all at p = 0.02: Musique 3B raw, WikiMQA 1.5B chat and
-  WikiMQA 3B raw; Holm over the 48 cells leaves the largest adjusted p at 1.7 × 10⁻⁷). All 30 examples lie above the expectation in 45 of the 48 cells (9
-  of 12 at p = 0.02, and 12 of 12 at each of p = 0.05, 0.1 and 0.2); the other
-  three have 29/30.
+  WikiMQA 3B raw; Holm over the 48 cells leaves the largest adjusted p at
+  1.7 × 10⁻⁷). All 30 examples lie above the expectation in 45 of the 48 cells
+  (9 of 12 at p = 0.02, and 12 of 12 at each of p = 0.05, 0.1 and 0.2); the
+  other three have 29/30.
 
 * The p-curve shape repeats: rel_pos rises from p = 0.02 to p = 0.05 in all 12
   cells (+0.004 to +0.068), the cell maximum sits at p = 0.05 (7 cells), 0.1
