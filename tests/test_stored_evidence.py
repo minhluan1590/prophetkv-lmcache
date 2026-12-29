@@ -3785,6 +3785,142 @@ class TestStoredEvidence(unittest.TestCase):
               f"11.57 ms on the default kernel's time (25.7 % slower).")
         self.assertIn(rp, readme)
 
+    def test_masked_attn_engine_check_crossover_matches_json(self):
+        """Engine check at 0.5B p = 0.05 and p = 0.1: the default-kernel win
+        ends between the two — table, derived numbers, loaded-session drift
+        and README sentence from the four timing JSONs (round-31 auto runs
+        for the drift, the scaling probe JSON for the row bracket)."""
+        from bench.timing import sample_stats
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        data = {}
+        olds = {}
+        for p in ("0.05", "0.1"):
+            for kind, mask in (("auto", "auto"), ("default_attn", "default")):
+                fname = f"timing_0.5b_n1_p{p}_{kind}.json"
+                d = _load(fname)
+                data[(p, mask)] = d
+                self.assertEqual((d["model"], d["n"], d["start"], d["p"], d["warmups"], d["repeats"],
+                                  d["masked_attention"]),
+                                 ("Qwen/Qwen2.5-0.5B-Instruct", 1, 0, float(p), 2, 20, mask), fname)
+                self.assertEqual(d["dataset"], "../ref/cacheblend-ref/inputs/musique_s.json")
+                ex = d["examples"][0]
+                self.assertEqual((ex["index"], ex["C"], ex["Q"]), (0, 6005, 45))
+                for m in ("full", "cacheblend", "prophetkv"):
+                    xs = ex["modes"][m]["samples_ms"]
+                    self.assertEqual(len(xs), 20)
+                    self.assertEqual(d["summary"][m]["mean_ms"], round(sample_stats(xs)["mean"], 2))
+                    self.assertEqual(ex["modes"][m]["ms"], d["summary"][m]["mean_ms"])
+                self.assertEqual(d["summary"]["chunks"]["mean_ms"],
+                                 round(sample_stats(ex["chunks_samples_ms"])["mean"], 2))
+            old = _load(f"timing_0.5b_n1_p{p}.json")
+            olds[p] = old["summary"]
+            self.assertEqual((old["p"], old["masked_attention"], old["repeats"]), (float(p), "auto", 20))
+            self.assertEqual(old["summary"]["full"]["mean_ms"], old["examples"][0]["modes"]["full"]["ms"])
+        self.assertEqual((45 + math.floor(0.05 * 6005), 45 + math.floor(0.1 * 6005)), (345, 645))
+        labels = {"full": "full prefill", "cacheblend": "CacheBlend", "prophetkv": "ProphetKV"}
+        for p in ("0.05", "0.1"):
+            sa, sb = data[(p, "auto")]["summary"], data[(p, "default")]["summary"]
+            for k in ("full", "cacheblend", "prophetkv"):
+                dlt = sb[k]["mean_ms"] - sa[k]["mean_ms"]
+                sgn = "+" if dlt > 0 else ""
+                row = (f"| {p} | {labels[k]} | {sa[k]['mean_ms']:.2f} | {sb[k]['mean_ms']:.2f} | "
+                       f"{sgn}{f'{dlt:.2f}'.replace('-', chr(0x2212))} |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+        s05a, s05b = data[("0.05", "auto")]["summary"], data[("0.05", "default")]["summary"]
+        s1a, s1b = data[("0.1", "auto")]["summary"], data[("0.1", "default")]["summary"]
+
+        def fm(x):
+            return f"{x:+.2f}".replace("-", chr(0x2212))
+
+        d_cb05 = s05b["cacheblend"]["mean_ms"] - s05a["cacheblend"]["mean_ms"]
+        d_pk05 = s05b["prophetkv"]["mean_ms"] - s05a["prophetkv"]["mean_ms"]
+        d_cb1 = s1b["cacheblend"]["mean_ms"] - s1a["cacheblend"]["mean_ms"]
+        d_pk1 = s1b["prophetkv"]["mean_ms"] - s1a["prophetkv"]["mean_ms"]
+        r_cb05 = s05b["cacheblend"]["mean_ms"] / s05a["cacheblend"]["mean_ms"]
+        r_pk05 = s05b["prophetkv"]["mean_ms"] / s05a["prophetkv"]["mean_ms"]
+        r_cb1 = s1b["cacheblend"]["mean_ms"] / s1a["cacheblend"]["mean_ms"]
+        r_pk1 = s1b["prophetkv"]["mean_ms"] / s1a["prophetkv"]["mean_ms"]
+        self.assertEqual((f"{abs(d_cb05):.2f}", f"{r_cb05:.2f}", fm(100 * (r_cb05 - 1))), ("0.85", "0.97", "−2.90"))
+        self.assertEqual((f"{abs(d_pk05):.2f}", f"{r_pk05:.2f}", fm(100 * (r_pk05 - 1))), ("0.96", "0.98", "−2.43"))
+        self.assertEqual((f"{d_cb1:.2f}", f"{r_cb1:.2f}"), ("4.32", "1.12"))
+        self.assertEqual((f"{d_pk1:.2f}", f"{r_pk1:.2f}"), ("3.49", "1.07"))
+        ctrl = {}
+        for p in ("0.05", "0.1"):
+            sa, sb = data[(p, "auto")]["summary"], data[(p, "default")]["summary"]
+            ctrl[p] = {k: 100 * (sb[k]["mean_ms"] / sa[k]["mean_ms"] - 1) for k in ("full", "chunks")}
+        self.assertEqual([fm(ctrl[p][k]) for p in ("0.05", "0.1") for k in ("full", "chunks")],
+                         ["+0.17", "+0.73", "+0.24", "+0.04"])
+        self.assertLess(max(abs(x) for v in ctrl.values() for x in v.values()), 0.8)
+        drift = {}
+        for p in ("0.05", "0.1"):
+            sa = data[(p, "auto")]["summary"]
+            so = olds[p]
+            drift[p] = {k: 100 * (sa[k]["mean_ms"] / so[k]["mean_ms"] - 1)
+                        for k in ("full", "cacheblend", "prophetkv", "chunks")}
+        self.assertEqual([f"{drift['0.05'][k]:+.2f}" for k in ("full", "cacheblend", "prophetkv", "chunks")],
+                         ["+35.45", "+15.46", "+24.57", "+35.75"])
+        self.assertEqual([f"{drift['0.1'][k]:+.2f}" for k in ("full", "cacheblend", "prophetkv", "chunks")],
+                         ["+37.94", "+27.33", "+36.31", "+37.61"])
+        ctrl_drift = [drift[p][k] for p in ("0.05", "0.1") for k in ("full", "chunks")]
+        self.assertEqual(f"{min(ctrl_drift):.0f}\u2013{max(ctrl_drift):.0f}", "35\u201338")
+        self.assertEqual(s05a["full"]["mean_peak_mb"], s05b["full"]["mean_peak_mb"])
+        self.assertEqual(s05a["cacheblend"]["mean_peak_mb"], s05b["cacheblend"]["mean_peak_mb"])
+        self.assertEqual(s1a["full"]["mean_peak_mb"], s1b["full"]["mean_peak_mb"])
+        self.assertEqual(s1a["cacheblend"]["mean_peak_mb"], s1b["cacheblend"]["mean_peak_mb"])
+        self.assertEqual((f"{s05a['full']['mean_peak_mb']:.2f}", f"{s05a['cacheblend']['mean_peak_mb']:.2f}"),
+                         ("1342.20", "1318.70"))
+        g05 = s05b["prophetkv"]["mean_peak_mb"] - s05a["prophetkv"]["mean_peak_mb"]
+        g1 = s1b["prophetkv"]["mean_peak_mb"] - s1a["prophetkv"]["mean_peak_mb"]
+        self.assertEqual((f"{g05:.1f}", f"{g1:.1f}"), ("3.4", "6.4"))
+        self.assertEqual((f"{s05b['prophetkv']['mean_peak_mb']:.1f}", f"{s05a['prophetkv']['mean_peak_mb']:.1f}",
+                          f"{s1b['prophetkv']['mean_peak_mb']:.1f}", f"{s1a['prophetkv']['mean_peak_mb']:.1f}"),
+                         ("1178.5", "1175.1", "1190.3", "1183.9"))
+        # the p = 0.02 result quoted in the last sentence comes from its JSONs
+        p02a = _load("timing_0.5b_n1_p0.02_auto.json")["summary"]
+        p02b = _load("timing_0.5b_n1_p0.02_default_attn.json")["summary"]
+        p02_cb = p02a["cacheblend"]["mean_ms"] - p02b["cacheblend"]["mean_ms"]
+        p02_pk = p02a["prophetkv"]["mean_ms"] - p02b["prophetkv"]["mean_ms"]
+        self.assertEqual((f"{p02_cb:.2f}", f"{p02_pk:.2f}"), ("3.46", "3.70"))
+        prose1 = (
+            f"Reading: at p = 0.05 (345 rows) the default kernel is still faster on the whole call, by "
+            f"{abs(d_cb05):.2f} ms on CacheBlend ({r_cb05:.2f}x; {fm(100 * (r_cb05 - 1))} %) and "
+            f"{abs(d_pk05):.2f} ms on ProphetKV ({r_pk05:.2f}x; {fm(100 * (r_pk05 - 1))} %); at p = 0.1 (645 rows) "
+            f"cuDNN is faster again: the default kernel is {d_cb1:.2f} ms slower on CacheBlend ({r_cb1:.2f}x) and "
+            f"{d_pk1:.2f} ms slower on ProphetKV ({r_pk1:.2f}x). The controls stay within 0.8 % (full "
+            f"{fm(ctrl['0.05']['full'])} / {fm(ctrl['0.1']['full'])} %, chunk prefill "
+            f"{fm(ctrl['0.05']['chunks'])} / {fm(ctrl['0.1']['chunks'])} %), so each auto/default pair is a "
+            f"controlled comparison; the crossover at C = 6,005 lies between p = 0.05 and p = 0.1 (the probe's "
+            f"row grid bracketed it between R = 165 and 600). This session ran 35\u201338 % slower than round 31's "
+            f"auto runs (full {s05a['full']['mean_ms']:.2f} / {s1a['full']['mean_ms']:.2f} ms against "
+            f"{olds['0.05']['full']['mean_ms']:.2f} / {olds['0.1']['full']['mean_ms']:.2f}; chunk prefill "
+            f"{s05a['chunks']['mean_ms']:.2f} / {s1a['chunks']['mean_ms']:.2f} against "
+            f"{olds['0.05']['chunks']['mean_ms']:.2f} / {olds['0.1']['chunks']['mean_ms']:.2f} ms): the machine was loaded, so "
+            f"only the same-session pairs are compared. Peak allocated memory is unchanged for full and CacheBlend "
+            f"({s05a['full']['mean_peak_mb']:.2f} and {s05a['cacheblend']['mean_peak_mb']:.2f} MB); ProphetKV peaks "
+            f"{g05:.1f} / {g1:.1f} MB higher on the default kernel at p = 0.05 / 0.1 "
+            f"({s05b['prophetkv']['mean_peak_mb']:.1f} vs {s05a['prophetkv']['mean_peak_mb']:.1f}, "
+            f"{s1b['prophetkv']['mean_peak_mb']:.1f} vs {s1a['prophetkv']['mean_peak_mb']:.1f} MB). With the p = 0.02 result "
+            f"(default faster by {p02_cb:.2f} / {p02_pk:.2f} ms) this leaves no single row threshold for a kernel "
+            f"switch: at 0.5B the default kernel wins at p = 0.02 and p = 0.05 and loses at p = 0.1 and above.")
+        self.assertIn(prose1, norm)
+        self.assertIn("* Scope: one example, one GPU, 20 repeats, loaded machine; relative numbers inside this "
+                      "session.", norm)
+        # the probe's row grid bracketed the crossover between R = 165 and 600
+        sc = _load("masked_attn_scaling.json")["models"]["0.5B"]["shapes"]
+        self.assertEqual(sorted(s["rows"] for s in sc if s["C"] == 6005), [45, 165, 600, 1246, 3047])
+        r165 = [s for s in sc if s["C"] == 6005 and s["rows"] == 165][0]
+        r600 = [s for s in sc if s["C"] == 6005 and s["rows"] == 600][0]
+        self.assertLess(r165["default"]["mean_ms"], r165["cudnn"]["mean_ms"])
+        self.assertLess(r600["cudnn"]["mean_ms"], r600["default"]["mean_ms"])
+        rp = (f"A crossover check at p = 0.05 and 0.1 (`timing_0.5b_n1_p0.05_auto.json` / `_default_attn.json`, "
+              f"`timing_0.5b_n1_p0.1_auto.json` / `_default_attn.json`) puts the switch between them: the default "
+              f"kernel still wins at p = 0.05 ({abs(d_cb05):.2f} / {abs(d_pk05):.2f} ms on CacheBlend / ProphetKV) "
+              f"and loses at p = 0.1 ({d_cb1:.2f} / {d_pk1:.2f} ms slower, {r_cb1:.2f}x / {r_pk1:.2f}x), so a kernel "
+              f"switch would be only for p \u2264 0.05 at 0.5B.")
+        self.assertIn(rp, readme)
+
 
 if __name__ == "__main__":
     unittest.main()

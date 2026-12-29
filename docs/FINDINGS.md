@@ -2628,6 +2628,44 @@ stays `auto`; a row- and model-dependent kernel choice is a candidate only.
 * Scope: one example, one GPU, 20 repeats; relative numbers inside this
 engine (same caveat as the timing table above).
 
+**Engine check at 0.5B, p = 0.05 and p = 0.1: the default-kernel win ends
+between the two** (`bench/timing.py --model Qwen/Qwen2.5-0.5B-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0
+--modes full,cacheblend,prophetkv --warmups 2 --repeats 20 --p 0.05` and
+`--p 0.1`, each run with the engine default `auto` then `--masked-attention
+default` back to back; `bench/results/timing_0.5b_n1_p0.05_auto.json`,
+`timing_0.5b_n1_p0.05_default_attn.json`, `timing_0.5b_n1_p0.1_auto.json`,
+`timing_0.5b_n1_p0.1_default_attn.json`; Musique example 0, C = 6,005,
+Q = 45, 300 / 600 selected tokens = 345 / 645 rows, 20 samples per mode).
+Mean ms per mode:
+
+| 0.05 | full prefill | 155.62 | 155.89 | +0.27 |
+| 0.05 | CacheBlend | 29.35 | 28.50 | −0.85 |
+| 0.05 | ProphetKV | 39.49 | 38.53 | −0.96 |
+| 0.1 | full prefill | 156.27 | 156.64 | +0.37 |
+| 0.1 | CacheBlend | 37.23 | 41.55 | +4.32 |
+| 0.1 | ProphetKV | 48.95 | 52.44 | +3.49 |
+
+Reading: at p = 0.05 (345 rows) the default kernel is still faster on the
+whole call, by 0.85 ms on CacheBlend (0.97x; −2.90 %) and 0.96 ms on
+ProphetKV (0.98x; −2.43 %); at p = 0.1 (645 rows) cuDNN is faster again: the
+default kernel is 4.32 ms slower on CacheBlend (1.12x) and 3.49 ms slower on
+ProphetKV (1.07x).  The controls stay within 0.8 % (full +0.17 / +0.24 %,
+chunk prefill +0.73 / +0.04 %), so each auto/default pair is a controlled
+comparison; the crossover at C = 6,005 lies between p = 0.05 and p = 0.1
+(the probe's row grid bracketed it between R = 165 and 600).  This session
+ran 35–38 % slower than round 31's auto runs (full 155.62 / 156.27 ms
+against 114.89 / 113.29; chunk prefill 192.84 / 193.81 against 142.06 /
+140.84 ms): the machine was loaded, so only the same-session pairs are
+compared.  Peak allocated memory is unchanged for full and CacheBlend
+(1342.20 and 1318.70 MB); ProphetKV peaks 3.4 / 6.4 MB higher on the default
+kernel at p = 0.05 / 0.1 (1178.5 vs 1175.1, 1190.3 vs 1183.9 MB).  With the
+p = 0.02 result (default faster by 3.46 / 3.70 ms) this leaves no single row
+threshold for a kernel switch: at 0.5B the default kernel wins at p = 0.02
+and p = 0.05 and loses at p = 0.1 and above.
+* Scope: one example, one GPU, 20 repeats, loaded machine; relative numbers
+inside this session.
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment
