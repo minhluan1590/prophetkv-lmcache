@@ -7,6 +7,8 @@ listed yet.
 
 ## 2026-12-29
 
+- `c292a7f` docs: fold round-32 fresh-eyes review (bf16 LSE alpha tolerance, wording, 3B drop footnote, test pins)
+- `c9dd6f3` docs: refresh CHANGELOG snapshot (316 commits, through 6b023ae)
 - `6b023ae` docs: test count 443
 - `4fcbc3d` docs: quoted bench commands carry --model and --dataset; test parses every quoted command
 - `a25c896` docs: refresh CHANGELOG snapshot (313 commits, through b836be4)
