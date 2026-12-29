@@ -3131,6 +3131,109 @@ Reading:
   checkpoints and GPU as the first sample, so this repeats the probe on new
   examples, not a new engine.
 
+**Paired tests of the p-curve steps over both samples (60 examples per cell):
+ProphetKV's 0.02 → 0.05 rise is significant in 10 of 12 cells (the two 0.5B
+chat cells are not), while CacheBlend rises at every adjacent step in all 12** (`bench/mask_position_paired.py --models
+Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
+--samples
+Musique=bench/results/mask_position_musique_n30_p4.json,bench/results/mask_position_musique_ex30_n30_p4.json
+WikiMQA=bench/results/mask_position_wikimqa_n30_p4.json,bench/results/mask_position_wikimqa_ex30_n30_p4.json
+--out bench/results/mask_position_rise_paired.json`; CPU, reads the two stored
+samples of each dataset — examples 0–29 and 30–59, 60 per cell — and takes,
+per example, rel_pos(later p) − rel_pos(earlier p) on the same layout and
+rule. Per cell: mean Δ, SE, t, normal-approximation p, 95 % percentile
+bootstrap CI (2,000 resamples, seed 0), W/L/T and the exact sign-test p
+(`bench.stats.compare`); `holm_p` adjusts the pooled p over the 12 cells of
+the same (rule, step), both datasets and all models and layouts).
+
+ProphetKV rise from p = 0.02 to p = 0.05, paired per example over both samples
+(60 examples per cell; Δ = rel_pos(0.05) − rel_pos(0.02)):
+
+| dataset | model | layout | Δ | SE | t | p | 95 % CI | W/L/T | sign p |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|
+| Musique | 0.5B | raw | +0.0204 | 0.0026 | +7.95 | <0.001 | [+0.0153, +0.0253] | 50/10/0 | <0.001 |
+| Musique | 0.5B | chat | +0.0028 | 0.0023 | +1.25 | 0.210 | [−0.0019, +0.0072] | 37/23/0 | 0.092 |
+| Musique | 1.5B | raw | +0.0490 | 0.0036 | +13.45 | <0.001 | [+0.0416, +0.0557] | 57/3/0 | <0.001 |
+| Musique | 1.5B | chat | +0.0229 | 0.0029 | +7.90 | <0.001 | [+0.0170, +0.0286] | 52/8/0 | <0.001 |
+| Musique | 3B | raw | +0.0628 | 0.0028 | +22.39 | <0.001 | [+0.0570, +0.0680] | 60/0/0 | <0.001 |
+| Musique | 3B | chat | +0.0404 | 0.0028 | +14.27 | <0.001 | [+0.0345, +0.0460] | 57/3/0 | <0.001 |
+| WikiMQA | 0.5B | raw | +0.0108 | 0.0028 | +3.84 | <0.001 | [+0.0052, +0.0162] | 46/14/0 | <0.001 |
+| WikiMQA | 0.5B | chat | +0.0017 | 0.0027 | +0.65 | 0.516 | [−0.0033, +0.0070] | 35/25/0 | 0.245 |
+| WikiMQA | 1.5B | raw | +0.0505 | 0.0034 | +14.83 | <0.001 | [+0.0437, +0.0574] | 59/1/0 | <0.001 |
+| WikiMQA | 1.5B | chat | +0.0318 | 0.0030 | +10.58 | <0.001 | [+0.0257, +0.0377] | 55/5/0 | <0.001 |
+| WikiMQA | 3B | raw | +0.0651 | 0.0032 | +20.52 | <0.001 | [+0.0590, +0.0714] | 59/1/0 | <0.001 |
+| WikiMQA | 3B | chat | +0.0477 | 0.0032 | +15.04 | <0.001 | [+0.0417, +0.0540] | 59/1/0 | <0.001 |
+
+Adjacent steps, pooled over both samples (mean Δ over 60 examples,
+normal-approximation p in parentheses; PKV = ProphetKV, CB = CacheBlend):
+
+| dataset | model | layout | PKV 0.02→0.05 | PKV 0.05→0.1 | PKV 0.1→0.2 | CB 0.02→0.05 | CB 0.05→0.1 | CB 0.1→0.2 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Musique | 0.5B | raw | +0.0204 (<0.001) | −0.0178 (<0.001) | −0.0480 (<0.001) | +0.0091 (<0.001) | +0.0132 (<0.001) | +0.0194 (<0.001) |
+| Musique | 0.5B | chat | +0.0028 (0.21) | −0.0326 (<0.001) | −0.0503 (<0.001) | +0.0155 (<0.001) | +0.0152 (<0.001) | +0.0187 (<0.001) |
+| Musique | 1.5B | raw | +0.0490 (<0.001) | +0.0175 (<0.001) | −0.0140 (<0.001) | +0.0195 (<0.001) | +0.0180 (<0.001) | +0.0243 (<0.001) |
+| Musique | 1.5B | chat | +0.0229 (<0.001) | −0.0087 (<0.001) | −0.0222 (<0.001) | +0.0218 (<0.001) | +0.0188 (<0.001) | +0.0234 (<0.001) |
+| Musique | 3B | raw | +0.0628 (<0.001) | +0.0147 (<0.001) | −0.0001 (0.92) | +0.0152 (<0.001) | +0.0201 (<0.001) | +0.0188 (<0.001) |
+| Musique | 3B | chat | +0.0404 (<0.001) | −0.0025 (0.15) | −0.0091 (<0.001) | +0.0225 (<0.001) | +0.0214 (<0.001) | +0.0217 (<0.001) |
+| WikiMQA | 0.5B | raw | +0.0108 (<0.001) | −0.0143 (<0.001) | −0.0426 (<0.001) | +0.0123 (<0.001) | +0.0155 (<0.001) | +0.0194 (<0.001) |
+| WikiMQA | 0.5B | chat | +0.0017 (0.52) | −0.0271 (<0.001) | −0.0424 (<0.001) | +0.0134 (<0.001) | +0.0193 (<0.001) | +0.0198 (<0.001) |
+| WikiMQA | 1.5B | raw | +0.0505 (<0.001) | +0.0223 (<0.001) | −0.0122 (<0.001) | +0.0238 (<0.001) | +0.0200 (<0.001) | +0.0216 (<0.001) |
+| WikiMQA | 1.5B | chat | +0.0318 (<0.001) | −0.0073 (<0.001) | −0.0177 (<0.001) | +0.0283 (<0.001) | +0.0228 (<0.001) | +0.0217 (<0.001) |
+| WikiMQA | 3B | raw | +0.0651 (<0.001) | +0.0153 (<0.001) | +0.0038 (0.036) | +0.0204 (<0.001) | +0.0174 (<0.001) | +0.0134 (<0.001) |
+| WikiMQA | 3B | chat | +0.0477 (<0.001) | −0.0014 (0.53) | −0.0061 (0.0015) | +0.0217 (<0.001) | +0.0183 (<0.001) | +0.0169 (<0.001) |
+
+Reading:
+
+* ProphetKV's rise from p = 0.02 to p = 0.05 over 60 examples is positive in
+  all 12 cells (Δ +0.002 to +0.065) and significant (normal p < 0.05) in 10;
+  the exceptions are 0.5B chat (Musique 0.5B chat +0.0028, t +1.25, p 0.210,
+  37/23; WikiMQA 0.5B chat +0.0017, t +0.65, p 0.516, 35/25). Holm over the 12
+  cells keeps the 10 (adjusted p ≤ 0.000375; largest WikiMQA 0.5B raw, p
+  0.000125 → 0.000375) and leaves the two 0.5B chat cells at 0.42 and 0.516.
+  The exact sign test agrees: p < 0.05 in the same 10 cells (the two failures
+  have sign p 0.092 and 0.245). The largest rises are at 3B raw (+0.063
+  Musique, +0.065 WikiMQA); 59 or more of the 60 examples rise at Musique 3B
+  raw (60/60), WikiMQA 1.5B raw (59/60), WikiMQA 3B raw (59/60), WikiMQA 3B
+  chat (59/60).
+
+* The two 30-example samples point the same way in 11 of 12 cells: per-sample
+  Δ is positive in both everywhere except WikiMQA 0.5B chat (primary −0.0039,
+  t −0.91; replication +0.0074, t +2.51). In the 10 cells that are significant
+  pooled, both samples' Δ is positive with per-sample |t| ≥ 4.39 in 9, the
+  exception WikiMQA 0.5B raw (primary +0.0058, t +1.17; replication +0.0159, t
+  +6.37); Musique 0.5B chat is positive but small in both (+0.0017, t +0.68;
+  +0.0040, t +1.05).
+
+* The rest of the ProphetKV ladder: 0.05 → 0.1 rises in the raw cells at 1.5B
+  and 3B (4 cells, +0.015 to +0.022, t +8.47 to +11.03; this puts their peak
+  at p = 0.1) and falls in the 0.5B cells (4 cells, −0.033 to −0.014, t ≤
+  −8.17) and in 1.5B chat (2 cells, −0.009 / −0.007, t −5.66 / −3.61); 3B chat
+  is flat between 0.05 and 0.1 (−0.0025 p 0.15; −0.0014 p 0.53). Then 0.1 →
+  0.2 falls in 10 of 12 cells (by 0.006 to 0.050; |t| ≥ 3.18; Holm < 0.05 in
+  all 10), is flat at Musique 3B raw (−0.0001 p 0.92) and rises slightly at
+  WikiMQA 3B raw (+0.0038 p 0.036, Holm 0.0727). On the pooled 60 examples the
+  cell peak sits at p = 0.05 in 8 cells (0.5B, 1.5B chat, 3B chat, both
+  datasets), p = 0.1 in 3 (both 1.5B raw and Musique 3B raw, where p = 0.1 and
+  0.2 are level) and p = 0.2 in 1 (WikiMQA 3B raw).
+
+* CacheBlend rises at every adjacent step in all 12 cells: 0.02 → 0.05 by
+  +0.009 to +0.028 (Holm p ≤ 0.000215), 0.05 → 0.1 by +0.013 to +0.023 (Holm p
+  < 0.001) and 0.1 → 0.2 by +0.013 to +0.024 (Holm p < 0.001): p < 0.05 in all
+  36 step-by-cell tests, Holm < 0.05 in all 36, and per-sample Δ has the same
+  sign in both samples in 12 of 12 cells for each step.
+
+* Scope: the pooled sample is the 60 consecutive examples per cell (indices
+  0–59: the first sample 0–29 and the replication 30–59; not a random sample),
+  from one GPU and the same checkpoints; the paired difference is taken within
+  the same example, layout and rule; the pooled SE and CI include any shift
+  between the two samples; the p column is the normal-approximation p of
+  `bench.stats.compare` (a t distribution with 59 df gives slightly larger p
+  in the borderline cells; the exact sign p is reported beside it); the sign
+  tests treat examples as independent, which consecutive examples may not be;
+  Holm is applied within each (rule, step) over the 12 cells of both datasets,
+  models and layouts, treating the 12 tests as independent though they share
+  examples and layouts; rel_pos says nothing by itself about answer quality.
+
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,
 `bench/first_token_probe.py`; paired tables from
