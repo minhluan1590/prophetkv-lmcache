@@ -7,6 +7,8 @@ listed yet.
 
 ## 2026-12-29
 
+- `b836be4` docs: fold round-31 fresh-eyes review (drift wording, gap vs intercept wording, convention sentence, tests)
+- `c1b788f` docs: refresh CHANGELOG snapshot (311 commits, through 874812a)
 - `874812a` docs: test count 442
 - `a90d507` docs: inside Stage II at p = 0.02 — masked attention over the full context is the largest stage
 - `76eb64b` bench: Stage II breakdown at p = 0.02 for 0.5B, 1.5B and 3B
