@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `4f18355` docs: test count 472
+- `06476d9` docs: selection-position bias across settings — ProphetKV leans late everywhere, CacheBlend near uniform at p = 0.02
+- `e9d5abb` bench: selection-position results for Musique and WikiMQA (3 models, 10 examples, raw + chat, p = 0.02 / 0.2)
+- `5438fbf` bench: selection-position probe (mean selected position, upper-half share, allow_frac vs uniform across models, datasets, layouts, p)
+- `5a48543` docs: refresh CHANGELOG snapshot (341 commits, through 1d7ad09)
 - `1d7ad09` docs: test count 462
 - `f639928` docs: fold round-35 fresh-eyes review (README grid 3.8 vs 3.6 ms, 25.7 % baseline wording, 1:1 saving claim softened, extra pins)
 - `34536e8` docs: refresh CHANGELOG snapshot (338 commits, through cc1d9f5)
