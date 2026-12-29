@@ -1,0 +1,566 @@
+{
+ "tool": "bench/masked_attn_q_layout.py",
+ "torch": "2.12.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "dtype": "bfloat16",
+ "query": 45,
+ "seed": 0,
+ "C": 6005,
+ "rows": [
+  165,
+  1246
+ ],
+ "warmups": 3,
+ "repeats": 10,
+ "kernels": [
+  "cudnn",
+  "default"
+ ],
+ "q_layout": "contiguous [H, R, d] against the engine layout: a [H, R, d] view with strides (d, H*d, 1) from [R, H, d].transpose(0, 1) (as after _qkv + apply_rope)",
+ "timing": "one torch.cuda.Event pair per call; summary from the stored per-call samples; diff_ms = engine_layout mean - contiguous mean",
+ "models": {
+  "0.5B": {
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "num_heads": 14,
+   "num_kv_heads": 2,
+   "head_dim": 64,
+   "num_layers": 24,
+   "shapes": [
+    {
+     "rows": 165,
+     "S": 6050,
+     "cudnn": {
+      "contiguous": {
+       "first_ms": 111.6,
+       "samples_ms": [
+        0.53,
+        0.53,
+        0.53,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52
+       ],
+       "mean_ms": 0.52,
+       "median_ms": 0.52,
+       "p90_ms": 0.53
+      },
+      "engine_layout": {
+       "first_ms": 19.91,
+       "samples_ms": [
+        0.53,
+        0.53,
+        0.52,
+        0.52,
+        0.53,
+        0.52,
+        0.52,
+        0.52,
+        0.52,
+        0.52
+       ],
+       "mean_ms": 0.52,
+       "median_ms": 0.52,
+       "p90_ms": 0.53
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     },
+     "default": {
+      "contiguous": {
+       "first_ms": 2.24,
+       "samples_ms": [
+        0.37,
+        0.36,
+        0.37,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36
+       ],
+       "mean_ms": 0.36,
+       "median_ms": 0.36,
+       "p90_ms": 0.37
+      },
+      "engine_layout": {
+       "first_ms": 0.36,
+       "samples_ms": [
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36,
+        0.36
+       ],
+       "mean_ms": 0.36,
+       "median_ms": 0.36,
+       "p90_ms": 0.36
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     }
+    },
+    {
+     "rows": 1246,
+     "S": 6050,
+     "cudnn": {
+      "contiguous": {
+       "first_ms": 18.66,
+       "samples_ms": [
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.54,
+        0.54,
+        0.55
+       ],
+       "mean_ms": 0.55,
+       "median_ms": 0.55,
+       "p90_ms": 0.55
+      },
+      "engine_layout": {
+       "first_ms": 18.89,
+       "samples_ms": [
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.55,
+        0.55
+       ],
+       "mean_ms": 0.55,
+       "median_ms": 0.55,
+       "p90_ms": 0.55
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     },
+     "default": {
+      "contiguous": {
+       "first_ms": 1.23,
+       "samples_ms": [
+        1.03,
+        1.05,
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03
+       ],
+       "mean_ms": 1.03,
+       "median_ms": 1.03,
+       "p90_ms": 1.03
+      },
+      "engine_layout": {
+       "first_ms": 1.03,
+       "samples_ms": [
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03,
+        1.03
+       ],
+       "mean_ms": 1.03,
+       "median_ms": 1.03,
+       "p90_ms": 1.03
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     }
+    }
+   ]
+  },
+  "1.5B": {
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "num_heads": 12,
+   "num_kv_heads": 2,
+   "head_dim": 128,
+   "num_layers": 28,
+   "shapes": [
+    {
+     "rows": 165,
+     "S": 6050,
+     "cudnn": {
+      "contiguous": {
+       "first_ms": 19.25,
+       "samples_ms": [
+        0.36,
+        0.35,
+        0.35,
+        0.34,
+        0.34,
+        0.34,
+        0.34,
+        0.34,
+        0.34,
+        0.34
+       ],
+       "mean_ms": 0.34,
+       "median_ms": 0.34,
+       "p90_ms": 0.35
+      },
+      "engine_layout": {
+       "first_ms": 19.2,
+       "samples_ms": [
+        0.35,
+        0.35,
+        0.35,
+        0.34,
+        0.34,
+        0.34,
+        0.34,
+        0.34,
+        0.34,
+        0.34
+       ],
+       "mean_ms": 0.34,
+       "median_ms": 0.34,
+       "p90_ms": 0.35
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     },
+     "default": {
+      "contiguous": {
+       "first_ms": 0.55,
+       "samples_ms": [
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.48,
+        0.46,
+        0.46
+       ],
+       "mean_ms": 0.46,
+       "median_ms": 0.46,
+       "p90_ms": 0.46
+      },
+      "engine_layout": {
+       "first_ms": 0.46,
+       "samples_ms": [
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46
+       ],
+       "mean_ms": 0.46,
+       "median_ms": 0.46,
+       "p90_ms": 0.46
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     }
+    },
+    {
+     "rows": 1246,
+     "S": 6050,
+     "cudnn": {
+      "contiguous": {
+       "first_ms": 19.08,
+       "samples_ms": [
+        0.77,
+        0.76,
+        0.75,
+        0.76,
+        0.75,
+        0.76,
+        0.75,
+        0.75,
+        0.75,
+        0.75
+       ],
+       "mean_ms": 0.76,
+       "median_ms": 0.75,
+       "p90_ms": 0.76
+      },
+      "engine_layout": {
+       "first_ms": 18.63,
+       "samples_ms": [
+        0.76,
+        0.76,
+        0.76,
+        0.75,
+        0.75,
+        0.76,
+        0.75,
+        0.76,
+        0.75,
+        0.75
+       ],
+       "mean_ms": 0.76,
+       "median_ms": 0.76,
+       "p90_ms": 0.76
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     },
+     "default": {
+      "contiguous": {
+       "first_ms": 1.83,
+       "samples_ms": [
+        1.82,
+        1.83,
+        1.83,
+        1.83,
+        1.82,
+        1.83,
+        1.82,
+        1.83,
+        1.83,
+        1.83
+       ],
+       "mean_ms": 1.83,
+       "median_ms": 1.83,
+       "p90_ms": 1.83
+      },
+      "engine_layout": {
+       "first_ms": 1.84,
+       "samples_ms": [
+        1.83,
+        1.83,
+        1.83,
+        1.83,
+        1.83,
+        1.83,
+        1.83,
+        1.83,
+        1.84,
+        1.83
+       ],
+       "mean_ms": 1.83,
+       "median_ms": 1.83,
+       "p90_ms": 1.83
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     }
+    }
+   ]
+  },
+  "3B": {
+   "model": "Qwen/Qwen2.5-3B-Instruct",
+   "num_heads": 16,
+   "num_kv_heads": 2,
+   "head_dim": 128,
+   "num_layers": 36,
+   "shapes": [
+    {
+     "rows": 165,
+     "S": 6050,
+     "cudnn": {
+      "contiguous": {
+       "first_ms": 18.23,
+       "samples_ms": [
+        0.35,
+        0.35,
+        0.34,
+        0.35,
+        0.34,
+        0.35,
+        0.35,
+        0.34,
+        0.34,
+        0.34
+       ],
+       "mean_ms": 0.35,
+       "median_ms": 0.34,
+       "p90_ms": 0.35
+      },
+      "engine_layout": {
+       "first_ms": 18.16,
+       "samples_ms": [
+        0.35,
+        0.34,
+        0.34,
+        0.35,
+        0.34,
+        0.34,
+        0.34,
+        0.34,
+        0.34,
+        0.34
+       ],
+       "mean_ms": 0.34,
+       "median_ms": 0.34,
+       "p90_ms": 0.35
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": -0.01
+     },
+     "default": {
+      "contiguous": {
+       "first_ms": 0.51,
+       "samples_ms": [
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46
+       ],
+       "mean_ms": 0.46,
+       "median_ms": 0.46,
+       "p90_ms": 0.46
+      },
+      "engine_layout": {
+       "first_ms": 0.46,
+       "samples_ms": [
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46,
+        0.46
+       ],
+       "mean_ms": 0.46,
+       "median_ms": 0.46,
+       "p90_ms": 0.46
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     }
+    },
+    {
+     "rows": 1246,
+     "S": 6050,
+     "cudnn": {
+      "contiguous": {
+       "first_ms": 18.54,
+       "samples_ms": [
+        1.1,
+        1.1,
+        1.1,
+        1.1,
+        1.1,
+        1.1,
+        1.1,
+        1.1,
+        1.1,
+        1.09
+       ],
+       "mean_ms": 1.1,
+       "median_ms": 1.1,
+       "p90_ms": 1.1
+      },
+      "engine_layout": {
+       "first_ms": 18.91,
+       "samples_ms": [
+        1.1,
+        1.1,
+        1.1,
+        1.09,
+        1.09,
+        1.1,
+        1.09,
+        1.09,
+        1.09,
+        1.09
+       ],
+       "mean_ms": 1.09,
+       "median_ms": 1.09,
+       "p90_ms": 1.1
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": -0.01
+     },
+     "default": {
+      "contiguous": {
+       "first_ms": 2.69,
+       "samples_ms": [
+        2.68,
+        2.68,
+        2.69,
+        2.7,
+        2.7,
+        2.7,
+        2.7,
+        2.7,
+        2.7,
+        2.7
+       ],
+       "mean_ms": 2.7,
+       "median_ms": 2.7,
+       "p90_ms": 2.7
+      },
+      "engine_layout": {
+       "first_ms": 2.7,
+       "samples_ms": [
+        2.7,
+        2.7,
+        2.7,
+        2.7,
+        2.7,
+        2.7,
+        2.7,
+        2.7,
+        2.7,
+        2.7
+       ],
+       "mean_ms": 2.7,
+       "median_ms": 2.7,
+       "p90_ms": 2.7
+      },
+      "equal": true,
+      "max_abs_diff": 0.0,
+      "diff_ms": 0.0
+     }
+    }
+   ]
+  }
+ }
+}
