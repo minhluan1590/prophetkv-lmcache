@@ -1887,6 +1887,60 @@ means (bf16 / dense): top-1 probability 0.6006 / 0.5925, entropy 1.4505 /
 0.2733, median gold rank 8.5 / 10.0; `full` top-1 probability 0.6587,
 entropy 1.2382, gold probability 0.1844.
 
+**Unmasked-flash + query-block LSE split for Stage I attention at 0.5B, 1.5B
+and 3B (Musique example 0, current engine)** (`bench/stage1_lse_split.py
+--warmups 2 --repeats 10`;
+`bench/results/stage1_lse_split_{0.5b,1.5b,3b}_example0_cudnn.json`;
+C = 6,005, Q = 45, 24 / 28 / 36 layers).  The masked-SDPA split above is
+slower than the dense path because SDPA with the `[Q, C+Q]` boolean mask is
+slow for Q = 45 rows; unmasked it is cheap.  This probe therefore does the
+context part of the Stage I attention with the unmasked flash op
+(`_scaled_dot_product_flash_attention`, which returns the logsumexp of
+`scale * q k^T`), adds the small causal query block as a dense float32
+`[H, Q, Q]` computation, and combines the two with log-sum-exp:
+
+    out = (o_ctx * exp(lse_ctx - m) + o_q * exp(m_q - m)) /
+          (exp(lse_ctx - m) + exp(m_q - m) * l_q),  m = max(lse_ctx, m_q)
+
+with `o_q = exp(s_q - m_q) v_q` (masked keys give 0) and `l_q` its row sum
+(see the script docstring).  Alpha is the context-only softmax from a bf16
+score matmul cast to float32 (the `dense_bf16_mm` score precision), and a
+`no_alpha` call gives its cost (`lse_split_no_alpha_logits_equal` true at
+all three sizes; layer-0 K/V `torch.equal`).  The same run times the
+`dense_bf16` variant as a reference.  Mean ms:
+
+| path, mean ms | 0.5B | 1.5B | 3B |
+|---|---:|---:|---:|
+| engine `query_pass` (dense float32 scores) | 10.34 | 20.28 | 35.20 |
+| `lse_split` | 12.02 | 16.50 | 28.34 |
+| `lse_split` without alpha | 10.91 | 13.41 | 21.31 |
+| `dense_bf16` (same run) | 9.16 | 16.34 | 27.50 |
+
+Reading:
+
+* `lse_split` is 0.86 / 1.229 / 1.242x the dense `query_pass` speed: slower
+  than dense at 0.5B (the many small ops of the query block and combine
+  cost more than the dense attention saves at Q = 45) and 1.23–1.24x faster
+  at 1.5B and 3B — but the all-bf16 dense path is slightly faster in the
+  same run at every size (dense / `dense_bf16` 1.128 / 1.242 / 1.280x;
+  16.34 vs 16.50 ms at 1.5B, 27.50 vs 28.34 ms at 3B).  The alpha step
+  costs 1.11 / 3.09 / 7.03 ms (`lse_split` minus `no_alpha`).
+* Its logits stay closer to the dense ones than `dense_bf16`'s: max |Δ|
+  1.16 / 1.44 / 1.84 (dense_bf16 2.37 / 12.30 / 2.44), argmax agrees on
+  43 / 45 / 43 of 45 rows (dense_bf16 43 / 38 / 43), and the p = 0.2
+  selection swaps 4 / 34 / 5 of 1,201 tokens (dense_bf16 6 / 53 / 8;
+  Jaccard 0.993 / 0.945 / 0.992 against 0.990 / 0.916 / 0.987; across
+  p = 0.1–0.5 at most 48 swapped, at 1.5B p = 0.5).
+* Its alpha differs from the dense alpha by at most 0.00167 / 0.00825 /
+  0.00077 — the same values as `dense_bf16_mm` in the other probe, since
+  both use the bf16 score matmul for alpha.
+* Verdict: the LSE split does not beat the simpler all-bf16 dense path on
+  speed at any size on this machine (it is slower than dense at 0.5B); its
+  smaller logit drift at 1.5B shows the flash attention output is more
+  faithful than the bf16 dense softmax, but the selection still moves
+  (34 of 1,201 tokens at 1.5B, p = 0.2).  It is a probe only: the engine
+  default stays `stage1_attention="dense"`.
+
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
 `bench/results/timing_0.5b_n3_before_lmhead.json`, after =

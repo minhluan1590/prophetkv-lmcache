@@ -2370,5 +2370,112 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("A first-token probe on the same examples agrees: gold probability +0.0003 "
                       "(p 0.88) and top-1 token equal on 143 / 150 against the dense probe", readme)
 
+    def test_stage1_lse_split_evidence(self):
+        """Unmasked-flash + query-block LSE split probe: rows, speedups,
+        alpha cost, numerics and the FINDINGS/README text from the JSONs."""
+        import statistics
+        from decimal import Decimal, ROUND_HALF_UP
+        text = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        files = {"0.5B": "stage1_lse_split_0.5b_example0_cudnn.json",
+                 "1.5B": "stage1_lse_split_1.5b_example0_cudnn.json",
+                 "3B": "stage1_lse_split_3b_example0_cudnn.json"}
+        tags = ("0.5B", "1.5B", "3B")
+        data = {}
+        for tag in tags:
+            d = _load(files[tag])
+            data[tag] = d
+            self.assertEqual((d["index"], d["C"], d["Q"], d["warmups"], d["repeats"]),
+                             (0, 6005, 45, 2, 10), tag)
+            self.assertEqual((d["softmax_domain"], d["masked_attention"]), ("context", "auto"))
+            self.assertEqual(d["n_layers"], {"0.5B": 24, "1.5B": 28, "3B": 36}[tag])
+            self.assertEqual(list(d["results"]), ["lse_split", "dense_bf16"])
+            for k in ("lse_split_no_alpha_logits_equal", "layer0_k_q_equal", "layer0_v_q_equal"):
+                self.assertTrue(d["checks"][k], (tag, k))
+            for k, xs in (("dense_query_pass", d["dense_samples_ms"]),):
+                self.assertLessEqual(abs(round(d[k]["mean_ms"] * 100) -
+                                         round(statistics.fmean(xs) * 100)), 1, tag)
+            for m in ("lse_split", "dense_bf16"):
+                r = d["results"][m]
+                self.assertLessEqual(abs(round(r["query_pass"]["mean_ms"] * 100) -
+                                         round(statistics.fmean(r["samples_ms"]) * 100)), 1, (tag, m))
+                # stored speedups use the unrounded samples: allow 0.001
+                self.assertLessEqual(abs(r["speedup_vs_dense_mean"] -
+                                         round(statistics.fmean(d["dense_samples_ms"]) /
+                                               statistics.fmean(r["samples_ms"]), 3)), 0.0011, (tag, m))
+            r = d["results"]["lse_split"]
+            self.assertLessEqual(abs(round(r["no_alpha_query_pass"]["mean_ms"] * 100) -
+                                     round(statistics.fmean(r["no_alpha_samples_ms"]) * 100)), 1, tag)
+            self.assertEqual(r["alpha_cost_ms_mean"],
+                             round(statistics.fmean(r["samples_ms"]) -
+                                   statistics.fmean(r["no_alpha_samples_ms"]), 2), tag)
+        def mn(tag, key, m=None):
+            return (data[tag]["results"][m][key]["mean_ms"] if m else data[tag][key]["mean_ms"])
+        rows = {"engine `query_pass` (dense float32 scores)": [mn(t, "dense_query_pass") for t in tags],
+                "`lse_split`": [mn(t, "query_pass", "lse_split") for t in tags],
+                "`lse_split` without alpha": [mn(t, "no_alpha_query_pass", "lse_split") for t in tags],
+                "`dense_bf16` (same run)": [mn(t, "query_pass", "dense_bf16") for t in tags]}
+        for lab, vals in rows.items():
+            row = "| " + lab + " | " + " | ".join(f"{v:.2f}" for v in vals) + " |"
+            self.assertEqual(text.count(row), 1, row)
+        self.assertEqual([f"{v:.2f}" for v in rows["`lse_split`"]], ["12.02", "16.50", "28.34"])
+        self.assertEqual([f"{v:.2f}" for v in rows["`lse_split` without alpha"]], ["10.91", "13.41", "21.31"])
+        self.assertEqual([f"{v:.2f}" for v in rows["`dense_bf16` (same run)"]], ["9.16", "16.34", "27.50"])
+        self.assertEqual([f"{v:.2f}" for v in rows["engine `query_pass` (dense float32 scores)"]],
+                         ["10.34", "20.28", "35.20"])
+        sp = [f"{data[t]['results']['lse_split']['speedup_vs_dense_mean']:.3f}" for t in tags]
+        self.assertEqual(sp, ["0.860", "1.229", "1.242"])
+        self.assertIn("is 0.86 / 1.229 / 1.242x the dense `query_pass` speed", text)
+        bf = [f"{data[t]['results']['dense_bf16']['speedup_vs_dense_mean']:.3f}" for t in tags]
+        self.assertEqual(bf, ["1.128", "1.242", "1.280"])
+        self.assertIn("dense / `dense_bf16` 1.128 / 1.242 / 1.280x", text)
+        b16, l15 = rows["`dense_bf16` (same run)"], rows["`lse_split`"]
+        self.assertIn(f"{b16[1]:.2f} vs {l15[1]:.2f} ms at 1.5B, {b16[2]:.2f} vs {l15[2]:.2f} ms at 3B", text)
+        ac = " / ".join(f"{data[t]['results']['lse_split']['alpha_cost_ms_mean']:.2f}" for t in tags)
+        self.assertEqual(ac, "1.11 / 3.09 / 7.03")
+        self.assertIn(f"The alpha step costs {ac} ms (`lse_split` minus `no_alpha`)", text)
+        def nu(t, m):
+            return data[t]["results"][m]["numerics"]
+        lm = " / ".join(f"{nu(t, 'lse_split')['logits_max_abs_diff']:.2f}" for t in tags)
+        self.assertEqual(lm, "1.16 / 1.44 / 1.84")
+        lm_bf = " / ".join(f"{nu(t, 'dense_bf16')['logits_max_abs_diff']:.2f}" for t in tags)
+        self.assertEqual(lm_bf, "2.37 / 12.30 / 2.44")
+        self.assertIn(f"max |Δ| {lm} (dense_bf16 {lm_bf})", text)
+        ag = " / ".join(str(nu(t, "lse_split")["logits_argmax_agree_rows"]) for t in tags)
+        ag_bf = " / ".join(str(nu(t, "dense_bf16")["logits_argmax_agree_rows"]) for t in tags)
+        self.assertEqual((ag, ag_bf), ("43 / 45 / 43", "43 / 38 / 43"))
+        self.assertIn(f"argmax agrees on {ag} of 45 rows (dense_bf16 {ag_bf})", text)
+        def h3(x):
+            return str(Decimal(str(x)).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP))
+        sw = " / ".join(str(nu(t, "lse_split")["top_p"]["0.2"]["swapped"]) for t in tags)
+        sw_bf = " / ".join(str(nu(t, "dense_bf16")["top_p"]["0.2"]["swapped"]) for t in tags)
+        self.assertEqual((sw, sw_bf), ("4 / 34 / 5", "6 / 53 / 8"))
+        self.assertIn(f"selection swaps {sw} of 1,201 tokens (dense_bf16 {sw_bf};", text)
+        jc = " / ".join(h3(nu(t, "lse_split")["top_p"]["0.2"]["jaccard"]) for t in tags)
+        jc_bf = " / ".join(h3(nu(t, "dense_bf16")["top_p"]["0.2"]["jaccard"]) for t in tags)
+        self.assertEqual((jc, jc_bf), ("0.993 / 0.945 / 0.992", "0.990 / 0.916 / 0.987"))
+        self.assertIn(f"Jaccard {jc} against {jc_bf};", text)
+        allsw = [(v["swapped"], t, p) for t in tags for p, v in nu(t, "lse_split")["top_p"].items()]
+        self.assertEqual(max(allsw), (48, "1.5B", "0.5"))
+        self.assertIn("across p = 0.1–0.5 at most 48 swapped, at 1.5B p = 0.5", text)
+        am = " / ".join(f"{nu(t, 'lse_split')['alpha_max_abs_diff']:.5f}" for t in tags)
+        self.assertEqual(am, "0.00167 / 0.00825 / 0.00077")
+        alt_tags = ("0.5B", "1.5B", "3B")
+        for t in alt_tags:
+            alt = _load(f"stage1_alt_attention_{t.lower()}_example0_cudnn.json")
+            self.assertEqual(nu(t, "lse_split")["alpha_max_abs_diff"],
+                             alt["results"]["dense_bf16_mm"]["numerics"]["alpha_max_abs_diff"], t)
+        self.assertIn(f"differs from the dense alpha by at most {am} — the same values as "
+                      f"`dense_bf16_mm` in the other probe", text)
+        self.assertIn("(34 of 1,201 tokens at 1.5B, p = 0.2)", text)
+        self.assertIn("It is a probe only: the engine default stays `stage1_attention=\"dense\"`", text)
+        # README sentence
+        sl = [f"{statistics.fmean(data[t]['dense_samples_ms']) / statistics.fmean(data[t]['results']['lse_split']['samples_ms']):.2f}" for t in tags]
+        self.assertEqual(sl, ["0.86", "1.23", "1.24"])
+        self.assertIn(f"is {' / '.join(sl)}x the dense `query_pass` speed and 0.16 / 0.84 ms behind "
+                      f"the all-bf16 path at 1.5B / 3B (slower than dense at 0.5B), with smaller logit "
+                      f"drift (max |Δ| 1.16 / 1.44 / 1.84)", readme)
+        self.assertIn("`bench/stage1_lse_split.py`", readme)
+
 if __name__ == "__main__":
     unittest.main()
