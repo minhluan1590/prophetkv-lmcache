@@ -42,9 +42,28 @@ def _doc(start, n, values=_values, **kw):
 
 
 class TestMaskPositionPairedCli(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        for name in ("a.json", "b.json", "x.json", "y.json", "z.json"):
+            (pathlib.Path(self.tmp.name) / name).write_text("{}")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _args(self, *items):
+        out = []
+        for it in items:
+            if "=" in it:
+                label, rest = it.split("=", 1)
+                paths = [str(pathlib.Path(self.tmp.name) / x) if x else x for x in rest.split(",")]
+                out.append(label + "=" + ",".join(paths))
+            else:
+                out.append(it)
+        return out
+
     def test_defaults(self):
         from bench.mask_position_paired import parse_args
-        a = parse_args(["--samples", "Musique=a.json,b.json"])
+        a = parse_args(["--samples", *self._args("Musique=a.json,b.json")])
         self.assertEqual(a.models, "Qwen/Qwen2.5-0.5B-Instruct,"
                                    "Qwen/Qwen2.5-1.5B-Instruct,"
                                    "Qwen/Qwen2.5-3B-Instruct")
@@ -53,30 +72,32 @@ class TestMaskPositionPairedCli(unittest.TestCase):
 
     def test_overrides(self):
         from bench.mask_position_paired import parse_args
-        a = parse_args(["--models", "Qwen/Qwen2.5-0.5B-Instruct", "--samples", "A=x.json",
-                        "B=y.json,z.json", "--pairs", "0.02>0.2", "--n-boot", "50",
-                        "--seed", "3", "--out", "o.json"])
+        a = parse_args(["--models", "Qwen/Qwen2.5-0.5B-Instruct", "--samples",
+                        *self._args("A=x.json", "B=y.json,z.json"), "--pairs", "0.02>0.2",
+                        "--n-boot", "50", "--seed", "3", "--out", "o.json"])
         self.assertEqual((a.models, a.samples, a.pairs, a.n_boot, a.seed, a.out),
-                         ("Qwen/Qwen2.5-0.5B-Instruct", ["A=x.json", "B=y.json,z.json"],
+                         ("Qwen/Qwen2.5-0.5B-Instruct", self._args("A=x.json", "B=y.json,z.json"),
                           "0.02>0.2", 50, 3, "o.json"))
 
     def test_invalid_arguments_exit(self):
         from bench.mask_position_paired import parse_args
+        ok = self._args("A=a.json")
         for bad in ([], ["--samples", "noequals"], ["--samples", "=a.json"],
                     ["--samples", "A="], ["--samples", "A= , "],
-                    ["--samples", "A=a.json", "A=b.json"],
-                    ["--samples", "A=a.json", "--pairs", "0.05>0.02"],
-                    ["--samples", "A=a.json", "--pairs", "0.02>0.02"],
-                    ["--samples", "A=a.json", "--pairs", "0.02-0.05"],
-                    ["--samples", "A=a.json", "--pairs", "x>0.05"],
-                    ["--samples", "A=a.json", "--pairs", "1>2"],
-                    ["--samples", "A=a.json", "--pairs", "0.02>0.05,0.02>0.05"],
-                    ["--samples", "A=a.json", "--pairs", ""],
-                    ["--samples", "A=a.json", "--models", ""],
-                    ["--samples", "A=a.json", "--models", ", ,"],
-                    ["--samples", "A=a.json",
+                    ["--samples", *self._args("A=a.json", "A=b.json")],
+                    ["--samples", "A=missing.json"],
+                    ["--samples", *ok, "--pairs", "0.05>0.02"],
+                    ["--samples", *ok, "--pairs", "0.02>0.02"],
+                    ["--samples", *ok, "--pairs", "0.02-0.05"],
+                    ["--samples", *ok, "--pairs", "x>0.05"],
+                    ["--samples", *ok, "--pairs", "1>2"],
+                    ["--samples", *ok, "--pairs", "0.02>0.05,0.02>0.05"],
+                    ["--samples", *ok, "--pairs", ""],
+                    ["--samples", *ok, "--models", ""],
+                    ["--samples", *ok, "--models", ", ,"],
+                    ["--samples", *ok,
                      "--models", "Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-0.5B"],
-                    ["--samples", "A=a.json", "--n-boot", "0"]):
+                    ["--samples", *ok, "--n-boot", "0"]):
             with contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as cm:
                     parse_args(bad)
@@ -164,6 +185,19 @@ class TestMergeAndPairedStep(unittest.TestCase):
         with self.assertRaises(ValueError) as cm:
             merge_files([pn], MODELS, [("0.02", "0.05")])
         self.assertIn("distinct example indices", str(cm.exception))
+        # stored start must equal the first index
+        bad_start = _doc(0, 2)
+        bad_start["start"] = 5
+        ps = self._write("bs.json", bad_start)
+        with self.assertRaises(ValueError) as cm:
+            merge_files([ps], MODELS, [("0.02", "0.05")])
+        self.assertIn("start = 5", str(cm.exception))
+        # label must match the first part of the dataset file name
+        with self.assertRaises(ValueError) as cm:
+            merge_files([pa], MODELS, [("0.02", "0.05")], label="WikiMQA")
+        self.assertIn("does not match dataset", str(cm.exception))
+        self.assertEqual(merge_files([pa], MODELS, [("0.02", "0.05")], label="musique")["dataset"],
+                         "../ref/cacheblend-ref/inputs/musique_s.json")
 
 
 class TestAnalyze(unittest.TestCase):
@@ -182,10 +216,14 @@ class TestAnalyze(unittest.TestCase):
     def test_analyze_structure_and_holm(self):
         from bench.stats import holm
         from bench.mask_position_paired import analyze
+        from bench.stats import compare
         pa = self._write("a.json", _doc(0, 2))
         pb = self._write("b.json", _doc(2, 2))
+        wds = "../ref/cacheblend-ref/inputs/wikimqa_s.json"
+        wa = self._write("wa.json", _doc(0, 2, dataset=wds))
+        wb = self._write("wb.json", _doc(2, 2, dataset=wds))
         pairs = [("0.02", "0.05"), ("0.05", "0.2")]
-        res = analyze([("Musique", [pa, pb]), ("WikiMQA", [pa, pb])], MODELS, pairs, n_boot=100, seed=0)
+        res = analyze([("Musique", [pa, pb]), ("WikiMQA", [wa, wb])], MODELS, pairs, n_boot=100, seed=0)
         self.assertEqual(res["tool"], "bench/mask_position_paired.py")
         self.assertEqual(res["pairs"], ["0.02>0.05", "0.05>0.2"])
         self.assertEqual(res["models"], {"0.5B": MODELS[0], "1.5B": MODELS[1]})
@@ -194,6 +232,8 @@ class TestAnalyze(unittest.TestCase):
             ds = res["datasets"][label]
             self.assertEqual((ds["n"], ds["start"], ds["layouts"], ds["rules"]),
                              (4, 0, ["raw", "chat"], ["prophetkv", "cacheblend"]))
+            self.assertEqual(ds["dataset"], "../ref/cacheblend-ref/inputs/musique_s.json"
+                             if label == "Musique" else wds)
             self.assertEqual([f["indices"] for f in ds["files"]], [[0, 1], [2, 3]])
             for tag in ("0.5B", "1.5B"):
                 for ly in ("raw", "chat"):
@@ -203,9 +243,20 @@ class TestAnalyze(unittest.TestCase):
                             pooled = cell["pooled"]
                             self.assertEqual(pooled["n"], 4)
                             self.assertEqual(pooled["wins"] + pooled["losses"] + pooled["ties"], 4)
-                            self.assertEqual([b["path"] for b in cell["by_file"]], [pa, pb])
+                            want_paths = [pa, pb] if label == "Musique" else [wa, wb]
+                            self.assertEqual([b["path"] for b in cell["by_file"]], want_paths)
                             self.assertEqual([b["n"] for b in cell["by_file"]], [2, 2])
                             self.assertEqual([b["indices"] for b in cell["by_file"]], [[0, 1], [2, 3]])
+                            p1, p2 = pk.split(">")
+                            for fi, idx in enumerate(((0, 1), (2, 3))):
+                                a = [_values(tag, ly, rule, p1, i) for i in idx]
+                                b = [_values(tag, ly, rule, p2, i) for i in idx]
+                                c2 = compare(b, a, n_boot=100, seed=0)
+                                bf = cell["by_file"][fi]
+                                for k in ("mean", "se", "t", "p", "ci_low", "ci_high", "sign_p"):
+                                    self.assertAlmostEqual(bf[k], c2[k], places=12)
+                                for k in ("n", "wins", "losses", "ties"):
+                                    self.assertEqual(bf[k], c2[k])
         # Holm over the 8 cells of each (rule, step) family: both datasets x 2 models x 2 layouts
         for rule in ("prophetkv", "cacheblend"):
             for pk in ("0.02>0.05", "0.05>0.2"):
@@ -215,6 +266,47 @@ class TestAnalyze(unittest.TestCase):
                 adj = holm(ps)
                 got = [res["datasets"][l]["cells"][t][ly][rule][pk]["pooled"]["holm_p"] for l, t, ly in keys]
                 self.assertEqual(got, adj)
+
+    def test_constant_differences_have_no_p(self):
+        from bench.mask_position_paired import analyze, main
+
+        def const_values(tag, layout, rule, pk, i):
+            # the p step is the same on every example: zero-variance differences
+            return round(0.5 + 0.001 * i + {"0.02": 0.0, "0.05": 0.02, "0.2": 0.05}[pk], 6)
+
+        pa = self._write("ca.json", _doc(0, 2, values=const_values))
+        pb = self._write("cb.json", _doc(2, 2, values=const_values))
+        res = analyze([("Musique", [pa, pb])], MODELS, [("0.02", "0.05")], n_boot=50, seed=0)
+        for tag in ("0.5B", "1.5B"):
+            for ly in ("raw", "chat"):
+                pooled = res["datasets"]["Musique"]["cells"][tag][ly]["prophetkv"]["0.02>0.05"]["pooled"]
+                self.assertAlmostEqual(pooled["mean"], 0.02, places=12)
+                self.assertEqual(pooled["se"], 0.0)
+                self.assertIsNone(pooled["t"])
+                self.assertIsNone(pooled["p"])
+                self.assertIsNone(pooled["holm_p"])
+                self.assertEqual((pooled["wins"], pooled["losses"], pooled["ties"]), (4, 0, 0))
+        buf = io.StringIO()
+        out = str(self.dir / "const.json")
+        with contextlib.redirect_stdout(buf):
+            rc = main(["--models", ",".join(MODELS), "--samples", f"Musique={pa},{pb}",
+                       "--pairs", "0.02>0.05", "--n-boot", "50", "--out", out])
+        self.assertEqual(rc, 0)
+        txt = buf.getvalue()
+        self.assertIn("p n/a holm n/a", txt)
+        self.assertIn("max Holm p n/a", txt)
+        self.assertEqual(json.loads(pathlib.Path(out).read_text())["datasets"]["Musique"]["cells"]["0.5B"]["raw"]
+                         ["prophetkv"]["0.02>0.05"]["pooled"]["p"], None)
+
+    def test_main_reports_bad_input_without_traceback(self):
+        from bench.mask_position_paired import main
+        bad = self._write("bad.json", {"not": "a probe"})
+        pa = self._write("a.json", _doc(0, 2))
+        with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm:
+                main(["--models", ",".join(MODELS), "--samples", f"Musique={bad},{pa}",
+                      "--pairs", "0.02>0.05", "--n-boot", "20"])
+        self.assertIn("not a bench/mask_position.py result", str(cm.exception))
 
     def test_main_writes_json_and_summary(self):
         from bench.mask_position_paired import main

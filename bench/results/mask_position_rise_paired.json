@@ -14,6 +14,7 @@
  "seed": 0,
  "datasets": {
   "Musique": {
+   "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
    "n": 60,
    "start": 0,
    "layouts": [
@@ -4106,6 +4107,7 @@
    }
   },
   "WikiMQA": {
+   "dataset": "../ref/cacheblend-ref/inputs/wikimqa_s.json",
    "n": 60,
    "start": 0,
    "layouts": [

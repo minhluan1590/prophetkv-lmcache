@@ -15,8 +15,11 @@ Usage (from the repo root):
 Each ``--samples`` entry is ``Label=path[,path,...]``: the stored probe files
 for one dataset (consecutive samples of examples, e.g. 0–29 and 30–59).
 Files of a label are merged: their example sets must be disjoint and together
-cover a contiguous index range, with identical settings (p list, layouts,
-rules, check layer, dataset path, torch, GPU, model names).
+cover a contiguous index range (each file's indices begin at its stored
+``start``), with identical settings (p list, layouts, rules, check layer,
+dataset path, torch, GPU, model names).  The label must match the first
+underscore-separated part of the dataset file name, case-insensitive
+(``musique_s.json`` -> ``Musique``; ``wikimqa_s.json`` -> ``WikiMQA``).
 
 For every (dataset, model, layout, rule, p step) cell the paired difference
 is ``rel_pos(later p) - rel_pos(earlier p)`` on the same example;
@@ -82,6 +85,9 @@ def parse_args(argv=None):
             ap.error(f"--samples entry {item!r} needs a label and at least one path")
         if label in labels:
             ap.error(f"--samples has duplicate label {label!r}")
+        for p in paths:
+            if not pathlib.Path(p).is_file():
+                ap.error(f"--samples path not found: {p}")
         labels.append(label)
     try:
         pairs = []
@@ -104,12 +110,14 @@ def parse_args(argv=None):
     return args
 
 
-def merge_files(paths, models, pairs):
+def merge_files(paths, models, pairs, label=None):
     """Load and check the stored probe files of one dataset label.
 
-    Returns ``{"n", "start", "layouts", "rules", "files", "examples"}`` where
-    ``examples[tag]`` is a list of records ordered by (layout, index) with
-    the source file number and the stored per-p ``picks``."""
+    Returns ``{"dataset", "n", "start", "layouts", "rules", "files",
+    "examples"}`` where ``examples[tag]`` is a list of records ordered by
+    (layout, index) with the source file number and the stored per-p
+    ``picks``.  With ``label`` given, the first underscore-separated part of
+    the stored dataset file name must equal it (case-insensitive)."""
     tags = [model_tag(m) for m in models]
     docs = [json.loads(pathlib.Path(p).read_text()) for p in paths]
     ref = docs[0]
@@ -124,6 +132,10 @@ def merge_files(paths, models, pairs):
         for tag, model in zip(tags, models):
             if d["models"][tag]["model"] != model:
                 raise ValueError(f"{path}: model for {tag} is {d['models'][tag]['model']!r}, not {model!r}")
+    if label is not None:
+        name = pathlib.Path(ref["dataset"]).stem.split("_")[0].lower()
+        if name != label.lower():
+            raise ValueError(f"label {label!r} does not match dataset {ref['dataset']!r}")
     layouts = list(ref["layouts"])
     rules = list(ref["rules"])
     pkeys = [_pkey(x) for x in ref["p"]]
@@ -136,6 +148,8 @@ def merge_files(paths, models, pairs):
         idxs = sorted({e["index"] for e in d["models"][tags[0]]["examples"]})
         if d.get("n") != len(idxs):
             raise ValueError(f"{path}: n = {d.get('n')} but {len(idxs)} distinct example indices")
+        if d.get("start") != idxs[0]:
+            raise ValueError(f"{path}: start = {d.get('start')} but example indices begin at {idxs[0]}")
         for tag in tags:
             got = sorted((e["layout"], e["index"]) for e in d["models"][tag]["examples"])
             want = sorted((l, i) for l in layouts for i in idxs)
@@ -171,8 +185,8 @@ def merge_files(paths, models, pairs):
         for a, b in zip(examples[tags[0]], examples[tag]):
             if (a["layout"], a["index"], a["C"], a["Q"]) != (b["layout"], b["index"], b["C"], b["Q"]):
                 raise ValueError(f"{tag} disagrees with {tags[0]} on C/Q for {a['layout']} {a['index']}")
-    return {"n": len(all_idx), "start": start, "layouts": layouts, "rules": rules,
-            "files": files, "examples": examples}
+    return {"dataset": ref["dataset"], "n": len(all_idx), "start": start, "layouts": layouts,
+            "rules": rules, "files": files, "examples": examples}
 
 
 def paired_step(records, rule, p1, p2, n_boot=2000, seed=0):
@@ -191,7 +205,7 @@ def analyze(samples, models, pairs, n_boot=2000, seed=0):
            "n_boot": int(n_boot), "seed": int(seed), "datasets": {}}
     rule_order = None
     for label, paths in samples:
-        ds = merge_files(paths, models, pairs)
+        ds = merge_files(paths, models, pairs, label=label)
         if rule_order is None:
             rule_order = ds["rules"]
         elif ds["rules"] != rule_order:
@@ -215,7 +229,7 @@ def analyze(samples, models, pairs, n_boot=2000, seed=0):
                             c["indices"] = f["indices"]
                             by_file.append(c)
                         cells[tag][layout][rule][key] = {"pooled": pooled, "by_file": by_file}
-        out["datasets"][label] = {"n": ds["n"], "start": ds["start"],
+        out["datasets"][label] = {"dataset": ds["dataset"], "n": ds["n"], "start": ds["start"],
                                   "layouts": ds["layouts"], "rules": ds["rules"],
                                   "files": ds["files"], "cells": cells}
     # Holm adjustment of the pooled p within each (rule, step) family: every
@@ -247,7 +261,14 @@ def main(argv=None) -> int:
         if part:
             a, b = (float(x) for x in part.split(">"))
             pairs.append((_pkey(a), _pkey(b)))
-    result = analyze(samples, models, pairs, n_boot=args.n_boot, seed=args.seed)
+    try:
+        result = analyze(samples, models, pairs, n_boot=args.n_boot, seed=args.seed)
+    except (ValueError, OSError, json.JSONDecodeError) as e:
+        raise SystemExit(f"mask_position_paired.py: {e}")
+
+    def num(v, spec):
+        return "n/a" if v is None else format(v, spec)
+
     families = {}
     for label, ds in result["datasets"].items():
         print(f"== {label}: n = {ds['n']} (indices {ds['start']}..{ds['start'] + ds['n'] - 1}), "
@@ -259,12 +280,15 @@ def main(argv=None) -> int:
                         c = ds["cells"][tag][layout][rule][pk]["pooled"]
                         families.setdefault((rule, pk), []).append(c)
                         print(f"  {tag:4s} {layout:4s} {rule:10s} {pk:>10s}: "
-                              f"d {c['mean']:+.4f} se {c['se']:.4f} t {c['t']:+.2f} p {c['p']:.3g} "
-                              f"holm {c['holm_p']:.3g} W/L/T {c['wins']}/{c['losses']}/{c['ties']}")
+                              f"d {c['mean']:+.4f} se {c['se']:.4f} t {num(c['t'], '+.2f')} "
+                              f"p {num(c['p'], '.3g')} holm {num(c['holm_p'], '.3g')} "
+                              f"W/L/T {c['wins']}/{c['losses']}/{c['ties']}")
     for (rule, pk), pulls in families.items():
-        print(f"{rule:10s} {pk:>10s}: p < 0.05 in {sum(1 for c in pulls if c['p'] < 0.05)}/"
-              f"{len(pulls)} cells; Holm < 0.05 in {sum(1 for c in pulls if c['holm_p'] < 0.05)}; "
-              f"max Holm p {max(c['holm_p'] for c in pulls):.3g}")
+        holms = [c["holm_p"] for c in pulls if c["holm_p"] is not None]
+        print(f"{rule:10s} {pk:>10s}: p < 0.05 in "
+              f"{sum(1 for c in pulls if c['p'] is not None and c['p'] < 0.05)}/{len(pulls)} cells; "
+              f"Holm < 0.05 in {sum(1 for h in holms if h < 0.05)}; "
+              f"max Holm p {num(max(holms) if holms else None, '.3g')}")
     if args.out:
         outp = pathlib.Path(args.out)
         outp.parent.mkdir(parents=True, exist_ok=True)
