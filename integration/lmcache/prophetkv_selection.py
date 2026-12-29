@@ -53,9 +53,14 @@ class ProphetKVSelector:
         Number of KV heads (GQA; equal to ``num_heads`` for MHA).
     head_dim : int
         Per-head dimension.
+    scaling : float, optional
+        Attention score scale.  Defaults to ``head_dim ** -0.5``, which is
+        what the Qwen2 / Qwen3 / Llama attention modules use; pass the
+        model's ``attn.scaling`` when it differs.
     """
 
-    def __init__(self, recomp_ratio: float, num_heads: int, num_kv_heads: int, head_dim: int):
+    def __init__(self, recomp_ratio: float, num_heads: int, num_kv_heads: int, head_dim: int,
+                 scaling: Optional[float] = None):
         if num_heads % num_kv_heads != 0:
             raise ValueError("num_heads must be a multiple of num_kv_heads")
         self.recomp_ratio = float(recomp_ratio)
@@ -63,7 +68,7 @@ class ProphetKVSelector:
         self.num_kv_heads = int(num_kv_heads)
         self.head_dim = int(head_dim)
         self.n_rep = self.num_heads // self.num_kv_heads
-        self.scale = self.head_dim ** -0.5
+        self.scale = self.head_dim ** -0.5 if scaling is None else float(scaling)
         self._alpha_sum: Optional[torch.Tensor] = None
         self._layers = 0
         self._context_len: Optional[int] = None
@@ -76,15 +81,27 @@ class ProphetKVSelector:
         ``k_context``: ``[C, num_kv_heads * head_dim]`` or ``[C, num_kv_heads, head_dim]``
 
         Both are post-RoPE (the same tensors the layer's attention uses).
-        Returns ``alpha_l`` as a float32 ``[C]`` tensor.
+        Returns ``alpha_l`` as a float32 ``[C]`` tensor.  An empty query
+        raises ValueError (it would make the softmax mean NaN); an empty
+        context is allowed and gives an empty alpha.
         """
         h = self.num_heads
         d = self.head_dim
-        c = k_context.shape[0]
+        if q_query.dim() not in (2, 3):
+            raise ValueError(f"q_query must be 2-D or 3-D, got shape {tuple(q_query.shape)}")
+        if k_context.dim() not in (2, 3):
+            raise ValueError(f"k_context must be 2-D or 3-D, got shape {tuple(k_context.shape)}")
+        if q_query.shape[0] == 0:
+            raise ValueError("q_query must contain at least one query token")
         if q_query.dim() == 2 and q_query.shape[1] != h * d:
             raise ValueError("q_query last dim must be num_heads * head_dim")
+        if q_query.dim() == 3 and tuple(q_query.shape[1:]) != (h, d):
+            raise ValueError("q_query must be [Q, num_heads, head_dim]")
         if k_context.dim() == 2 and k_context.shape[1] != self.num_kv_heads * d:
             raise ValueError("k_context last dim must be num_kv_heads * head_dim")
+        if k_context.dim() == 3 and tuple(k_context.shape[1:]) != (self.num_kv_heads, d):
+            raise ValueError("k_context must be [C, num_kv_heads, head_dim]")
+        c = k_context.shape[0]
         q = q_query.reshape(q_query.shape[0], h, d).float()
         k = k_context.reshape(c, self.num_kv_heads, d).float()
         if self.n_rep > 1:

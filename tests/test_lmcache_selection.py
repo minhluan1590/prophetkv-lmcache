@@ -167,5 +167,53 @@ class TestProphetKVSelector(unittest.TestCase):
         self.assertTrue(torch.allclose(sel.fused(), fresh.fused(), atol=1e-7))
         self.assertEqual(sel.finalize().tolist(), fresh.finalize().tolist())
 
+    def test_selector_empty_query_raises(self):
+        sel = ProphetKVSelector(0.5, 4, 2, 8)
+        with self.assertRaisesRegex(ValueError, "at least one query token"):
+            sel.update(torch.randn(0, 32), torch.randn(5, 16))
+        # nothing was accumulated by the refused call
+        with self.assertRaises(RuntimeError):
+            sel.finalize()
+
+    def test_selector_shape_errors(self):
+        sel = ProphetKVSelector(0.5, 4, 2, 8)
+        with self.assertRaisesRegex(ValueError, r"q_query must be \[Q, num_heads, head_dim\]"):
+            sel.update(torch.randn(3, 3, 8), torch.randn(5, 16))
+        with self.assertRaisesRegex(ValueError, r"k_context must be \[C, num_kv_heads, head_dim\]"):
+            sel.update(torch.randn(3, 32), torch.randn(5, 4, 8))
+        with self.assertRaisesRegex(ValueError, r"k_context must be \[C, num_kv_heads, head_dim\]"):
+            sel.update(torch.randn(3, 32), torch.randn(5, 2, 9))
+        with self.assertRaisesRegex(ValueError, "q_query must be 2-D or 3-D"):
+            sel.update(torch.randn(2, 3, 4, 8), torch.randn(5, 16))
+        with self.assertRaisesRegex(ValueError, "k_context must be 2-D or 3-D"):
+            sel.update(torch.randn(3, 32), torch.randn(1, 1, 5, 16))
+        with self.assertRaisesRegex(ValueError, "q_query last dim"):
+            sel.update(torch.randn(3, 8), torch.randn(5, 16))
+
+    def test_selector_scaling_override_matches_engine_alpha(self):
+        """A model whose attention uses scaling 0.5 (not head_dim ** -0.5):
+        the selector's default scale is off by 4.1e-4 on layer-0 alpha; the
+        scaling= override matches the engine's query_pass alpha."""
+        from prophetkv.hf_engine import BlendEngine
+        from prophetkv.rope import apply_rope
+        from tests.test_engine_small import make_model
+        model = make_model()
+        for layer in model.model.layers:
+            layer.self_attn.scaling = 0.5
+        eng = BlendEngine(model)
+        query = torch.arange(20, 25)
+        states = [eng.chunk_kv(c) for c in (torch.arange(1, 9), torch.arange(9, 17))]
+        ctx_k, ctx_v = eng.assemble_context(states)
+        a_engine = eng.query_pass(ctx_k, ctx_v, query)["alpha"][0]
+        layer = model.model.layers[0]
+        q, _, _ = eng._qkv(layer, layer.input_layernorm(eng.embed(query)))
+        cos, sin = eng.rope_tables(torch.arange(16, 21))
+        q = apply_rope(q, cos[None], sin[None]).transpose(0, 1)   # [Q, H, d]
+        k = ctx_k[0].transpose(0, 1)                               # [C, Hkv, d]
+        a_default = ProphetKVSelector(0.5, 4, 2, 16).update(q, k)
+        a_scaled = ProphetKVSelector(0.5, 4, 2, 16, scaling=0.5).update(q, k)
+        self.assertGreater((a_engine - a_default).abs().max().item(), 1e-4)
+        self.assertTrue(torch.allclose(a_engine, a_scaled, atol=1e-6))
+
 if __name__ == "__main__":
     unittest.main()
