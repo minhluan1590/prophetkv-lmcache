@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `8acd488` docs: test count 439
+- `f21311b` docs: fold rounds 28-29 fresh-eyes review (5 wording nits, float64 LSE test)
+- `1c11a97` docs: GPU-time p sweep at 0.5B and 1.5B — slopes scale with model size
+- `67faada` bench: 0.5B and 1.5B GPU-time p sweep on example 0 (timing_{0.5b,1.5b}_n1_p{0.1,0.2,0.3,0.5}.json)
+- `8af1e1b` docs: refresh CHANGELOG snapshot (295 commits, through 8d1a855)
 - `8d1a855` docs: test count 437
 - `6fe8c0e` docs: unmasked-flash + query-block LSE split probe at 0.5B, 1.5B and 3B + stored test
 - `0fb8cda` docs: rounds 26–27 review fixes (1 agent: DECISIONS row number, convention, test pins, bf16 model tests)
