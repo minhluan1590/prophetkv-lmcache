@@ -7,6 +7,11 @@ listed yet.
 
 ## 2026-12-29
 
+- `7fc8966` docs: test count 476
+- `2a1b880` docs: row-adaptive masked-attention kernel — engine switch, same-session verification, DECISIONS row 22, README, test pins
+- `9c48389` bench: engine timing with the row-adaptive switch at 0.5B p = 0.02 / 0.05 / 0.1 and same-session default-kernel references
+- `830fc9a` engine: row-adaptive masked-attention kernel — auto uses the default SDPA kernel for the 0.5B head shape at R <= 400 rows
+- `3d3aec4` docs: refresh CHANGELOG snapshot (350 commits, through ef81a63)
 - `ef81a63` docs: test count 473
 - `37c8016` bench: mask_position validation and docstring precision (empty models, duplicate layouts/p, colliding p keys, check-layer bound)
 - `dc1b1a6` docs: fold round-36/37 fresh-eyes review (crossover table header, drift scope, grid-claim scope, threshold wording, overlap and lean qualifications)
