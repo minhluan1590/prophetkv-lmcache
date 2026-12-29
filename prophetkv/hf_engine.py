@@ -438,9 +438,14 @@ class BlendEngine:
             query_positions = torch.arange(c, c + q_len, device=device)
         h = self.embed(query_ids)
         cos, sin = self.rope_tables(query_positions)
-        qmask = torch.ones(q_len, q_len, dtype=torch.bool, device=device).tril_()
-        ctx_mask = torch.ones(q_len, c, dtype=torch.bool, device=device)
-        allow = torch.cat([ctx_mask, qmask], dim=1)  # [Q, C+Q]
+        # Same absolute-position rule as Stage II: a query row at position p
+        # attends a context column t (position t) when t <= p and a query
+        # column at position p' when p' <= p.  For the default positions
+        # C..C+Q-1 this is "every context column + the query lower triangle";
+        # for custom positions (duplicates, overlap with the context, a
+        # decreasing order) it keeps prophetkv(p=0) == naive.
+        col_pos = torch.cat([torch.arange(c, device=device), query_positions])
+        allow = col_pos.unsqueeze(0) <= query_positions.unsqueeze(1)  # [Q, C+Q]
         alphas, k_q, v_q = [], [], []
         for l, layer in enumerate(self.layers):
             x = layer.input_layernorm(h)
@@ -589,10 +594,16 @@ class BlendEngine:
     def full(self, ctx_ids: Tensor, query_ids: Tensor) -> dict:
         """Ordinary prefill of the whole prompt (HF forward, reference).
 
-        An all-None ``attention_mask`` mapping is passed so transformers takes
+        On an sdpa model whose config lists only full-attention layers, an
+        all-None ``attention_mask`` mapping is passed so transformers takes
         SDPA's causal fast path (``is_causal=True``, GQA kernel) instead of
         building a 4-D mask that falls back to the math kernel and
-        materialises an N x N matrix.
+        materialises an N x N matrix.  The mapping needs the config's
+        ``layer_types`` list (Qwen2 / Qwen3 carry one; Llama / Mistral do
+        not, and their forward rejects a mapping), and with any
+        sliding-window layer it would switch that layer's window mask off --
+        in both cases the plain forward runs instead, so the logits equal a
+        plain HF forward.
         """
         device = self._model_device()
         self._validate_ids(ctx_ids, "ctx_ids", device)
@@ -604,8 +615,9 @@ class BlendEngine:
             # building the 4-D causal mask; sdpa then takes is_causal=True.
             # (Under eager attention a None mask would drop the causal mask
             # entirely, so only use it for sdpa.)
-            layer_types = getattr(self.config, "layer_types", None) or ["full_attention"]
-            kwargs["attention_mask"] = {t: None for t in set(layer_types)}
+            layer_types = getattr(self.config, "layer_types", None)
+            if layer_types and all(t == "full_attention" for t in layer_types):
+                kwargs["attention_mask"] = {"full_attention": None}
         out = self.model(
             input_ids=ids.unsqueeze(0),
             use_cache=True,
@@ -686,9 +698,10 @@ class BlendEngine:
         causal mask here is exact (the reference used a bottom-right block
         mask, an approximation).
         """
-        if not (0 <= check_layer < self.num_layers):
+        if (not isinstance(check_layer, int) or isinstance(check_layer, bool)
+                or not (0 <= check_layer < self.num_layers)):
             raise ValueError(
-                f"check_layer must be in [0, {self.num_layers - 1}], got {check_layer}"
+                f"check_layer must be an integer in [0, {self.num_layers - 1}], got {check_layer!r}"
             )
         if not (0.0 <= recomp_ratio <= 1.0):
             raise ValueError(f"recomp_ratio must be in [0, 1], got {recomp_ratio}")

@@ -178,6 +178,19 @@ class EngineValidationTest(unittest.TestCase):
         self.assertEqual(self._cacheblend(recomp_ratio=0.0)["selected"].numel(), 0)
         self.assertEqual(self._cacheblend(recomp_ratio=1.0)["selected"].numel(), 16)
 
+    def test_check_layer_must_be_an_integer_in_range(self):
+        # 1.0 used to pass the range check and then fail in range(1.0) with
+        # a TypeError; bool is not a layer index either.
+        for bad in (1.0, 0.0, True, False, None, "1"):
+            with self.assertRaisesRegex(ValueError, "check_layer must be an integer"):
+                self._cacheblend(check_layer=bad)
+        for bad in (-1, self.engine.num_layers):
+            with self.assertRaisesRegex(ValueError, "check_layer must be an integer"):
+                self._cacheblend(check_layer=bad)
+        self.assertEqual(self._cacheblend(check_layer=0, recomp_ratio=0.0)["selected"].numel(), 0)
+        self.assertEqual(self._cacheblend(check_layer=self.engine.num_layers - 1,
+                                          recomp_ratio=0.25)["selected"].numel(), 4)
+
     # ------------------------------------------------------------ chunk_kv
     def test_chunk_kv_validation(self):
         with self.assertRaisesRegex(ValueError, "non-empty 1-D"):

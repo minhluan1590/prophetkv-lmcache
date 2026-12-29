@@ -147,9 +147,14 @@ def query_pass_variant(
 
     ``mode`` is one of ``VARIANTS`` (see the module docstring).  Everything
     outside the attention + alpha step is identical to ``query_pass``,
-    including the optional ``query_positions``.  With ``with_alpha=False``
-    the alpha computation is skipped (``alpha`` is None); alpha is not used
-    in the forward, so the logits are the same.
+    including the optional ``query_positions``.  The mask here is "every
+    context key + the query lower triangle", which equals the engine's
+    absolute-position mask for strictly increasing positions >= C (the
+    default and every stored probe); ``sdpa_split`` alpha also assumes the
+    context keys are never masked, so do not use these mirrors with
+    overlapping or decreasing positions.  With ``with_alpha=False`` the
+    alpha computation is skipped (``alpha`` is None); alpha is not used in
+    the forward, so the logits are the same.
     """
     if mode not in VARIANTS:
         raise ValueError(f"unknown mode {mode!r}")

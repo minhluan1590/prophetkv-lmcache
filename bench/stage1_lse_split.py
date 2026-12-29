@@ -16,7 +16,11 @@ the same attention call is cheap.  This probe keeps the context attention
 unmasked and adds the query block afterwards:
 
 For query row i the Stage I mask allows every context key (C) and the query
-keys 0..i (the lower-triangular ``qmask``).  With the context part done by
+keys 0..i (the lower-triangular ``qmask``), which is BlendEngine's
+absolute-position mask (position <= row position) when ``query_positions``
+is strictly increasing and >= C (the default C..C+Q-1, and every stored
+probe); this split attention assumes the context is never masked.  With the
+context part done by
 unmasked attention, ``(o_ctx, lse_ctx)`` = flash attention of q against the
 cached context K/V (``_scaled_dot_product_flash_attention``, which returns the
 logsumexp of ``scale * q k^T``), the query block is a tiny dense ``[H, Q, Q]``

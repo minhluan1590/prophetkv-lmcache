@@ -268,6 +268,24 @@ class EngineSmallTest(unittest.TestCase):
         )
         self.assertTrue(torch.allclose(out["logits"], naive["logits"], atol=1e-5))
 
+    def test_custom_query_positions_keep_p0_equal_to_naive(self):
+        """Stage I uses the same absolute-position mask as Stage II: a query
+        row at position p attends columns at position <= p.  Duplicate,
+        overlapping and decreasing query_positions therefore keep
+        prophetkv(p=0) == naive (Stage I used 'all context + query lower
+        triangle' and differed by up to 0.39 before)."""
+        for qpos in (torch.tensor([16, 16, 17, 18, 19]),
+                     torch.tensor([0, 1, 2, 3, 4]),
+                     torch.tensor([20, 19, 18, 17, 16])):
+            with self.subTest(qpos=qpos.tolist()):
+                naive = self.engine.naive(self.ctx_k, self.ctx_v, self.query_ids,
+                                          query_positions=qpos)
+                out = self.engine.prophetkv(
+                    self.ctx_k, self.ctx_v, self.ctx_ids, self.query_ids,
+                    p=0.0, query_positions=qpos,
+                )
+                self.assertTrue(torch.allclose(out["logits"], naive["logits"], atol=1e-5))
+
     def test_scaled_rope_tables_round_trip_chunk_keys(self):
         cfg = Qwen2Config(
             vocab_size=256, hidden_size=64, intermediate_size=128,
