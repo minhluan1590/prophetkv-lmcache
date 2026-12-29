@@ -2056,8 +2056,11 @@ sample means); the bf16 scale-of-prize percentages (stored summary means
 times a recomputed sample-mean ratio); the Stage I attention probes'
 speedup fields (stored by the probes, from their unrounded samples); the
 Stage II breakdown replica sample ranges (min–max of the stored per-call
-samples); the masked-attention scaling scope note (recomputed sample means);
-and the three-clock shortfall and gap prose (per-repeat clocks):
+samples); the 0.5B stage-profile ranges quoted for
+`stage_profile_0.5b_example0.json` (min–max of its raw per-call arrays; the
+file has no summary fields); the masked-attention scaling scope note
+(recomputed sample means); and the three-clock shortfall and gap prose
+(per-repeat clocks):
 
 | model | mode | mean ms | median ms | p90 ms | peak allocated MB |
 |---|---|---:|---:|---:|---:|
@@ -2463,10 +2466,11 @@ Reading:
   53.8 / 119.8 ms per 1,000) — within 0.3 / 1.1 / 0.1 ms per 1,000 of the
   whole-call CacheBlend slope over the same two p points in the timing
   sweep (37.18 → 22.48, 93.97 → 34.67, 189.25 → 59.79 ms: 13.6 / 54.9 /
-  119.8 ms per 1,000); the differences are taken from the unrounded
-  slopes.  The whole-call ProphetKV slope over those two points is 15.8 /
-  56.1 / 123.5 ms per 1,000, 2.5 / 2.3 / 3.6 ms above the engine
-  `_partial_forward` slope (also from the unrounded slopes) — the Stage I
+  119.8 ms per 1,000); the differences are taken from the stored summary means
+  before display rounding.  The whole-call ProphetKV slope over those two
+  points is 15.8 / 56.1 / 123.5 ms per 1,000, 2.5 / 2.3 / 3.6 ms above the
+  engine `_partial_forward` slope (also computed before display rounding)
+  — the Stage I
   + selection cost does not depend on p, so the two come from separate
   runs (the timing sweep and this breakdown).
 * The replica total exceeds the engine `_partial_forward` by 0.30 / 0.30 /
@@ -2494,8 +2498,8 @@ Reading:
 **How the Stage II masked attention scales with rows and context width
 at 0.5B, 1.5B and 3B (kernel-level probe, Musique example 0 shapes)**
 (`bench/masked_attn_scaling.py --models
-Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
-../ref/cacheblend-ref/inputs/musique_s.json --index 0 --out
+Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --index 0 --out
 bench/results/masked_attn_scaling.json`;
 `bench/results/masked_attn_scaling.json`; torch 2.12.1+cu130, RTX 5080
 Laptop GPU, bf16, Q = 45 query rows, 3 warm-ups, 10 timed calls per shape,
@@ -2574,7 +2578,7 @@ Reading:
 * Cheaper kernel. The default SDPA kernel is faster than cuDNN by more than 0.01 ms only for the 0.5B shape at R ≤ 165: at R = 165, C = 6,005 it is 0.36 vs 0.52 ms on the grid (0.69x; −0.16 ms per layer) and 0.37 vs 0.52 ms on the real p = 0.02 mask (−0.15 ms), at R = 45 0.36 vs 0.45 ms, and at C = 3,000 / 1,500 0.20 vs 0.29 and 0.12 vs 0.17 ms. If the attention segment scaled 1:1 with the op that is 3.6 ms over 24 layers on the real p = 0.02 mask — 28 % of the 13.07 ms attention segment and 19 % of the 18.91 ms Stage II replica total (3.8 ms on the grid) — and 2.2 / 2.2 / 1.2 ms at R = 45, C = 3,000, R = 165, C = 3,000 and R = 165, C = 1,500.  At 0.5B R = 600 the default kernel is 0.01 ms faster at C = 1,500 and 3,000 (0.18 vs 0.19, 0.33 vs 0.34 ms) and cuDNN wins at C = 6,005 (0.56 vs 0.63 ms); from R = 1,246 cuDNN wins at every C (default/cuDNN 1.87x at R = 1,246, 2.08x at R = 3,047).  At 1.5B and 3B cuDNN is faster at every shape, the default kernel being 1.17–2.60x slower (1.35x at R = 165, C = 6,005: 0.46 vs 0.34 ms).
 * Smaller context. At R = 165, cutting C from 6,005 to 3,000 cuts the cuDNN op to 0.56 / 0.59 / 0.59x (0.29 / 0.20 / 0.20 ms; −5.5 / −3.9 / −5.0 ms over the layers), and to C = 1,500 to 0.33 / 0.35 / 0.35x (−8.4 / −6.2 / −7.9 ms). At R = 1,246 the same halving (6,005 → 3,000) gives 0.62 / 0.64 / 0.62x (0.55 / 0.75 / 1.09 → 0.34 / 0.48 / 0.68 ms) and C = 1,500 gives 0.36 / 0.37 / 0.35x: the context-width term is present at every row count.
 * Smaller p (fewer rows). From R = 1,246 to 165 at C = 6,005 the cuDNN op falls 0.03 / 0.41 / 0.75 ms per layer at 0.5B / 1.5B / 3B (0.7 / 11.5 / 27.0 ms over the layers); from R = 3,047 to 165 it falls 0.61 / 1.52 / 2.24 ms per layer (14.6 / 42.6 / 80.6 ms). At 0.5B the row part is hidden under a ~0.45 ms context-width floor at these row counts, which is why its attention barely falls from p = 0.2 to p = 0.02 in the breakdown while 1.5B and 3B fall by more than half.
-* Agreement. cuDNN was deterministic on every shape (two calls `torch.equal`) and agrees with the default kernel to bf16 rounding (max |Δ| 0.0039).  The first cuDNN call on a new (R, S) shape at each model took 17.8–21.7 ms (108.2 ms once, 0.5B C = 1,500, R = 45) — the one-time plan build, paid per model since the head shape differs; the real-mask shapes reuse grid shapes, so their first call is warm.  The engine passes q as a non-contiguous [H, R, D] view (after `_qkv`'s transpose and `apply_rope`); timing the op with that layout (`bench/masked_attn_q_layout.py --models Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --out bench/results/masked_attn_q_layout.json`; `bench/results/masked_attn_q_layout.json`) differs from contiguous q by at most 0.01 ms per layer and gives `torch.equal` outputs, so the remainder above is not a q-layout effect.
+* Agreement. cuDNN was deterministic on every shape (two calls `torch.equal`) and agrees with the default kernel to bf16 rounding (max |Δ| 0.0039).  The first cuDNN call on a new (R, S) shape at each model took 17.8–21.7 ms (108.2 ms once, 0.5B C = 1,500, R = 45) — the one-time plan build, paid per model since the head shape differs; the real-mask shapes reuse grid shapes, so their first call is warm.  The engine passes q as a non-contiguous [H, R, D] view (after `_qkv`'s transpose and `apply_rope`); timing the op with that layout (`bench/masked_attn_q_layout.py --models Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct --out bench/results/masked_attn_q_layout.json`; `bench/results/masked_attn_q_layout.json`) differs from contiguous q by at most 0.01 ms per layer and gives `torch.equal` outputs, so the remainder above is not a q-layout effect.
 * Scope: one synthetic op per layer, bf16, random q/k/v, fixed seed 0; real masks from Musique example 0 only; a kernel-level probe, not an end-to-end timing; the per-call times multiply the per-layer op by the layer count and assume the attention segment scales 1:1 with the op; derived differences and slopes subtract the stored 2-dp means and carry ±0.01 ms per layer of rounding (the 0.5B R = 1,246 → 165 drop is 0.025 ms per layer from the stored samples, 0.60 ms over 24 layers, against 0.03 ms / 0.7 ms from the stored means); one example, 10 repeats, one GPU.
 
 **Engine check at 0.5B, p = 0.02: the default SDPA kernel is faster on

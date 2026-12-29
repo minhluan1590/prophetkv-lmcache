@@ -1809,8 +1809,9 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(sh["lm_head"], "0.0 / 0.0 / 0.0")
         sums = [sum(drop[k][i] for k in labels) for i in range(3)]
         self.assertEqual(" / ".join(f"{x:.2f}" for x in sums), "14.59 / 58.14 / 132.05")
-        for i, t in enumerate(tags):
-            self.assertLessEqual(abs(sums[i] - tot_drop[i]), 0.011, t)
+        self.assertLess(abs(sums[0] - tot_drop[0]), 1e-9)
+        self.assertLess(abs(sums[1] - tot_drop[1]), 1e-9)
+        self.assertLessEqual(abs(sums[2] - tot_drop[2]), 0.011)
         self.assertEqual(f"{sum(old['3B']['summary'][k]['mean_ms'] for k in labels):.2f}", "170.07")
         self.assertEqual(f"{old['3B']['replica_total']['mean_ms']:.2f}", "170.06")
         self.assertIn("The 3B stage drops add to 132.05 ms, 0.01 above the replica-total row: in the "
@@ -1880,10 +1881,10 @@ class TestStoredEvidence(unittest.TestCase):
                       f"({' / '.join(f'{x:.1f}' for x in eng_sl)} ms per 1,000) \u2014 within {d_cb} ms per 1,000 "
                       f"of the whole-call CacheBlend slope over the same two p points in the timing sweep "
                       f"({cb_vals} ms: {' / '.join(f'{x:.1f}' for x in cb_f)} ms per 1,000); the differences are "
-                      f"taken from the unrounded slopes", norm)
+                      f"taken from the stored summary means before display rounding", norm)
         self.assertIn(f"The whole-call ProphetKV slope over those two points is {' / '.join(f'{x:.1f}' for x in pk_f)} "
-                      f"ms per 1,000, {d_pk} ms above the engine `_partial_forward` slope (also from the "
-                      f"unrounded slopes) \u2014 the Stage I + selection cost does not depend on p, so the two "
+                      f"ms per 1,000, {d_pk} ms above the engine `_partial_forward` slope (also computed before "
+                      f"display rounding) \u2014 the Stage I + selection cost does not depend on p, so the two "
                       f"come from separate runs (the timing sweep and this breakdown)", norm)
         self.assertIn(f"Most of the Stage II drop from p = 0.2 to p = 0.02 is MLP ({sh['mlp']} % of the "
                       f"{' / '.join(f'{x:.2f}' for x in tot_drop)} ms replica drop); attention is {sh['attention']} %, "
@@ -1930,6 +1931,14 @@ class TestStoredEvidence(unittest.TestCase):
         # convention sentence: the replica sample ranges are a listed exception
         self.assertIn("the Stage II breakdown replica sample ranges (min\u2013max of the stored per-call "
                       "samples)", norm)
+        sp0 = _load("stage_profile_0.5b_example0.json")
+        self.assertEqual(("summary" in sp0, "query_pass_ms" in sp0), (False, True))
+        self.assertEqual((f"{min(sp0['query_pass_ms']):.1f}", f"{max(sp0['query_pass_ms']):.1f}",
+                          f"{min(sp0['stage2_ms']):.1f}", f"{max(sp0['stage2_ms']):.1f}"),
+                         ("11.6", "14.9", "49.6", "58.5"))
+        self.assertIn("has Stage I 11.6\u201314.9 ms and Stage II 49.6\u201358.5 ms", norm)
+        self.assertIn("the 0.5B stage-profile ranges quoted for `stage_profile_0.5b_example0.json` "
+                      "(min\u2013max of its raw per-call arrays; the file has no summary fields)", norm)
         # README
         att3 = " / ".join(f"{new[t]['summary']['attention']['mean_ms']:.2f}" for t in tags)
         tot3 = " / ".join(f"{new[t]['replica_total']['mean_ms']:.2f}" for t in tags)
@@ -2574,9 +2583,11 @@ class TestStoredEvidence(unittest.TestCase):
         d05c = max(abs(100 * (data[t][0]["0.05"]["chunks"]["mean_ms"] / data[t][0]["0.1"]["chunks"]["mean_ms"] - 1))
                    for t in tags)
         self.assertEqual((f"{ceil1(d05f):.1f}", f"{ceil1(d05c):.1f}"), ("1.6", "2.8"))
-        rel = lambda t, k: abs(100 * (data[t][0]["0.05"][k]["mean_ms"] / data[t][0]["0.1"][k]["mean_ms"] - 1))
-        self.assertEqual((max(tags, key=lambda t: rel(t, "full")),
-                          max(tags, key=lambda t: rel(t, "chunks"))), ("3b", "3b"))
+        def rel(t, k, p):
+            return abs(100 * (data[t][0][p][k]["mean_ms"] / data[t][0]["0.1"][k]["mean_ms"] - 1))
+        for p in ("0.02", "0.05"):
+            self.assertEqual((max(tags, key=lambda t: rel(t, "full", p)),
+                              max(tags, key=lambda t: rel(t, "chunks", p))), ("3b", "3b"), p)
         self.assertIn(f"The full prefill of the p = 0.02 run matches the earlier p = 0.1 run within "
                       f"{ceil1(dfull):.1f} % ({fv}) and the chunk prefill within {ceil1(dchunk):.1f} % ({cv} ms); "
                       f"the p = 0.05 run's full prefill is within {ceil1(d05f):.1f} % and its chunk prefill "
@@ -3237,9 +3248,11 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertNotIn("probes' speedup ratios", text)
 
     def test_quoted_bench_commands_parse(self):
-        """Every quoted bench command in FINDINGS names a dataset and parses
-        with the script's own argparse (braces like {0.5B,1.5B,3B} are shell
-        expansions)."""
+        """Every quoted bench invocation in FINDINGS parses with the script's
+        own argparse: dataset-taking scripts name --dataset; shell braces like
+        {0.5B,1.5B,3B} expand to the three Qwen2.5 sizes and no literal brace
+        reaches the parser; the one flag reference to bench/agreement.py
+        (a library with no CLI) only keeps --reference."""
         import importlib
         import re
         import shlex
@@ -3262,15 +3275,28 @@ class TestStoredEvidence(unittest.TestCase):
         cmds = [seg for seg in re.findall(r"`([^`]+)`", text)
                 if re.match(r"^bench/[A-Za-z0-9_]+\.py \S", seg)]
         self.assertGreaterEqual(len(cmds), 16)
+        models_seen = set()
+        models_list_seen = set()
+        n_expanded = 0
         for seg in cmds:
             script = seg.split()[0]
             mod = script[len("bench/"):-len(".py")]
             fn = getattr(importlib.import_module(f"bench.{mod}"), "parse_args", None)
             if fn is None:
                 self.assertEqual(mod, "agreement")
-            for c in expand(seg):
+            cs = expand(seg)
+            if "{" in seg:
+                self.assertGreater(len(cs), 1, seg)
+            for c in cs:
+                self.assertNotIn("{", c)
+                self.assertNotIn("}", c)
+                n_expanded += 1
                 argv = shlex.split(c)
                 self.assertEqual(argv[0], script)
+                if "--model" in argv:
+                    models_seen.add(argv[argv.index("--model") + 1])
+                if "--models" in argv:
+                    models_list_seen.add(argv[argv.index("--models") + 1])
                 if fn is None:
                     self.assertIn("--reference", argv, c)
                     continue
@@ -3288,6 +3314,12 @@ class TestStoredEvidence(unittest.TestCase):
                         self.fail(f"{c}: parse_args exited {e.code}")
                 finally:
                     sys.argv = old
+        self.assertEqual(models_seen, {"Qwen/Qwen2.5-0.5B-Instruct",
+                                       "Qwen/Qwen2.5-1.5B-Instruct",
+                                       "Qwen/Qwen2.5-3B-Instruct"})
+        self.assertEqual(models_list_seen, {
+            "Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct"})
+        self.assertGreaterEqual(n_expanded, 40)
 
     def test_masked_attn_scaling_tables_match_json(self):
         """Masked-attention scaling probe: grid tables, real-mask table,
@@ -3586,7 +3618,7 @@ class TestStoredEvidence(unittest.TestCase):
               f"paid per model since the head shape differs; the real-mask shapes reuse grid shapes, "
               f"so their first call is warm.  The engine passes q as a non-contiguous [H, R, D] view "
               f"(after `_qkv`'s transpose and `apply_rope`); timing the op with that layout "
-              f"(`bench/masked_attn_q_layout.py --models Qwen/Qwen2.5-{{0.5B,1.5B,3B}}-Instruct --out "
+              f"(`bench/masked_attn_q_layout.py --models Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct --out "
               f"bench/results/masked_attn_q_layout.json`; `bench/results/masked_attn_q_layout.json`) "
               f"differs from contiguous q by at most 0.01 ms per layer and gives `torch.equal` "
               f"outputs, so the remainder above is not a q-layout effect.")
@@ -3654,7 +3686,8 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(f"{max(diffs):.2f}", "0.01")
         self.assertEqual(diffs.count(0.01), 2)
         self.assertIn("timing the op with that layout (`bench/masked_attn_q_layout.py --models "
-                      "Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --out bench/results/masked_attn_q_layout.json`; "
+                      "Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct --out "
+                      "bench/results/masked_attn_q_layout.json`; "
                       "`bench/results/masked_attn_q_layout.json`) differs from contiguous q by at most "
                       "0.01 ms per layer and gives `torch.equal` outputs", norm)
 
