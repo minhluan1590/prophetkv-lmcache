@@ -2680,6 +2680,66 @@ relative position of a selected token: ProphetKV 0.682, CacheBlend 0.555, so
 on this subset ProphetKV's query-attention rule leans towards later context
 tokens while HKVD's V-deviation leans earlier.
 
+**Position bias of the selection rules across settings: ProphetKV's
+fused-alpha top-p set sits late in the context everywhere; CacheBlend's HKVD
+set is near uniform at p = 0.02** (`bench/mask_position.py --models
+Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --n 10 --start 0 --p
+0.02,0.2 --layouts raw,chat --out bench/results/mask_position_musique.json`
+and the same with `--dataset ../ref/cacheblend-ref/inputs/wikimqa_s.json
+--out bench/results/mask_position_wikimqa.json`; 3 models × 10 examples × 2
+layouts × 2 p × 2 rules per dataset, selections taken from the engine's own
+`prophetkv` / `cacheblend` calls, no timing recorded). `rel_pos` is the mean
+selected index / C (the `bench/overlap.py` metric; uniform expectation (C −
+1) / (2C) = 0.500); `allow_frac` is the mean density of the Stage II mask,
+against the uniform-spread expectation for the same |T|.
+
+Mean relative selected position over the 10 examples (uniform 0.500; PKV
+below = ProphetKV, CB = CacheBlend):
+
+| model | dataset | layout | p = 0.02 PKV | p = 0.02 CB | p = 0.2 PKV | p = 0.2 CB |
+|---|---|---|---:|---:|---:|---:|
+| 0.5B | Musique | raw | 0.726 | 0.520 | 0.685 | 0.552 |
+| 0.5B | Musique | chat | 0.754 | 0.506 | 0.665 | 0.549 |
+| 1.5B | Musique | raw | 0.582 | 0.496 | 0.644 | 0.550 |
+| 1.5B | Musique | chat | 0.622 | 0.486 | 0.617 | 0.547 |
+| 3B | Musique | raw | 0.550 | 0.550 | 0.623 | 0.592 |
+| 3B | Musique | chat | 0.573 | 0.521 | 0.595 | 0.581 |
+| 0.5B | WikiMQA | raw | 0.736 | 0.509 | 0.675 | 0.544 |
+| 0.5B | WikiMQA | chat | 0.725 | 0.499 | 0.635 | 0.542 |
+| 1.5B | WikiMQA | raw | 0.586 | 0.502 | 0.634 | 0.568 |
+| 1.5B | WikiMQA | chat | 0.609 | 0.493 | 0.603 | 0.561 |
+| 3B | WikiMQA | raw | 0.540 | 0.536 | 0.612 | 0.579 |
+| 3B | WikiMQA | chat | 0.558 | 0.521 | 0.581 | 0.569 |
+
+Mean Stage II mask density `allow_frac` (the uniform column is the
+expectation for a uniformly spread subset of the same size; it is the same
+for both rules):
+
+| model | dataset | layout | p = 0.02 PKV | p = 0.02 CB | uniform | p = 0.2 PKV | p = 0.2 CB | uniform |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| 0.5B | Musique | raw | 0.796 | 0.649 | 0.634 | 0.692 | 0.564 | 0.515 |
+| 0.5B | Musique | chat | 0.788 | 0.578 | 0.573 | 0.668 | 0.555 | 0.507 |
+| 1.5B | Musique | raw | 0.693 | 0.631 | 0.634 | 0.652 | 0.562 | 0.515 |
+| 1.5B | Musique | chat | 0.676 | 0.561 | 0.573 | 0.622 | 0.553 | 0.507 |
+| 3B | Musique | raw | 0.670 | 0.670 | 0.634 | 0.632 | 0.603 | 0.515 |
+| 3B | Musique | chat | 0.634 | 0.590 | 0.573 | 0.600 | 0.587 | 0.507 |
+| 0.5B | WikiMQA | raw | 0.802 | 0.638 | 0.631 | 0.682 | 0.557 | 0.514 |
+| 0.5B | WikiMQA | chat | 0.763 | 0.572 | 0.573 | 0.639 | 0.548 | 0.507 |
+| 1.5B | WikiMQA | raw | 0.694 | 0.633 | 0.631 | 0.643 | 0.580 | 0.514 |
+| 1.5B | WikiMQA | chat | 0.665 | 0.568 | 0.573 | 0.608 | 0.567 | 0.507 |
+| 3B | WikiMQA | raw | 0.660 | 0.657 | 0.631 | 0.622 | 0.590 | 0.514 |
+| 3B | WikiMQA | chat | 0.622 | 0.591 | 0.573 | 0.586 | 0.574 | 0.507 |
+
+Reading:
+
+* ProphetKV's fused-alpha top-p set leans late in all 24 setting cells (3 models × 2 datasets × 2 layouts × 2 p): rel_pos 0.540–0.754 against the uniform 0.500, and the upper-half share 0.559–0.782 against 0.500. All 10 examples sit above 0.500 in 22 of the 24 cells; the two exceptions are 3B WikiMQA at p = 0.02 (9 of 10 in raw and chat, the lowest example 0.469).
+* The lean is largest at 0.5B and smaller at larger models: at p = 0.02 the cell range is 0.725–0.754 / 0.582–0.622 / 0.540–0.573 at 0.5B / 1.5B / 3B; at p = 0.2, 0.635–0.685 / 0.603–0.644 / 0.581–0.623. Dataset and layout do not reverse it: raw → chat shifts rel_pos by at most 0.041 with mixed sign (0.5B Musique p = 0.02 raw 0.726 → chat 0.754; 1.5B Musique p = 0.02 raw 0.582 → chat 0.622; 0.5B WikiMQA p = 0.2 raw 0.675 → chat 0.635), and WikiMQA gives the same order as Musique.
+* CacheBlend's HKVD set behaves differently: at p = 0.02 it is near uniform (rel_pos 0.486–0.550; no cell has all 10 examples above 0.500), and at p = 0.2 it is mildly late in every cell (0.542–0.592; all 10 examples above 0.500 in all 12 cells), far short of ProphetKV's lean.
+* The Stage II mask density follows the position lean. For ProphetKV, allow_frac exceeds the uniform-spread expectation at every cell: at p = 0.02 by +0.029 (3B WikiMQA raw, 0.660 against 0.631) to +0.215 (0.5B Musique chat, 0.788 against 0.573), and at p = 0.2 by +0.079 to +0.177. For CacheBlend at p = 0.02 the difference stays within ±0.036 of the expectation (−0.012 at 1.5B Musique chat to +0.036 at 3B Musique raw), and it is +0.041 to +0.088 at p = 0.2.
+* Cross-checks. Raw example 0 is the masked-attention scaling probe's example, and its six ProphetKV (model, p) selections reproduce the stored real-mask entries exactly: mean selected position 4,477.6 / 3,617.2 / 3,339.4 at p = 0.02 and 4,189.7 / 4,075.1 / 3,928.3 at p = 0.2, allow_frac 0.8101 / 0.7067 / 0.6733 and 0.7036 / 0.6854 / 0.6620 (`masked_attn_scaling.json`). On the first 10 Musique examples at 0.5B, raw, p = 0.2 the mean rel_pos is 0.6855 (ProphetKV) / 0.5519 (CacheBlend), matching the stored 30-example indices (`musique_0.5b_n30_p02_indices.json`) over the same first 10 examples and agreeing with its 30-example means (0.682 / 0.555, the overlap paragraph above).
+* Scope: 10 examples per cell from example 0 (Musique 0–9; WikiMQA 0–9), one GPU, deterministic selections (no timing recorded, no repeats); C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), Q 15–54; the uniform columns are exact expectations for a uniformly spread subset of the same size, not measured baselines; rel_pos and allow_frac describe which tokens are selected and say nothing by themselves about answer quality.
+
 **Anomaly study — first-token logit probe, Qwen2.5-3B-Instruct, Musique
 n=150, p=0.2, raw layout** (`bench/results/first_token_3b_n150_p02.json`,
 `bench/first_token_probe.py`; paired tables from

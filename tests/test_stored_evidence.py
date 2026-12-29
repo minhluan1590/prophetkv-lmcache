@@ -3271,7 +3271,8 @@ class TestStoredEvidence(unittest.TestCase):
 
         dataset_cmds = {"timing", "run_eval", "first_token_probe", "full_vs_hf",
                         "stage_profile", "stage2_breakdown", "stage1_breakdown",
-                        "stage1_alt_attention", "stage1_lse_split", "masked_attn_scaling"}
+                        "stage1_alt_attention", "stage1_lse_split", "masked_attn_scaling",
+                        "mask_position"}
         cmds = [seg for seg in re.findall(r"`([^`]+)`", text)
                 if re.match(r"^bench/[A-Za-z0-9_]+\.py \S", seg)]
         self.assertGreaterEqual(len(cmds), 16)
@@ -3933,6 +3934,252 @@ class TestStoredEvidence(unittest.TestCase):
               f"switch would be only for p \u2264 0.05 at 0.5B.")
         self.assertIn(rp, readme)
 
+
+    def test_mask_position_tables_match_json(self):
+        """Selection-position probe across models, datasets, layouts and p:
+        tables, reading bullets, README sentence and cross-checks from the
+        two stored JSONs (real masks in masked_attn_scaling.json, stored
+        30-example indices)."""
+        from bench.mask_position import summarize
+        from prophetkv.scoring import top_p_count
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        data = {}
+        for name, fname in (("Musique", "mask_position_musique.json"),
+                            ("WikiMQA", "mask_position_wikimqa.json")):
+            d = _load(fname)
+            data[name] = d
+            self.assertEqual(d["tool"], "bench/mask_position.py")
+            self.assertEqual((d["n"], d["start"], d["p"], d["layouts"], d["check_layer"], d["rules"]),
+                             (10, 0, [0.02, 0.2], ["raw", "chat"], 1, ["prophetkv", "cacheblend"]))
+            self.assertEqual((d["torch"], d["gpu"]),
+                             ("2.12.1+cu130", "NVIDIA GeForce RTX 5080 Laptop GPU"))
+            self.assertTrue(d["dataset"].endswith(
+                "musique_s.json" if name == "Musique" else "wikimqa_s.json"))
+            self.assertEqual(sorted(d["models"]), ["0.5B", "1.5B", "3B"])
+            for tag in ("0.5B", "1.5B", "3B"):
+                m = d["models"][tag]
+                self.assertEqual(m["model"], f"Qwen/Qwen2.5-{tag}-Instruct")
+                self.assertEqual(m["num_layers"], {"0.5B": 24, "1.5B": 28, "3B": 36}[tag])
+                self.assertEqual(len(m["examples"]), 20)
+                for layout in ("raw", "chat"):
+                    exs = [e for e in m["examples"] if e["layout"] == layout]
+                    self.assertEqual([e["index"] for e in exs], list(range(10)))
+                    for e in exs:
+                        for rule in ("prophetkv", "cacheblend"):
+                            for pk in ("0.02", "0.2"):
+                                s = e["picks"][rule][pk]
+                                n = s["selected"]
+                                self.assertEqual(n, top_p_count(e["C"], float(pk)))
+                                self.assertEqual(s["uniform_rel_pos"],
+                                                 round((e["C"] - 1) / (2 * e["C"]), 6))
+                                self.assertEqual(s["uniform_upper_half"],
+                                                 round((e["C"] // 2) / e["C"], 6))
+                                ua = (n * (e["C"] + 1) / 2.0 + e["Q"] * (e["C"] + 1)
+                                      + e["Q"] * (e["Q"] - 1) // 2) / ((n + e["Q"]) * (e["C"] + e["Q"]))
+                                self.assertEqual(s["uniform_allow_frac"], round(ua, 6))
+                self.assertEqual(m["summary"], summarize(m["examples"], ["raw", "chat"], [0.02, 0.2]))
+            ref = [(e["layout"], e["index"], e["C"], e["Q"]) for e in d["models"]["0.5B"]["examples"]]
+            for tag in ("1.5B", "3B"):
+                self.assertEqual([(e["layout"], e["index"], e["C"], e["Q"])
+                                  for e in d["models"][tag]["examples"]], ref)
+        M = ["0.5B", "1.5B", "3B"]
+        L = ["raw", "chat"]
+        P = ["0.02", "0.2"]
+
+        def S(ds, tag, layout, rule, pk):
+            return data[ds]["models"][tag]["summary"][layout][rule][pk]
+
+        for ds in ("Musique", "WikiMQA"):
+            for tag in M:
+                for layout in L:
+                    rel = [S(ds, tag, layout, r, pk)["rel_pos"] for pk in P for r in ("prophetkv", "cacheblend")]
+                    row = f"| {tag} | {ds} | {layout} | " + " | ".join(f"{x:.3f}" for x in rel) + " |"
+                    self.assertEqual(text.count(row + "\n"), 1, row)
+                    al = [S(ds, tag, layout, "prophetkv", "0.02")["allow_frac"],
+                          S(ds, tag, layout, "cacheblend", "0.02")["allow_frac"],
+                          S(ds, tag, layout, "prophetkv", "0.02")["uniform_allow_frac"],
+                          S(ds, tag, layout, "prophetkv", "0.2")["allow_frac"],
+                          S(ds, tag, layout, "cacheblend", "0.2")["allow_frac"],
+                          S(ds, tag, layout, "prophetkv", "0.2")["uniform_allow_frac"]]
+                    row2 = f"| {tag} | {ds} | {layout} | " + " | ".join(f"{x:.3f}" for x in al) + " |"
+                    self.assertEqual(text.count(row2 + "\n"), 1, row2)
+                    self.assertEqual(S(ds, tag, layout, "prophetkv", "0.02")["uniform_allow_frac"],
+                                     S(ds, tag, layout, "cacheblend", "0.02")["uniform_allow_frac"])
+                    self.assertEqual(S(ds, tag, layout, "prophetkv", "0.2")["uniform_allow_frac"],
+                                     S(ds, tag, layout, "cacheblend", "0.2")["uniform_allow_frac"])
+        tiny = "Position bias of the selection rules across settings: ProphetKV's fused-alpha top-p set sits late in the context everywhere; CacheBlend's HKVD set is near uniform at p = 0.02"
+        self.assertEqual(norm.count(tiny), 1)
+        pkv_rel = [S(ds, t, l, "prophetkv", pk)["rel_pos"] for ds in data for t in M for l in L for pk in P]
+        pkv_up = [S(ds, t, l, "prophetkv", pk)["upper_half"] for ds in data for t in M for l in L for pk in P]
+        self.assertEqual((f"{min(pkv_rel):.3f}", f"{max(pkv_rel):.3f}"), ("0.540", "0.754"))
+        self.assertEqual((f"{min(pkv_up):.3f}", f"{max(pkv_up):.3f}"), ("0.559", "0.782"))
+
+        def above(rule, pk):
+            cells_all, odd = 0, []
+            for ds in data:
+                for t in M:
+                    for l in L:
+                        vals = [e["picks"][rule][pk]["rel_pos"] for e in data[ds]["models"][t]["examples"]
+                                if e["layout"] == l]
+                        c = sum(1 for v in vals if v > 0.5)
+                        if c == len(vals):
+                            cells_all += 1
+                        else:
+                            odd.append((ds, t, l, c, min(vals)))
+            return cells_all, odd
+
+        pk02_all, pk02_odd = above("prophetkv", "0.02")
+        pk2_all, _ = above("prophetkv", "0.2")
+        cb02_all, _ = above("cacheblend", "0.02")
+        cb2_all, _ = above("cacheblend", "0.2")
+        self.assertEqual((pk02_all, pk2_all, cb02_all, cb2_all), (10, 12, 0, 12))
+        self.assertEqual([(o[0], o[1], o[2], o[3]) for o in pk02_odd],
+                         [("WikiMQA", "3B", "raw", 9), ("WikiMQA", "3B", "chat", 9)])
+        min_wiki_3b = min(o[4] for o in pk02_odd)
+        self.assertEqual(f"{min_wiki_3b:.3f}", "0.469")
+
+        def mr(tag, pk):
+            v = [S(ds, tag, l, "prophetkv", pk)["rel_pos"] for ds in data for l in L]
+            return min(v), max(v)
+
+        ranges_p02 = " / ".join(f"{mr(t, '0.02')[0]:.3f}–{mr(t, '0.02')[1]:.3f}" for t in M)
+        ranges_p2 = " / ".join(f"{mr(t, '0.2')[0]:.3f}–{mr(t, '0.2')[1]:.3f}" for t in M)
+        self.assertEqual(ranges_p02, "0.725–0.754 / 0.582–0.622 / 0.540–0.573")
+        self.assertEqual(ranges_p2, "0.635–0.685 / 0.603–0.644 / 0.581–0.623")
+        diffs = [S(ds, t, "chat", "prophetkv", pk)["rel_pos"] - S(ds, t, "raw", "prophetkv", pk)["rel_pos"]
+                 for ds in data for t in M for pk in P]
+        max_abs = max(abs(x) for x in diffs)
+        self.assertEqual(f"{max_abs:.3f}", "0.041")
+        self.assertLess(min(diffs), 0)
+        self.assertGreater(max(diffs), 0)
+        self.assertEqual((f"{S('Musique', '0.5B', 'raw', 'prophetkv', '0.02')['rel_pos']:.3f}",
+                          f"{S('Musique', '0.5B', 'chat', 'prophetkv', '0.02')['rel_pos']:.3f}",
+                          f"{S('Musique', '1.5B', 'raw', 'prophetkv', '0.02')['rel_pos']:.3f}",
+                          f"{S('Musique', '1.5B', 'chat', 'prophetkv', '0.02')['rel_pos']:.3f}",
+                          f"{S('WikiMQA', '0.5B', 'raw', 'prophetkv', '0.2')['rel_pos']:.3f}",
+                          f"{S('WikiMQA', '0.5B', 'chat', 'prophetkv', '0.2')['rel_pos']:.3f}"),
+                         ("0.726", "0.754", "0.582", "0.622", "0.675", "0.635"))
+
+        def delta(ds, tag, layout, rule, pk):
+            x = S(ds, tag, layout, rule, pk)
+            return x["allow_frac"] - x["uniform_allow_frac"]
+
+        def js(x):
+            return f"{x:+.3f}".replace("-", "\u2212")
+
+        pk_allow_02 = [delta(ds, t, l, "prophetkv", "0.02") for ds in data for t in M for l in L]
+        pk_allow_2 = [delta(ds, t, l, "prophetkv", "0.2") for ds in data for t in M for l in L]
+        cb_allow_02 = [delta(ds, t, l, "cacheblend", "0.02") for ds in data for t in M for l in L]
+        cb_allow_2 = [delta(ds, t, l, "cacheblend", "0.2") for ds in data for t in M for l in L]
+        self.assertEqual((js(min(pk_allow_02)), js(max(pk_allow_02))), ("+0.029", "+0.215"))
+        self.assertEqual((js(min(pk_allow_2)), js(max(pk_allow_2))), ("+0.079", "+0.177"))
+        self.assertEqual((js(min(cb_allow_02)), js(max(cb_allow_02))), ("−0.012", "+0.036"))
+        self.assertEqual((js(min(cb_allow_2)), js(max(cb_allow_2))), ("+0.041", "+0.088"))
+        cb02 = [S(ds, t, l, "cacheblend", "0.02")["rel_pos"] for ds in data for t in M for l in L]
+        cb2 = [S(ds, t, l, "cacheblend", "0.2")["rel_pos"] for ds in data for t in M for l in L]
+        self.assertEqual((f"{min(cb02):.3f}", f"{max(cb02):.3f}", f"{min(cb2):.3f}", f"{max(cb2):.3f}"),
+                         ("0.486", "0.550", "0.542", "0.592"))
+        b1 = (
+            f"ProphetKV's fused-alpha top-p set leans late in all 24 setting cells (3 models × 2 datasets × 2 "
+            f"layouts × 2 p): rel_pos {min(pkv_rel):.3f}–{max(pkv_rel):.3f} against the uniform 0.500, and the "
+            f"upper-half share {min(pkv_up):.3f}–{max(pkv_up):.3f} against 0.500. All 10 examples sit above 0.500 "
+            f"in {pk02_all + pk2_all} of the 24 cells; the two exceptions are 3B WikiMQA at p = 0.02 (9 of 10 in raw "
+            f"and chat, the lowest example {min_wiki_3b:.3f}).")
+        self.assertIn(b1, norm)
+        b2 = (
+            f"The lean is largest at 0.5B and smaller at larger models: at p = 0.02 the cell range is {ranges_p02} at "
+            f"0.5B / 1.5B / 3B; at p = 0.2, {ranges_p2}. Dataset and layout do not reverse it: raw → chat shifts "
+            f"rel_pos by at most {max_abs:.3f} with mixed sign (0.5B Musique p = 0.02 raw 0.726 → chat 0.754; 1.5B "
+            f"Musique p = 0.02 raw 0.582 → chat 0.622; 0.5B WikiMQA p = 0.2 raw 0.675 → chat 0.635), and WikiMQA "
+            f"gives the same order as Musique.")
+        self.assertIn(b2, norm)
+        b3 = (
+            f"CacheBlend's HKVD set behaves differently: at p = 0.02 it is near uniform (rel_pos {min(cb02):.3f}–"
+            f"{max(cb02):.3f}; no cell has all 10 examples above 0.500), and at p = 0.2 it is mildly late in every "
+            f"cell ({min(cb2):.3f}–{max(cb2):.3f}; all 10 examples above 0.500 in all 12 cells), far short of "
+            f"ProphetKV's lean.")
+        self.assertIn(b3, norm)
+        self.assertEqual((f"{S('WikiMQA', '3B', 'raw', 'prophetkv', '0.02')['allow_frac']:.3f}",
+                          f"{S('WikiMQA', '3B', 'raw', 'prophetkv', '0.02')['uniform_allow_frac']:.3f}",
+                          f"{S('Musique', '0.5B', 'chat', 'prophetkv', '0.02')['allow_frac']:.3f}",
+                          f"{S('Musique', '0.5B', 'chat', 'prophetkv', '0.02')['uniform_allow_frac']:.3f}",
+                          js(delta('Musique', '1.5B', 'chat', 'cacheblend', '0.02')),
+                          js(delta('Musique', '3B', 'raw', 'cacheblend', '0.02'))),
+                         ("0.660", "0.631", "0.788", "0.573", "−0.012", "+0.036"))
+        b4 = (
+            f"The Stage II mask density follows the position lean. For ProphetKV, allow_frac exceeds the "
+            f"uniform-spread expectation at every cell: at p = 0.02 by {js(min(pk_allow_02))} (3B WikiMQA raw, 0.660 "
+            f"against 0.631) to {js(max(pk_allow_02))} (0.5B Musique chat, 0.788 against 0.573), and at p = 0.2 by "
+            f"{js(min(pk_allow_2))} to {js(max(pk_allow_2))}. For CacheBlend at p = 0.02 the difference stays within "
+            f"±0.036 of the expectation (−0.012 at 1.5B Musique chat to +0.036 at 3B Musique raw), and it is +0.041 "
+            f"to +0.088 at p = 0.2.")
+        self.assertIn(b4, norm)
+        ms = _load("masked_attn_scaling.json")
+        pos = {"0.02": [], "0.2": []}
+        afs = {"0.02": [], "0.2": []}
+        for tag in M:
+            rm = {r["p"]: r for r in ms["models"][tag]["real_masks"]}
+            ex0 = [e for e in data["Musique"]["models"][tag]["examples"]
+                   if e["index"] == 0 and e["layout"] == "raw"][0]
+            for pk in P:
+                s = ex0["picks"]["prophetkv"][pk]
+                r = rm[float(pk)]
+                self.assertEqual((s["mean_pos"], s["selected"], ex0["C"]),
+                                 (r["mean_selected_pos"], r["n_selected"], r["C"]))
+                self.assertEqual(f"{s['allow_frac']:.4f}", f"{r['allow_frac']:.4f}")
+                pos[pk].append(f"{s['mean_pos']:,.1f}")
+                afs[pk].append(f"{s['allow_frac']:.4f}")
+        self.assertEqual(" / ".join(pos["0.02"]) + " at p = 0.02 and " + " / ".join(pos["0.2"]) + " at p = 0.2",
+                         "4,477.6 / 3,617.2 / 3,339.4 at p = 0.02 and 4,189.7 / 4,075.1 / 3,928.3 at p = 0.2")
+        self.assertEqual(" / ".join(afs["0.02"]) + " and " + " / ".join(afs["0.2"]),
+                         "0.8101 / 0.7067 / 0.6733 and 0.7036 / 0.6854 / 0.6620")
+        ov = _load("musique_0.5b_n30_p02_indices.json")
+
+        def mrp(idxs, C):
+            return sum(idxs) / (len(idxs) * C)
+
+        f10 = {m: round(sum(mrp(e["modes"][m]["selected_indices"], e["C"]) for e in ov["examples"][:10]) / 10, 4)
+               for m in ("prophetkv", "cacheblend")}
+        f30 = {m: round(sum(mrp(e["modes"][m]["selected_indices"], e["C"]) for e in ov["examples"]) / 30, 3)
+               for m in ("prophetkv", "cacheblend")}
+        self.assertEqual(f10, {"prophetkv": S("Musique", "0.5B", "raw", "prophetkv", "0.2")["rel_pos"],
+                               "cacheblend": S("Musique", "0.5B", "raw", "cacheblend", "0.2")["rel_pos"]})
+        self.assertEqual((f10["prophetkv"], f10["cacheblend"], f30["prophetkv"], f30["cacheblend"]),
+                         (0.6855, 0.5519, 0.682, 0.555))
+        b5 = (
+            f"Cross-checks. Raw example 0 is the masked-attention scaling probe's example, and its six ProphetKV "
+            f"(model, p) selections reproduce the stored real-mask entries exactly: mean selected position "
+            f"{' / '.join(pos['0.02'])} at p = 0.02 and {' / '.join(pos['0.2'])} at p = 0.2, allow_frac "
+            f"{' / '.join(afs['0.02'])} and {' / '.join(afs['0.2'])} (`masked_attn_scaling.json`). On the first 10 "
+            f"Musique examples at 0.5B, raw, p = 0.2 the mean rel_pos is {f10['prophetkv']:.4f} (ProphetKV) / "
+            f"{f10['cacheblend']:.4f} (CacheBlend), matching the stored 30-example indices "
+            f"(`musique_0.5b_n30_p02_indices.json`) over the same first 10 examples and agreeing with its 30-example "
+            f"means (0.682 / 0.555, the overlap paragraph above).")
+        self.assertIn(b5, norm)
+        b6 = ("* Scope: 10 examples per cell from example 0 (Musique 0–9; WikiMQA 0–9), one GPU, deterministic "
+              "selections (no timing recorded, no repeats); C varies 5,746–6,005 (Musique) and 5,660–6,748 (WikiMQA), "
+              "Q 15–54; the uniform columns are exact expectations for a uniformly spread subset of the same size, "
+              "not measured baselines; rel_pos and allow_frac describe which tokens are selected and say nothing by "
+              "themselves about answer quality.")
+        self.assertIn(b6, norm)
+        mus_c = [e["C"] for e in data["Musique"]["models"]["0.5B"]["examples"]]
+        wik_c = [e["C"] for e in data["WikiMQA"]["models"]["0.5B"]["examples"]]
+        qs = [e["Q"] for d in data.values() for e in d["models"]["0.5B"]["examples"]]
+        self.assertEqual((min(mus_c), max(mus_c), min(wik_c), max(wik_c), min(qs), max(qs)),
+                         (5746, 6005, 5660, 6748, 15, 54))
+        rp = (
+            f"Selection positions across settings (`bench/mask_position.py`: 3 models × Musique / WikiMQA × raw / "
+            f"chat × p = 0.02, 0.2, 10 examples each; `mask_position_musique.json`, `mask_position_wikimqa.json`) "
+            f"show ProphetKV's fused-alpha top-p set leaning late in the context in every setting (mean relative "
+            f"position {min(pkv_rel):.3f}–{max(pkv_rel):.3f} against 0.500 uniform), most at 0.5B "
+            f"({mr('0.5B', '0.02')[0]:.3f}–{mr('0.5B', '0.02')[1]:.3f} at p = 0.02) and least at 3B "
+            f"({mr('3B', '0.02')[0]:.3f}–{mr('3B', '0.02')[1]:.3f}), while CacheBlend's HKVD set is near uniform at "
+            f"p = 0.02 ({min(cb02):.3f}–{max(cb02):.3f}) and mildly late at p = 0.2 ({min(cb2):.3f}–{max(cb2):.3f}); "
+            f"ProphetKV's Stage II mask is therefore denser than a uniform sample of the same size (allow_frac "
+            f"{js(min(pk_allow_02))} to {js(max(pk_allow_02))} above the uniform-spread expectation at p = 0.02).")
+        self.assertIn(rp, readme)
 
 if __name__ == "__main__":
     unittest.main()

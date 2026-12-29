@@ -322,6 +322,7 @@ Reproduce any table (per-mode means, paired differences, standard errors, t and 
 Selection-set overlap between the two rules is reported by `bench/overlap.py`
 on a result written with `--store-indices` (0.5B, 30 examples: mean Jaccard
 0.266, containment 0.419; FINDINGS §4).
+Selection positions across settings (`bench/mask_position.py`: 3 models × Musique / WikiMQA × raw / chat × p = 0.02, 0.2, 10 examples each; `mask_position_musique.json`, `mask_position_wikimqa.json`) show ProphetKV's fused-alpha top-p set leaning late in the context in every setting (mean relative position 0.540–0.754 against 0.500 uniform), most at 0.5B (0.725–0.754 at p = 0.02) and least at 3B (0.540–0.573), while CacheBlend's HKVD set is near uniform at p = 0.02 (0.486–0.550) and mildly late at p = 0.2 (0.542–0.592); ProphetKV's Stage II mask is therefore denser than a uniform sample of the same size (allow_frac +0.029 to +0.215 above the uniform-spread expectation at p = 0.02).
 
 How to read the 3B Musique row (paired over the same 150 examples):
 
