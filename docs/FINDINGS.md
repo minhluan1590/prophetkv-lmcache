@@ -2733,7 +2733,7 @@ Reading:
 * Scope: one example, one GPU, 20 repeats, loaded session; the auto and default runs of a pair are back to back in the same session.
 
 **Forced-kernel pairs on the current engine at 0.5B, p = 0.05 and p = 0.1: the
-crossover replicates in a second loaded-profile session, and auto lands on
+crossover replicates in another loaded-profile session, and auto lands on
 the kernel the row-adaptive rule names** (`bench/timing.py --model
 Qwen/Qwen2.5-0.5B-Instruct --dataset ../ref/cacheblend-ref/inputs/musique_s.json
 --n 1 --start 0 --modes full,cacheblend,prophetkv --warmups 2 --repeats 20 --p
@@ -2741,7 +2741,7 @@ Qwen/Qwen2.5-0.5B-Instruct --dataset ../ref/cacheblend-ref/inputs/musique_s.json
 `bench/results/timing_0.5b_n1_p{0.05,0.1}_kernel_{cudnn,default,auto}.json`;
 Musique example 0, C = 6,005, Q = 45, R = 345 / 645 rows, 20 samples per mode;
 at each p the three runs went cudnn, default, auto back to back).
-`--masked-attention cudnn` forces the cuDNN kernel on every shape
+`--masked-attention cudnn` tries the cuDNN kernel on every shape
 (`masked_attention="cudnn"`, added for this check): after the row-adaptive
 switch `auto` takes the default kernel at p = 0.05 (R = 345 ≤ 400) and cuDNN
 at p = 0.1, so the cuDNN path at R = 345 can only be timed with the kernel
@@ -2784,14 +2784,22 @@ Reading:
 * In break-even terms (`R* = chunks / (full − mode)`): at p = 0.05 cuDNN
   1.52 / 1.65 and default 1.52 / 1.65 queries (default − cuDNN +0.002 /
   −0.009); at p = 0.1 cuDNN 1.63 / 1.81 and default 1.68 / 1.86 (+0.051 /
-  +0.056) (CacheBlend / ProphetKV) — the same directions as the round-43
-  set-1 pairs.
+  +0.056) (CacheBlend / ProphetKV).  Three of the four signs match the
+  round-43 set-1 pairs (default − cuDNN there: −0.002 / −0.005 at p = 0.05,
+  +0.056 / +0.055 at p = 0.1); the fourth, p = 0.05 CacheBlend, is +0.002
+  here against −0.002 there (1.5233 against 1.5208; 1.5248 against 1.5272),
+  a 0.005-query swing around zero.
 * Scope: one example (Musique example 0), one GPU, 20 repeats after 2
   warm-ups per mode; at each p the three runs are same-session and back to
   back in the order cudnn, default, auto; the session is the loaded profile
   (full 155.63–157.20 ms), so absolute times do not compare with round 35's
   ~115 ms session; `--masked-attention cudnn` is a forced kernel path added
-  for this comparison (the engine default `auto` is unchanged).
+  for this comparison (the engine default `auto` is unchanged).  The JSONs
+  predate the `cudnn_masked`, `timestamp` and `loadavg` fields that
+  `bench/timing.py` now records; that the `cudnn` rows ran on the cuDNN path
+  is shown by their times (at p = 0.1, 4.14 / 3.72 ms faster than the default
+  row) and by the peak memory, which matches the kernel each row names
+  (1175.1 / 1183.9 MB for `cudnn`, 1178.5 / 1190.3 MB for `default`).
 
 **Break-even query count on the default kernel: the row-adaptive switch lowers
 it at the 0.5B shapes it covers; outside them the default kernel raises it**

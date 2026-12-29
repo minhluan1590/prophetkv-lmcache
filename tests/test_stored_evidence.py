@@ -6232,19 +6232,52 @@ class TestStoredEvidence(unittest.TestCase):
               f"{pk['0.05'][0]:.1f} MB with cuDNN forced). At p = 0.1 auto matches the cuDNN run (difference from cuDNN: CacheBlend {fm(a01['cacheblend'])} ms, "
               f"ProphetKV {fm(a01['prophetkv'])} ms; peak {pk['0.1'][2]:.1f} MB, the cuDNN value, against {pk['0.1'][1]:.1f} MB on the default path).")
         self.assertIn(b4, norm)
+        # round-43 set-1 pairs: the same-session 0.5B n = 1 runs at p = 0.05 /
+        # 0.1 (pre-switch auto = cuDNN path) against the default-kernel runs.
+        # The "three of the four signs" claim is recomputed from those stored
+        # files, not taken from round 43's prose.
+        R43 = {}
+        for p in ("0.05", "0.1"):
+            for which, ma in (("auto", "auto"), ("default_attn", "default")):
+                d43 = _load(f"timing_0.5b_n1_p{p}_{which}.json")
+                self.assertEqual((d43["model"], d43["n"], d43["start"], d43["warmups"],
+                                  d43["repeats"], d43["p"], d43["masked_attention"]),
+                                 ("Qwen/Qwen2.5-0.5B-Instruct", 1, 0, 2, 20, float(p), ma))
+                s43 = d43["summary"]
+                R43[(p, which)] = {m: s43["chunks"]["mean_ms"] / (s43["full"]["mean_ms"] - s43[m]["mean_ms"])
+                                   for m in ("cacheblend", "prophetkv")}
+        r43d = {p: [R43[(p, "default_attn")][m] - R43[(p, "auto")][m] for m in ("cacheblend", "prophetkv")]
+                for p in ("0.05", "0.1")}
+        self.assertEqual([((rd[p][i] > 0) == (r43d[p][i] > 0)) for p in ("0.05", "0.1") for i in (0, 1)].count(True), 3)
+        self.assertEqual([fm(r43d[p][i], 3) for p in ("0.05", "0.1") for i in (0, 1)],
+                         ["\u22120.002", "\u22120.005", "+0.056", "+0.055"])
+        swing = rd["0.05"][0] - r43d["0.05"][0]
+        self.assertEqual(f"{swing:.3f}", "0.005")
+        self.assertEqual((f"{rr[('0.05', 'default', 'cacheblend')]:.4f}", f"{rr[('0.05', 'cudnn', 'cacheblend')]:.4f}",
+                          f"{R43[('0.05', 'default_attn')]['cacheblend']:.4f}", f"{R43[('0.05', 'auto')]['cacheblend']:.4f}"),
+                         ("1.5233", "1.5208", "1.5248", "1.5272"))
         b5 = (f"In break-even terms (`R* = chunks / (full − mode)`): at p = 0.05 cuDNN {rstar('0.05', 'cudnn', 'cacheblend'):.2f} / "
               f"{rstar('0.05', 'cudnn', 'prophetkv'):.2f} and default {rstar('0.05', 'default', 'cacheblend'):.2f} / "
               f"{rstar('0.05', 'default', 'prophetkv'):.2f} queries (default − cuDNN {fm(rd['0.05'][0], 3)} / {fm(rd['0.05'][1], 3)}); at p = 0.1 cuDNN "
               f"{rstar('0.1', 'cudnn', 'cacheblend'):.2f} / {rstar('0.1', 'cudnn', 'prophetkv'):.2f} and default "
               f"{rstar('0.1', 'default', 'cacheblend'):.2f} / {rstar('0.1', 'default', 'prophetkv'):.2f} "
-              f"({fm(rd['0.1'][0], 3)} / {fm(rd['0.1'][1], 3)}) (CacheBlend / ProphetKV) — the same directions as the round-43 set-1 pairs.")
+              f"({fm(rd['0.1'][0], 3)} / {fm(rd['0.1'][1], 3)}) (CacheBlend / ProphetKV). Three of the four signs match the round-43 set-1 pairs "
+              f"(default − cuDNN there: {fm(r43d['0.05'][0], 3)} / {fm(r43d['0.05'][1], 3)} at p = 0.05, "
+              f"{fm(r43d['0.1'][0], 3)} / {fm(r43d['0.1'][1], 3)} at p = 0.1); the fourth, p = 0.05 CacheBlend, is "
+              f"{fm(rd['0.05'][0], 3)} here against {fm(r43d['0.05'][0], 3)} there "
+              f"({rr[('0.05', 'default', 'cacheblend')]:.4f} against {rr[('0.05', 'cudnn', 'cacheblend')]:.4f}; "
+              f"{R43[('0.05', 'default_attn')]['cacheblend']:.4f} against {R43[('0.05', 'auto')]['cacheblend']:.4f}), "
+              f"a {swing:.3f}-query swing around zero.")
         self.assertIn(b5, norm)
+        self.assertIn("`--masked-attention cudnn` tries the cuDNN kernel on every shape", norm)
         b6 = ("Scope: one example (Musique example 0), one GPU, 20 repeats after 2 warm-ups per mode; at each p the three runs are same-session and back "
               "to back in the order cudnn, default, auto; the session is the loaded profile (full 155.63–157.20 ms), so absolute times do not compare "
               "with round 35's ~115 ms session; `--masked-attention cudnn` is a forced kernel path added for this comparison (the engine default "
-              "`auto` is unchanged).")
+              "`auto` is unchanged). The JSONs predate the `cudnn_masked`, `timestamp` and `loadavg` fields that `bench/timing.py` now records; that "
+              "the `cudnn` rows ran on the cuDNN path is shown by their times (at p = 0.1, 4.14 / 3.72 ms faster than the default row) and by the "
+              "peak memory, which matches the kernel each row names (1175.1 / 1183.9 MB for `cudnn`, 1178.5 / 1190.3 MB for `default`).")
         self.assertIn(b6, norm)
-        rdme = ("With the kernel forced (`--masked-attention cudnn`), a second loaded-profile session (full 155.6–157.2 ms) replicates the crossover: "
+        rdme = ("With the kernel forced (`--masked-attention cudnn`), another loaded-profile session (full 155.6–157.2 ms) replicates the crossover: "
                 "the default kernel is faster by 0.55 / 1.33 ms at p = 0.05 (R = 345) and cuDNN is faster by 4.14 / 3.72 ms at p = 0.1 (R = 645), "
                 "with `auto` matching the default run at p = 0.05 and the cuDNN run at p = 0.1; the normal-speed re-check (~115 ms session) is still "
                 "open (FINDINGS §4).")
@@ -6252,7 +6285,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("| 23 | forcing the cuDNN masked-attention kernel | not stated | `masked_attention=\"cudnn\"` tries cuDNN on CUDA at every shape, "
                       "skipping the row-adaptive default-kernel exception; `auto` and `default` are unchanged; `bench/timing.py --masked-attention cudnn` |",
                       dec)
-        self.assertIn("replicated with the kernel forced in a second loaded-profile session (full 155.6–157.2 ms): default faster by 0.55 / 1.33 ms at "
+        self.assertIn("replicated with the kernel forced in another loaded-profile session (full 155.6–157.2 ms): default faster by 0.55 / 1.33 ms at "
                       "R = 345, cuDNN faster by 4.14 / 3.72 ms at R = 645, auto on the expected kernel at both (FINDINGS §4) |", dec)
 
 if __name__ == "__main__":
