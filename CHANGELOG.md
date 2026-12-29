@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-29
 
+- `ecf53ff` docs: test count 495
+- `1b24484` docs: forced-kernel pair results (0.5B p = 0.05 / 0.1) — FINDINGS section, README sentence, DECISIONS row 23, stored-evidence test
+- `1661a26` bench: forced-kernel timing pairs on the current engine at 0.5B p = 0.05 and p = 0.1
+- `d22e3c9` engine: masked_attention="cudnn" forces the cuDNN kernel at every shape; timing CLI gains --masked-attention cudnn
+- `2de08cd` docs: fold round-44 fresh-eyes review (wording, stray paren, probe summary/C-Q/heading pins)
+- `cfdb0a0` docs: refresh CHANGELOG snapshot (392 commits, through 9eab353)
 - `9eab353` docs: test count 493
 - `8e5f17b` docs: paired p-curve steps over all three samples (90 per cell) — FINDINGS section, README sentence, stored-evidence test
 - `56bb99c` bench: paired-step results over examples 0–89 (mask_position_rise_paired90.json)
