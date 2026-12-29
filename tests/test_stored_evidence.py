@@ -4249,5 +4249,123 @@ class TestStoredEvidence(unittest.TestCase):
             f"{js(min(pk_allow_02))} to {js(max(pk_allow_02))} above the uniform-spread expectation at p = 0.02).")
         self.assertIn(rp, readme)
 
+    def test_row_adaptive_kernel_switch_matches_json(self):
+        """Row-adaptive masked-attention switch: same-session timing JSONs
+        after the change vs --masked-attention default, the round 35/36
+        back-to-back differences, FINDINGS section, README sentences and
+        DECISIONS row."""
+        from prophetkv.hf_engine import (DEFAULT_KERNEL_HEADS, DEFAULT_KERNEL_ROWS_MAX,
+                                         prefer_default_kernel)
+        from bench.timing import sample_stats
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        dec = " ".join((ROOT / "docs" / "DECISIONS.md").read_text().split())
+        rows_n = {"0.02": 165, "0.05": 345, "0.1": 645}
+        self.assertEqual((DEFAULT_KERNEL_HEADS, DEFAULT_KERNEL_ROWS_MAX), ((14, 2, 64), 400))
+        self.assertTrue(rows_n["0.05"] <= DEFAULT_KERNEL_ROWS_MAX < rows_n["0.1"])
+        d = {}
+        for p in ("0.02", "0.05", "0.1"):
+            rs = _load(f"timing_0.5b_n1_p{p}_auto_rowswitch.json")
+            df = _load(f"timing_0.5b_n1_p{p}_default_ref.json")
+            d[p] = (rs, df)
+            for x, mask in ((rs, "auto"), (df, "default")):
+                self.assertEqual((x["model"], x["n"], x["start"], x["warmups"], x["repeats"],
+                                  x["masked_attention"], x["layout"], x["softmax_domain"]),
+                                 ("Qwen/Qwen2.5-0.5B-Instruct", 1, 0, 2, 20, mask, "raw", "context"))
+                self.assertEqual(x["p"], float(p))
+                self.assertEqual((x["examples"][0]["C"], x["examples"][0]["Q"]), (6005, 45))
+                for m in ("full", "cacheblend", "prophetkv"):
+                    xs = x["examples"][0]["modes"][m]["samples_ms"]
+                    self.assertEqual(len(xs), 20)
+                    self.assertEqual(x["summary"][m]["mean_ms"], round(sample_stats(xs)["mean"], 2))
+            self.assertEqual(prefer_default_kernel(14, 2, 64, rows_n[p]),
+                             rows_n[p] <= DEFAULT_KERNEL_ROWS_MAX)
+            for key, label in ((0, "auto after the switch"), (1, "`--masked-attention default`")):
+                s = d[p][key]["summary"]
+                row = (f"| {p} | {rows_n[p]} | {label} | {s['full']['mean_ms']:.2f} | "
+                       f"{s['cacheblend']['mean_ms']:.2f} | {s['prophetkv']['mean_ms']:.2f} | "
+                       f"{s['prophetkv']['mean_peak_mb']:.1f} |")
+                self.assertEqual(text.count(row + "\n"), 1, row)
+
+        def fm(x):
+            return f"{x:+.2f}".replace("-", "\u2212")
+
+        diffs = {p: {k: round(d[p][0]["summary"][k]["mean_ms"] - d[p][1]["summary"][k]["mean_ms"], 2)
+                     for k in ("full", "cacheblend", "prophetkv", "chunks")} for p in d}
+        self.assertEqual(diffs["0.02"], {"full": -0.57, "cacheblend": -0.06, "prophetkv": -0.71, "chunks": -1.72})
+        self.assertEqual(diffs["0.05"], {"full": -0.57, "cacheblend": -0.15, "prophetkv": -0.22, "chunks": -0.85})
+        self.assertEqual(diffs["0.1"], {"full": -0.49, "cacheblend": -4.29, "prophetkv": -3.31, "chunks": -1.51})
+        pk = {p: tuple(d[p][k]["summary"]["prophetkv"]["mean_peak_mb"] for k in (0, 1)) for p in d}
+        old = {p: (_load(f"timing_0.5b_n1_p{p}_auto.json")["summary"]["prophetkv"]["mean_peak_mb"],
+                   _load(f"timing_0.5b_n1_p{p}_default_attn.json")["summary"]["prophetkv"]["mean_peak_mb"])
+               for p in d}
+        self.assertEqual((pk["0.02"], pk["0.05"], pk["0.1"]),
+                         ((1171.0, 1171.0), (1178.5, 1178.5), (1183.9, 1190.3)))
+        self.assertEqual(old, {"0.02": (1169.3, 1171.0), "0.05": (1175.1, 1178.5),
+                               "0.1": (1183.9, 1190.3)})
+        # p = 0.02 / 0.05: auto lands on the default path (same peak); p = 0.1: cuDNN side
+        self.assertEqual(pk["0.02"][0], old["0.02"][1])
+        self.assertEqual(pk["0.05"][0], old["0.05"][1])
+        self.assertEqual(pk["0.1"][0], old["0.1"][0])
+        self.assertNotEqual(pk["0.02"][0], old["0.02"][0])
+        # round 35/36 back-to-back differences old default - old auto (ms)
+        ref = {"0.02": ("-3.46", "-3.70"), "0.05": ("-0.85", "-0.96"), "0.1": ("+4.32", "+3.49")}
+        for p in ("0.02", "0.05", "0.1"):
+            oa = _load(f"timing_0.5b_n1_p{p}_auto.json")["summary"]
+            od = _load(f"timing_0.5b_n1_p{p}_default_attn.json")["summary"]
+            self.assertEqual((f"{od['cacheblend']['mean_ms'] - oa['cacheblend']['mean_ms']:+.2f}",
+                              f"{od['prophetkv']['mean_ms'] - oa['prophetkv']['mean_ms']:+.2f}"), ref[p])
+        head = ("Row-adaptive kernel in the engine: masked_attention=\"auto\" uses the default SDPA kernel for "
+                "the 0.5B head shape at R ≤ 400 rows")
+        self.assertEqual(norm.count(head), 1)
+        d02, d05, d1 = diffs["0.02"], diffs["0.05"], diffs["0.1"]
+        b1 = (
+            f"At R = 165 (p = 0.02) and R = 345 (p = 0.05) the post-change auto run lands on the same-session "
+            f"default-kernel run: CacheBlend {fm(d02['cacheblend'])} / {fm(d05['cacheblend'])} ms, ProphetKV "
+            f"{fm(d02['prophetkv'])} / {fm(d05['prophetkv'])} ms, while the controls are also lower in the auto "
+            f"pair (full {fm(d02['full'])} / {fm(d05['full'])} ms, chunk prefill {fm(d02['chunks'])} / "
+            f"{fm(d05['chunks'])} ms: the auto run went first and the session drifted slightly), and the ProphetKV "
+            f"peak matches the default path ({pk['0.02'][0]:.1f} / {pk['0.05'][0]:.1f} MB against "
+            f"{old['0.02'][0]:.1f} / {old['0.05'][0]:.1f} MB when cuDNN ran the op at these shapes in rounds 35 / "
+            f"36). So auto now takes the default kernel at both shapes.")
+        self.assertIn(b1, norm)
+        b2 = (
+            f"At R = 645 (p = 0.1) the post-change auto run is {-d1['cacheblend']:.2f} ms (CacheBlend) and "
+            f"{-d1['prophetkv']:.2f} ms (ProphetKV) faster than the same-session default run "
+            f"({d['0.1'][0]['summary']['cacheblend']['mean_ms']:.2f} vs "
+            f"{d['0.1'][1]['summary']['cacheblend']['mean_ms']:.2f}; "
+            f"{d['0.1'][0]['summary']['prophetkv']['mean_ms']:.2f} vs "
+            f"{d['0.1'][1]['summary']['prophetkv']['mean_ms']:.2f} ms) and peaks at {pk['0.1'][0]:.1f} instead of "
+            f"{pk['0.1'][1]:.1f} MB: cuDNN is still taken, with the same gap as round 36's back-to-back pair at "
+            f"this shape (4.32 / 3.49 ms).")
+        self.assertIn(b2, norm)
+        b3 = (
+            f"The expected gain is the one measured back-to-back in rounds 35–36: default faster by 3.46 / 3.70 ms "
+            f"at p = 0.02 (normal session) and 0.85 / 0.96 ms at p = 0.05; this session was loaded, so its "
+            f"absolute times do not measure the gain. Nothing changes for R > 400 or for the 1.5B / 3B head shapes "
+            f"(cuDNN faster at every measured shape); the threshold 400 sits between the measured default win at "
+            f"345 rows and the cuDNN win at 645 rows.")
+        self.assertIn(b3, norm)
+        self.assertIn("* Scope: one example, one GPU, 20 repeats, loaded session; the auto and default runs of a "
+                      "pair are back to back in the same session.", norm)
+        self.assertIn("Since the row-adaptive change, `masked_attention=\"auto\"` uses the default SDPA kernel "
+                      "instead for the 0.5B head shape at R ≤ 400 rows (FINDINGS §4).", readme)
+        self.assertIn("The engine applies that rule: `prefer_default_kernel` in `prophetkv/hf_engine.py` sends "
+                      "`masked_attention=\"auto\"` to the default kernel for the 0.5B head shape (14, 2, 64) at "
+                      "R ≤ 400 rows; after the change, auto matches same-session `--masked-attention default` "
+                      "runs at p = 0.02 and p = 0.05 and stays on cuDNN at p = 0.1 "
+                      "(`timing_0.5b_n1_p{0.02,0.05,0.1}_auto_rowswitch.json` against `..._default_ref.json`).",
+                      readme)
+        self.assertIn("| 22 | masked Stage II kernel at small row counts |", dec)
+        self.assertIn("from row 22 `\"auto\"` uses the default kernel instead on the 0.5B head shape at R ≤ 400 "
+                      "rows", dec)
+        self.assertIn("default faster by 3.46 / 3.70 ms at R = 165 (p = 0.02), 0.85 / 0.96 ms at R = 345 "
+                      "(p = 0.05); cuDNN faster by 4.32 / 3.49 ms at R = 645 (p = 0.1) and 11.57 ms at R = 1,246 "
+                      "(p = 0.2)", dec)
+        n3c = _load("timing_0.5b_n3_cudnn_r20.json")["summary"]["prophetkv"]["mean_ms"]
+        n3d = _load("timing_0.5b_n3_default_attn.json")["summary"]["prophetkv"]["mean_ms"]
+        self.assertEqual((f"{n3c:.2f}", f"{n3d - n3c:.2f}"), ("45.07", "11.57"))
+
 if __name__ == "__main__":
     unittest.main()

@@ -2676,6 +2676,42 @@ shapes showed no default-kernel win at any measured shape.
 * Scope: one example, one GPU, 20 repeats, loaded machine; relative numbers
 inside this session.
 
+**Row-adaptive kernel in the engine: masked_attention="auto" uses the default
+SDPA kernel for the 0.5B head shape at R ≤ 400 rows**
+(`prophetkv/hf_engine.py`: `prefer_default_kernel(num_heads, num_kv_heads,
+head_dim, rows)` is True when the head shape is (14, 2, 64) — Qwen2.5-0.5B —
+and rows ≤ 400 (`DEFAULT_KERNEL_HEADS`, `DEFAULT_KERNEL_ROWS_MAX`);
+`_cudnn_masked_usable` consults it; `masked_attention="default"` still
+forces the default kernel everywhere). After the change, timed on GPU:
+`bench/timing.py --model Qwen/Qwen2.5-0.5B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p 0.02 --out
+bench/results/timing_0.5b_n1_p0.02_auto_rowswitch.json` and the same at `--p
+0.05` / `--p 0.1` (`timing_0.5b_n1_p0.05_auto_rowswitch.json`,
+`timing_0.5b_n1_p0.1_auto_rowswitch.json`), each paired with the
+same-session `--masked-attention default` run
+(`timing_0.5b_n1_p0.02_default_ref.json`,
+`timing_0.5b_n1_p0.05_default_ref.json`,
+`timing_0.5b_n1_p0.1_default_ref.json`); Musique example 0, C = 6,005, Q =
+45, 20 samples per mode, loaded session (full ≈ 157 ms against ≈ 116 ms in
+round 35). Mean ms per mode:
+
+| p | rows R | run | full ms | CacheBlend ms | ProphetKV ms | ProphetKV peak MB |
+|---:|---:|---|---:|---:|---:|---:|
+| 0.02 | 165 | auto after the switch | 157.16 | 22.37 | 29.79 | 1171.0 |
+| 0.02 | 165 | `--masked-attention default` | 157.73 | 22.43 | 30.50 | 1171.0 |
+| 0.05 | 345 | auto after the switch | 157.84 | 28.98 | 39.26 | 1178.5 |
+| 0.05 | 345 | `--masked-attention default` | 158.41 | 29.13 | 39.48 | 1178.5 |
+| 0.1 | 645 | auto after the switch | 158.29 | 38.03 | 48.84 | 1183.9 |
+| 0.1 | 645 | `--masked-attention default` | 158.78 | 42.32 | 52.15 | 1190.3 |
+
+Reading:
+
+* At R = 165 (p = 0.02) and R = 345 (p = 0.05) the post-change auto run lands on the same-session default-kernel run: CacheBlend −0.06 / −0.15 ms, ProphetKV −0.71 / −0.22 ms, while the controls are also lower in the auto pair (full −0.57 / −0.57 ms, chunk prefill −1.72 / −0.85 ms: the auto run went first and the session drifted slightly), and the ProphetKV peak matches the default path (1171.0 / 1178.5 MB against 1169.3 / 1175.1 MB when cuDNN ran the op at these shapes in rounds 35 / 36). So auto now takes the default kernel at both shapes.
+* At R = 645 (p = 0.1) the post-change auto run is 4.29 ms (CacheBlend) and 3.31 ms (ProphetKV) faster than the same-session default run (38.03 vs 42.32; 48.84 vs 52.15 ms) and peaks at 1183.9 instead of 1190.3 MB: cuDNN is still taken, with the same gap as round 36's back-to-back pair at this shape (4.32 / 3.49 ms).
+* The expected gain is the one measured back-to-back in rounds 35–36: default faster by 3.46 / 3.70 ms at p = 0.02 (normal session) and 0.85 / 0.96 ms at p = 0.05; this session was loaded, so its absolute times do not measure the gain. Nothing changes for R > 400 or for the 1.5B / 3B head shapes (cuDNN faster at every measured shape); the threshold 400 sits between the measured default win at 345 rows and the cuDNN win at 645 rows.
+* Scope: one example, one GPU, 20 repeats, loaded session; the auto and default runs of a pair are back to back in the same session.
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment
