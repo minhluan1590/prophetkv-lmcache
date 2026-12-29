@@ -1,0 +1,185 @@
+{
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "index": 0,
+ "C": 6005,
+ "Q": 45,
+ "p": 0.02,
+ "warmups": 2,
+ "repeats": 10,
+ "softmax_domain": "context",
+ "masked_attention": "auto",
+ "torch": "2.12.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "n_selected": 120,
+ "n_layers": 36,
+ "replica_logits_equal": true,
+ "replica_max_abs_diff": 0.0,
+ "segments": [
+  "setup",
+  "qkv_rope",
+  "kv_scatter",
+  "attention",
+  "o_proj",
+  "mlp",
+  "lm_head"
+ ],
+ "timing": "torch.cuda.Event at each stage boundary inside a replica of _partial_forward; stage ms summed over the layers per call",
+ "summary": {
+  "setup": {
+   "mean_ms": 0.44,
+   "median_ms": 0.42,
+   "p90_ms": 0.48
+  },
+  "qkv_rope": {
+   "mean_ms": 3.29,
+   "median_ms": 3.29,
+   "p90_ms": 3.31
+  },
+  "kv_scatter": {
+   "mean_ms": 1.77,
+   "median_ms": 1.77,
+   "p90_ms": 1.78
+  },
+  "attention": {
+   "mean_ms": 15.88,
+   "median_ms": 15.9,
+   "p90_ms": 15.92
+  },
+  "o_proj": {
+   "mean_ms": 1.14,
+   "median_ms": 1.14,
+   "p90_ms": 1.15
+  },
+  "mlp": {
+   "mean_ms": 14.74,
+   "median_ms": 14.73,
+   "p90_ms": 14.78
+  },
+  "lm_head": {
+   "mean_ms": 0.76,
+   "median_ms": 0.76,
+   "p90_ms": 0.76
+  }
+ },
+ "replica_total": {
+  "mean_ms": 38.02,
+  "median_ms": 38.04,
+  "p90_ms": 38.1
+ },
+ "engine_partial": {
+  "mean_ms": 37.41,
+  "median_ms": 37.52,
+  "p90_ms": 37.58
+ },
+ "samples_ms": {
+  "setup": [
+   0.41,
+   0.41,
+   0.41,
+   0.4,
+   0.45,
+   0.42,
+   0.4,
+   0.44,
+   0.46,
+   0.61
+  ],
+  "qkv_rope": [
+   3.27,
+   3.29,
+   3.29,
+   3.29,
+   3.3,
+   3.3,
+   3.28,
+   3.31,
+   3.31,
+   3.31
+  ],
+  "kv_scatter": [
+   1.77,
+   1.77,
+   1.77,
+   1.77,
+   1.78,
+   1.77,
+   1.77,
+   1.77,
+   1.77,
+   1.78
+  ],
+  "attention": [
+   15.71,
+   15.91,
+   15.9,
+   15.94,
+   15.9,
+   15.89,
+   15.87,
+   15.89,
+   15.88,
+   15.92
+  ],
+  "o_proj": [
+   1.12,
+   1.14,
+   1.13,
+   1.15,
+   1.15,
+   1.14,
+   1.12,
+   1.14,
+   1.14,
+   1.14
+  ],
+  "mlp": [
+   14.59,
+   14.74,
+   14.77,
+   14.74,
+   14.73,
+   14.73,
+   14.71,
+   14.73,
+   14.73,
+   14.93
+  ],
+  "lm_head": [
+   0.76,
+   0.76,
+   0.76,
+   0.76,
+   0.76,
+   0.76,
+   0.76,
+   0.76,
+   0.76,
+   0.76
+  ]
+ },
+ "replica_total_samples_ms": [
+  37.63,
+  38.03,
+  38.04,
+  38.04,
+  38.06,
+  38.0,
+  37.9,
+  38.04,
+  38.04,
+  38.44
+ ],
+ "engine_partial_samples_ms": [
+  36.33,
+  37.51,
+  37.54,
+  37.46,
+  37.48,
+  37.61,
+  37.44,
+  37.57,
+  37.53,
+  37.58
+ ]
+}
