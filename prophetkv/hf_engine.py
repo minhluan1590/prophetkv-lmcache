@@ -13,9 +13,10 @@ The engine only needs the standard Llama/Qwen2-style module names:
 ``post_attention_layernorm``, ``mlp``; ``model.model.embed_tokens``;
 ``model.model.rotary_emb``; ``model.model.norm``; ``model.lm_head``.
 Optional per-head projection norms ``self_attn.q_norm`` / ``k_norm`` (Qwen3,
-Gemma3) are applied on the ``[rows, heads, head_dim]`` view before RoPE, as
-the model's own attention does; ``tests/test_engine_qwen3.py`` covers that
-family on a tiny Qwen3 model.
+or a Gemma3 block whose config has full-attention layers only) are applied
+on the ``[rows, heads, head_dim]`` view before RoPE, as the model's own
+attention does; ``tests/test_engine_qwen3.py`` covers that family on a tiny
+Qwen3 model.
 
 Only full-attention models are supported: a config whose ``layer_types``
 list names a sliding-window layer (Gemma2 / Gemma3, a Qwen2 config with
@@ -120,7 +121,12 @@ class BlendEngine:
         # it is set (Mistral, unless sliding_window=None).
         layer_types = getattr(self.config, "layer_types", None)
         if layer_types is not None:
-            other = sorted({str(t) for t in layer_types if t != "full_attention"})
+            if (not isinstance(layer_types, (list, tuple)) or not layer_types
+                    or not all(isinstance(t, str) for t in layer_types)):
+                raise ValueError(
+                    f"layer_types must be a non-empty list of strings, got {layer_types!r}"
+                )
+            other = sorted({t for t in layer_types if t != "full_attention"})
             if other:
                 raise ValueError(
                     "BlendEngine implements full causal attention only; the model's "
@@ -288,9 +294,9 @@ class BlendEngine:
         ``k`` and ``v`` ``[Hkv, R, d]`` (pre-RoPE).
 
         Some attention blocks normalise the projections per head before RoPE
-        (``q_norm`` / ``k_norm``: Qwen3, Gemma3, ...).  When the block has
-        them, they run on the ``[R, heads, d]`` view exactly as in the
-        model's own ``forward`` (Qwen3: ``q_norm(q_proj(x).view(...))``).
+        (``q_norm`` / ``k_norm``: Qwen3, or a full-attention Gemma3).  When
+        the block has them, they run on the ``[R, heads, d]`` view exactly as
+        in the model's own ``forward`` (Qwen3: ``q_norm(q_proj(x).view(...))``).
         """
         attn = layer.self_attn
         r = x.shape[0]

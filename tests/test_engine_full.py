@@ -129,6 +129,13 @@ class EngineFullMaskTest(unittest.TestCase):
         self.assertTrue(torch.allclose(p1["logits"], _plain_logits(model, torch.cat([CTX, QUERY])),
                                        atol=1e-5))
 
+    def test_malformed_layer_types_are_refused(self):
+        for bad in ([], ["full_attention", 3], "full_attention", {"full_attention": 1}):
+            model = make_model()
+            model.config.layer_types = bad
+            with self.assertRaisesRegex(ValueError, "layer_types must be a non-empty list of strings"):
+                BlendEngine(model)
+
     def test_gemma2_layer_types_are_refused(self):
         torch.manual_seed(0)
         model = Gemma2ForCausalLM(Gemma2Config(

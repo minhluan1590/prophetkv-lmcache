@@ -39,7 +39,8 @@ model; they write their evidence to `bench/results/*.json`.
   `model.lm_head`.
 
 Optional per-head projection norms `self_attn.q_norm` / `k_norm` (Qwen3,
-Gemma3) are applied on the `[rows, heads, head_dim]` view before RoPE.
+or a Gemma3 block whose config has full-attention layers only) are applied
+on the `[rows, heads, head_dim]` view before RoPE.
 
 To add a family, write a tiny random config of it (a few layers, small
 hidden size) and copy the invariant set from `tests/test_engine_qwen3.py`:
