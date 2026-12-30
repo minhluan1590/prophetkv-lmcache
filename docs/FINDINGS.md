@@ -2083,7 +2083,17 @@ file has no summary fields); the masked-attention scaling scope note
 Chunk prefill (`chunk_kv` + `assemble_context`), one per document set and
 shared by the reuse modes: 0.5B 141.5 ms mean (median 141.6, p90 144.5),
 peak 1,277 MB; 1.5B 368.7 ms (368.3, 374.2), peak 3,429 MB; 3B 724.7 ms
-(719.5, 741.0), peak 6,595 MB.
+(719.5, 741.0), peak 6,595 MB.  Correction (round 56): these three peak
+values are means over the three stored examples, and `bench/timing.py`
+counted the previous example's context KV in the chunk-peak reading of
+examples 1 and 2 (the context tensors stayed bound while the next example's
+chunk prefill was timed; the mode peaks are not affected).  Example 0 is
+clean: 1,236.9 / 3,331.1 / 6,460.8 MB; subtracting the previous example's
+context KV (70.37 / 164.20 / 211.11 MiB after C = 6,005 and 68.24 / 159.22 /
+204.71 MiB after C = 5,823 at 0.5B / 1.5B / 3B) from examples 1 and 2 gives
+1,231 / 3,321 / 6,456 MB.  The chunk timings themselves are unaffected; the
+script now drops the context KV before each example's chunk timing
+(`tests/test_timing_run.py`).
 
 Reading:
 

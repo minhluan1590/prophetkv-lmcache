@@ -1188,7 +1188,7 @@ class TestStoredEvidence(unittest.TestCase):
         files = {"Qwen2.5-0.5B": "timing_0.5b_n3_cudnn_r20.json",
                  "Qwen2.5-1.5B": "timing_1.5b_n3_cudnn.json",
                  "Qwen2.5-3B": "timing_3b_n3_cudnn.json"}
-        mu, chunks = {}, {}
+        mu, chunks, fixed = {}, {}, {}
         for short, fn in files.items():
             d = _load(fn)
             self.assertEqual((d["warmups"], d["repeats"], d["n"], d["start"], d["p"],
@@ -1229,6 +1229,28 @@ class TestStoredEvidence(unittest.TestCase):
                               f"{h1(cst['p90'])}), peak {cpeak:,.0f} MB", norm)
             mu[short] = {m: d["summary"][m]["mean_ms"] for m in names}
             chunks[short] = ch["mean_ms"]
+            # round-56 correction: examples 1 and 2 counted the previous
+            # example's context KV in chunks_peak_mb; subtract its size
+            # (K and V, L layers, 2 kv heads, head_dim, bf16) from the stored
+            # rounded peak
+            L, hd = {"Qwen2.5-0.5B": (24, 64), "Qwen2.5-1.5B": (28, 128),
+                     "Qwen2.5-3B": (36, 128)}[short]
+            ctx_mib = lambda C: L * 2 * 2 * C * hd * 2 / (1024 * 1024)
+            exs = d["examples"]
+            corr = [exs[0]["chunks_peak_mb"],
+                    exs[1]["chunks_peak_mb"] - ctx_mib(exs[0]["C"]),
+                    exs[2]["chunks_peak_mb"] - ctx_mib(exs[1]["C"])]
+            fixed[short] = {"ctx": (ctx_mib(exs[0]["C"]), ctx_mib(exs[1]["C"])),
+                            "ex0": exs[0]["chunks_peak_mb"], "mean": sum(corr) / 3}
+        c05, c15, c3 = (fixed[s] for s in ("Qwen2.5-0.5B", "Qwen2.5-1.5B", "Qwen2.5-3B"))
+        self.assertIn(
+            f"Example 0 is clean: {c05['ex0']:,.1f} / {c15['ex0']:,.1f} / {c3['ex0']:,.1f} MB; subtracting the "
+            f"previous example's context KV ({c05['ctx'][0]:.2f} / {c15['ctx'][0]:.2f} / {c3['ctx'][0]:.2f} MiB "
+            f"after C = 6,005 and {c05['ctx'][1]:.2f} / {c15['ctx'][1]:.2f} / {c3['ctx'][1]:.2f} MiB after "
+            f"C = 5,823 at 0.5B / 1.5B / 3B) from examples 1 and 2 gives {c05['mean']:,.0f} / "
+            f"{c15['mean']:,.0f} / {c3['mean']:,.0f} MB.", norm)
+        self.assertEqual((f"{c05['mean']:,.0f}", f"{c15['mean']:,.0f}", f"{c3['mean']:,.0f}"),
+                         ("1,231", "3,321", "6,456"))
         order = ("Qwen2.5-0.5B", "Qwen2.5-1.5B", "Qwen2.5-3B")
         rev = order[::-1]
         def seq(fn):
