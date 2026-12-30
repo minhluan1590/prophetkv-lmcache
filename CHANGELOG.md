@@ -7,6 +7,12 @@ listed yet.
 
 ## 2026-12-30
 
+- `ba106f1` docs: test count 558 in README and CONTRIBUTING
+- `c0a3b9d` docs: FINDINGS re-measured chunk peaks (1,229 / 3,321 / 6,455 MB) + stored-evidence test
+- `21b7418` fix: timing.run reads the dataset before the model; parse_modes refuses empty segments
+- `1d58b70` fix: layer_types must be a non-empty list of strings; Gemma3 docstrings say full-attention only
+- `e93b8ae` results: n=3 chunk-peak re-measure after the timing.py fix (0.5B / 1.5B / 3B)
+- `94cb33b` docs: refresh CHANGELOG snapshot (473 commits, through 510cfa8)
 - `510cfa8` docs: test count 555 in README and CONTRIBUTING
 - `1003ca0` docs: FINDINGS correction — n=3 chunk-peak means counted the previous example's context KV
 - `8a09d7d` fix: bench audit — timing.py chunk-peak leak, run_eval/timing argument validation, bare-string answers
