@@ -2893,8 +2893,9 @@ full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.02,0.05,0.1}
 24 layers; stored 1-minute load average at run start 4.49–8.13, full
 prefill 153.39–155.42 ms against the normal-speed 114.35 ms (1.34–1.36×,
 still the loaded profile).  Paired default-minus-cuDNN difference per p
-(means; difference of the two runs' stored sample medians in parentheses)
-and the cuDNN / default ratio:
+(means; difference of the two runs' per-example mode medians,
+`examples[0].modes.<rule>.median_ms`, in parentheses) and the cuDNN /
+default ratio:
 
 | p | selected | cuDNN CB / PKV ms | default CB / PKV ms | difference CB / PKV ms | median diff CB / PKV | ratio CB / PKV |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -2916,9 +2917,9 @@ Reading:
   (full 115.80 / 116.43 ms); round 36, a loaded session too (full
   155.62–156.64 ms), gave −0.85 / −0.96 at p = 0.05 and +4.32 / +3.49 at
   p = 0.1.  This session agrees with those signs at all three p.  The
-  post-switch check of round 38 at p = 0.02 (`auto_rowswitch` against
-  `default_ref`, both the default kernel at R = 165) differs by +0.06 /
-  +0.71 ms — a same-session noise floor, not a kernel comparison.  This
+  post-switch check of round 38 at p = 0.02 (`default_ref` minus
+  `auto_rowswitch`, both the default kernel at R = 165) is +0.06 / +0.71
+  ms — a same-session noise floor, not a kernel comparison.  This
   session's stored 1-minute load average at the six run starts is
   4.49–8.13.
 * Two-point slopes over the endpoints p = 0.02 → 0.1 (120 → 600

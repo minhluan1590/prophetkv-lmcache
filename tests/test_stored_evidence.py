@@ -8285,12 +8285,12 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{fulls[0][1]:.2f} ms); round 36, a loaded session too (full {min(r36_full):.2f}–"
                       f"{max(r36_full):.2f} ms), gave {um(f'{old[1][0]:.2f}')} / {um(f'{old[1][1]:.2f}')} at p = 0.05 "
                       f"and {sg(old[2][0])} / {sg(old[2][1])} at p = 0.1.", norm)
-        self.assertIn(f"The post-switch check of round 38 at p = 0.02 (`auto_rowswitch` against `default_ref`, both "
-                      f"the default kernel at R = 165) differs by {sg(old[3][0])} / {sg(old[3][1])} ms — a "
+        self.assertIn(f"The post-switch check of round 38 at p = 0.02 (`default_ref` minus `auto_rowswitch`, both "
+                      f"the default kernel at R = 165) is {sg(old[3][0])} / {sg(old[3][1])} ms — a "
                       f"same-session noise floor, not a kernel comparison.", norm)
         self.assertIn("This session's stored 1-minute load average at the six run starts is 4.49–8.13.", norm)
-        self.assertIn("(means; difference of the two runs' stored sample medians in parentheses) and the cuDNN / "
-                      "default ratio:", norm)
+        self.assertIn("(means; difference of the two runs' per-example mode medians, `examples[0].modes.<rule>."
+                      "median_ms`, in parentheses) and the cuDNN / default ratio:", norm)
         self.assertIn(f"Two-point slopes over the endpoints p = 0.02 → 0.1 (120 → 600 selected): cuDNN "
                       f"{sl['cudnn_cacheblend']:.2f} / {sl['cudnn_prophetkv']:.2f} ms/1k (CB / PKV), default "
                       f"{sl['default_cacheblend']:.2f} / {sl['default_prophetkv']:.2f}, difference "

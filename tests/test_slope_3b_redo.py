@@ -3,6 +3,8 @@
 Each test copies the three stored r20 breakdown files to a temporary
 directory, mutates one field of one file, and checks that series_points()
 refuses it with a ValueError (or FileNotFoundError for a missing file).
+The n_selected check runs in analyze_series(), and _same_p() is tested
+directly for non-numeric values.
 """
 
 import json

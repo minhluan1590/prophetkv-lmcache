@@ -62,6 +62,20 @@ class TestLowpKernelPairsValidation(unittest.TestCase):
         built["probe"] = stored["probe"]
         self.assertEqual(built, stored)
 
+    def test_output_paths_point_into_res_dir(self):
+        """files / auto_files / probe are derived from --res-dir and --probe
+        (with the default res-dir they read bench/results/...), not
+        hard-coded to bench/results."""
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            _copy_inputs(td)
+            built = lkp.build(td, td / "masked_attn_scaling.json", 1)
+        for key, n in (("files", 6), ("auto_files", 3)):
+            self.assertEqual(len(built[key]), n)
+            for x in built[key]:
+                self.assertEqual(pathlib.Path(x).parent, td, x)
+        self.assertEqual(pathlib.Path(built["probe"]).parent, td)
+
     def test_pair_file_metadata_p_and_kernel(self):
         fn = "timing_0.5b_n1_p0.02_lowp_cudnn.json"
         self._value_error([(fn, lambda d: d.__setitem__("warmups", 1))], contains="expected")
