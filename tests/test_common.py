@@ -94,6 +94,43 @@ class TestChatExampleTokens(unittest.TestCase):
         self.assertLessEqual(starts[prefix.numel() - 1], chunk0_start)
         self.assertGreaterEqual(starts[prefix.numel()], chunk0_start)
 
+    def test_chunk_text_also_in_template_header_is_not_matched_there(self):
+        # the chunk spans are anchored at the user message content: a chunk
+        # text that also occurs in the template header (here a few-shot
+        # example in the system part) must still be cut at its place in the
+        # user message, not at the earlier occurrence
+        class FewShotHeaderTok(FakeChatTok):
+            def apply_chat_template(self, messages, add_generation_prompt=False, tokenize=False):
+                out = "<|system|>T1\n\nbody one\n\n<|end|>" + "".join(
+                    f"<|{m['role']}|>{m['content']}<|end|>" for m in messages)
+                if add_generation_prompt:
+                    out += "<|assistant|>"
+                return out
+
+        tok = FewShotHeaderTok()
+        text, enc = self._full(tok)
+        first = text.index("T1\n\nbody one\n\n")
+        real = text.rindex("T1\n\nbody one\n\n")
+        self.assertLess(first, text.index("Passages:"))
+        self.assertGreater(real, first)
+        prefix, chunks, query = common.build_chat_example_tokens(self.EX, tok)
+        joined = torch.cat([prefix, *chunks, query]).tolist()
+        self.assertEqual(joined, enc.input_ids)
+        self.assertEqual("".join(map(chr, chunks[0].tolist())), "T1\n\nbody one\n\n")
+        self.assertEqual("".join(map(chr, chunks[1].tolist())), "T2\n\ntwo\n\n")
+        self.assertEqual("".join(map(chr, prefix.tolist())), text[:real])
+
+    def test_template_that_rewrites_the_user_content_is_refused(self):
+        class UppercasingTok(FakeChatTok):
+            def apply_chat_template(self, messages, add_generation_prompt=False, tokenize=False):
+                return FakeChatTok.apply_chat_template(
+                    self, [{"role": m["role"], "content": m["content"].upper()}
+                           for m in messages],
+                    add_generation_prompt=add_generation_prompt, tokenize=False)
+
+        with self.assertRaisesRegex(ValueError, "does not embed the user message content verbatim"):
+            common.build_chat_example_tokens(self.EX, UppercasingTok())
+
 
 class TestCommon(unittest.TestCase):
     def test_normalize_question(self):

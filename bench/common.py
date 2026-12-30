@@ -79,14 +79,25 @@ def build_chat_example_tokens(example: dict, tokenizer):
     ``prefix + chunks + query`` equals the templated token sequence exactly
     (``cut_at(p)`` = first token whose start offset is >= ``p``; a token that
     straddles a boundary stays in the previous piece).
+
+    The chunk spans are anchored at the user message content (the template
+    embeds it verbatim; the last occurrence in the templated text, since the
+    generation prompt follows it), not searched from the start of the text: a
+    chunk whose text also occurs in the template header (special tokens, the
+    system prompt) would otherwise match there and put the boundaries in the
+    wrong place.
     """
     chunks = chunk_texts(example)
     q = normalize_question(example["question"])
+    user_content = "Passages:\n" + "".join(chunks) + "\nQuestion: " + q
     messages = [
         {"role": "system", "content": CHAT_SYSTEM_PROMPT},
-        {"role": "user", "content": "Passages:\n" + "".join(chunks) + "\nQuestion: " + q},
+        {"role": "user", "content": user_content},
     ]
     text = tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
+    user_start = text.rfind(user_content)
+    if user_start < 0:
+        raise ValueError("chat template does not embed the user message content verbatim")
     enc = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
     ids = torch.tensor(enc.input_ids, dtype=torch.long)
     starts = [int(o[0]) for o in enc.offset_mapping]
@@ -94,11 +105,10 @@ def build_chat_example_tokens(example: dict, tokenizer):
     def cut_at(char_pos: int) -> int:
         return bisect.bisect_left(starts, char_pos)
 
-    spans, pos = [], 0
+    spans, pos = [], user_start + len("Passages:\n")
     for c in chunks:
-        i = text.index(c, pos)
-        spans.append((i, i + len(c)))
-        pos = i + len(c)
+        spans.append((pos, pos + len(c)))
+        pos += len(c)
     prev = cut_at(spans[0][0])
     prefix_ids = ids[:prev]
     chunk_ids = []
