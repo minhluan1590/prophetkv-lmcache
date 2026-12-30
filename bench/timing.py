@@ -156,17 +156,18 @@ def run(args) -> dict:
     loadavg = os.getloadavg()
     device = torch.device("cuda")
     modes = parse_modes(args.modes, MODES)
-    tok = AutoTokenizer.from_pretrained(args.model)
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
-    model.eval()
-    engine = BlendEngine(model, masked_attention=args.masked_attention)
-
+    # Read and slice the dataset before loading the model, so a bad window
+    # (--start past the end) fails fast instead of after the model load.
     with open(args.dataset) as f:
         data = json.load(f)
     try:
         data = select_examples(data, args.start, args.n)
     except ValueError as e:
         raise SystemExit(str(e))
+    tok = AutoTokenizer.from_pretrained(args.model)
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
+    model.eval()
+    engine = BlendEngine(model, masked_attention=args.masked_attention)
 
     records = []
     for i, ex in enumerate(data):

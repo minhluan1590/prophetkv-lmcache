@@ -98,6 +98,19 @@ class TestTimingRunPeakMemory(unittest.TestCase):
                 with contextlib.redirect_stdout(io.StringIO()):
                     return T.run(T.parse_args(["--dataset", str(ds), *argv]))
 
+    def test_start_past_end_exits_before_loading_the_model(self):
+        boom = mock.Mock(side_effect=AssertionError("model must not be loaded"))
+        with tempfile.TemporaryDirectory() as td:
+            ds = pathlib.Path(td) / "ds.json"
+            ds.write_text(json.dumps(self.EX[:1]))
+            with mock.patch.object(T, "torch", _TorchProxy()), \
+                    mock.patch.object(T, "AutoTokenizer", boom), \
+                    mock.patch.object(T, "AutoModelForCausalLM", boom):
+                with self.assertRaises(SystemExit) as cm:
+                    T.run(T.parse_args(["--dataset", str(ds), "--start", "5", "--n", "1"]))
+        self.assertIn("--start 5 is past the end of the dataset (1 examples)",
+                      str(cm.exception))
+
     def test_chunks_peak_does_not_carry_the_previous_example_context(self):
         res = self._run(["--n", "2", "--warmups", "1", "--repeats", "1", "--modes", "full"])
         ex0, ex1 = res["examples"]

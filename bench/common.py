@@ -198,10 +198,12 @@ def select_examples(data: list, start: int, n: int) -> list:
 
 
 def parse_modes(text: str, modes=("full", "naive", "cacheblend", "prophetkv")) -> list[str]:
-    """Split ``--modes`` on commas and refuse empty, unknown or repeated names."""
-    chosen = [m.strip() for m in text.split(",") if m.strip()]
-    if not chosen:
+    """Split ``--modes`` on commas and refuse empty entries, unknown or repeated names."""
+    chosen = [m.strip() for m in text.split(",")]
+    if not any(chosen):
         raise ValueError("--modes must name at least one mode")
+    if any(not m for m in chosen):
+        raise ValueError("--modes has an empty entry")
     unknown = [m for m in chosen if m not in modes]
     if unknown:
         raise ValueError(f"unknown mode(s) {', '.join(unknown)}; choose from {', '.join(modes)}")

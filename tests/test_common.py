@@ -189,6 +189,10 @@ class TestCliHelpers(unittest.TestCase):
             common.parse_modes("full,bogus")
         with self.assertRaisesRegex(ValueError, "more than once"):
             common.parse_modes("full,full")
+        # an empty comma segment is refused, not silently dropped
+        for bad in ("full,", ",full", "full,,naive"):
+            with self.assertRaisesRegex(ValueError, "empty entry"):
+                common.parse_modes(bad)
 
 
 if __name__ == "__main__":
