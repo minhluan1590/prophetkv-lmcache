@@ -51,9 +51,13 @@ hidden size) and copy the invariant set from `tests/test_engine_qwen3.py`:
 5. `cacheblend(ratio=1.0)` == `full`;
 6. `query_pass` alpha sums to 1 per layer (context domain).
 
-Known limits (not supported today): sliding-window attention, MLA
-(multi-head latent attention), models whose rotary embedding is not
-`model.model.rotary_emb` (e.g. mRoPE variants).
+Known limits (not supported today): sliding-window attention (`BlendEngine`
+raises `ValueError` at construction for a config whose `layer_types` names a
+sliding-window layer or that sets `sliding_window` without a `layer_types`
+list, e.g. Gemma2 / Gemma3, a Qwen2 config with `use_sliding_window=True`,
+or Mistral unless `sliding_window=None`), MLA (multi-head latent attention),
+models whose rotary embedding is not `model.model.rotary_emb` (e.g. mRoPE
+variants).
 
 ## Adding a dataset
 

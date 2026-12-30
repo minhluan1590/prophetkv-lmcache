@@ -17,6 +17,12 @@ Gemma3) are applied on the ``[rows, heads, head_dim]`` view before RoPE, as
 the model's own attention does; ``tests/test_engine_qwen3.py`` covers that
 family on a tiny Qwen3 model.
 
+Only full-attention models are supported: a config whose ``layer_types``
+list names a sliding-window layer (Gemma2 / Gemma3, a Qwen2 config with
+``use_sliding_window=True``) or that sets ``sliding_window`` without a
+``layer_types`` list (Mistral, unless ``sliding_window=None``) is refused at
+construction with ``ValueError``.
+
 Four procedures run on the same prompt:
 
 ====================  ========================================================
@@ -104,6 +110,27 @@ class BlendEngine:
             raise ValueError("stage1_attention must be 'dense' or 'bf16'")
         self.model = model
         self.config = model.config
+        # The engine implements full causal attention only.  A sliding-window
+        # layer would silently get full attention in the reuse procedures
+        # (and chunk_kv would return the model's window-truncated cache), so
+        # refuse the model up front rather than compute numbers for a
+        # different attention pattern.  Models with a per-layer mask list
+        # (Qwen2 / Qwen3 / Gemma2 / Gemma3) name their layer types there; a
+        # config without the list uses its sliding_window on every layer when
+        # it is set (Mistral, unless sliding_window=None).
+        layer_types = getattr(self.config, "layer_types", None)
+        if layer_types is not None:
+            other = sorted({str(t) for t in layer_types if t != "full_attention"})
+            if other:
+                raise ValueError(
+                    "BlendEngine implements full causal attention only; the model's "
+                    f"layer_types include {', '.join(other)}"
+                )
+        elif getattr(self.config, "sliding_window", None) is not None:
+            raise ValueError(
+                "BlendEngine implements full causal attention only; the model's config "
+                f"sets sliding_window={self.config.sliding_window} with no layer_types list"
+            )
         self.layers = model.model.layers
         self.num_layers = len(self.layers)
         attn0 = self.layers[0].self_attn
@@ -603,16 +630,14 @@ class BlendEngine:
     def full(self, ctx_ids: Tensor, query_ids: Tensor) -> dict:
         """Ordinary prefill of the whole prompt (HF forward, reference).
 
-        On an sdpa model whose config lists only full-attention layers, an
+        On an sdpa model whose config carries a ``layer_types`` list (Qwen2 /
+        Qwen3; the constructor already refused any sliding-window layer), an
         all-None ``attention_mask`` mapping is passed so transformers takes
         SDPA's causal fast path (``is_causal=True``, GQA kernel) instead of
         building a 4-D mask that falls back to the math kernel and
-        materialises an N x N matrix.  The mapping needs the config's
-        ``layer_types`` list (Qwen2 / Qwen3 carry one; Llama / Mistral do
-        not, and their forward rejects a mapping), and with any
-        sliding-window layer it would switch that layer's window mask off --
-        in both cases the plain forward runs instead, so the logits equal a
-        plain HF forward.
+        materialises an N x N matrix.  A config without the list (Llama, or
+        Mistral with sliding_window=None) takes the plain forward: its
+        forward rejects a mapping.  The logits equal a plain HF forward.
         """
         device = self._model_device()
         self._validate_ids(ctx_ids, "ctx_ids", device)
@@ -625,7 +650,7 @@ class BlendEngine:
             # (Under eager attention a None mask would drop the causal mask
             # entirely, so only use it for sdpa.)
             layer_types = getattr(self.config, "layer_types", None)
-            if layer_types and all(t == "full_attention" for t in layer_types):
+            if layer_types is not None:
                 kwargs["attention_mask"] = {"full_attention": None}
         out = self.model(
             input_ids=ids.unsqueeze(0),
