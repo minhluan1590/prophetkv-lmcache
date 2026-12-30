@@ -143,11 +143,52 @@ class TestCommon(unittest.TestCase):
         self.assertTrue(common.exact_match("The Qux!", answers))
         self.assertFalse(common.exact_match("nope", answers))
 
+    def test_bare_string_answers_are_one_answer(self):
+        # a top-level string used to iterate its characters: best_f1("a", "abc")
+        # was 1.0 and exact_match("a", "abc") True
+        self.assertEqual(common.best_f1("abc", "abc"), 1.0)
+        self.assertEqual(common.best_f1("a", "abc"), 0.0)
+        self.assertTrue(common.exact_match("abc", "abc"))
+        self.assertFalse(common.exact_match("a", "abc"))
+
     def test_first_line(self):
         self.assertEqual(common.first_line("  hello\nworld "), "hello")
         self.assertEqual(common.first_line(""), "")
         self.assertEqual(common.first_line("   \n  "), "")
         self.assertEqual(common.first_line("one line"), "one line")
+
+
+class TestCliHelpers(unittest.TestCase):
+    """select_examples / parse_modes (shared by bench/run_eval.py and
+    bench/timing.py): a negative start or n used to slide through Python's
+    slice semantics, and an empty window wrote an all-zero summary."""
+
+    def test_select_examples_window_and_short_tail(self):
+        data = list(range(10))
+        self.assertEqual(common.select_examples(data, 0, 3), [0, 1, 2])
+        self.assertEqual(common.select_examples(data, 8, 5), [8, 9])
+        self.assertEqual(common.select_examples(data, 9, 1), [9])
+
+    def test_select_examples_refuses_negative_and_past_end(self):
+        data = list(range(10))
+        with self.assertRaisesRegex(ValueError, r"--start must be >= 0, got -1"):
+            common.select_examples(data, -1, 5)
+        with self.assertRaisesRegex(ValueError, r"--n must be >= 1, got 0"):
+            common.select_examples(data, 0, 0)
+        with self.assertRaisesRegex(ValueError, r"--n must be >= 1, got -1"):
+            common.select_examples(data, 0, -1)
+        with self.assertRaisesRegex(ValueError,
+                                    r"--start 10 is past the end of the dataset \(10 examples\)"):
+            common.select_examples(data, 10, 5)
+
+    def test_parse_modes(self):
+        self.assertEqual(common.parse_modes("full, prophetkv"), ["full", "prophetkv"])
+        with self.assertRaisesRegex(ValueError, "at least one mode"):
+            common.parse_modes(" , ")
+        with self.assertRaisesRegex(ValueError, "unknown mode"):
+            common.parse_modes("full,bogus")
+        with self.assertRaisesRegex(ValueError, "more than once"):
+            common.parse_modes("full,full")
 
 
 if __name__ == "__main__":

@@ -29,6 +29,7 @@ if str(ROOT) not in sys.path:
 from prophetkv.hf_engine import BlendEngine  # noqa: E402
 from bench.common import (  # noqa: E402
     best_f1, build_chat_example_tokens, build_example_tokens, exact_match, first_line,
+    parse_modes, select_examples,
 )
 
 MODES = ("full", "naive", "cacheblend", "prophetkv")
@@ -68,7 +69,16 @@ def parse_args() -> argparse.Namespace:
         help="Stage I attention path of BlendEngine.query_pass: dense float32 "
              "probabilities (default) or bf16 (opt-in probe path)",
     )
-    return ap.parse_args()
+    args = ap.parse_args()
+    if args.n < 1:
+        ap.error("--n must be >= 1")
+    if args.start < 0:
+        ap.error("--start must be >= 0")
+    try:
+        parse_modes(args.modes, MODES)
+    except ValueError as e:
+        ap.error(str(e))
+    return args
 
 
 def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids, device,
@@ -137,7 +147,15 @@ def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids,
 
 def main() -> None:
     args = parse_args()
-    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    modes = parse_modes(args.modes, MODES)
+    # Read and slice the dataset before loading the model, so a bad window
+    # (--start past the end) fails fast instead of running an empty eval.
+    with open(args.dataset) as f:
+        data = json.load(f)
+    try:
+        data = select_examples(data, args.start, args.n)
+    except ValueError as e:
+        raise SystemExit(str(e))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     dtype = torch.bfloat16 if args.dtype == "bfloat16" else torch.float32
 
@@ -154,9 +172,6 @@ def main() -> None:
         elif src is not None:
             eos_ids.add(int(src))
 
-    with open(args.dataset) as f:
-        data = json.load(f)
-    data = data[args.start: args.start + args.n]
     records = []
     for i, ex in enumerate(data):
         rec = run_example(

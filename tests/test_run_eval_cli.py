@@ -57,6 +57,42 @@ class TestRunEvalCli(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 self._parse("--layout", "bogus")
 
+    def test_start_n_and_modes_validation(self):
+        # a negative start used to slice from the tail (and label the rows
+        # with negative indices), and an unknown or repeated mode ran or
+        # overwrote silently
+        for bad in (["--start", "-1"], ["--n", "0"], ["--n", "-5"],
+                    ["--modes", "full,bogus"], ["--modes", "full,full"], ["--modes", ","]):
+            with redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as cm:
+                    self._parse(*bad)
+            self.assertEqual(cm.exception.code, 2, bad)
+            self.assertNotEqual(err.getvalue(), "", bad)
+
+
+class TestRunEvalEmptyWindow(unittest.TestCase):
+    def test_start_past_end_exits_before_loading_a_model(self):
+        # used to write an all-zero summary with exit 0 (after loading the
+        # model); now main() reads the dataset first and exits with a message
+        import json
+        import pathlib
+        import tempfile
+        from unittest import mock
+
+        import bench.run_eval as re_mod
+        with tempfile.TemporaryDirectory() as td:
+            ds = pathlib.Path(td) / "d.json"
+            ds.write_text(json.dumps([{"question": "q", "answers": ["a"], "ctxs": []}]))
+            boom = mock.Mock(side_effect=AssertionError("model must not be loaded"))
+            with patch.object(sys, "argv", ["run_eval.py", "--dataset", str(ds),
+                                            "--start", "5", "--n", "1"]), \
+                    patch.object(re_mod, "AutoTokenizer", boom), \
+                    patch.object(re_mod, "AutoModelForCausalLM", boom):
+                with self.assertRaises(SystemExit) as cm:
+                    re_mod.main()
+        self.assertIn("--start 5 is past the end of the dataset (1 examples)",
+                      str(cm.exception))
+
 
 class TestFirstTokenId(unittest.TestCase):
     def test_list_of_ints(self):

@@ -59,7 +59,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from bench.common import build_example_tokens  # noqa: E402
+from bench.common import build_example_tokens, parse_modes, select_examples  # noqa: E402
 from bench.latency import percentile  # noqa: E402
 from prophetkv.hf_engine import BlendEngine  # noqa: E402
 
@@ -91,6 +91,14 @@ def parse_args(argv=None):
         ap.error("--repeats must be >= 1")
     if args.warmups < 0:
         ap.error("--warmups must be >= 0")
+    if args.n < 1:
+        ap.error("--n must be >= 1")
+    if args.start < 0:
+        ap.error("--start must be >= 0")
+    try:
+        parse_modes(args.modes, MODES)
+    except ValueError as e:
+        ap.error(str(e))
     return args
 
 
@@ -147,7 +155,7 @@ def run(args) -> dict:
     started = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     loadavg = os.getloadavg()
     device = torch.device("cuda")
-    modes = [m.strip() for m in args.modes.split(",") if m.strip()]
+    modes = parse_modes(args.modes, MODES)
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
     model.eval()
@@ -155,10 +163,18 @@ def run(args) -> dict:
 
     with open(args.dataset) as f:
         data = json.load(f)
-    data = data[args.start: args.start + args.n]
+    try:
+        data = select_examples(data, args.start, args.n)
+    except ValueError as e:
+        raise SystemExit(str(e))
 
     records = []
     for i, ex in enumerate(data):
+        # Drop the previous example's context KV before the chunk timing
+        # below: _time_repeated resets the peak-memory counter, and the old
+        # KV (still bound here) would be counted in this example's
+        # chunks_peak_mb (examples after the first were inflated by it).
+        ctx_k = ctx_v = None
         prefix_ids, chunk_ids, query_ids = build_example_tokens(ex, tok)
         prefix_ids = prefix_ids.to(device)
         chunk_ids = [c.to(device) for c in chunk_ids]

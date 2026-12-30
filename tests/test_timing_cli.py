@@ -42,6 +42,17 @@ class TestTimingCli(unittest.TestCase):
                     parse_args(["--dataset", "d.json", *bad])
             self.assertEqual(cm.exception.code, 2, bad)
 
+    def test_invalid_start_n_or_modes_exit(self):
+        # a negative start sliced from the tail and --n -1 ran all but the
+        # last example; unknown or repeated modes ran or overwrote silently
+        for bad in (["--start", "-1"], ["--n", "0"], ["--n", "-1"],
+                    ["--modes", "full,bogus"], ["--modes", "full,full"], ["--modes", " "]):
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as cm:
+                    parse_args(["--dataset", "d.json", *bad])
+            self.assertEqual(cm.exception.code, 2, bad)
+            self.assertNotEqual(err.getvalue(), "", bad)
+
     def test_masked_attention_override_and_invalid(self):
         a = parse_args(["--dataset", "d.json", "--masked-attention", "default"])
         self.assertEqual(a.masked_attention, "default")

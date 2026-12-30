@@ -3,7 +3,10 @@
 The prompt layout follows the CacheBlend drivers
 (``YaoJiayi/CacheBlend``: ``example/blend_musique.py`` + ``example/utils.py``):
 a static instruction prefix, one chunk per retrieved passage, then the
-query-side instruction + question + ``\\nAnswer:`` cue.
+query-side instruction + question + ``\\nAnswer:`` cue.  One deviation: the
+reference Musique driver prints "within 5 words.." with two periods, this
+repo uses one (both are 40 Qwen2.5 tokens, differing at token 36); every
+stored result uses the one-period prefix, so it is kept.
 """
 
 from __future__ import annotations
@@ -144,7 +147,11 @@ def f1_score(pred: str, gold: str) -> float:
 
 
 def best_f1(pred: str, answers: Sequence) -> float:
-    """Max F1 over the gold answers (answers may be strings or nested lists)."""
+    """Max F1 over the gold answers (answers may be strings or nested lists).
+
+    A bare string is one answer, not an iterable of characters."""
+    if isinstance(answers, str):
+        answers = [answers]
     flat = []
     for a in answers:
         if isinstance(a, (list, tuple)):
@@ -155,6 +162,8 @@ def best_f1(pred: str, answers: Sequence) -> float:
 
 
 def exact_match(pred: str, answers: Sequence) -> bool:
+    if isinstance(answers, str):
+        answers = [answers]
     flat = []
     for a in answers:
         if isinstance(a, (list, tuple)):
@@ -167,3 +176,36 @@ def exact_match(pred: str, answers: Sequence) -> bool:
 
 def first_line(text: str) -> str:
     return text.strip().splitlines()[0].strip() if text.strip() else ""
+
+
+def select_examples(data: list, start: int, n: int) -> list:
+    """Rows ``start .. start + n - 1`` of a dataset list.
+
+    Refuses a negative ``start`` or ``n < 1`` and a ``start`` past the end of
+    the dataset: a plain ``data[start:start + n]`` slice would quietly take
+    the tail for a negative start, or an empty list (and a zero average for
+    every mode) when the window starts past the end.
+    """
+    if start < 0:
+        raise ValueError(f"--start must be >= 0, got {start}")
+    if n < 1:
+        raise ValueError(f"--n must be >= 1, got {n}")
+    if start >= len(data):
+        raise ValueError(
+            f"--start {start} is past the end of the dataset ({len(data)} examples)"
+        )
+    return data[start: start + n]
+
+
+def parse_modes(text: str, modes=("full", "naive", "cacheblend", "prophetkv")) -> list[str]:
+    """Split ``--modes`` on commas and refuse empty, unknown or repeated names."""
+    chosen = [m.strip() for m in text.split(",") if m.strip()]
+    if not chosen:
+        raise ValueError("--modes must name at least one mode")
+    unknown = [m for m in chosen if m not in modes]
+    if unknown:
+        raise ValueError(f"unknown mode(s) {', '.join(unknown)}; choose from {', '.join(modes)}")
+    repeated = sorted({m for m in chosen if chosen.count(m) > 1})
+    if repeated:
+        raise ValueError(f"--modes lists {', '.join(repeated)} more than once")
+    return chosen
