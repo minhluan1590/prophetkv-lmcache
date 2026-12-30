@@ -1241,16 +1241,18 @@ class TestStoredEvidence(unittest.TestCase):
                     exs[1]["chunks_peak_mb"] - ctx_mib(exs[0]["C"]),
                     exs[2]["chunks_peak_mb"] - ctx_mib(exs[1]["C"])]
             fixed[short] = {"ctx": (ctx_mib(exs[0]["C"]), ctx_mib(exs[1]["C"])),
-                            "ex0": exs[0]["chunks_peak_mb"], "mean": sum(corr) / 3}
+                            "ex0": exs[0]["chunks_peak_mb"], "mean": sum(corr) / 3,
+                            "C": (exs[0]["C"], exs[1]["C"])}
         c05, c15, c3 = (fixed[s] for s in ("Qwen2.5-0.5B", "Qwen2.5-1.5B", "Qwen2.5-3B"))
         self.assertIn(
             f"Example 0 is clean: {c05['ex0']:,.1f} / {c15['ex0']:,.1f} / {c3['ex0']:,.1f} MB; subtracting the "
             f"previous example's context KV ({c05['ctx'][0]:.2f} / {c15['ctx'][0]:.2f} / {c3['ctx'][0]:.2f} MiB "
-            f"after C = 6,005 and {c05['ctx'][1]:.2f} / {c15['ctx'][1]:.2f} / {c3['ctx'][1]:.2f} MiB after "
-            f"C = 5,823 at 0.5B / 1.5B / 3B) from examples 1 and 2 gives {c05['mean']:,.0f} / "
+            f"for C = {c05['C'][0]:,} and {c05['ctx'][1]:.2f} / {c15['ctx'][1]:.2f} / {c3['ctx'][1]:.2f} MiB for "
+            f"C = {c05['C'][1]:,} at 0.5B / 1.5B / 3B) from examples 1 and 2 gives {c05['mean']:,.0f} / "
             f"{c15['mean']:,.0f} / {c3['mean']:,.0f} MB.", norm)
         self.assertEqual((f"{c05['mean']:,.0f}", f"{c15['mean']:,.0f}", f"{c3['mean']:,.0f}"),
                          ("1,231", "3,321", "6,456"))
+        self.assertEqual((c05["C"], c15["C"], c3["C"]), ((6005, 5823),) * 3)
         order = ("Qwen2.5-0.5B", "Qwen2.5-1.5B", "Qwen2.5-3B")
         rev = order[::-1]
         def seq(fn):
@@ -8352,6 +8354,48 @@ class TestStoredEvidence(unittest.TestCase):
                       "−6.06 / −2.72, −0.66 / −0.50, +3.03 / +4.29) — the sign the row-adaptive switch assumes, "
                       "against −3.46 / −3.70 at normal speed and −0.85 / −0.96 and +4.32 / +3.49 in the earlier loaded "
                       "pairs.", readme)
+    def test_timing_chunkfix_chunk_peaks_match_findings(self):
+        """Round-57 re-measure of the n=3 chunk peaks after the timing.py
+        fix (timing_{0.5b,1.5b,3b}_n3_chunkfix.json): peaks, means, full
+        times and session fields against the FINDINGS correction."""
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        want = {
+            "0.5b": ("Qwen/Qwen2.5-0.5B-Instruct", [1236.9, 1223.4, 1226.6], 1228.97,
+                     "timing_0.5b_n3_cudnn_r20.json"),
+            "1.5b": ("Qwen/Qwen2.5-1.5B-Instruct", [3331.1, 3314.5, 3316.7], 3320.77,
+                     "timing_1.5b_n3_cudnn.json"),
+            "3b": ("Qwen/Qwen2.5-3B-Instruct", [6460.8, 6448.0, 6456.1], 6454.97,
+                   "timing_3b_n3_cudnn.json"),
+        }
+        fulls, ts, loads = [], [], []
+        for tag, (model, peaks, mean, old_fn) in want.items():
+            d = _load(f"timing_{tag}_n3_chunkfix.json")
+            self.assertEqual((d["model"], d["n"], d["start"], d["p"], d["check_layer"], d["warmups"],
+                              d["repeats"], d["layout"], d["softmax_domain"], d["masked_attention"],
+                              d["cudnn_masked"]),
+                             (model, 3, 0, 0.2, 1, 2, 20, "raw", "context", "auto", True), tag)
+            exs = d["examples"]
+            self.assertEqual([e["C"] for e in exs], [6005, 5823, 5938], tag)
+            self.assertEqual([e["chunks_peak_mb"] for e in exs], peaks, tag)
+            self.assertEqual(round(sum(peaks) / 3, 2), mean, tag)
+            # example 0 equals the stored n=3 file's example 0 (never inflated)
+            self.assertEqual(peaks[0], _load(old_fn)["examples"][0]["chunks_peak_mb"], tag)
+            fulls.append(d["summary"]["full"]["mean_ms"])
+            ts.append(d["timestamp"][11:19])
+            loads.append(d["loadavg"][0])
+        self.assertEqual([f"{x:.2f}" for x in fulls], ["144.46", "423.07", "863.08"])
+        self.assertEqual(ts, ["08:56:40", "08:57:21", "08:58:51"])
+        self.assertEqual((min(loads), max(loads)), (5.11, 7.46))
+        self.assertIn(f"full prefill {' / '.join(f'{x:.2f}' for x in fulls)} ms = "
+                      f"{fulls[0] / 114.35:.2f}–{fulls[2] / 668.86:.2f}× the normal 114.35 / 328.79 / 668.86 ms",
+                      norm)
+        self.assertIn("stored timestamps 08:56:40 / 08:57:21 / 08:58:51 on 30 Dec 2026, 1-minute load average "
+                      "at start 5.11–7.46", norm)
+        self.assertIn("chunk peaks 1,236.9 / 1,223.4 / 1,226.6 MB (0.5B), 3,331.1 / 3,314.5 / 3,316.7 MB (1.5B), "
+                      "6,460.8 / 6,448.0 / 6,456.1 MB (3B), means 1,229 / 3,321 / 6,455 MB", norm)
+        self.assertIn("Example 0 matches the stored value exactly in all three sizes, and the subtraction "
+                      "estimate is within 2.2 MB of the re-measured mean (1,231 / 3,321 / 6,456).", norm)
 
 if __name__ == "__main__":
     unittest.main()
