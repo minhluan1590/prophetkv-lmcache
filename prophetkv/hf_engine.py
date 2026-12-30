@@ -234,6 +234,15 @@ class BlendEngine:
                     f"query_positions is on {query_positions.device}, the context KV "
                     f"is on {device}"
                 )
+            # A negative position sees no key at all: the context columns are
+            # at positions 0..C-1 and the absolute-position mask keeps only
+            # columns at position <= row position, so the row's softmax would
+            # be over an empty set (NaN alpha).
+            if bool((query_positions < 0).any()):
+                raise ValueError(
+                    "query_positions must be non-negative, got min "
+                    f"{int(query_positions.min())}"
+                )
 
     def embed(self, ids: Tensor) -> Tensor:
         return self.model.model.embed_tokens(ids)

@@ -285,6 +285,13 @@ class EngineSmallTest(unittest.TestCase):
                     p=0.0, query_positions=qpos,
                 )
                 self.assertTrue(torch.allclose(out["logits"], naive["logits"], atol=1e-5))
+                # a row at position 0 still sees the context column 0, so the
+                # Stage I alpha is finite and sums to 1 per layer
+                qp = self.engine.query_pass(self.ctx_k, self.ctx_v, self.query_ids,
+                                            query_positions=qpos)
+                self.assertTrue(bool(torch.isfinite(qp["alpha"]).all()))
+                self.assertTrue(torch.allclose(qp["alpha"].sum(dim=-1),
+                                               torch.ones(self.engine.num_layers), atol=1e-5))
 
     def test_scaled_rope_tables_round_trip_chunk_keys(self):
         cfg = Qwen2Config(

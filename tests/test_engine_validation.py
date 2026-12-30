@@ -127,6 +127,13 @@ class EngineValidationTest(unittest.TestCase):
             self._prophetkv(query_positions=pos.float())
         with self.assertRaisesRegex(ValueError, "query_positions is on meta"):
             self._prophetkv(query_positions=pos.to("meta"))
+        # a negative position sees no key (context columns are at 0..C-1) and
+        # would give an all-NaN Stage I alpha
+        with self.assertRaisesRegex(ValueError, "query_positions must be non-negative, got min -5"):
+            self._prophetkv(query_positions=torch.arange(-5, 0))
+        with self.assertRaisesRegex(ValueError, "query_positions must be non-negative, got min -1"):
+            self.engine.naive(self.ctx_k, self.ctx_v, self.query_ids,
+                              query_positions=torch.tensor([16, 17, 18, 19, -1]))
         # a valid non-default offset still works
         out = self._prophetkv(query_positions=torch.arange(100, 105), p=0.25)
         self.assertEqual(out["selected"].numel(), 4)
