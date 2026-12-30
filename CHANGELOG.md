@@ -7,6 +7,14 @@ listed yet.
 
 ## 2026-12-30
 
+- `ab06757` docs: test count 565 in README and CONTRIBUTING
+- `485497b` test: timing.run window-ordering test notes the parse-time refusals
+- `f9071f9` fix: refuse Gemma2/Gemma3 blocks even when layer_types is all full_attention
+- `c0becff` docs: FINDINGS re-measure parenthetical names the subtraction estimate; numeric 2.2 MB check in the test
+- `6cfe903` feat: timing.py records stage1_attention, validates --p / --check-layer, documents summary pooling
+- `6d712b4` fix: run_eval refuses out-of-range --p, --check-layer, --max-new-tokens up front
+- `b6da5c9` fix: chat prompt pieces anchored at the user message content
+- `54214e3` docs: refresh CHANGELOG snapshot (479 commits, through ba106f1)
 - `ba106f1` docs: test count 558 in README and CONTRIBUTING
 - `c0a3b9d` docs: FINDINGS re-measured chunk peaks (1,229 / 3,321 / 6,455 MB) + stored-evidence test
 - `21b7418` fix: timing.run reads the dataset before the model; parse_modes refuses empty segments
