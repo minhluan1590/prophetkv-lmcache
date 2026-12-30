@@ -12,17 +12,22 @@ The engine only needs the standard Llama/Qwen2-style module names:
 ``k_proj``, ``v_proj``, ``o_proj``, ``scaling``, ``head_dim``),
 ``post_attention_layernorm``, ``mlp``; ``model.model.embed_tokens``;
 ``model.model.rotary_emb``; ``model.model.norm``; ``model.lm_head``.
-Optional per-head projection norms ``self_attn.q_norm`` / ``k_norm`` (Qwen3,
-or a Gemma3 block whose config has full-attention layers only) are applied
-on the ``[rows, heads, head_dim]`` view before RoPE, as the model's own
-attention does; ``tests/test_engine_qwen3.py`` covers that family on a tiny
-Qwen3 model.
+Optional per-head projection norms ``self_attn.q_norm`` / ``k_norm``
+(Qwen3) are applied on the ``[rows, heads, head_dim]`` view before RoPE, as
+the model's own attention does; ``tests/test_engine_qwen3.py`` covers that
+family on a tiny Qwen3 model.
 
-Only full-attention models are supported: a config whose ``layer_types``
-list names a sliding-window layer (Gemma2 / Gemma3, a Qwen2 config with
-``use_sliding_window=True``) or that sets ``sliding_window`` without a
-``layer_types`` list (Mistral, unless ``sliding_window=None``) is refused at
-construction with ``ValueError``.
+Only full-attention models with this block layout are supported, and
+anything else is refused at construction with ``ValueError``: a config
+whose ``layer_types`` list is malformed or names a sliding-window layer
+(Gemma2 / Gemma3, a Qwen2 config with ``use_sliding_window=True``), a config
+that sets ``sliding_window`` without a ``layer_types`` list (Mistral, unless
+``sliding_window=None``), and a block whose norm placement differs from the
+Llama/Qwen layout (Gemma2 / Gemma3 have ``pre_feedforward_layernorm`` /
+``post_feedforward_layernorm`` around the MLP and apply
+``post_attention_layernorm`` to the attention output before the residual;
+``full`` would match a plain forward there, but the reuse procedures would
+compute a different function).
 
 Four procedures run on the same prompt:
 
@@ -121,7 +126,7 @@ class BlendEngine:
         # it is set (Mistral, unless sliding_window=None).
         layer_types = getattr(self.config, "layer_types", None)
         if layer_types is not None:
-            if (not isinstance(layer_types, (list, tuple)) or not layer_types
+            if (not isinstance(layer_types, list) or not layer_types
                     or not all(isinstance(t, str) for t in layer_types)):
                 raise ValueError(
                     f"layer_types must be a non-empty list of strings, got {layer_types!r}"
@@ -138,6 +143,24 @@ class BlendEngine:
                 f"sets sliding_window={self.config.sliding_window} with no layer_types list"
             )
         self.layers = model.model.layers
+        # The reuse procedures run a block as the Llama / Qwen2 / Qwen3 /
+        # Mistral block does: h += o_proj(attn(input_layernorm(h)));
+        # h += mlp(post_attention_layernorm(h)).  A Gemma2 / Gemma3 block
+        # applies post_attention_layernorm to the attention output before the
+        # residual add and wraps the MLP in pre/post feed-forward norms, so
+        # full() matches a plain forward but naive / prophetkv / cacheblend
+        # would compute a different function (round-58 review: a tiny
+        # all-full Gemma3 slipped past the sliding-window guard and p=1 was
+        # 1.26 logits off).  Refuse such blocks.
+        for i, layer in enumerate(self.layers):
+            if hasattr(layer, "pre_feedforward_layernorm") or hasattr(
+                    layer, "post_feedforward_layernorm"):
+                raise ValueError(
+                    "BlendEngine supports Llama/Qwen/Mistral-style blocks only; layer "
+                    f"{i} has Gemma2/Gemma3-style feed-forward layernorms "
+                    "(pre_feedforward_layernorm / post_feedforward_layernorm), whose "
+                    "norm placement the reuse procedures do not implement"
+                )
         self.num_layers = len(self.layers)
         attn0 = self.layers[0].self_attn
         self.head_dim = attn0.head_dim
@@ -294,9 +317,9 @@ class BlendEngine:
         ``k`` and ``v`` ``[Hkv, R, d]`` (pre-RoPE).
 
         Some attention blocks normalise the projections per head before RoPE
-        (``q_norm`` / ``k_norm``: Qwen3, or a full-attention Gemma3).  When
-        the block has them, they run on the ``[R, heads, d]`` view exactly as
-        in the model's own ``forward`` (Qwen3: ``q_norm(q_proj(x).view(...))``).
+        (``q_norm`` / ``k_norm``: Qwen3).  When the block has them, they run
+        on the ``[R, heads, d]`` view exactly as in the model's own
+        ``forward`` (Qwen3: ``q_norm(q_proj(x).view(...))``).
         """
         attn = layer.self_attn
         r = x.shape[0]

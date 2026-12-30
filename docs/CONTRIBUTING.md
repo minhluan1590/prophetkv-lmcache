@@ -38,9 +38,8 @@ model; they write their evidence to `bench/results/*.json`.
 * `model.model.embed_tokens`, `model.model.rotary_emb`, `model.model.norm`,
   `model.lm_head`.
 
-Optional per-head projection norms `self_attn.q_norm` / `k_norm` (Qwen3,
-or a Gemma3 block whose config has full-attention layers only) are applied
-on the `[rows, heads, head_dim]` view before RoPE.
+Optional per-head projection norms `self_attn.q_norm` / `k_norm` (Qwen3)
+are applied on the `[rows, heads, head_dim]` view before RoPE.
 
 To add a family, write a tiny random config of it (a few layers, small
 hidden size) and copy the invariant set from `tests/test_engine_qwen3.py`:
@@ -53,12 +52,16 @@ hidden size) and copy the invariant set from `tests/test_engine_qwen3.py`:
 6. `query_pass` alpha sums to 1 per layer (context domain).
 
 Known limits (not supported today): sliding-window attention (`BlendEngine`
-raises `ValueError` at construction for a config whose `layer_types` names a
-sliding-window layer or that sets `sliding_window` without a `layer_types`
-list, e.g. Gemma2 / Gemma3, a Qwen2 config with `use_sliding_window=True`,
-or Mistral unless `sliding_window=None`), MLA (multi-head latent attention),
-models whose rotary embedding is not `model.model.rotary_emb` (e.g. mRoPE
-variants).
+raises `ValueError` at construction for a config whose `layer_types` is not
+a non-empty list of strings or names a sliding-window layer, or that sets
+`sliding_window` without a `layer_types` list, e.g. Gemma2 / Gemma3, a Qwen2
+config with `use_sliding_window=True`, or Mistral unless `sliding_window=None`),
+blocks that do not use the Llama/Qwen block layout (`ValueError` for a layer
+with `pre_feedforward_layernorm` / `post_feedforward_layernorm`, i.e.
+Gemma2 / Gemma3 even with all-full `layer_types`: there `full()` matches a
+plain forward but the reuse procedures would compute a different function),
+MLA (multi-head latent attention), models whose rotary embedding is not
+`model.model.rotary_emb` (e.g. mRoPE variants).
 
 ## Adding a dataset
 
