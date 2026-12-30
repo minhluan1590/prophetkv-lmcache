@@ -20,6 +20,7 @@ class TestTimingCli(unittest.TestCase):
         self.assertEqual(a.warmups, 1)
         self.assertEqual(a.repeats, 1)
         self.assertEqual(a.masked_attention, "auto")
+        self.assertEqual(a.stage1_attention, "dense")
 
     def test_overrides(self):
         a = parse_args(["--dataset", "d.json", "--n", "5", "--p", "0.3",
@@ -63,6 +64,26 @@ class TestTimingCli(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit) as cm:
                 parse_args(["--dataset", "d.json", "--masked-attention", "CUDA"])
+        self.assertEqual(cm.exception.code, 2)
+
+    def test_invalid_p_or_check_layer_exit(self):
+        # the engine raises only when the mode that uses the value runs; the
+        # CLI refuses out-of-range values whatever the mode subset
+        for bad in (["--p", "-0.1"], ["--p", "1.5"], ["--check-layer", "-1"]):
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as cm:
+                    parse_args(["--dataset", "d.json", *bad])
+            self.assertEqual(cm.exception.code, 2, bad)
+            self.assertNotEqual(err.getvalue(), "", bad)
+        for ok in (["--p", "0"], ["--p", "1"], ["--check-layer", "0"]):
+            parse_args(["--dataset", "d.json", *ok])
+
+    def test_stage1_attention_override_and_invalid(self):
+        self.assertEqual(parse_args(["--dataset", "d.json", "--stage1-attention",
+                                     "bf16"]).stage1_attention, "bf16")
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm:
+                parse_args(["--dataset", "d.json", "--stage1-attention", "fp8"])
         self.assertEqual(cm.exception.code, 2)
 
     def test_run_metadata_records_cudnn_state_clock_and_load(self):

@@ -126,6 +126,14 @@ class TestTimingRunPeakMemory(unittest.TestCase):
         self.assertEqual(ex1["chunks_peak_mb"], alone["chunks_peak_mb"])
         self.assertLess(ex1["chunks_peak_mb"] - ex0["chunks_peak_mb"], 0.5 * ctx_kv_mb(ex0["C"]))
 
+    def test_run_records_stage1_attention(self):
+        # the engine option is recorded in the JSON (old files predate the key)
+        res = self._run(["--n", "1", "--warmups", "0", "--repeats", "1", "--modes", "full"])
+        self.assertEqual(res["stage1_attention"], "dense")
+        res = self._run(["--n", "1", "--warmups", "0", "--repeats", "1", "--modes", "full",
+                         "--stage1-attention", "bf16"])
+        self.assertEqual(res["stage1_attention"], "bf16")
+
 
 if __name__ == "__main__":
     unittest.main()

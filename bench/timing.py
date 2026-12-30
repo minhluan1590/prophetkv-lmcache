@@ -18,12 +18,15 @@ first use and the allocator is cold before the first call, so a single cold
 call is not a steady-state number.  ``--repeats`` (default 1) timed calls per
 mode and for the chunk prefill give a distribution: each mode stores every
 sample (``samples_ms``) with mean (``ms``), median and p90, and the summary
-pools all timed calls of a mode across the examples.  With the defaults
-(``--warmups 1 --repeats 1``) each mode has one timed call and ``ms`` equals
-that sample, so the numbers and the earlier keys match the single-sample
-``timing_*.json`` files; the added keys repeat the sample (``median_ms``,
-``p90_ms``, ``samples_ms``) and record the engine (``warmups``, ``repeats``,
-``layout``, ``softmax_domain``, ``masked_attention``, ``torch``, ``gpu``).
+pools all timed calls of a mode across the examples (from the stored 2-dp
+samples, so the summary statistics can be recomputed from the JSON).  With
+the defaults (``--warmups 1 --repeats 1``) each mode has one timed call and
+``ms`` equals that sample, so the numbers and the earlier keys match the
+single-sample ``timing_*.json`` files; the added keys repeat the sample
+(``median_ms``, ``p90_ms``, ``samples_ms``) and record the engine
+(``warmups``, ``repeats``, ``layout``, ``softmax_domain``,
+``stage1_attention``, ``masked_attention``, ``torch``, ``gpu``).  Files
+written before ``stage1_attention`` was recorded ran the dense default.
 
 ``--masked-attention {auto,default,cudnn}`` (default ``auto``) chooses the
 Stage II masked-attention path: ``auto`` uses the cuDNN kernel when it applies
@@ -80,6 +83,10 @@ def parse_args(argv=None):
                     help="untimed calls per mode on each example's shapes before timing")
     ap.add_argument("--repeats", type=int, default=1,
                     help="timed calls per mode (and per chunk prefill)")
+    ap.add_argument("--stage1-attention", choices=("dense", "bf16"), default="dense",
+                    help="Stage I attention path of BlendEngine.query_pass: dense "
+                         "float32 probabilities (default) or bf16 (opt-in probe "
+                         "path; records the choice in the JSON as stage1_attention)")
     ap.add_argument("--masked-attention", choices=("auto", "default", "cudnn"), default="auto",
                     help="Stage II masked-attention kernel: auto = cuDNN when it "
                          "applies (engine default), default = the default SDPA kernel, "
@@ -99,6 +106,10 @@ def parse_args(argv=None):
         parse_modes(args.modes, MODES)
     except ValueError as e:
         ap.error(str(e))
+    if not (0.0 <= args.p <= 1.0):
+        ap.error("--p must be in [0, 1]")
+    if args.check_layer < 0:
+        ap.error("--check-layer must be >= 0")
     return args
 
 
@@ -167,7 +178,8 @@ def run(args) -> dict:
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
     model.eval()
-    engine = BlendEngine(model, masked_attention=args.masked_attention)
+    engine = BlendEngine(model, masked_attention=args.masked_attention,
+                         stage1_attention=args.stage1_attention)
 
     records = []
     for i, ex in enumerate(data):
@@ -272,6 +284,7 @@ def run(args) -> dict:
         "start": args.start, "p": args.p, "check_layer": args.check_layer,
         "warmups": args.warmups, "repeats": args.repeats,
         "layout": "raw", "softmax_domain": engine.softmax_domain,
+        "stage1_attention": engine.stage1_attention,
         **run_metadata(engine, started, loadavg),
         "torch": torch.__version__, "gpu": torch.cuda.get_device_name(device),
         "timing": "torch.cuda.Event around the mode call only (no greedy decode); "
