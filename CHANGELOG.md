@@ -7,6 +7,14 @@ listed yet.
 
 ## 2026-12-30
 
+- `510cfa8` docs: test count 555 in README and CONTRIBUTING
+- `1003ca0` docs: FINDINGS correction — n=3 chunk-peak means counted the previous example's context KV
+- `8a09d7d` fix: bench audit — timing.py chunk-peak leak, run_eval/timing argument validation, bare-string answers
+- `490a43a` docs: test count 547 in README and CONTRIBUTING
+- `8570739` fix: BlendEngine refuses sliding-window models at construction
+- `45070fd` docs: fold round-55 review nits (median field wording, round-38 sign, path test, docstrings)
+- `c2c0b6a` fix: reject negative query_positions (a row at a negative position sees no key -> NaN alpha)
+- `c821763` docs: refresh CHANGELOG snapshot (465 commits, through 1af8d74)
 - `1af8d74` docs: test count 544 in README and CONTRIBUTING
 - `ed45ecc` fix: ProphetKVSelector rejects an empty query, validates shapes, optional scaling
 - `c761cdf` fix: engine audit — full() mask mapping only for full-only layer_types, Stage I absolute-position mask, int check_layer
