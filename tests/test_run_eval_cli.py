@@ -69,6 +69,20 @@ class TestRunEvalCli(unittest.TestCase):
             self.assertEqual(cm.exception.code, 2, bad)
             self.assertNotEqual(err.getvalue(), "", bad)
 
+    def test_p_check_layer_and_max_new_tokens_validation(self):
+        # the engine raises only when the mode that uses the value runs; the
+        # CLI refuses out-of-range values whatever the mode subset
+        for bad in (["--p", "-0.1"], ["--p", "1.5"], ["--check-layer", "-1"],
+                    ["--max-new-tokens", "0"], ["--max-new-tokens", "-3"]):
+            with redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as cm:
+                    self._parse(*bad)
+            self.assertEqual(cm.exception.code, 2, bad)
+            self.assertNotEqual(err.getvalue(), "", bad)
+        for ok in (["--p", "0"], ["--p", "1"], ["--check-layer", "0"],
+                   ["--max-new-tokens", "1"]):
+            self._parse(*ok)
+
 
 class TestRunEvalEmptyWindow(unittest.TestCase):
     def test_start_past_end_exits_before_loading_a_model(self):

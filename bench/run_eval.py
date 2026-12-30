@@ -78,6 +78,14 @@ def parse_args() -> argparse.Namespace:
         parse_modes(args.modes, MODES)
     except ValueError as e:
         ap.error(str(e))
+    # Refuse out-of-range values up front, whatever subset of modes is chosen
+    # (the engine raises only when the mode that uses the value runs).
+    if not (0.0 <= args.p <= 1.0):
+        ap.error("--p must be in [0, 1]")
+    if args.check_layer < 0:
+        ap.error("--check-layer must be >= 0")
+    if args.max_new_tokens < 1:
+        ap.error("--max-new-tokens must be >= 1")
     return args
 
 
