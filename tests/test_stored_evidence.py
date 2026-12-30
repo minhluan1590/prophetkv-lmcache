@@ -8380,7 +8380,18 @@ class TestStoredEvidence(unittest.TestCase):
             self.assertEqual([e["chunks_peak_mb"] for e in exs], peaks, tag)
             self.assertEqual(round(sum(peaks) / 3, 2), mean, tag)
             # example 0 equals the stored n=3 file's example 0 (never inflated)
-            self.assertEqual(peaks[0], _load(old_fn)["examples"][0]["chunks_peak_mb"], tag)
+            old = _load(old_fn)
+            self.assertEqual(peaks[0], old["examples"][0]["chunks_peak_mb"], tag)
+            # the round-56 subtraction estimate: old peak minus the previous
+            # example's context KV (K and V, bf16, Hkv = 2, head_dim by size)
+            L, hd = {"0.5b": (24, 64), "1.5b": (28, 128), "3b": (36, 128)}[tag]
+            ctx_mib = lambda c: L * 2 * 2 * c * hd * 2 / (1024 * 1024)
+            oex = old["examples"]
+            est = (oex[0]["chunks_peak_mb"],
+                   oex[1]["chunks_peak_mb"] - ctx_mib(oex[0]["C"]),
+                   oex[2]["chunks_peak_mb"] - ctx_mib(oex[1]["C"]))
+            self.assertLessEqual(abs(sum(est) / 3 - mean), 2.2,
+                                 f"{tag}: estimate {sum(est) / 3:.2f} vs re-measured {mean}")
             fulls.append(d["summary"]["full"]["mean_ms"])
             ts.append(d["timestamp"][11:19])
             loads.append(d["loadavg"][0])
@@ -8395,7 +8406,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("chunk peaks 1,236.9 / 1,223.4 / 1,226.6 MB (0.5B), 3,331.1 / 3,314.5 / 3,316.7 MB (1.5B), "
                       "6,460.8 / 6,448.0 / 6,456.1 MB (3B), means 1,229 / 3,321 / 6,455 MB", norm)
         self.assertIn("Example 0 matches the stored value exactly in all three sizes, and the subtraction "
-                      "estimate is within 2.2 MB of the re-measured mean (1,231 / 3,321 / 6,456).", norm)
+                      "estimate (1,231 / 3,321 / 6,456) is within 2.2 MB of the re-measured mean.", norm)
 
 if __name__ == "__main__":
     unittest.main()

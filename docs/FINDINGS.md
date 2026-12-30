@@ -2098,16 +2098,15 @@ the stored n=3 files, warm-ups 2, 20 repeats, p = 0.2; loaded profile, full
 prefill 144.46 / 423.07 / 863.08 ms = 1.26–1.29× the normal 114.35 / 328.79
 / 668.86 ms; stored timestamps 08:56:40 / 08:57:21 / 08:58:51 on 30 Dec
 2026, 1-minute load average at start 5.11–7.46;
-`bench/results/timing_{0.5b,1.5b,3b}_n3_chunkfix.json`; `bench/timing.py
---model
-Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
+`bench/results/timing_{0.5b,1.5b,3b}_n3_chunkfix.json`; command
+`bench/timing.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
 ../ref/cacheblend-ref/inputs/musique_s.json --n 3 --start 0 --modes
 full,cacheblend,prophetkv --warmups 2 --repeats 20 --p 0.2`): chunk peaks
 1,236.9 / 1,223.4 / 1,226.6 MB (0.5B), 3,331.1 / 3,314.5 / 3,316.7 MB
 (1.5B), 6,460.8 / 6,448.0 / 6,456.1 MB (3B), means 1,229 / 3,321 / 6,455 MB.
 Example 0 matches the stored value exactly in all three sizes, and the
-subtraction estimate is within 2.2 MB of the re-measured mean (1,231 / 3,321
-/ 6,456).
+subtraction estimate (1,231 / 3,321 / 6,456) is within 2.2 MB of the
+re-measured mean.
 
 Reading:
 
