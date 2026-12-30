@@ -65,6 +65,12 @@ The tests that make the engine trustworthy:
 * float64 parity (`tests/test_engine_float64.py`): on a tiny float64 model the
   identities above hold to 1e-9, and layer-0 `alpha` equals the context-only
   softmax computed straight from the definition.
+* On the bfloat16 GPU models (`bench/engine_invariants.py`,
+  `bench/results/engine_invariants_example0.json`) `prophetkv(p=1.0)` vs
+  `full` and `full` vs a plain HF forward are bit-identical; `prophetkv(p=0)`
+  vs `naive` and `cacheblend(1.0)` vs `full` agree only to bf16 kernel
+  rounding (max |Δlogits| 0.28–0.83; top-1 equal on 2/3 and 3/3 sizes),
+  because the two sides use different attention kernels (FINDINGS §4).
 
 ## Walkthrough: clone to first result
 

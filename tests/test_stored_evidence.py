@@ -3296,7 +3296,7 @@ class TestStoredEvidence(unittest.TestCase):
         dataset_cmds = {"timing", "run_eval", "first_token_probe", "full_vs_hf",
                         "stage_profile", "stage2_breakdown", "stage1_breakdown",
                         "stage1_alt_attention", "stage1_lse_split", "masked_attn_scaling",
-                        "mask_position"}
+                        "mask_position", "engine_invariants"}
         cmds = [seg for seg in re.findall(r"`([^`]+)`", text)
                 if re.match(r"^bench/[A-Za-z0-9_]+\.py \S", seg)]
         self.assertGreaterEqual(len(cmds), 16)

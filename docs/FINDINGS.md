@@ -2039,6 +2039,51 @@ Two caveats, both measured:
   re-runs and the WikiMQA and chat-layout n = 150 runs were made after it
   was in place. The stored JSONs do not record which kernel ran.
 
+**Engine invariants on the GPU models at bfloat16: `p = 1` and
+full-vs-plain are bit-identical; `p = 0` vs naive and CacheBlend(1.0) vs
+full agree to kernel rounding, not bit for bit** (`bench/engine_invariants.py
+--models Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
+--dataset ../ref/cacheblend-ref/inputs/musique_s.json --index 0
+--kernel-check`; `bench/results/engine_invariants_example0.json`; one
+example, C = 6,005, Q = 45, bf16, sdpa, torch 2.12.1+cu130, transformers
+4.57.6, 30 Dec 2026 13:13:14–13:13:52 local):
+
+* `prophetkv(p=1.0)` vs `full`: next-token logits and per-layer K/V are
+  bit-identical (`torch.equal`, max |Δ| 0.0) on 0.5B, 1.5B and 3B; 6,005
+  rows selected.  `full` vs a plain HF forward: also bit-identical on all
+  three (the `bench/full_vs_hf.py` result, re-checked in the same process).
+* `prophetkv(p=0.0)` vs `naive`: not bit-identical at bf16; max |Δlogits|
+  0.5869 / 0.2949 / 0.3984 and max |ΔK| / |ΔV| 1.0 / 0.375 (0.5B),
+  0.5 / 0.5942 (1.5B), 0.2617 / 0.5625 (3B); top-1 equal on 1.5B and 3B
+  (1374) and different on 0.5B (prophetkv(p=0) 27729, naive 279).  With
+  the masked-attention kernel forced: `default` 0.5869 (top-1 still
+  different), `cudnn` 0.5 (top-1 both 279) at 0.5B; 1.5B 0.3125 / 0.2949;
+  3B 0.3125 / 0.3984.  The `auto` run takes the row-adaptive kernel for
+  its 45 rows (0.5B default → 0.5869; 1.5B and 3B cuDNN → 0.2949 /
+  0.3984).
+* `cacheblend(check_layer=1, recomp_ratio=1.0)` vs `full`: not
+  bit-identical; max |Δlogits| 0.8281 / 0.2812 / 0.375; max |ΔK| 1.0 /
+  0.5 / 8.7188 and max |ΔV| 0.7188 / 1.0 / 3.752; top-1 equal on all
+  three (1374 / 327 / 840).  Forced kernel: 0.5B default 0.6875, cudnn
+  0.8281; 1.5B 0.3125 / 0.2812; 3B 0.4375 / 0.375 (`auto` = cuDNN at
+  R = 6,050 rows: 0.8281 / 0.2812 / 0.375).
+* Why: the pairs that are bit-identical share the identical attention op
+  with their reference — at p = 1 the Stage II rows are the whole prompt in
+  order and `_partial_forward` takes the `is_causal` SDPA path, which is
+  the model's own forward.  The pairs that differ do not: prophetkv(p=0)
+  runs the T-empty Stage II through the masked-attention path (a
+  `[Q, C+Q]` boolean mask through SDPA: default kernel at 0.5B R = 45,
+  cuDNN at 1.5B / 3B), while naive is `query_pass`, whose dense Stage I
+  attention computes the scores in float32 (`_attend(need_probs=True)`);
+  CacheBlend(1.0) runs the check layer (layer 1) through the
+  masked-attention path with a dense `[n, n]` mask (cuDNN at n = 6,050)
+  instead of the model's `is_causal` SDPA, while layers 0 and 2+ are the
+  `is_causal` path.  On the tiny float32 models the same identities hold
+  to 1e-5 (p = 0 vs naive: 1.2e-7); at bf16 "equals" therefore means
+  kernel-rounding agreement for these two pairs, and the greedy first
+  token can flip (0.5B above).
+* Scope: one example, one GPU; the checks are equalities, not timings.
+
 **CUDA-event timing on the current engine at 0.5B, 1.5B and 3B (Musique
 examples 0–2, p = 0.2, check_layer = 1)** (`bench/timing.py --model
 Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct --dataset
