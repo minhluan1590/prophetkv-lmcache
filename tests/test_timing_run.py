@@ -99,6 +99,8 @@ class TestTimingRunPeakMemory(unittest.TestCase):
                     return T.run(T.parse_args(["--dataset", str(ds), *argv]))
 
     def test_start_past_end_exits_before_loading_the_model(self):
+        # the only bad window that survives parse_args (--start < 0 and
+        # --n < 1 are refused there; tests/test_timing_cli.py)
         boom = mock.Mock(side_effect=AssertionError("model must not be loaded"))
         with tempfile.TemporaryDirectory() as td:
             ds = pathlib.Path(td) / "ds.json"
