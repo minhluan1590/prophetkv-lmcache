@@ -7,6 +7,9 @@ listed yet.
 
 ## 2026-12-30
 
+- `39e5793` docs: test count 570 in README and CONTRIBUTING
+- `3d04ad5` feat: real-model bf16 engine invariants check (bench/engine_invariants.py) + stored result + FINDINGS/README
+- `34bd90e` docs: refresh CHANGELOG snapshot (487 commits, through ab06757)
 - `ab06757` docs: test count 565 in README and CONTRIBUTING
 - `485497b` test: timing.run window-ordering test notes the parse-time refusals
 - `f9071f9` fix: refuse Gemma2/Gemma3 blocks even when layer_types is all full_attention
