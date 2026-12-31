@@ -418,7 +418,14 @@ recomputed, the same settings with the p order reversed, and a 20-repeat
 series under rising load) gives replica-total jumps +12.45 ± 6.65,
 +11.40 ± 10.53 and −11.80 ± 9.14 ms/1k (sweep, redo, r20; per-repeat
 medians +8.24, −1.17, −7.22) and attention jumps +5.66 ± 2.02, +5.25 ± 3.08
-and +1.22 ± 2.72, so 3B stays unattributed. On a calmer-load session still
+and +1.22 ± 2.72, so 3B stays unattributed. In a quiet normal-speed session
+on 1 Jan 2027 (full 657.27–664.22 ms = 0.983–0.993× the 668.86 ms normal-sweep
+mean, load average 5.26–6.11; `bench/slope_3b_normal.py`, `slope_3b_normal.json`)
+the 3B same-session measures agree and the slope barely rises: replica total
+118.01 → 118.75 ms/1k (+0.74 ± 3.47), engine `_partial_forward` 116.85 → 119.91
+(+3.06 ± 2.28), whole-call timing 118.55 → 119.24 CacheBlend / 122.36 → 123.03
+ProphetKV (+0.70 / +0.67) — against the stored normal-speed sweep's own rise of
++1.71 / +1.93, and +8.81 / +7.84 at 0.5B and +8.32 / +9.93 at 1.5B. On a calmer-load session still
 at the loaded profile (full 1.34–1.36× normal), 0.5B low-p kernel pairs
 (`bench/lowp_kernel_pairs.py`, `lowp_kernel_pairs_0.5b.json`) give
 default-minus-cuDNN differences of −6.00 / −2.73 ms at p = 0.02 (120

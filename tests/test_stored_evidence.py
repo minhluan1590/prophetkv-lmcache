@@ -8147,6 +8147,226 @@ class TestStoredEvidence(unittest.TestCase):
                       f"{sg(mt[1])}, {sg(mt[2])}) and attention jumps {sg(ja[0])} ± {ea[0]:.2f}, {sg(ja[1])} ± "
                       f"{ea[1]:.2f} and {sg(ja[2])} ± {ea[2]:.2f}, so 3B stays unattributed.", readme)
 
+    def test_slope_3b_normal_match_findings(self):
+        """3B same-session breakdown sweep in a normal-speed quiet session:
+        slope_3b_normal.json recomputed from the three breakdown and three
+        timing files; the FINDINGS table, reading and README sentence."""
+        import statistics
+        from bench.cost_model import top_p_count
+        from bench.slope_3b_normal import build
+        res = _load("slope_3b_normal.json")
+        self.assertEqual(build(RES), res)
+        self.assertEqual((res["model"], res["index"], res["layers"], res["C"], res["Q"]),
+                         ("Qwen/Qwen2.5-3B-Instruct", 0, 36, 6005, 45))
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+
+        def um(s):
+            return s.replace("-", "\u2212")
+
+        def sg(x, nd=2):
+            return um(f"{x:+.{nd}f}")
+
+        P6 = ("0.02", "0.2", "0.5")
+        segs = ("setup", "qkv_rope", "kv_scatter", "attention", "o_proj", "mlp", "lm_head")
+        bd = {}
+        for p6 in P6:
+            d = _load(f"stage2_breakdown_3b_example0_p{p6}_cudnn_normal.json")
+            self.assertEqual((d["model"], d["masked_attention"], d["warmups"], d["repeats"],
+                              d["n_layers"], d["C"], d["Q"]),
+                             ("Qwen/Qwen2.5-3B-Instruct", "cudnn", 2, 20, 36, 6005, 45))
+            self.assertTrue(d["replica_logits_equal"])
+            self.assertEqual(d["replica_max_abs_diff"], 0.0)
+            self.assertEqual(d["n_selected"], top_p_count(6005, d["p"]))
+            self.assertIsNotNone(d.get("timestamp"))
+            self.assertEqual(len(d["loadavg"]), 3)
+            bd[p6] = d
+        sel = {p6: bd[p6]["n_selected"] for p6 in P6}
+        self.assertEqual(sel, {"0.02": 120, "0.2": 1201, "0.5": 3002})
+        dn = {"low": (sel["0.2"] - sel["0.02"]) / 1000, "high": (sel["0.5"] - sel["0.2"]) / 1000}
+        ranges = {"low": ("0.02", "0.2"), "high": ("0.2", "0.5")}
+
+        def mean(p6, k):
+            if k == "replica_total":
+                return bd[p6]["replica_total"]["mean_ms"]
+            if k == "engine_partial":
+                return bd[p6]["engine_partial"]["mean_ms"]
+            return bd[p6]["summary"][k]["mean_ms"]
+
+        def samples(p6, k):
+            if k == "replica_total":
+                return bd[p6]["replica_total_samples_ms"]
+            if k == "engine_partial":
+                return bd[p6]["engine_partial_samples_ms"]
+            return bd[p6]["samples_ms"][k]
+
+        def sem(xs):
+            return statistics.stdev(xs) / math.sqrt(len(xs))
+
+        keys = ("replica_total", "engine_partial") + segs
+        slopes = {k: {key: (mean(b, key) - mean(a, key)) / dn[k] for key in keys}
+                  for k, (a, b) in ranges.items()}
+        jumps = {key: slopes["high"][key] - slopes["low"][key] for key in keys}
+        jump_se = {}
+        for key in ("replica_total", "engine_partial", "attention", "mlp", "qkv_rope", "o_proj"):
+            jump_se[key] = math.sqrt(
+                (sem(samples("0.02", key)) / dn["low"]) ** 2
+                + (sem(samples("0.2", key)) * (1.0 / dn["low"] + 1.0 / dn["high"])) ** 2
+                + (sem(samples("0.5", key)) / dn["high"]) ** 2)
+        n = res["normal"]
+        for k in ("low", "high"):
+            for key in keys:
+                self.assertEqual(f"{n['slopes'][k][key]:.2f}", f"{slopes[k][key]:.2f}", (k, key))
+        for key in keys:
+            self.assertEqual(f"{n['jumps_high_minus_low'][key]:.2f}", f"{jumps[key]:.2f}", key)
+        for key, se in jump_se.items():
+            self.assertEqual(f"{n['jump_se'][key]:.2f}", f"{se:.2f}", key)
+
+        rows = [
+            ("attention (`_attend`, cuDNN masked)", "attention"),
+            ("MLP + post-attention norm + residual", "mlp"),
+            ("q/k/v projections + input norm + RoPE", "qkv_rope"),
+            ("o_proj + residual", "o_proj"),
+            ("replica total", "replica_total"),
+            ("engine `_partial_forward` (event pair, same runs)", "engine_partial"),
+        ]
+        for label, key in rows:
+            row = (f"| {label} | {slopes['low'][key]:.2f} | {slopes['high'][key]:.2f} | "
+                   f"{sg(jumps[key])} \u00b1 {jump_se[key]:.2f} |")
+            self.assertEqual(text.count(row), 1, row)
+        kv3 = ("kv_scatter", "setup", "lm_head")
+        lo3 = sum(slopes["low"][x] for x in kv3)
+        hi3 = sum(slopes["high"][x] for x in kv3)
+        j3 = sum(jumps[x] for x in kv3)
+        row = f"| KV scatter + setup + lm_head | {lo3:.2f} | {hi3:.2f} | {sg(j3)} |"
+        self.assertEqual(row, "| KV scatter + setup + lm_head | 0.26 | 0.13 | \u22120.13 |")
+        self.assertEqual(text.count(row), 1, row)
+
+        tm = {}
+        for p6 in P6:
+            d = _load(f"timing_3b_n1_p{p6}_cudnn_normal.json")
+            self.assertEqual((d["model"], d["n"], d["start"], d["layout"], d["softmax_domain"],
+                              d["masked_attention"], d["check_layer"], d["warmups"], d["repeats"],
+                              d["cudnn_masked"]),
+                             ("Qwen/Qwen2.5-3B-Instruct", 1, 0, "raw", "context", "cudnn", 1, 2, 20, True))
+            self.assertEqual((d["examples"][0]["C"], d["examples"][0]["Q"]), (6005, 45))
+            tm[p6] = d
+        tsl = {k: {r: (tm[b]["summary"][r]["mean_ms"] - tm[a]["summary"][r]["mean_ms"]) / dn[k]
+                   for r in ("cacheblend", "prophetkv")} for k, (a, b) in ranges.items()}
+        tj = {r: tsl["high"][r] - tsl["low"][r] for r in ("cacheblend", "prophetkv")}
+        row = (f"| 3B | {tsl['low']['cacheblend']:.2f} | {tsl['high']['cacheblend']:.2f} | "
+               f"{tsl['low']['prophetkv']:.2f} | {tsl['high']['prophetkv']:.2f} | "
+               f"{slopes['low']['replica_total']:.2f} | {slopes['high']['replica_total']:.2f} |")
+        self.assertEqual(row, "| 3B | 118.55 | 119.24 | 122.36 | 123.03 | 118.01 | 118.75 |")
+        self.assertEqual(text.count(row), 1, row)
+        self.assertEqual(sg(tj["cacheblend"]), "+0.70")
+        self.assertEqual(sg(tj["prophetkv"]), "+0.67")
+
+        # session facts: timestamps, load average, full prefill against the sweep
+        prov = res["breakdown_provenance"]
+        pts = res["timing"]["points"]
+        self.assertEqual((prov[0]["timestamp"][11:19], prov[-1]["timestamp"][11:19]),
+                         ("03:16:35", "03:17:05"))
+        self.assertEqual((pts[0]["timestamp"][11:19], pts[-1]["timestamp"][11:19]),
+                         ("03:17:33", "03:19:06"))
+        loads = [x["loadavg"][0] for x in prov] + [pt["loadavg"][0] for pt in pts]
+        self.assertEqual((min(loads), max(loads)), (5.26, 6.11))
+        fulls = [tm[p6]["summary"]["full"]["mean_ms"] for p6 in P6]
+        self.assertEqual((min(fulls), max(fulls)), (657.27, 664.22))
+        sw3 = _load("slope_decomp.json")["models"]["3B"]
+        mean_full = sw3["timing"]["mean_full_ms"]
+        self.assertEqual(mean_full, 668.86)
+        lo, hi = min(fulls) / mean_full, max(fulls) / mean_full
+        self.assertEqual((f"{lo:.3f}", f"{hi:.3f}"), ("0.983", "0.993"))
+        self.assertIn(
+            f"Full prefill {min(fulls):.2f}\u2013{max(fulls):.2f} ms at the three timing runs = "
+            f"{lo:.3f}\u2013{hi:.3f}\u00d7 the {mean_full:.2f} ms mean of the six stored normal-speed "
+            "3B timing files", norm)
+        self.assertIn(
+            f"breakdown runs {prov[0]['timestamp'][11:19]}\u2013{prov[-1]['timestamp'][11:19]} and "
+            f"timing runs {pts[0]['timestamp'][11:19]}\u2013{pts[-1]['timestamp'][11:19]} (stored "
+            "timestamps; the breakdown files carry their own `timestamp` and `loadavg` since this "
+            f"session), stored 1-minute load average at run start {min(loads):.2f}\u2013{max(loads):.2f}.",
+            norm)
+
+        # reading bullets
+        self.assertIn(
+            f"The replica-total slope rises {sg(jumps['replica_total'])} \u00b1 "
+            f"{jump_se['replica_total']:.2f} ms/1k from the low to the high range (t "
+            f"{jumps['replica_total'] / jump_se['replica_total']:.2f}), the engine's own "
+            f"`_partial_forward` {sg(jumps['engine_partial'])} \u00b1 {jump_se['engine_partial']:.2f} "
+            f"(t {jumps['engine_partial'] / jump_se['engine_partial']:.2f}) and the whole-call timing "
+            f"{sg(tj['cacheblend'])} (CacheBlend) / {sg(tj['prophetkv'])} (ProphetKV) ms/1k. The attention "
+            f"jump is {sg(jumps['attention'])} \u00b1 {jump_se['attention']:.2f} (t "
+            f"{jumps['attention'] / jump_se['attention']:.2f}) and the MLP jump "
+            f"{sg(jumps['mlp'])} \u00b1 {jump_se['mlp']:.2f}; the only jump beyond twice its SE is "
+            f"o_proj {sg(jumps['o_proj'])} \u00b1 {jump_se['o_proj']:.2f} ms/1k, a fall of "
+            f"{abs(jumps['o_proj']):.2f} ms/1k (0.4 % of the replica-total slope).", norm)
+        rep = slopes["low"]["replica_total"]
+        self.assertIn(
+            f"Whole-call slopes sit above the replica total by a constant amount (CacheBlend "
+            f"{sg(tsl['low']['cacheblend'] - rep)} / {sg(tsl['high']['cacheblend'] - slopes['high']['replica_total'])} "
+            f"ms/1k low / high; ProphetKV {sg(tsl['low']['prophetkv'] - rep)} / "
+            f"{sg(tsl['high']['prophetkv'] - slopes['high']['replica_total'])}), and the timing jumps differ "
+            f"from the replica-total jump by {sg(tj['cacheblend'] - jumps['replica_total'])} (CacheBlend) and "
+            f"{sg(tj['prophetkv'] - jumps['replica_total'])} (ProphetKV) ms/1k.", norm)
+        sw_lo = {r: sw3["timing"]["slopes"]["low"][r] for r in ("cacheblend", "prophetkv")}
+        sw_hi = {r: sw3["timing"]["slopes"]["high"][r] for r in ("cacheblend", "prophetkv")}
+        sw_rise = {r: sw3["jumps_high_minus_low"][f"timing_{r}"] for r in ("cacheblend", "prophetkv")}
+        self.assertIn(
+            f"The stored normal-speed sweep's own 3B rise is {sg(sw_rise['cacheblend'])} / "
+            f"{sg(sw_rise['prophetkv'])} ms/1k ({sw_lo['cacheblend']:.2f} \u2192 {sw_hi['cacheblend']:.2f}, "
+            f"{sw_lo['prophetkv']:.2f} \u2192 {sw_hi['prophetkv']:.2f}), the same small magnitude as this "
+            f"session's {sg(tj['cacheblend'])} / {sg(tj['prophetkv'])}; against the normal-speed rises of "
+            f"0.5B (+8.81 / +7.84) and 1.5B (+8.32 / +9.93) the 3B slope barely moves.", norm)
+        self.assertEqual((sw_rise["cacheblend"], sw_rise["prophetkv"]), (1.71, 1.93))
+        self.assertEqual(sw3["jumps_high_minus_low"]["timing_cacheblend"], 1.71)
+
+        lo3b = _load("slope_decomp.json")["models"]["3B"]
+        ldj = lo3b["jumps_high_minus_low"]
+        lds = lo3b["breakdown"]["slopes"]
+        st = lo3b["session_timing"]["points"]
+        loaded_full = (min(pt["full_ms"] for pt in st), max(pt["full_ms"] for pt in st))
+        self.assertEqual(loaded_full, (891.85, 895.84))
+        r_lo, r_hi = lds["low"]["replica_total"] / slopes["low"]["replica_total"], \
+            lds["high"]["replica_total"] / slopes["high"]["replica_total"]
+        self.assertEqual((f"{r_lo:.2f}", f"{r_hi:.2f}"), ("1.33", "1.43"))
+        fr_lo, fr_hi = loaded_full[0] / mean_full, loaded_full[1] / mean_full
+        self.assertIn(
+            f"The loaded round-52 3B sweep gave replica-total slopes {lds['low']['replica_total']:.2f} "
+            f"\u2192 {lds['high']['replica_total']:.2f} (jump {sg(ldj['replica_total'])} \u00b1 "
+            f"{lo3b['jump_se']['replica_total']:.2f}), attention {sg(ldj['attention'])} \u00b1 "
+            f"{lo3b['jump_se']['attention']:.2f}, MLP {sg(ldj['mlp'])} \u00b1 {lo3b['jump_se']['mlp']:.2f} and "
+            f"engine {sg(ldj['engine_partial'])} \u00b1 {res['loaded']['series']['sweep']['jump_se']['engine_partial']:.2f}; the normal "
+            f"session's slopes are {slopes['low']['replica_total']:.2f} \u2192 "
+            f"{slopes['high']['replica_total']:.2f}, a ratio of {r_lo:.2f}\u2013{r_hi:.2f}\u00d7 that matches "
+            f"the full-prefill ratio ({loaded_full[0]:.2f}\u2013{loaded_full[1]:.2f} / {mean_full:.2f} = "
+            f"{fr_lo:.2f}\u2013{fr_hi:.2f}\u00d7), and its jump SE ({jump_se['replica_total']:.2f}) is smaller "
+            "than any loaded series' (6.65, 10.53, 9.14).", norm)
+        se_loaded = [res["loaded"]["series"][x]["jump_se"]["replica_total"] for x in ("sweep", "redo", "r20")]
+        self.assertEqual(se_loaded, [6.65, 10.53, 9.14])
+        self.assertIn(
+            "On the quiet machine the three measures (replica total, engine call, whole-call timing) no "
+            "longer disagree: the 3B disagreement of rounds 52\u201353 does not replicate at normal speed, and there is no "
+            "3B slope rise for the attention segment (or any other stage) to explain.", norm)
+
+        # README sentence
+        self.assertIn(
+            f"In a quiet normal-speed session on 1 Jan 2027 (full {min(fulls):.2f}\u2013{max(fulls):.2f} ms = "
+            f"{lo:.3f}\u2013{hi:.3f}\u00d7 the {mean_full:.2f} ms normal-sweep mean, load average "
+            f"{min(loads):.2f}\u2013{max(loads):.2f}; `bench/slope_3b_normal.py`, `slope_3b_normal.json`) the 3B "
+            f"same-session measures agree and the slope barely rises: replica total "
+            f"{slopes['low']['replica_total']:.2f} \u2192 {slopes['high']['replica_total']:.2f} ms/1k "
+            f"({sg(jumps['replica_total'])} \u00b1 {jump_se['replica_total']:.2f}), engine `_partial_forward` "
+            f"{slopes['low']['engine_partial']:.2f} \u2192 {slopes['high']['engine_partial']:.2f} "
+            f"({sg(jumps['engine_partial'])} \u00b1 {jump_se['engine_partial']:.2f}), whole-call timing "
+            f"{tsl['low']['cacheblend']:.2f} \u2192 {tsl['high']['cacheblend']:.2f} CacheBlend / "
+            f"{tsl['low']['prophetkv']:.2f} \u2192 {tsl['high']['prophetkv']:.2f} ProphetKV "
+            f"({sg(tj['cacheblend'])} / {sg(tj['prophetkv'])}) \u2014 against the stored normal-speed sweep's "
+            f"own rise of {sg(sw_rise['cacheblend'])} / {sg(sw_rise['prophetkv'])}, and +8.81 / +7.84 at 0.5B "
+            "and +8.32 / +9.93 at 1.5B.", readme)
+
     def test_lowp_kernel_pairs_match_findings(self):
         """0.5B low-p kernel pairs: lowp_kernel_pairs_0.5b.json recomputed
         from the six lowp timing files, the three auto reference files and the
