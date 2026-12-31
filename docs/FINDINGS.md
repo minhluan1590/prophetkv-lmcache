@@ -3049,6 +3049,111 @@ Reading:
   all three p (not the row-adaptive `auto` choice; at 3B `auto` also
   selects cuDNN); same HF reference engine, not a serving stack.
 
+**0.5B and 1.5B same-session breakdown sweep in the same normal-speed quiet
+session: the round-52 attention-driven slope rise replicates at normal
+speed** (`bench/slope_normal.py`; `bench/results/slope_normal.json`;
+breakdown files
+`bench/results/stage2_breakdown_{0.5b,1.5b}_example0_p{0.02,0.2,0.5}_cudnn_normal.json`;
+timing files
+`bench/results/timing_{0.5b,1.5b}_n1_p{0.02,0.2,0.5}_cudnn_normal.json`;
+`bench/stage2_breakdown.py --model Qwen/Qwen2.5-{0.5B,1.5B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --index 0 --p {0.02,0.2,0.5}
+--warmups 2 --repeats 20 --masked-attention cudnn --out
+bench/results/stage2_breakdown_{0.5b,1.5b}_example0_p{0.02,0.2,0.5}_cudnn_normal.json`;
+`bench/timing.py --model Qwen/Qwen2.5-{0.5B,1.5B}-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.02,0.2,0.5}
+--masked-attention cudnn --out
+bench/results/timing_{0.5b,1.5b}_n1_p{0.02,0.2,0.5}_cudnn_normal.json`).  The
+same experiment as the 3B section above and the round-52 loaded sweep, run
+on the same quiet normal-speed night (1 Jan 2027): 0.5B breakdown runs
+03:57:05–03:57:24 and timing runs 03:57:36–03:58:06 (full prefill
+113.22–113.97 ms = 0.990–0.997× the 114.35 ms normal-sweep mean, stored load
+average 4.46–4.95); 1.5B breakdown runs 03:58:23–03:58:47 and timing runs
+03:59:05–03:59:59 (full 325.32–327.14 ms = 0.989–0.995× the 328.79 ms
+normal-sweep mean, load average 4.95–6.11).  Musique example 0, C = 6,005,
+Q = 45, 24 / 28 layers, `--masked-attention cudnn` (`cudnn_masked` true in
+every timing run), 2 warm-ups, 20 repeats, forward p order; replica logits
+`torch.equal` to the engine (`replica_max_abs_diff` 0.0) in every breakdown
+run.  Stage II slopes in ms per 1,000 selected tokens (20-repeat means; SEs
+as in the 3B section; ranges low 120 → 1,201, dn = 1.081 thousand, high
+1,201 → 3,002, dn = 1.801 thousand), with the high-minus-low jump and its
+SE:
+
+| stage | 0.5B low | 0.5B high | 0.5B jump ± SE | 1.5B low | 1.5B high | 1.5B jump ± SE |
+|---|---:|---:|---:|---:|---:|---:|
+| attention (`_attend`, cuDNN masked) | 2.02 | 8.99 | +6.97 ± 0.42 | 12.38 | 19.44 | +7.07 ± 0.46 |
+| MLP + post-attention norm + residual | 10.19 | 11.02 | +0.84 ± 0.37 | 34.97 | 36.80 | +1.83 ± 0.78 |
+| q/k/v projections + input norm + RoPE | 1.53 | 1.77 | +0.24 ± 0.09 | 4.06 | 4.68 | +0.61 ± 0.12 |
+| o_proj + residual | 0.57 | 0.70 | +0.13 ± 0.03 | 1.83 | 2.13 | +0.29 ± 0.05 |
+| KV scatter + setup + lm_head | 0.16 | 0.10 | −0.06 | 0.17 | 0.16 | −0.01 |
+| replica total | 14.46 | 22.57 | +8.11 ± 0.94 | 53.40 | 63.21 | +9.82 ± 1.43 |
+| engine `_partial_forward` (event pair, same runs) | 14.38 | 22.43 | +8.05 ± 0.97 | 53.24 | 63.46 | +10.22 ± 1.60 |
+
+Same-session whole-call slopes (`timing.py` summary `mean_ms`) over the same
+two ranges, with their jumps and jump SEs (from the per-repeat mode samples,
+the same shared-run formula), next to the breakdown replica total:
+
+| model | CacheBlend low | CacheBlend high | jump ± SE | ProphetKV low | ProphetKV high | jump ± SE | replica total low | replica total high | jump ± SE |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.5B | 13.41 | 22.18 | +8.77 ± 0.89 | 15.57 | 22.71 | +7.14 ± 1.51 | 14.46 | 22.57 | +8.11 ± 0.94 |
+| 1.5B | 54.08 | 62.41 | +8.33 ± 2.57 | 55.49 | 64.87 | +9.38 ± 2.72 | 53.40 | 63.21 | +9.82 ± 1.43 |
+
+Reading:
+
+* The rise replicates at normal speed, and it is the attention segment.  At
+  0.5B the replica-total slope rises +8.11 ± 0.94 ms/1k (t 8.65), the
+  engine's own `_partial_forward` +8.05 ± 0.97 (t 8.27) and the whole-call
+  timing +8.77 ± 0.89 (CacheBlend) / +7.14 ± 1.51 (ProphetKV); the attention slope goes
+  2.02 → 8.99 (+6.97 ± 0.42, t 16.44), 86 % of the replica-total jump, with
+  MLP +0.84 ± 0.37 (t 2.24), q/k/v +0.24 ± 0.09 (t 2.71) and o_proj
+  +0.13 ± 0.03 (t 4.39).  At 1.5B the replica-total slope rises +9.82 ± 1.43
+  (t 6.89), the engine +10.22 ± 1.60 (t 6.40) and the timing +8.33 ± 2.57 / +9.38 ± 2.72;
+  the attention slope goes 12.38 → 19.44 (+7.07 ± 0.46, t 15.41), 72 % of
+  the replica-total jump, with MLP +1.83 ± 0.78 (t 2.33), q/k/v +0.61 ± 0.12
+  (t 5.27) and o_proj +0.29 ± 0.05 (t 6.47).  From the per-repeat medians
+  the jumps are replica total +9.25, attention +7.55, engine +9.06 (0.5B)
+  and +9.61, +6.94, +9.92 (1.5B) ms/1k.
+* Against the loaded round-52 sweep: loaded jumps 0.5B replica total
+  +7.17 ± 2.68, attention +6.29 ± 1.23, MLP +1.11 ± 1.12; 1.5B +12.74 ± 3.06,
+  attention +8.85 ± 0.95, MLP +2.93 ± 1.75.  The normal-speed estimates
+  agree with them within their SEs (jump differences +0.95 ± 2.84 and
+  −2.92 ± 3.38; attention +0.68 ± 1.30 and −1.78 ± 1.06) with SEs 2.86×
+  (0.5B) and 2.15× (1.5B) smaller.  At 1.5B the loaded round-52 series is
+  the one whose session-timing jump was much larger than its breakdown
+  (+16.71 / +15.23 against +12.74); in this session the timing jumps
+  (+8.33 / +9.38) sit within 1.5 ms/1k of the breakdown jump (+9.82).
+* Levels.  The loaded slopes are larger than the normal ones by about the
+  full-prefill ratio (155.46–156.00 / 114.35 = 1.36× at 0.5B,
+  433.18–435.01 / 328.79 = 1.32× at 1.5B).  At 1.5B every stage slope scales
+  ×1.34–1.46 (replica total ×1.39 / ×1.38, attention ×1.46 / ×1.38, MLP
+  ×1.37 / ×1.38, q/k/v ×1.40 / ×1.38, o_proj ×1.36 / ×1.34, low / high).  At
+  0.5B the high-range slopes scale ×1.31–1.36 (replica total ×1.35,
+  attention ×1.35) and the MLP slope ×1.36 at both ranges, while the
+  low-range q/k/v (×1.55), replica total (×1.61) and attention (×2.89: 5.83
+  loaded against 2.02 normal) slopes scale more; that is why the loaded
+  0.5B attention jump (+6.29) is smaller than the normal one (+6.97)
+  although its high-range attention slope is higher (12.12 against 8.99).
+* Against the stored normal-speed sweeps and the 3B section: the six stored
+  normal-speed timing files rise +8.81 / +7.84 (0.5B) and +8.32 / +9.93
+  (1.5B) ms/1k (CacheBlend / ProphetKV); this session's whole-call jumps
+  +8.77 ± 0.89 / +7.14 ± 1.51 and +8.33 ± 2.57 / +9.38 ± 2.72 match them,
+  and differ from the replica-total jump by +0.66 ± 1.29 / −0.97 ± 1.78
+  (0.5B) and −1.49 ± 2.94 / −0.44 ± 3.08 (1.5B) ms/1k — all inside one SE
+  of zero.  The whole-call
+  slopes sit above or below the replica total by
+  −1.05 / +1.11 and +0.68 / +2.09 (low), −0.39 / +0.14 and −0.81 / +1.65
+  (high) ms/1k.  With the 3B section above, the normal-speed replica-total
+  jumps across the three sizes are +8.11 ± 0.94 (0.5B), +9.82 ± 1.43 (1.5B)
+  and +0.74 ± 3.47 (3B); the attention segment carries 86 % and 72 % of the
+  jump at 0.5B and 1.5B, and at 3B no rise of that size is resolved.
+* Limits.  One session per size (1 Jan 2027, quiet), forward p order; one
+  run per (p, tool) of 20 repeats after 2 warm-ups; one example; cuDNN
+  masked attention forced at all three p — at 0.5B `auto` takes the default
+  kernel at p = 0.02 (R = 165 rows) and p = 0.05 (R = 345), so the 0.5B
+  slopes here are the forced-cuDNN slopes, not the `auto` ones; same HF
+  reference engine, not a serving stack.
+
 **0.5B low-p kernel pairs on a calmer session: the default kernel's win
 below the row-adaptive switch reproduces (p = 0.02 and 0.05 faster, p = 0.1
 slower; still the loaded profile)** (`bench/lowp_kernel_pairs.py`;

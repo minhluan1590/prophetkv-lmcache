@@ -99,21 +99,22 @@ def _r2(x):
     return round(x, 2)
 
 
-def series_points(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: int):
+def series_points(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: int,
+                  model: str = MODEL, tag: str = TAG, layers: int = LAYERS):
     pts = []
     for p in PBREAK:
-        fn = res_dir / f"stage2_breakdown_{TAG}_example0_p{p:g}_{suffix}.json"
+        fn = res_dir / f"stage2_breakdown_{tag}_example0_p{p:g}_{suffix}.json"
         d = _load(fn)
         meta = (d.get("model"), d.get("masked_attention"), d.get("warmups"), d.get("repeats"),
                 d.get("index"))
-        if meta != (MODEL, "cudnn", warmups, repeats, 0):
+        if meta != (model, "cudnn", warmups, repeats, 0):
             raise ValueError(f"{fn.name}: unexpected metadata {meta}")
         if not _same_p(d.get("p"), p):
             raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
         if not d.get("replica_logits_equal") or d.get("replica_max_abs_diff") != 0.0:
             raise ValueError(f"{fn.name}: replica logits not equal to the engine")
-        if d.get("n_layers") != LAYERS:
-            raise ValueError(f"{fn.name}: n_layers {d.get('n_layers')!r} != {LAYERS}")
+        if d.get("n_layers") != layers:
+            raise ValueError(f"{fn.name}: n_layers {d.get('n_layers')!r} != {layers}")
         pts.append((p, fn, d))
     Cs = {d["C"] for _, _, d in pts}
     Qs = {d["Q"] for _, _, d in pts}
@@ -125,8 +126,9 @@ def series_points(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: int
     return pts
 
 
-def analyze_series(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: int) -> dict:
-    pts = series_points(res_dir, suffix, warmups, repeats)
+def analyze_series(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: int,
+                   model: str = MODEL, tag: str = TAG, layers: int = LAYERS) -> dict:
+    pts = series_points(res_dir, suffix, warmups, repeats, model=model, tag=tag, layers=layers)
     bpt = {p: d for p, _, d in pts}
     n = {p: cm.top_p_count(pts[0][2]["C"], p) for p in PBREAK}
     for p, _, d in pts:

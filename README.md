@@ -427,7 +427,13 @@ the 3B same-session measures agree as point estimates: replica total
 ProphetKV (+0.70 ± 4.07 / +0.67 ± 4.10); no 3B rise of the 0.5B/1.5B size is
 resolved (the SEs do not exclude one up to about 7.5 ms/1k) — against the
 stored normal-speed sweep's own rise of +1.71 / +1.93, and +8.81 / +7.84 at
-0.5B and +8.32 / +9.93 at 1.5B. On a calmer-load session still
+0.5B and +8.32 / +9.93 at 1.5B. The same
+night's 0.5B and 1.5B sweeps (`bench/slope_normal.py`, `slope_normal.json`; full
+113.22–113.97 ms = 0.990–0.997× and 325.32–327.14 ms = 0.989–0.995× normal)
+replicate round 52's attention-driven rise at normal speed: replica total
++8.11 ± 0.94 and +9.82 ± 1.43 ms/1k, of which attention +6.97 ± 0.42 (86 %) and
++7.07 ± 0.46 (72 %), with whole-call timing jumps +8.77 ± 0.89 / +7.14 ± 1.51
+(CacheBlend / ProphetKV) and +8.33 ± 2.57 / +9.38 ± 2.72. On a calmer-load session still
 at the loaded profile (full 1.34–1.36× normal), 0.5B low-p kernel pairs
 (`bench/lowp_kernel_pairs.py`, `lowp_kernel_pairs_0.5b.json`) give
 default-minus-cuDNN differences of −6.00 / −2.73 ms at p = 0.02 (120
