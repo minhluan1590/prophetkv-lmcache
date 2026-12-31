@@ -45,7 +45,7 @@ if str(ROOT) not in sys.path:
 
 from bench.cost_model import top_p_count  # noqa: E402
 from bench.slope_3b_redo import (  # noqa: E402
-    PBREAK, RANGES, _load, _rel, _same_p, analyze_series)
+    PBREAK, RANGES, _load, _rel, _same_p, analyze_series, replica_jump_se)
 
 PS6 = (0.02, 0.05, 0.1, 0.2, 0.3, 0.5)
 RULES = ("cacheblend", "prophetkv")
@@ -132,6 +132,8 @@ def sweep_normal(res_dir: pathlib.Path, cfg: dict, dataset: str, C: int, Q: int)
         if len(d["examples"]) != 1:
             raise ValueError(f"{fn.name}: expected 1 example")
         ex = d["examples"][0]
+        if ex.get("index") != 0:
+            raise ValueError(f"{fn.name}: expected example 0 only")
         if ex.get("C") != C or ex.get("Q") != Q:
             raise ValueError(f"{fn.name}: C/Q {ex.get('C')}/{ex.get('Q')} != {C}/{Q}")
         pts.append((p, fn, d))
@@ -156,6 +158,10 @@ def loaded_ref(res_dir: pathlib.Path, label: str) -> dict:
 def build_model(res_dir: pathlib.Path, cfg: dict, label: str) -> dict:
     normal = analyze_series(res_dir, NORMAL_SUFFIX, NORMAL_WARMUPS, NORMAL_REPEATS,
                             model=cfg["model"], tag=cfg["tag"], layers=cfg["layers"])
+    # Unrounded: normal["jump_se"] is rounded to 2 dp and squaring the rounded
+    # value moved one stored difference SE by 0.01 (1.5B ProphetKV 3.07 -> 3.08).
+    rep_jump_se = replica_jump_se(res_dir, NORMAL_SUFFIX, NORMAL_WARMUPS, NORMAL_REPEATS,
+                                  model=cfg["model"], tag=cfg["tag"], layers=cfg["layers"])
     C, Q = normal["C"], normal["Q"]
     bpt = {p: _load(_breakdown_file(res_dir, cfg["tag"], p)) for p in PBREAK}
     datasets = {d.get("dataset") for d in bpt.values()}
@@ -224,7 +230,7 @@ def build_model(res_dir: pathlib.Path, cfg: dict, label: str) -> dict:
             k: {r: _r2(tslopes[k][r] - rep_slopes[k]) for r in RULES} for k in RANGES},
         "timing_jump_minus_breakdown_jump": {r: _r2(tjumps[r] - rep_jump) for r in RULES},
         "timing_jump_minus_breakdown_jump_se": {
-            r: _r2(math.sqrt(tjump_se[r] ** 2 + normal["jump_se"]["replica_total"] ** 2))
+            r: _r2(math.sqrt(tjump_se[r] ** 2 + rep_jump_se ** 2))
             for r in RULES},
         "normal_sweep_timing": {
             "files": [_rel(fn) for _, fn, _ in sw],

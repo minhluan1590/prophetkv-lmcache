@@ -216,6 +216,25 @@ def analyze_series(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: in
     }
 
 
+def replica_jump_se(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: int,
+                    model: str = MODEL, tag: str = TAG, layers: int = LAYERS) -> float:
+    """Unrounded replica-total jump SE of a series (the ``analyze_series`` formula).
+
+    ``analyze_series`` stores its jump SEs rounded to 2 dp.  A caller that
+    combines this SE in quadrature with another one (the whole-call timing
+    jump SE) needs the unrounded value: squaring the rounded 1.43 instead of
+    1.4255 moves one stored difference SE from 3.07 to 3.08.
+    """
+    pts = series_points(res_dir, suffix, warmups, repeats, model=model, tag=tag, layers=layers)
+    bpt = {p: d for p, _, d in pts}
+    n = {p: cm.top_p_count(pts[0][2]["C"], p) for p in PBREAK}
+    dn = {k: (n[b] - n[a]) / 1000.0 for k, (a, b) in RANGES.items()}
+    return math.sqrt(
+        (_se(bpt[0.02]["replica_total_samples_ms"]) / dn["low"]) ** 2
+        + (_se(bpt[0.2]["replica_total_samples_ms"]) * (1.0 / dn["low"] + 1.0 / dn["high"])) ** 2
+        + (_se(bpt[0.5]["replica_total_samples_ms"]) / dn["high"]) ** 2)
+
+
 def build(res_dir: pathlib.Path) -> dict:
     out = {}
     for name, cfg in SERIES.items():

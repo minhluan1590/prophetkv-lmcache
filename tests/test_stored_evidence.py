@@ -8273,7 +8273,10 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(res["timing"]["jump_se"], {"cacheblend": 4.07, "prophetkv": 4.1})
         tj_se = res["timing"]["jump_se"]
         tdiff_se = res["timing_jump_minus_breakdown_jump_se"]
-        self.assertEqual(tdiff_se, {"cacheblend": 5.35, "prophetkv": 5.37})
+        self.assertEqual(tdiff_se, {r: round(math.sqrt(tj_se_raw[r] ** 2 + jump_se["replica_total"] ** 2), 2)
+                                    for r in ("cacheblend", "prophetkv")})
+        self.assertEqual(tdiff_se, {"cacheblend": 5.34, "prophetkv": 5.37})
+        self.assertEqual(f"{math.sqrt(tj_se_raw['cacheblend'] ** 2 + jump_se['replica_total'] ** 2):.4f}", "5.3435")
 
         # session facts: timestamps, load average, full prefill against the sweep
         prov = res["breakdown_provenance"]
@@ -8546,10 +8549,10 @@ class TestStoredEvidence(unittest.TestCase):
                 + (sem(tsamp["0.5"][r]) / dn["high"]) ** 2) for r in ("cacheblend", "prophetkv")}
             self.assertEqual(m["timing"]["jump_se"],
                              {r: round(tj_se[r], 2) for r in ("cacheblend", "prophetkv")})
-            self.assertEqual(m["timing_jump_minus_breakdown_jump_se"],
-                             {r: round(math.sqrt(tj_se[r] ** 2 + m["normal"]["jump_se"]["replica_total"] ** 2), 2)
-                              for r in ("cacheblend", "prophetkv")})
             w = SW[label]
+            self.assertEqual(m["timing_jump_minus_breakdown_jump_se"],
+                             {r: round(math.sqrt(tj_se[r] ** 2 + w["jump_se"]["replica_total"] ** 2), 2)
+                              for r in ("cacheblend", "prophetkv")})
             row = (f"| {label} | {tsl['low']['cacheblend']:.2f} | {tsl['high']['cacheblend']:.2f} | "
                    f"{sg(tj['cacheblend'])} \u00b1 {tj_se['cacheblend']:.2f} | {tsl['low']['prophetkv']:.2f} | "
                    f"{tsl['high']['prophetkv']:.2f} | {sg(tj['prophetkv'])} \u00b1 {tj_se['prophetkv']:.2f} | "
@@ -8623,10 +8626,10 @@ class TestStoredEvidence(unittest.TestCase):
         # loaded comparison and quoted t / ratio strings
         self.assertIn(
             "loaded jumps 0.5B replica total +7.17 \u00b1 2.68, attention +6.29 \u00b1 1.23, MLP +1.11 \u00b1 1.12; "
-            "1.5B +12.74 \u00b1 3.06, attention +8.85 \u00b1 0.95, MLP +2.93 \u00b1 1.75. The normal-speed estimates "
-            "agree with them within their SEs (jump differences +0.95 \u00b1 2.84 and \u22122.92 \u00b1 3.38; "
-            "attention +0.68 \u00b1 1.30 and \u22121.78 \u00b1 1.06) with SEs 2.86\u00d7 (0.5B) and 2.15\u00d7 (1.5B) "
-            "smaller.", norm)
+            "1.5B +12.74 \u00b1 3.06, attention +8.85 \u00b1 0.95, MLP +2.93 \u00b1 1.75. The normal-speed estimates are "
+            "consistent with them (jump differences +0.95 \u00b1 2.84 and \u22122.92 \u00b1 3.38; attention +0.68 "
+            "\u00b1 1.30 and \u22121.78 \u00b1 1.06; the largest, \u22121.78 \u00b1 1.06, is 1.7 SE from zero), with "
+            "replica-total jump SEs 2.86\u00d7 (0.5B) and 2.15\u00d7 (1.5B) smaller.", norm)
         # the loaded-vs-normal differences and SE ratios, recomputed unrounded from the sweep files
         def _bd_stats(tag, suffix):
             bd = {p6: _load(f"stage2_breakdown_{tag}_example0_p{p6}_{suffix}.json") for p6 in P6}
@@ -8667,25 +8670,43 @@ class TestStoredEvidence(unittest.TestCase):
                         sel[k] / SW[label]["jump_se"][k])
             diffs[label] = d
         f05d, f15d = diffs["0.5B"], diffs["1.5B"]
+        worst_se = abs(f15d["attention"][0]) / f15d["attention"][1]
+        self.assertEqual(f"{worst_se:.2f}", "1.69")
         self.assertEqual(
             f"(jump differences {sg(f05d['replica_total'][0])} \u00b1 {f05d['replica_total'][1]:.2f} and "
             f"{sg(f15d['replica_total'][0])} \u00b1 {f15d['replica_total'][1]:.2f}; attention "
             f"{sg(f05d['attention'][0])} \u00b1 {f05d['attention'][1]:.2f} and {sg(f15d['attention'][0])} \u00b1 "
-            f"{f15d['attention'][1]:.2f}) with SEs {f05d['replica_total'][2]:.2f}\u00d7 (0.5B) and "
-            f"{f15d['replica_total'][2]:.2f}\u00d7 (1.5B) smaller.",
+            f"{f15d['attention'][1]:.2f}; the largest, {sg(f15d['attention'][0])} \u00b1 {f15d['attention'][1]:.2f}, "
+            f"is {worst_se:.1f} SE from zero), with replica-total jump SEs {f05d['replica_total'][2]:.2f}\u00d7 "
+            f"(0.5B) and {f15d['replica_total'][2]:.2f}\u00d7 (1.5B) smaller.",
             "(jump differences +0.95 \u00b1 2.84 and \u22122.92 \u00b1 3.38; attention +0.68 \u00b1 1.30 and "
-            "\u22121.78 \u00b1 1.06) with SEs 2.86\u00d7 (0.5B) and 2.15\u00d7 (1.5B) smaller.")
+            "\u22121.78 \u00b1 1.06; the largest, \u22121.78 \u00b1 1.06, is 1.7 SE from zero), with replica-total "
+            "jump SEs 2.86\u00d7 (0.5B) and 2.15\u00d7 (1.5B) smaller.")
         self.assertIn(
             "(155.46\u2013156.00 / 114.35 = 1.36\u00d7 at 0.5B, 433.18\u2013435.01 / 328.79 = 1.32\u00d7 at 1.5B)", norm)
+        L15 = res["models"]["1.5B"]["loaded"]["breakdown_slopes"]
+        N15 = res["models"]["1.5B"]["normal"]["slopes"]
+        L05 = res["models"]["0.5B"]["loaded"]["breakdown_slopes"]
+        N05 = res["models"]["0.5B"]["normal"]["slopes"]
+        self.assertEqual((L15["low"]["engine_partial"], L15["high"]["engine_partial"],
+                          N15["low"]["engine_partial"], N15["high"]["engine_partial"]), (74.32, 83.24, 53.24, 63.46))
+        self.assertEqual((L05["low"]["engine_partial"], L05["high"]["engine_partial"],
+                          N05["low"]["engine_partial"], N05["high"]["engine_partial"]), (22.36, 32.42, 14.38, 22.43))
         self.assertIn(
-            "At 1.5B every stage slope scales \u00d71.34\u20131.46 (replica total \u00d71.39 / \u00d71.38, "
+            "At 1.5B every listed stage slope scales \u00d71.34\u20131.46 (replica total \u00d71.39 / \u00d71.38, "
             "attention \u00d71.46 / \u00d71.38, MLP \u00d71.37 / \u00d71.38, q/k/v \u00d71.40 / \u00d71.38, "
-            "o_proj \u00d71.36 / \u00d71.34, low / high). At 0.5B the high-range slopes scale "
-            "\u00d71.31\u20131.36 (replica total \u00d71.35, attention \u00d71.35) and the MLP slope "
-            "\u00d71.36 at both ranges, while the low-range q/k/v (\u00d71.55), replica total (\u00d71.61) and "
-            "attention (\u00d72.89: 5.83 loaded against 2.02 normal) slopes scale more; that is why the loaded "
-            "0.5B attention jump (+6.29) is smaller than the normal one (+6.97) although its high-range attention "
-            "slope is higher (12.12 against 8.99).", norm)
+            "o_proj \u00d71.36 / \u00d71.34, low / high), the engine's own `_partial_forward` \u00d71.40 / \u00d71.31 "
+            f"({L15['low']['engine_partial']:.2f} and {L15['high']['engine_partial']:.2f} loaded against "
+            f"{N15['low']['engine_partial']:.2f} and {N15['high']['engine_partial']:.2f} normal), while the KV "
+            "scatter, setup and lm_head slopes are hundredths of a ms and do not follow it. At 0.5B the five listed "
+            "high-range slopes scale \u00d71.31\u20131.36 (replica total \u00d71.35, attention \u00d71.35, q/k/v "
+            f"\u00d71.34, o_proj \u00d71.31, MLP \u00d71.36) and the engine \u00d71.45 ({L05['high']['engine_partial']:.2f} "
+            f"against {N05['high']['engine_partial']:.2f}), as does the MLP low-range slope (\u00d71.36), while the "
+            "low-range o_proj (\u00d71.40), q/k/v (\u00d71.55), replica total (\u00d71.61), engine (\u00d71.56: "
+            f"{L05['low']['engine_partial']:.2f} against {N05['low']['engine_partial']:.2f}) and attention (\u00d72.89: "
+            "5.83 loaded against 2.02 normal) slopes scale more; that is why the loaded 0.5B attention jump (+6.29) is "
+            "smaller than the normal one (+6.97) although its high-range attention slope is higher (12.12 against "
+            "8.99).", norm)
         # the Levels ratios, recomputed unrounded from the sweep and normal files
         def _bd_slopes(tag, suffix):
             bd = {p6: _load(f"stage2_breakdown_{tag}_example0_p{p6}_{suffix}.json") for p6 in P6}
@@ -8693,10 +8714,12 @@ class TestStoredEvidence(unittest.TestCase):
             def _m(p6, k):
                 if k == "replica_total":
                     return bd[p6]["replica_total"]["mean_ms"]
+                if k == "engine_partial":
+                    return bd[p6]["engine_partial"]["mean_ms"]
                 return bd[p6]["summary"][k]["mean_ms"]
 
-            return {rg: {k: (_m(b2, k) - _m(a2, k)) / dn[rg] for k in ("replica_total", "attention", "mlp",
-                                                                     "qkv_rope", "o_proj")}
+            return {rg: {k: (_m(b2, k) - _m(a2, k)) / dn[rg] for k in ("replica_total", "engine_partial",
+                                                                     "attention", "mlp", "qkv_rope", "o_proj")}
                     for rg, (a2, b2) in ranges.items()}
 
         lr = {}
@@ -8704,14 +8727,20 @@ class TestStoredEvidence(unittest.TestCase):
             ls_ = _bd_slopes(tag, "cudnn_sweep")
             ns_ = _bd_slopes(tag, "cudnn_normal")
             lr[label] = {rg: {k: ls_[rg][k] / ns_[rg][k] for k in ls_[rg]} for rg in ranges}
-        r15 = [lr["1.5B"][rg][k] for rg in ("low", "high") for k in lr["1.5B"][rg]]
+        five = ("replica_total", "attention", "mlp", "qkv_rope", "o_proj")
+        r15 = [lr["1.5B"][rg][k] for rg in ("low", "high") for k in five]
         self.assertEqual((f"{min(r15):.2f}", f"{max(r15):.2f}"), ("1.34", "1.46"))
         r05h = lr["0.5B"]["high"]
-        self.assertEqual((f"{min(r05h.values()):.2f}", f"{max(r05h.values()):.2f}"), ("1.31", "1.36"))
+        self.assertEqual((f"{min(r05h[k] for k in five):.2f}", f"{max(r05h[k] for k in five):.2f}"), ("1.31", "1.36"))
         r05l = lr["0.5B"]["low"]
-        self.assertEqual((f"{r05l['mlp']:.2f}", f"{r05l['qkv_rope']:.2f}", f"{r05l['replica_total']:.2f}",
-                          f"{r05l['attention']:.2f}"), ("1.36", "1.55", "1.61", "2.89"))
-        self.assertEqual((f"{r05h['replica_total']:.2f}", f"{r05h['attention']:.2f}"), ("1.35", "1.35"))
+        self.assertEqual((f"{r05l['mlp']:.2f}", f"{r05l['o_proj']:.2f}", f"{r05l['qkv_rope']:.2f}",
+                          f"{r05l['replica_total']:.2f}", f"{r05l['engine_partial']:.2f}", f"{r05l['attention']:.2f}"),
+                         ("1.36", "1.40", "1.55", "1.61", "1.56", "2.89"))
+        self.assertEqual((f"{r05h['replica_total']:.2f}", f"{r05h['attention']:.2f}", f"{r05h['qkv_rope']:.2f}",
+                          f"{r05h['o_proj']:.2f}", f"{r05h['mlp']:.2f}", f"{r05h['engine_partial']:.2f}"),
+                         ("1.35", "1.35", "1.34", "1.31", "1.36", "1.45"))
+        self.assertEqual((f"{lr['1.5B']['low']['engine_partial']:.2f}", f"{lr['1.5B']['high']['engine_partial']:.2f}"),
+                         ("1.40", "1.31"))
         self.assertEqual((f"{lr['1.5B']['low']['replica_total']:.2f}", f"{lr['1.5B']['high']['replica_total']:.2f}",
                           f"{lr['1.5B']['low']['attention']:.2f}", f"{lr['1.5B']['high']['attention']:.2f}",
                           f"{lr['1.5B']['low']['mlp']:.2f}", f"{lr['1.5B']['high']['mlp']:.2f}",
@@ -8724,7 +8753,7 @@ class TestStoredEvidence(unittest.TestCase):
             "the six stored normal-speed timing files rise +8.81 / +7.84 (0.5B) and +8.32 / +9.93 (1.5B) ms/1k "
             "(CacheBlend / ProphetKV); this session's whole-call jumps +8.77 \u00b1 0.89 / +7.14 \u00b1 1.51 and "
             "+8.33 \u00b1 2.57 / +9.38 \u00b1 2.72 match them, and differ from the replica-total jump by "
-            "+0.66 \u00b1 1.29 / \u22120.97 \u00b1 1.78 (0.5B) and \u22121.49 \u00b1 2.94 / \u22120.44 \u00b1 3.08 "
+            "+0.66 \u00b1 1.29 / \u22120.97 \u00b1 1.78 (0.5B) and \u22121.49 \u00b1 2.94 / \u22120.44 \u00b1 3.07 "
             "(1.5B) ms/1k \u2014 all inside one SE of zero.", norm)
         self.assertEqual(f"{f05['tj_se']['cacheblend']:.2f} {f05['tj_se']['prophetkv']:.2f} "
                          f"{f15['tj_se']['cacheblend']:.2f} {f15['tj_se']['prophetkv']:.2f}",
@@ -8742,7 +8771,7 @@ class TestStoredEvidence(unittest.TestCase):
             f"\u00b1 {f15['tdiff_se']['prophetkv']:.2f} (1.5B) ms/1k \u2014 all inside one SE of zero.", norm)
         self.assertEqual((f05["tdiff_se"]["cacheblend"], f05["tdiff_se"]["prophetkv"],
                           f15["tdiff_se"]["cacheblend"], f15["tdiff_se"]["prophetkv"]),
-                         (1.29, 1.78, 2.94, 3.08))
+                         (1.29, 1.78, 2.94, 3.07))
 
     def test_lowp_kernel_pairs_match_findings(self):
         """0.5B low-p kernel pairs: lowp_kernel_pairs_0.5b.json recomputed

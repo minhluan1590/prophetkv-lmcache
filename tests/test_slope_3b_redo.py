@@ -8,6 +8,7 @@ directly for non-numeric values.
 """
 
 import json
+import math
 import pathlib
 import shutil
 import tempfile
@@ -82,6 +83,21 @@ class TestSlope3bRedoValidation(unittest.TestCase):
                 s3.series_points(td, SUFFIX, WARMUPS, REPEATS)
             self.assertIn("missing input file", str(cm.exception))
             self.assertIn(NAMES[2], str(cm.exception))
+
+    def test_replica_jump_se_unrounded(self):
+        # The raw helper agrees with analyze_series's rounded jump SE and keeps
+        # the digits that a quadrature combination needs.
+        for name, cfg in s3.SERIES.items():
+            res = s3.analyze_series(RES, cfg["suffix"], cfg["warmups"], cfg["repeats"])
+            raw = s3.replica_jump_se(RES, cfg["suffix"], cfg["warmups"], cfg["repeats"])
+            self.assertEqual(f"{raw:.2f}", f"{res['jump_se']['replica_total']:.2f}", name)
+        r15 = s3.replica_jump_se(RES, "cudnn_normal", 2, 20, model="Qwen/Qwen2.5-1.5B-Instruct",
+                                 tag="1.5b", layers=28)
+        r3b = s3.replica_jump_se(RES, "cudnn_normal", 2, 20)
+        self.assertEqual((f"{r15:.4f}", f"{r3b:.4f}"), ("1.4255", "3.4661"))
+        # squaring the rounded 2-dp values instead moves the combined SE by 0.01
+        self.assertEqual(f"{math.sqrt(2.7232 ** 2 + 1.43 ** 2):.4f}", "3.0758")
+        self.assertEqual(f"{math.sqrt(2.7232 ** 2 + r15 ** 2):.4f}", "3.0737")
 
     def test_n_selected_checked(self):
         with tempfile.TemporaryDirectory() as td:

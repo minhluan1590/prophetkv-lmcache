@@ -78,6 +78,8 @@ class TestSlopeNormalValidation(unittest.TestCase):
         self._value_error(fn, lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
         self._value_error(fn, lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("loadavg", None), "missing timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("examples", d["examples"] * 2), "expected 1 example")
+        self._value_error(fn, lambda d: d.__setitem__("examples", []), "expected 1 example")
 
     def test_sweep_metadata(self):
         _, _, sw = _names("0.5b")
@@ -87,6 +89,9 @@ class TestSlopeNormalValidation(unittest.TestCase):
         self._value_error(fn, lambda d: d.__setitem__("repeats", 10), "unexpected metadata")
         self._value_error(fn, lambda d: d.__setitem__("model", "other"), "unexpected metadata")
         self._value_error(fn, lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
+        self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", 1),
+                          "expected example 0 only")
+        self._value_error(fn, lambda d: d.__setitem__("examples", d["examples"] * 2), "expected 1 example")
 
     def test_timing_index_and_order(self):
         _, tm, _ = _names("1.5b")
@@ -132,6 +137,9 @@ class TestSlopeNormalValidation(unittest.TestCase):
         self._value_error(bd[0], lambda d: d.__setitem__("n_selected", 1), "n_selected")
         self._value_error(bd[0], lambda d: d.__setitem__("replica_logits_equal", False),
                           "replica logits not equal")
+        self._value_error(bd[0], lambda d: d.__setitem__("replica_max_abs_diff", 0.001),
+                          "replica logits not equal")
+        self._value_error(bd[0], lambda d: d.__setitem__("index", 1), "unexpected metadata")
 
     def test_loaded_source_missing_is_named(self):
         with tempfile.TemporaryDirectory() as td:

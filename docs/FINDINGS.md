@@ -2950,9 +2950,9 @@ median-based: −0.25, −0.56, −0.90 ms/1k):
   the 3B same-session breakdown does not resolve whether the slope rises
   with p on this loaded machine.
 
-**3B same-session breakdown sweep in a normal-speed quiet session: the slope
-barely rises from the low to the high range and the breakdown and whole-call
-timing agree** (`bench/slope_3b_normal.py`; `bench/results/slope_3b_normal.json`;
+**3B same-session breakdown sweep in a normal-speed quiet session: no rise
+of the 0.5B/1.5B size is resolved and the breakdown and whole-call timing
+agree as point estimates** (`bench/slope_3b_normal.py`; `bench/results/slope_3b_normal.json`;
 breakdown files
 `bench/results/stage2_breakdown_3b_example0_p{0.02,0.2,0.5}_cudnn_normal.json`;
 timing files
@@ -3025,7 +3025,7 @@ Reading:
 * The same-session measures agree.  Whole-call slopes sit above the
   replica total by a constant amount (CacheBlend +0.54 / +0.49 ms/1k low /
   high; ProphetKV +4.35 / +4.28), and the timing jumps differ from the
-  replica-total jump by −0.04 ± 5.35 (CacheBlend) and −0.07 ± 5.37
+  replica-total jump by −0.04 ± 5.34 (CacheBlend) and −0.07 ± 5.37
   (ProphetKV) ms/1k — point estimates, not resolved at these SEs.  The
   stored normal-speed sweep's own 3B rise is +1.71 / +1.93 ms/1k
   (119.76 → 121.47, 123.45 → 125.38), the same small magnitude as this
@@ -3116,30 +3116,36 @@ Reading:
   and +9.61, +6.94, +9.92 (1.5B) ms/1k.
 * Against the loaded round-52 sweep: loaded jumps 0.5B replica total
   +7.17 ± 2.68, attention +6.29 ± 1.23, MLP +1.11 ± 1.12; 1.5B +12.74 ± 3.06,
-  attention +8.85 ± 0.95, MLP +2.93 ± 1.75.  The normal-speed estimates
-  agree with them within their SEs (jump differences +0.95 ± 2.84 and
-  −2.92 ± 3.38; attention +0.68 ± 1.30 and −1.78 ± 1.06) with SEs 2.86×
-  (0.5B) and 2.15× (1.5B) smaller.  At 1.5B the loaded round-52 series is
+  attention +8.85 ± 0.95, MLP +2.93 ± 1.75.  The normal-speed estimates are
+  consistent with them (jump differences +0.95 ± 2.84 and −2.92 ± 3.38;
+  attention +0.68 ± 1.30 and −1.78 ± 1.06; the largest, −1.78 ± 1.06, is
+  1.7 SE from zero), with replica-total jump SEs 2.86× (0.5B) and 2.15×
+  (1.5B) smaller.  At 1.5B the loaded round-52 series is
   the one whose session-timing jump was much larger than its breakdown
   (+16.71 / +15.23 against +12.74); in this session the timing jumps
   (+8.33 / +9.38) sit within 1.5 ms/1k of the breakdown jump (+9.82).
 * Levels.  The loaded slopes are larger than the normal ones by about the
   full-prefill ratio (155.46–156.00 / 114.35 = 1.36× at 0.5B,
-  433.18–435.01 / 328.79 = 1.32× at 1.5B).  At 1.5B every stage slope scales
-  ×1.34–1.46 (replica total ×1.39 / ×1.38, attention ×1.46 / ×1.38, MLP
-  ×1.37 / ×1.38, q/k/v ×1.40 / ×1.38, o_proj ×1.36 / ×1.34, low / high).  At
-  0.5B the high-range slopes scale ×1.31–1.36 (replica total ×1.35,
-  attention ×1.35) and the MLP slope ×1.36 at both ranges, while the
-  low-range q/k/v (×1.55), replica total (×1.61) and attention (×2.89: 5.83
-  loaded against 2.02 normal) slopes scale more; that is why the loaded
-  0.5B attention jump (+6.29) is smaller than the normal one (+6.97)
-  although its high-range attention slope is higher (12.12 against 8.99).
+  433.18–435.01 / 328.79 = 1.32× at 1.5B).  At 1.5B every listed stage slope
+  scales ×1.34–1.46 (replica total ×1.39 / ×1.38, attention ×1.46 / ×1.38,
+  MLP ×1.37 / ×1.38, q/k/v ×1.40 / ×1.38, o_proj ×1.36 / ×1.34, low / high),
+  the engine's own `_partial_forward` ×1.40 / ×1.31 (74.32 and 83.24 loaded
+  against 53.24 and 63.46 normal), while the KV scatter, setup and lm_head
+  slopes are hundredths of a ms and do not follow it.  At 0.5B the five
+  listed high-range slopes scale ×1.31–1.36 (replica total ×1.35, attention
+  ×1.35, q/k/v ×1.34, o_proj ×1.31, MLP ×1.36) and the engine ×1.45 (32.42
+  against 22.43), as does the MLP low-range slope (×1.36), while the
+  low-range o_proj (×1.40), q/k/v (×1.55), replica total (×1.61), engine
+  (×1.56: 22.36 against 14.38) and attention (×2.89: 5.83 loaded against
+  2.02 normal) slopes scale more; that is why the loaded 0.5B attention jump
+  (+6.29) is smaller than the normal one (+6.97) although its high-range
+  attention slope is higher (12.12 against 8.99).
 * Against the stored normal-speed sweeps and the 3B section: the six stored
   normal-speed timing files rise +8.81 / +7.84 (0.5B) and +8.32 / +9.93
   (1.5B) ms/1k (CacheBlend / ProphetKV); this session's whole-call jumps
   +8.77 ± 0.89 / +7.14 ± 1.51 and +8.33 ± 2.57 / +9.38 ± 2.72 match them,
   and differ from the replica-total jump by +0.66 ± 1.29 / −0.97 ± 1.78
-  (0.5B) and −1.49 ± 2.94 / −0.44 ± 3.08 (1.5B) ms/1k — all inside one SE
+  (0.5B) and −1.49 ± 2.94 / −0.44 ± 3.07 (1.5B) ms/1k — all inside one SE
   of zero.  The whole-call
   slopes sit above or below the replica total by
   −1.05 / +1.11 and +0.68 / +2.09 (low), −0.39 / +0.14 and −0.81 / +1.65

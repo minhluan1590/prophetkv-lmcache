@@ -68,9 +68,10 @@ class TestStage2BreakdownCli(unittest.TestCase):
         self.assertEqual(m, {"timestamp": "2027-01-01T03:20:00+07:00",
                              "loadavg": [3.14, 4.0, 5.68]})
         # run() records the wall-clock start before the model load and stores
-        # the two fields in its result: the one run_metadata(started, loadavg)
-        # call precedes the first from_pretrained call, and its **-unpacking
-        # sits in the result dict literal
+        # the two fields in its result: the started and loadavg assignments
+        # precede the first from_pretrained call, and the single
+        # run_metadata(started, loadavg) call is evaluated in the result dict
+        # literal after inference (its **-unpacking sits there)
         import ast
         src = inspect.getsource(s2b.run)
         tree = ast.parse(src)
