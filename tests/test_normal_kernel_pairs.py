@@ -176,6 +176,31 @@ class TestNormalKernelPairs(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "runs disagree on torch / gpu"):
                 build(pathlib.Path(td), probe, 1)
 
+        # a duplicate stored timestamp is refused (ties would hide an order swap)
+        def dup_ts(files, probe):
+            a = files["timing_0.5b_n1_p0.02_normalpair_cudnn_r1.json"]
+            b = files["timing_0.5b_n1_p0.02_normalpair_default_r2.json"]
+            b["timestamp"] = a["timestamp"]
+        with tempfile.TemporaryDirectory() as td:
+            probe = _write_fixture(pathlib.Path(td), dup_ts)
+            with self.assertRaisesRegex(ValueError, "stored timestamps are missing or not distinct"):
+                build(pathlib.Path(td), probe, 1)
+
+        # every run missing gpu is refused, not treated as platform agreement
+        def no_gpu(files, probe):
+            for f in files.values():
+                if "gpu" in f:
+                    f["gpu"] = None
+        with tempfile.TemporaryDirectory() as td:
+            probe = _write_fixture(pathlib.Path(td), no_gpu)
+            with self.assertRaisesRegex(ValueError, "runs missing torch / gpu"):
+                build(pathlib.Path(td), probe, 1)
+
+        # a suffix that is not a plain word is refused before any file is read
+        for bad in ("../up", "a/b", "", "with space", None):
+            with self.assertRaisesRegex(ValueError, "invalid suffix"):
+                build(pathlib.Path("/nonexistent"), pathlib.Path("/nonexistent/p.json"), 1, bad)
+
         # --check-layer 2 against files recorded at check_layer 1 is refused
         with tempfile.TemporaryDirectory() as td:
             probe = _write_fixture(pathlib.Path(td))
@@ -210,6 +235,7 @@ class TestNormalKernelPairs(unittest.TestCase):
         for bad in (True, False, "0.02", None):
             self.assertFalse(_same_p(bad, 0.02), bad)
         self.assertFalse(_same_p(True, 1.0))
+        self.assertFalse(_same_p(False, 0.0))
 
     def test_stored_reports_rebuild_from_the_stored_files(self):
         res = json.loads((RES / "normal_kernel_pairs_0.5b.json").read_text())

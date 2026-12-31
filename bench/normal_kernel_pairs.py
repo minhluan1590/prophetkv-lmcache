@@ -4,10 +4,16 @@
 Usage (from the repo root, CPU):
 
     python bench/normal_kernel_pairs.py --out bench/results/normal_kernel_pairs_0.5b.json
+    python bench/normal_kernel_pairs.py --suffix normalspeed \
+        --out bench/results/normal_kernel_pairs_0.5b_normalspeed.json
 
 Reads the 18 stored timing files
 
-    bench/results/timing_0.5b_n1_p{0.02,0.05,0.1}_normalpair_{cudnn,default}_r{1,2,3}.json
+    bench/results/timing_0.5b_n1_p{0.02,0.05,0.1}_<suffix>_{cudnn,default}_r{1,2,3}.json
+
+where ``--suffix`` is the run-set tag (default ``normalpair``, the
+near-normal-speed session; ``normalspeed`` is the 1 Jan 2027 normal-speed
+session; letters, digits and underscore only).
 
 (0.5B, Musique example 0, ``--masked-attention`` forced to cuDNN or the
 default kernel; 2 warm-ups, 20 repeats).  Per p there are three back-to-back
@@ -39,6 +45,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -91,6 +98,13 @@ def _same_p(value, p: float) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
     return abs(float(value) - p) <= 1e-12
+
+
+def _check_suffix(suffix: str) -> str:
+    """The suffix is interpolated into file names: keep it to a plain word."""
+    if not isinstance(suffix, str) or not re.fullmatch(r"[A-Za-z0-9_]+", suffix):
+        raise ValueError(f"invalid suffix {suffix!r}: letters, digits and underscore only")
+    return suffix
 
 
 def _fname(p: float, kernel: str, rnd: int, suffix: str) -> str:
@@ -158,12 +172,18 @@ def _earlier(res_dir: pathlib.Path) -> dict:
 
 def build(res_dir: pathlib.Path, probe_path: pathlib.Path, check_layer: int,
           suffix: str = "normalpair") -> dict:
+    _check_suffix(suffix)
     runs = {(p, k, i): _read(res_dir, p, k, i, suffix, check_layer)
             for p in PS for k in KERNELS for i in ROUNDS}
     all_runs = list(runs.values())
     platforms = {(d.get("torch"), d.get("gpu")) for d in all_runs}
     if len(platforms) != 1:
         raise ValueError(f"runs disagree on torch / gpu: {sorted(platforms, key=str)}")
+    if None in platforms.pop():
+        raise ValueError("runs missing torch / gpu")
+    stamps_all = [d.get("timestamp") for d in all_runs]
+    if any(t is None for t in stamps_all) or len(set(stamps_all)) != len(stamps_all):
+        raise ValueError("stored timestamps are missing or not distinct across the 18 runs")
     # The stored timestamps must show the runs in the planned order
     # (p = 0.02, 0.05, 0.1; per p r1 cudnn->default, r2 default->cudnn,
     # r3 cudnn->default), so the r1/r2/r3 order labels cannot drift.

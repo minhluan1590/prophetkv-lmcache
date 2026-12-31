@@ -8503,8 +8503,21 @@ class TestStoredEvidence(unittest.TestCase):
         lowp = _load("lowp_kernel_pairs_0.5b.json")
         fulls = [pt["full_ms"] for pt in lowp["points"]]
         self.assertEqual((min(fulls), max(fulls)), (153.39, 155.42))
-        self.assertIn("(the `lowp_kernel_pairs_0.5b.json` session, loaded: "
+        self.assertIn("unlike the loaded `lowp_kernel_pairs_0.5b.json` session, "
                       "153.39\u2013155.42 ms)", norm)
+        # p = 0.1 CacheBlend per-call sample levels, read from the six files
+        def _samp(kernel):
+            return [x for i in (1, 2, 3) for x in _load(
+                f"timing_0.5b_n1_p0.1_normalpair_{kernel}_r{i}.json")["examples"][0]
+                ["modes"]["cacheblend"]["samples_ms"]]
+        cu_s, df_s = _samp("cudnn"), _samp("default")
+        self.assertEqual((min(cu_s), max(cu_s)), (30.2, 44.48))
+        self.assertEqual((max(x for x in cu_s if x < 36), min(x for x in cu_s if x > 36)),
+                         (34.43, 36.97))
+        self.assertEqual((min(df_s), max(df_s)), (32.07, 46.11))
+        self.assertTrue(any(35 <= x <= 36.4 for x in df_s))
+        self.assertIn("in the cuDNN runs (about 30\u201334 ms and 37\u201344 ms); the default-kernel "
+                      "runs are less clean (32\u201346 ms, with samples at 35\u201336.4 ms)", norm)
         # the earlier-session quotes are rebuilt from the JSON's "earlier" block
         e54 = res["earlier"]["round54_loaded_default_minus_cudnn_ms"]
         e3536 = res["earlier"]["round35_36_pre_switch_default_minus_auto_ms"]
@@ -8604,6 +8617,42 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(
             f"load average at the run starts {ses['loadavg_min']:.2f}\u2013{ses['loadavg_max']:.2f}",
             norm)
+        # load-average endpoints from the stored points (first, last, minimum)
+        lpts = [pt["loadavg"][0] for pt in ns["points"]]
+        imin = lpts.index(min(lpts))
+        self.assertEqual((lpts[0], lpts[-1], lpts[imin], imin + 1), (15.36, 7.24, 7.05, 15))
+        self.assertIn(
+            f"starts {ses['loadavg_min']:.2f}\u2013{ses['loadavg_max']:.2f} "
+            f"({lpts[0]:.2f} at the first start, {lpts[-1]:.2f} at the last; minimum "
+            f"{lpts[imin]:.2f} at the 15th start);", norm)
+        self.assertIn(
+            f"during the session (first start {lpts[0]:.2f}, last {lpts[-1]:.2f}; "
+            f"minimum {lpts[imin]:.2f}); same HF reference", norm)
+        # the loaded-session rescaling sentence, rebuilt from the JSON
+        def ratio(a, b):
+            return f"\u00d7{abs(a) / abs(b):.2f}"
+        e54 = ns["earlier"]["round54_loaded_default_minus_cudnn_ms"]
+        r36 = ns["earlier"]["round35_36_pre_switch_default_minus_auto_ms"]
+        nm = {f"{p:g}": {r: ns["paired"][f"{p:g}"][r]["mean_ms"]
+                         for r in ("cacheblend", "prophetkv")} for p in PS}
+        self.assertIn(
+            "The loaded sessions thus do not rescale the normal-speed differences uniformly: "
+            "the loaded `lowp_kernel_pairs_0.5b.json` session overstates the CacheBlend difference at "
+            f"p = 0.02 and p = 0.1 ({ratio(e54['0.02']['cacheblend'], nm['0.02']['cacheblend'])}, "
+            f"{ratio(e54['0.1']['cacheblend'], nm['0.1']['cacheblend'])}), understates ProphetKV at all "
+            f"three p ({ratio(e54['0.02']['prophetkv'], nm['0.02']['prophetkv'])}, "
+            f"{ratio(e54['0.05']['prophetkv'], nm['0.05']['prophetkv'])}, "
+            f"{ratio(e54['0.1']['prophetkv'], nm['0.1']['prophetkv'])}) and both rules at p = 0.05 "
+            f"({ratio(e54['0.05']['cacheblend'], nm['0.05']['cacheblend'])}, "
+            f"{ratio(e54['0.05']['prophetkv'], nm['0.05']['prophetkv'])}), while round 36 (loaded) "
+            f"understates p = 0.05 for both rules ({ratio(r36['0.05']['cacheblend'], nm['0.05']['cacheblend'])}, "
+            f"{ratio(r36['0.05']['prophetkv'], nm['0.05']['prophetkv'])}) and overstates p = 0.1 "
+            f"({ratio(r36['0.1']['cacheblend'], nm['0.1']['cacheblend'])}, "
+            f"{ratio(r36['0.1']['prophetkv'], nm['0.1']['prophetkv'])}); the sign pattern is the same "
+            "in every loaded session.", norm)
+        self.assertIn(
+            "so the mixed cell there is consistent with a session artifact, not a different kernel "
+            "ranking.", norm)
         e35 = ns["earlier"]["round35_36_pre_switch_default_minus_auto_ms"]["0.02"]
         q02 = ns["paired"]["0.02"]
         self.assertEqual((e35["cacheblend"], e35["prophetkv"]),
@@ -8625,7 +8674,8 @@ class TestStoredEvidence(unittest.TestCase):
             "sign the switch assumes \u2014 mean default-minus-cuDNN \u22123.46 / \u22123.70 ms at "
             "p = 0.02, \u22121.40 / \u22121.35 at p = 0.05 and +2.16 / +2.58 at p = 0.1 "
             "(CacheBlend / ProphetKV), reproducing the round-35 p = 0.02 pair (\u22123.46 / "
-            "\u22123.70) and showing the near-normal CacheBlend p = 0.1 cell was noise.", readme)
+            "\u22123.70); the near-normal CacheBlend p = 0.1 cell is consistent with a session "
+            "artifact.", readme)
 
 if __name__ == "__main__":
     unittest.main()

@@ -439,8 +439,8 @@ two levels in this session). In a normal-speed session later (full
 `normal_kernel_pairs_0.5b_normalspeed.json`) all 18 paired comparisons have the
 sign the switch assumes — mean default-minus-cuDNN −3.46 / −3.70 ms at
 p = 0.02, −1.40 / −1.35 at p = 0.05 and +2.16 / +2.58 at p = 0.1 (CacheBlend /
-ProphetKV), reproducing the round-35 p = 0.02 pair (−3.46 / −3.70) and
-showing the near-normal CacheBlend p = 0.1 cell was noise.
+ProphetKV), reproducing the round-35 p = 0.02 pair (−3.46 / −3.70); the
+near-normal CacheBlend p = 0.1 cell is consistent with a session artifact.
 
 `bench/timing.py` records `torch.cuda.Event` timings and peak allocated memory
 for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.json`,

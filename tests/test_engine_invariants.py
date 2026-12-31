@@ -90,6 +90,14 @@ class TestEngineInvariants(unittest.TestCase):
             compare_pair(base, dict(base, v=[]))          # v shorter than k
         with self.assertRaisesRegex(ValueError, "KV layer counts differ"):
             compare_pair(dict(base, k=[]), base)          # v longer than k
+        # within one side, with the cross-side lengths equal: the old code
+        # zipped the shorter list and reported kv_equal_bitwise True
+        k_longer = dict(base, k=[base["k"][0], base["k"][0]], v=[base["v"][0]])
+        with self.assertRaisesRegex(ValueError, "KV layer counts differ"):
+            compare_pair(k_longer, k_longer)
+        v_longer = dict(base, k=[base["k"][0]], v=[base["v"][0], base["v"][0]])
+        with self.assertRaisesRegex(ValueError, "KV layer counts differ"):
+            compare_pair(v_longer, v_longer)
         with self.assertRaisesRegex(ValueError, "layer 0: KV shapes differ"):
             compare_pair(base, dict(base, k=[torch.zeros(2, 4)]))
         with self.assertRaisesRegex(ValueError, "logits shapes differ"):
