@@ -3297,6 +3297,9 @@ class TestStoredEvidence(unittest.TestCase):
                         "stage_profile", "stage2_breakdown", "stage1_breakdown",
                         "stage1_alt_attention", "stage1_lse_split", "masked_attn_scaling",
                         "mask_position", "engine_invariants"}
+        # offline analysis CLIs (pure Python on stored JSONs): parsed, but they
+        # take no --model / --dataset flags
+        offline_cmds = {"normal_kernel_pairs"}
         cmds = [seg for seg in re.findall(r"`([^`]+)`", text)
                 if re.match(r"^bench/[A-Za-z0-9_]+\.py \S", seg)]
         self.assertGreaterEqual(len(cmds), 16)
@@ -3325,7 +3328,8 @@ class TestStoredEvidence(unittest.TestCase):
                 if fn is None:
                     self.assertIn("--reference", argv, c)
                     continue
-                self.assertTrue("--model" in argv or "--models" in argv, c)
+                if mod not in offline_cmds:
+                    self.assertTrue("--model" in argv or "--models" in argv, c)
                 if mod in dataset_cmds:
                     self.assertIn("--dataset", argv, c)
                 else:
@@ -8499,14 +8503,129 @@ class TestStoredEvidence(unittest.TestCase):
         lowp = _load("lowp_kernel_pairs_0.5b.json")
         fulls = [pt["full_ms"] for pt in lowp["points"]]
         self.assertEqual((min(fulls), max(fulls)), (153.39, 155.42))
-        self.assertIn("(round 54, loaded: 153.39\u2013155.42 ms)", norm)
+        self.assertIn("(the `lowp_kernel_pairs_0.5b.json` session, loaded: "
+                      "153.39\u2013155.42 ms)", norm)
+        # the earlier-session quotes are rebuilt from the JSON's "earlier" block
+        e54 = res["earlier"]["round54_loaded_default_minus_cudnn_ms"]
+        e3536 = res["earlier"]["round35_36_pre_switch_default_minus_auto_ms"]
+        self.assertEqual((e54["0.02"]["cacheblend"], e54["0.02"]["prophetkv"],
+                          e54["0.05"]["cacheblend"], e54["0.05"]["prophetkv"],
+                          e54["0.1"]["cacheblend"], e54["0.1"]["prophetkv"]),
+                         (-6.0, -2.73, -0.69, -0.7, 4.13, 1.61))
+        self.assertIn(
+            "That replicates the loaded `lowp_kernel_pairs_0.5b.json` session ("
+            + " / ".join(sg(x) for x in (e54["0.02"]["cacheblend"], e54["0.02"]["prophetkv"]))
+            + " and " + " / ".join(sg(x) for x in (e54["0.05"]["cacheblend"], e54["0.05"]["prophetkv"]))
+            + " ms) and the pre-switch p = 0.02 pair of round 35 ("
+            + " / ".join(sg(e3536["0.02"][r]) for r in ("cacheblend", "prophetkv"))
+            + f" ms, full {e3536['0.02']['full_auto_ms']:.2f} / {e3536['0.02']['full_default_ms']:.2f} ms).",
+            norm)
+        self.assertIn(
+            "The p = 0.05 default win is larger here than in either loaded pair ("
+            + " / ".join(sg(e54["0.05"][r]) for r in ("cacheblend", "prophetkv"))
+            + " in that session, "
+            + " / ".join(sg(e3536["0.05"][r]) for r in ("cacheblend", "prophetkv"))
+            + " in round 36).", norm)
+        self.assertIn(
+            f"+{e54['0.1']['prophetkv']:.2f} ms in that session and "
+            f"+{e3536['0.1']['prophetkv']:.2f} ms in round 36", norm)
         # the README sentence
         self.assertIn(
             "mean default-minus-cuDNN \u22126.81 / \u22123.55 ms at p = 0.02 and "
             "\u22123.16 / \u22122.01 at p = 0.05 (CacheBlend / ProphetKV). At p = 0.1 ProphetKV's "
             "cuDNN win replicates (+2.86 ms mean, all three pairs positive) while the CacheBlend "
-            "cell is mixed (+1.65, \u22124.87, \u22123.94 ms; its per-call samples are bimodal in "
-            "this session).", readme)
+            "cell is mixed (+1.65, \u22124.87, \u22123.94 ms; its per-call samples show two levels "
+            "in this session).", readme)
+
+    def test_normal_kernel_pairs_normalspeed_match_findings(self):
+        """Normal-speed 0.5B low-p kernel pairs: normalspeed JSON recomputed
+        from the 18 stored timing files; FINDINGS section and README sentence."""
+        from bench.normal_kernel_pairs import build
+        ns = _load("normal_kernel_pairs_0.5b_normalspeed.json")
+        self.assertEqual(build(RES, RES / "masked_attn_scaling.json", 1, "normalspeed"), ns)
+        self.assertEqual(ns["suffix"], "normalspeed")
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+
+        def um(x):
+            return x.replace("-", "\u2212")
+
+        def sg(x, nd=2):
+            return um(f"{x:+.{nd}f}")
+
+        PS = (0.02, 0.05, 0.1)
+        for p in PS:
+            q = ns["paired"][f"{p:g}"]
+            for r in ("cacheblend", "prophetkv"):
+                self.assertEqual(q[r]["all_negative"] != q[r]["all_positive"], True)
+        rows, meds = [], []
+        for p in PS:
+            q = ns["paired"][f"{p:g}"]
+            cb, pk = q["cacheblend"], q["prophetkv"]
+            rows.append(
+                f"| {p:g} | {q['selected']} | "
+                + " / ".join(sg(x) for x in cb["diffs_ms"]) + f" | {sg(cb['mean_ms'])} | "
+                + " / ".join(sg(x) for x in pk["diffs_ms"]) + f" | {sg(pk['mean_ms'])} |")
+            meds.append((sg(cb["median_mean_ms"]), sg(pk["median_mean_ms"])))
+        self.assertEqual(rows, [
+            "| 0.02 | 120 | \u22123.44 / \u22123.49 / \u22123.44 | \u22123.46 | "
+            "\u22123.66 / \u22123.73 / \u22123.70 | \u22123.70 |",
+            "| 0.05 | 300 | \u22121.44 / \u22121.40 / \u22121.37 | \u22121.40 | "
+            "\u22121.40 / \u22121.43 / \u22121.23 | \u22121.35 |",
+            "| 0.1 | 600 | +2.20 / +2.13 / +2.15 | +2.16 | +2.53 / +2.59 / +2.63 | +2.58 |",
+        ])
+        for row in rows:
+            self.assertEqual(text.count(row), 1, row)
+        self.assertEqual(meds, [("\u22123.47", "\u22123.69"), ("\u22121.36", "\u22121.38"),
+                                ("+2.18", "+2.24")])
+        self.assertIn(
+            f"default faster at p = 0.02 ({sg(ns['paired']['0.02']['cacheblend']['mean_ms'])} / "
+            f"{sg(ns['paired']['0.02']['prophetkv']['mean_ms'])} ms mean) and p = 0.05 "
+            f"({sg(ns['paired']['0.05']['cacheblend']['mean_ms'])} / "
+            f"{sg(ns['paired']['0.05']['prophetkv']['mean_ms'])}) for CacheBlend / ProphetKV, "
+            "cuDNN faster at p = 0.1 "
+            f"({sg(ns['paired']['0.1']['cacheblend']['mean_ms'])} / "
+            f"{sg(ns['paired']['0.1']['prophetkv']['mean_ms'])})", norm)
+        self.assertIn(
+            "means of the per-round median differences "
+            + " / ".join(meds[0]) + ", " + " / ".join(meds[1]) + " and "
+            + " / ".join(meds[2]) + " ms", norm)
+        ses = ns["session"]
+        self.assertEqual((ses["full_ms_min"], ses["full_ms_max"],
+                          ses["full_over_normal"]), (113.15, 116.05, [0.99, 1.015]))
+        self.assertIn(
+            f"full prefill {ses['full_ms_min']:.2f}\u2013{ses['full_ms_max']:.2f} ms = "
+            f"{ses['full_over_normal'][0]:.3f}\u2013{ses['full_over_normal'][1]:.3f}\u00d7 the "
+            "normal-speed 114.35 ms", norm)
+        self.assertIn(
+            f"stored timestamps {ses['first_timestamp'][11:19]}\u2013{ses['last_timestamp'][11:19]} "
+            "on 1 Jan 2027", norm)
+        self.assertIn(
+            f"load average at the run starts {ses['loadavg_min']:.2f}\u2013{ses['loadavg_max']:.2f}",
+            norm)
+        e35 = ns["earlier"]["round35_36_pre_switch_default_minus_auto_ms"]["0.02"]
+        q02 = ns["paired"]["0.02"]
+        self.assertEqual((e35["cacheblend"], e35["prophetkv"]),
+                         (q02["cacheblend"]["mean_ms"], q02["prophetkv"]["mean_ms"]))
+        self.assertEqual((e35["full_auto_ms"], e35["full_default_ms"]), (115.8, 116.43))
+        self.assertIn(
+            f"The normal-speed p = 0.02 pair of round 35 gave {sg(e35['cacheblend'])} / "
+            f"{sg(e35['prophetkv'])} ms (full {e35['full_auto_ms']:.2f} / "
+            f"{e35['full_default_ms']:.2f} ms); this session reproduces it to 0.00 ms "
+            f"({sg(q02['cacheblend']['mean_ms'])} / {sg(q02['prophetkv']['mean_ms'])})", norm)
+        self.assertIn(
+            "at p = 0.1 CacheBlend is " + " / ".join(
+                sg(x) for x in ns["pairs"]["0.1"] for x in [x["cacheblend"]["default_minus_cudnn_ms"]])
+            + f" ms slower on the default kernel (mean {sg(ns['paired']['0.1']['cacheblend']['mean_ms'])}; "
+            "cuDNN faster in all three pairs)", norm)
+        self.assertIn(
+            "In a normal-speed session later (full 113.15\u2013116.05 ms = 0.990\u20131.015\u00d7 "
+            "normal, `normal_kernel_pairs_0.5b_normalspeed.json`) all 18 paired comparisons have the "
+            "sign the switch assumes \u2014 mean default-minus-cuDNN \u22123.46 / \u22123.70 ms at "
+            "p = 0.02, \u22121.40 / \u22121.35 at p = 0.05 and +2.16 / +2.58 at p = 0.1 "
+            "(CacheBlend / ProphetKV), reproducing the round-35 p = 0.02 pair (\u22123.46 / "
+            "\u22123.70) and showing the near-normal CacheBlend p = 0.1 cell was noise.", readme)
 
 if __name__ == "__main__":
     unittest.main()

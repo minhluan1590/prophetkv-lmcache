@@ -3027,7 +3027,8 @@ Q = 45, 24 layers; 18 runs, stored timestamps 00:57:33–01:02:08 on
 1 Jan 2027: per p three back-to-back pairs, r1 cuDNN then default, r2
 default then cuDNN, r3 cuDNN then default.  Stored 1-minute load average at
 the run starts 8.52–11.54; full prefill 120.28–125.67 ms = 1.052–1.099×
-the normal-speed 114.35 ms (round 54, loaded: 153.39–155.42 ms).  Paired
+the normal-speed 114.35 ms (the `lowp_kernel_pairs_0.5b.json` session,
+loaded: 153.39–155.42 ms).  Paired
 default-minus-cuDNN difference of each pair's summary `mean_ms`
 (CacheBlend / ProphetKV):
 
@@ -3043,30 +3044,83 @@ Reading:
   in all three pairs for both rules: means −6.81 / −3.55 ms at p = 0.02
   and −3.16 / −2.01 ms at p = 0.05.  The medians agree in sign in every
   pair (means of the per-round median differences −7.44 / −3.52 and
-  −3.07 / −1.88 ms).  That replicates the loaded session of round 54
-  (−6.00 / −2.73 and −0.69 / −0.70 ms) and the pre-switch p = 0.02 pair of
-  round 35 (−3.46 / −3.70 ms, full 115.80 / 116.43 ms).  The p = 0.05
-  default win is larger here than in either loaded pair (−0.69 / −0.70
-  round 54, −0.85 / −0.96 round 36).
+  −3.07 / −1.88 ms).  That replicates the loaded
+  `lowp_kernel_pairs_0.5b.json` session (−6.00 / −2.73 and −0.69 / −0.70
+  ms) and the pre-switch p = 0.02 pair of round 35 (−3.46 / −3.70 ms,
+  full 115.80 / 116.43 ms).  The p = 0.05 default win is larger here than
+  in either loaded pair (−0.69 / −0.70 in that session, −0.85 / −0.96 in
+  round 36).
 * Above the switch (R = 645 rows, p = 0.1) ProphetKV's cuDNN win replicates
   in all three pairs: default is +2.90 / +3.88 / +1.81 ms slower (mean
   +2.86; median differences +2.11 / +3.34 / +1.10, mean +2.18), against
-  +1.61 ms in round 54 and +3.49 ms in round 36.  CacheBlend at p = 0.1
+  +1.61 ms in that session and +3.49 ms in round 36.  CacheBlend at p = 0.1
   does not replicate: +1.65, −4.87, −3.94 ms (mean −2.39; median
   differences +1.26 / −6.46 / −5.38).  In this session the per-call
-  CacheBlend samples at p = 0.1 switch between about 30–34 ms and
-  37–46 ms inside a single run, in both kernel runs, so that cell carries
-  no usable signal either way; the switch choice at p = 0.1 (cuDNN) is
-  supported here by the ProphetKV rule only.
+  CacheBlend samples at p = 0.1 fall into two levels inside a single run
+  in the cuDNN runs (about 30–34 ms and 37–46 ms); the default-kernel runs
+  are less clean (32–46 ms, with samples at 35–36 ms), so that cell
+  carries no usable signal either way; the switch choice at p = 0.1
+  (cuDNN) is supported here by the ProphetKV rule only.
 * Session.  Full prefill 120.28–125.67 ms sits between the normal-speed
   pairs of round 35 (115.80–116.43 ms) and the loaded profile (152–155 ms):
-  near-normal speed (1.052–1.099× the 114.35 ms normal), with a wider
-  spread of paired differences than round 54 (p = 0.02 CacheBlend −6.50 to
-  −9.26 ms); the three interleaved pairs, with the order reversed in r2,
-  are why the sign is read from the per-p list rather than one pair.
+  near-normal speed (1.052–1.099× the 114.35 ms normal); its three pairs
+  per p have a wider spread of paired differences (p = 0.02 CacheBlend
+  −6.50 to −9.26 ms) than the single pair per p of that session, so the
+  sign is read from the per-p list rather than one pair.
 * Limits.  One run per (p, kernel, round) of 20 timed calls after 2
   warm-ups; one example; no `auto` rows in this set (the row-adaptive
   equality checks are stored in rounds 38 and 45); same HF reference
+  engine, not a serving stack.
+
+**0.5B low-p kernel pairs in a normal-speed session (full 113.15–116.05 ms):
+the default kernel's win below the row-adaptive switch and cuDNN's above it
+hold in all three interleaved pairs for both rules** (`bench/normal_kernel_pairs.py
+--suffix normalspeed`; `bench/results/normal_kernel_pairs_0.5b_normalspeed.json`;
+timing files
+`bench/results/timing_0.5b_n1_p{0.02,0.05,0.1}_normalspeed_{cudnn,default}_r{1,2,3}.json`;
+`bench/timing.py --model Qwen/Qwen2.5-0.5B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.02,0.05,0.1}
+--masked-attention {cudnn,default}`).  Musique example 0, C = 6,005,
+Q = 45, 24 layers; 18 runs, stored timestamps 02:25:06–02:29:21 on
+1 Jan 2027, in the planned order (per p: r1 cuDNN then default, r2 default
+then cuDNN, r3 cuDNN then default); stored 1-minute load average at the run
+starts 7.05–15.36 (15.36 at the first start, falling to 7.05 at the last);
+full prefill 113.15–116.05 ms = 0.990–1.015× the normal-speed 114.35 ms —
+the normal-speed class of round 35 (full 115.80 / 116.43 ms), unlike the
+near-normal session of the previous section (120.28–125.67 ms) and the
+loaded sessions (152–155 ms).  Paired default-minus-cuDNN difference of
+each pair's summary `mean_ms` (CacheBlend / ProphetKV):
+
+| p | selected | CacheBlend ms (r1 / r2 / r3) | mean | ProphetKV ms (r1 / r2 / r3) | mean |
+|---:|---:|---|---:|---|---:|
+| 0.02 | 120 | −3.44 / −3.49 / −3.44 | −3.46 | −3.66 / −3.73 / −3.70 | −3.70 |
+| 0.05 | 300 | −1.44 / −1.40 / −1.37 | −1.40 | −1.40 / −1.43 / −1.23 | −1.35 |
+| 0.1 | 600 | +2.20 / +2.13 / +2.15 | +2.16 | +2.53 / +2.59 / +2.63 | +2.58 |
+
+Reading:
+
+* Every one of the 18 pair comparisons has the sign the row-adaptive switch
+  assumes: default faster at p = 0.02 (−3.46 / −3.70 ms mean) and p = 0.05
+  (−1.40 / −1.35) for CacheBlend / ProphetKV, cuDNN faster at p = 0.1
+  (+2.16 / +2.58).  The per-round medians agree in sign in all 18 cells too
+  (means of the per-round median differences −3.47 / −3.69, −1.36 / −1.38
+  and +2.18 / +2.24 ms).  The spread is small: p = 0.02 CacheBlend −3.44 to
+  −3.49 ms across the three pairs.
+* The normal-speed p = 0.02 pair of round 35 gave −3.46 / −3.70 ms (full
+  115.80 / 116.43 ms); this session reproduces it to 0.00 ms (−3.46 /
+  −3.70).  The loaded `lowp_kernel_pairs_0.5b.json` session gave −6.00 /
+  −2.73 at p = 0.02, −0.69 / −0.70 at p = 0.05 and +4.13 / +1.61 at
+  p = 0.1 (round 36, loaded: −0.85 / −0.96 and +4.32 / +3.49).  The loaded
+  sessions thus overstate the p = 0.02 wins (about ×1.7) and the p = 0.1
+  CacheBlend loss, while the sign pattern is the same in every session.
+* This session also answers the open CacheBlend cell of the near-normal
+  section: at p = 0.1 CacheBlend is +2.20 / +2.13 / +2.15 ms slower on the
+  default kernel (mean +2.16; cuDNN faster in all three pairs), so the
+  mixed cell there was noise, not a different kernel ranking.
+* Limits.  One run per (p, kernel, round) of 20 timed calls after 2
+  warm-ups; one example; no `auto` rows in this set; the load average fell
+  during the session (first start 15.36, last 7.05); same HF reference
   engine, not a serving stack.
 
 **Inside Stage II at p = 0.02: masked attention over the full context is the
