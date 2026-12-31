@@ -8368,7 +8368,7 @@ class TestStoredEvidence(unittest.TestCase):
             "3b": ("Qwen/Qwen2.5-3B-Instruct", [6460.8, 6448.0, 6456.1], 6454.97,
                    "timing_3b_n3_cudnn.json"),
         }
-        fulls, ts, loads = [], [], []
+        fulls, ts, loads, ests = [], [], [], []
         for tag, (model, peaks, mean, old_fn) in want.items():
             d = _load(f"timing_{tag}_n3_chunkfix.json")
             self.assertEqual((d["model"], d["n"], d["start"], d["p"], d["check_layer"], d["warmups"],
@@ -8392,6 +8392,7 @@ class TestStoredEvidence(unittest.TestCase):
                    oex[2]["chunks_peak_mb"] - ctx_mib(oex[1]["C"]))
             self.assertLessEqual(abs(sum(est) / 3 - mean), 2.2,
                                  f"{tag}: estimate {sum(est) / 3:.2f} vs re-measured {mean}")
+            ests.append(sum(est) / 3)
             fulls.append(d["summary"]["full"]["mean_ms"])
             ts.append(d["timestamp"][11:19])
             loads.append(d["loadavg"][0])
@@ -8405,8 +8406,11 @@ class TestStoredEvidence(unittest.TestCase):
                       "at start 5.11–7.46", norm)
         self.assertIn("chunk peaks 1,236.9 / 1,223.4 / 1,226.6 MB (0.5B), 3,331.1 / 3,314.5 / 3,316.7 MB (1.5B), "
                       "6,460.8 / 6,448.0 / 6,456.1 MB (3B), means 1,229 / 3,321 / 6,455 MB", norm)
+        # the quoted estimate integers are the rounded estimates from the old files
+        self.assertEqual([f"{round(x):,}" for x in ests], ["1,231", "3,321", "6,456"])
         self.assertIn("Example 0 matches the stored value exactly in all three sizes, and the subtraction "
-                      "estimate (1,231 / 3,321 / 6,456) is within 2.2 MB of the re-measured mean.", norm)
+                      f"estimate ({' / '.join(f'{round(x):,}' for x in ests)}) is within 2.2 MB of the "
+                      "re-measured mean.", norm)
 
 if __name__ == "__main__":
     unittest.main()

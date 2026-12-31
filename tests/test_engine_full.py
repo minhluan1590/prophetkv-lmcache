@@ -13,7 +13,7 @@ refused when its config lists only full-attention layers: its norm placement
 procedures run, so full() matches a plain forward but p=1 does not.  (Round-55
 audit: full() crashed on a tiny Llama; a sliding-window Qwen2 was 0.276 off a
 plain forward under the all-None mapping.  Round-56: the reuse procedures are
-full-attention only.  Round-58 review: the all-full Gemma3 gap.)
+full-attention only.  Round-57 review: the all-full Gemma3 gap.)
 """
 
 import unittest
@@ -157,9 +157,9 @@ class EngineFullMaskTest(unittest.TestCase):
     def test_gemma_blocks_with_all_full_layers_are_refused(self):
         # an all-full layer_types list passes the sliding-window guard, but
         # the Gemma2 / Gemma3 block places its norms differently from the
-        # Llama/Qwen block the reuse procedures run: full() would equal a
-        # plain forward, naive / prophetkv / cacheblend would not (round-58
-        # review: p=1 was 1.26 logits off a plain forward on a tiny Gemma3)
+        # Llama/Qwen block the reuse procedures run: full() may equal a plain
+        # forward, naive / prophetkv / cacheblend would not (round-57 review:
+        # p=1 was 1.26 logits off a plain forward on a tiny Gemma3)
         torch.manual_seed(0)
         gemma3 = Gemma3ForCausalLM(Gemma3TextConfig(
             vocab_size=256, hidden_size=64, intermediate_size=128,
@@ -171,9 +171,10 @@ class EngineFullMaskTest(unittest.TestCase):
         gemma2 = Gemma2ForCausalLM(Gemma2Config(
             vocab_size=256, hidden_size=64, intermediate_size=128,
             num_hidden_layers=4, num_attention_heads=4, num_key_value_heads=2,
-            max_position_embeddings=512,
+            max_position_embeddings=512, layer_types=["full_attention"] * 4,
         )).eval()
-        gemma2.config.layer_types = ["full_attention"] * 4
+        self.assertEqual(gemma2.config.layer_types, ["full_attention"] * 4)
+        self.assertEqual({l.attention_type for l in gemma2.model.layers}, {"full_attention"})
         for model in (gemma3, gemma2):
             with self.assertRaisesRegex(ValueError, "Llama/Qwen/Mistral-style blocks only; "
                                                       "layer 0 has Gemma2/Gemma3-style feed-forward "

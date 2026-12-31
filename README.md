@@ -70,7 +70,8 @@ The tests that make the engine trustworthy:
   `full` and `full` vs a plain HF forward are bit-identical; `prophetkv(p=0)`
   vs `naive` and `cacheblend(1.0)` vs `full` agree only to bf16 kernel
   rounding (max |Δlogits| 0.28–0.83; top-1 equal on 2/3 and 3/3 sizes),
-  because the two sides use different attention kernels (FINDINGS §4).
+  because the two sides use different attention implementations (dense
+  float32-score matmul vs SDPA / the masked-attention kernel; FINDINGS §4).
 
 ## Walkthrough: clone to first result
 

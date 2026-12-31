@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 import torch
 
-from bench.engine_invariants import compare_pair, compare_procedures, parse_args
+from bench.engine_invariants import (compare_pair, compare_procedures, parse_args,
+                                     select_example)
 from prophetkv.hf_engine import BlendEngine
 from tests.test_engine_small import make_model
 
@@ -33,6 +34,15 @@ class TestEngineInvariants(unittest.TestCase):
         self.assertFalse(a.kernel_check)
         self.assertIn("Qwen/Qwen2.5-0.5B-Instruct", a.models)
         self.assertTrue(parse_args(["--dataset", "d.json", "--kernel-check"]).kernel_check)
+
+    def test_select_example_refuses_out_of_range_index(self):
+        data = [{"i": 0}, {"i": 1}]
+        self.assertIs(select_example(data, 1), data[1])
+        for bad in (-1, 2, 100):
+            with self.assertRaises(SystemExit) as cm:
+                select_example(data, bad)
+            self.assertIn(f"--index {bad} is out of range for a dataset of 2 examples",
+                          str(cm.exception))
 
     def test_compare_pair_reports_logit_kv_and_selection_differences(self):
         base = {
@@ -67,6 +77,18 @@ class TestEngineInvariants(unittest.TestCase):
         flipped = dict(other, logits=torch.tensor([3.0, 1.0, 0.5]))
         self.assertFalse(compare_pair(base, flipped)["top1_equal"])
 
+        # dtype, shape and layer-count mismatches are refused (or not bitwise),
+        # never silently compared through zip / torch.equal's value semantics
+        bf16 = dict(base, logits=base["logits"].to(torch.bfloat16),
+                    k=[base["k"][0].to(torch.bfloat16)], v=[base["v"][0].to(torch.bfloat16)])
+        mixed = compare_pair(base, bf16)
+        self.assertFalse(mixed["logits_equal_bitwise"])
+        self.assertFalse(mixed["kv_equal_bitwise"])
+        with self.assertRaisesRegex(ValueError, "KV layer counts differ"):
+            compare_pair(base, dict(base, k=[torch.zeros(2, 3)] * 2))
+        with self.assertRaisesRegex(ValueError, "layer 0: KV shapes differ"):
+            compare_pair(base, dict(base, k=[torch.zeros(2, 4)]))
+
     def test_compare_on_tiny_model(self):
         m = make_model(seed=3)
         rec = compare_procedures(BlendEngine(m), _Tok(), self.EX, 0)
@@ -84,16 +106,23 @@ class TestEngineInvariants(unittest.TestCase):
             self.assertTrue(c["logits_equal_bitwise"], name)
             self.assertTrue(c["kv_equal_bitwise"], name)
             self.assertEqual(c["selected_a"], sel, name)
+            self.assertTrue(c["selected_a_is_all_context"], name)
         self.assertTrue(pairs["full_vs_plain"]["logits_equal_bitwise"])
+        self.assertTrue(pairs["full_vs_plain"]["kv_equal_bitwise"])
         c = pairs["prophetkv_p0_vs_naive"]
         self.assertEqual(c["selected_a"], 0)
-        self.assertLess(c["logits_max_abs_diff"], 1e-5)
+        # the FINDINGS number for this pair (1.2e-7), pinned exactly
+        self.assertEqual(c["logits_max_abs_diff"], 1.1920928955078125e-07)
         self.assertLess(max(c["k_max_abs_diff"], c["v_max_abs_diff"]), 1e-5)
         self.assertTrue(c["top1_equal"])
 
     def test_stored_gpu_check(self):
         d = json.loads((RES / "engine_invariants_example0.json").read_text())
         self.assertEqual(d["device"], "cuda")
+        self.assertEqual(d["gpu"], "NVIDIA GeForce RTX 5080 Laptop GPU")
+        self.assertRegex(d["timestamp"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
+        self.assertEqual(len(d["loadavg"]), 3)
+        self.assertTrue(all(isinstance(x, float) for x in d["loadavg"]))
         self.assertEqual([r["model"] for r in d["runs"]],
                          ["Qwen/Qwen2.5-0.5B-Instruct", "Qwen/Qwen2.5-1.5B-Instruct",
                           "Qwen/Qwen2.5-3B-Instruct"])
@@ -103,12 +132,16 @@ class TestEngineInvariants(unittest.TestCase):
             self.assertEqual(r["n_layers"], {"Qwen/Qwen2.5-0.5B-Instruct": 24,
                                              "Qwen/Qwen2.5-1.5B-Instruct": 28,
                                              "Qwen/Qwen2.5-3B-Instruct": 36}[r["model"]])
+            self.assertEqual((r["stage1_attention"], r["masked_attention"],
+                              r["cudnn_masked_after"]), ("dense", "auto", True))
             p = r["pairs"]
             # p = 1 (every context token recomputed) and full vs a plain HF
-            # forward are bit-identical at bfloat16 on the GPU
+            # forward are bit-identical at bfloat16 on the GPU (logits and KV)
             for name in ("prophetkv_p1_vs_full", "full_vs_plain"):
                 self.assertTrue(p[name]["logits_equal_bitwise"], (r["model"], name))
-            self.assertTrue(p["prophetkv_p1_vs_full"]["kv_equal_bitwise"])
+                self.assertTrue(p[name]["kv_equal_bitwise"], (r["model"], name))
+            self.assertTrue(p["prophetkv_p1_vs_full"]["selected_a_is_all_context"])
+            self.assertTrue(p["cacheblend_r1_vs_full"]["selected_a_is_all_context"])
             self.assertEqual(p["prophetkv_p1_vs_full"]["selected_a"], 6005)
             self.assertEqual(p["prophetkv_p0_vs_naive"]["selected_a"], 0)
             self.assertEqual(p["cacheblend_r1_vs_full"]["selected_a"], 6005)
@@ -118,6 +151,14 @@ class TestEngineInvariants(unittest.TestCase):
             self.assertFalse(p["cacheblend_r1_vs_full"]["logits_equal_bitwise"])
             self.assertEqual(p["cacheblend_r1_vs_full"]["top1_equal"], True)
             self.assertEqual(sorted(r["kernel_check"]), ["cudnn", "default"])
+        p0 = {r["model"]: r["pairs"]["prophetkv_p0_vs_naive"] for r in d["runs"]}
+        # top-1: equal (1374 both) on 1.5B and 3B, different on 0.5B
+        for m in ("Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen2.5-3B-Instruct"):
+            self.assertTrue(p0[m]["top1_equal"], m)
+            self.assertEqual((p0[m]["top1_a"], p0[m]["top1_b"]), (1374, 1374), m)
+        self.assertFalse(p0["Qwen/Qwen2.5-0.5B-Instruct"]["top1_equal"])
+        self.assertEqual((p0["Qwen/Qwen2.5-0.5B-Instruct"]["top1_a"],
+                          p0["Qwen/Qwen2.5-0.5B-Instruct"]["top1_b"]), (27729, 279))
 
     def test_stored_gpu_check_matches_findings(self):
         d = json.loads((RES / "engine_invariants_example0.json").read_text())
@@ -131,6 +172,19 @@ class TestEngineInvariants(unittest.TestCase):
             out = f"{x:.4f}".rstrip("0")
             return out + "0" if out.endswith(".") else out
 
+        # session provenance and model facts quoted from the JSON
+        r0 = runs[order[0]]
+        self.assertIn(
+            f"{d['gpu']}, torch {d['torch']}, transformers {d['transformers']}, `timestamp` "
+            f"{d['timestamp']}, loadavg {d['loadavg']}, `stage1_attention` "
+            f"{r0['stage1_attention']}):", text)
+        self.assertIn("bit-identical on all three too (`full_vs_plain` in the same JSON; "
+                      "the `bench/full_vs_hf.py` result)", text)
+        self.assertIn("6,005 rows selected (the selection is exactly 0..6,004)", text)
+        for m in order:
+            self.assertTrue(runs[m]["pairs"]["prophetkv_p1_vs_full"]["selected_a_is_all_context"])
+            self.assertTrue(runs[m]["pairs"]["full_vs_plain"]["kv_equal_bitwise"])
+
         # every quoted number is rebuilt from the JSON
         p0 = [runs[m]["pairs"]["prophetkv_p0_vs_naive"] for m in order]
         cb = [runs[m]["pairs"]["cacheblend_r1_vs_full"] for m in order]
@@ -140,6 +194,9 @@ class TestEngineInvariants(unittest.TestCase):
             + f"{f(p0[0]['k_max_abs_diff'])} / {f(p0[0]['v_max_abs_diff'])} (0.5B), "
             + f"{f(p0[1]['k_max_abs_diff'])} / {f(p0[1]['v_max_abs_diff'])} (1.5B), "
             + f"{f(p0[2]['k_max_abs_diff'])} / {f(p0[2]['v_max_abs_diff'])} (3B)", text)
+        self.assertTrue(p0[1]["top1_equal"] and p0[1]["top1_b"] == p0[1]["top1_a"])
+        self.assertTrue(p0[2]["top1_equal"] and p0[2]["top1_b"] == p0[2]["top1_a"] == 1374)
+        self.assertFalse(p0[0]["top1_equal"])
         self.assertIn(
             f"top-1 equal on 1.5B and 3B ({p0[1]['top1_a']}) and different on 0.5B "
             f"(prophetkv(p=0) {p0[0]['top1_a']}, naive {p0[0]['top1_b']})", text)

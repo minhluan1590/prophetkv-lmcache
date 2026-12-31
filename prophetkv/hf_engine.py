@@ -149,7 +149,7 @@ class BlendEngine:
         # applies post_attention_layernorm to the attention output before the
         # residual add and wraps the MLP in pre/post feed-forward norms, so
         # full() matches a plain forward but naive / prophetkv / cacheblend
-        # would compute a different function (round-58 review: a tiny
+        # would compute a different function (round-57 review: a tiny
         # all-full Gemma3 slipped past the sliding-window guard and p=1 was
         # 1.26 logits off).  Refuse such blocks.
         for i, layer in enumerate(self.layers):

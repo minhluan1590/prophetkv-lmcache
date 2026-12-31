@@ -2,8 +2,15 @@
  "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
  "index": 0,
  "device": "cuda",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
  "torch": "2.12.1+cu130",
  "transformers": "4.57.6",
+ "timestamp": "2027-01-01T01:03:03+07:00",
+ "loadavg": [
+  6.5,
+  8.64,
+  7.98
+ ],
  "comparison": "prophetkv(p=1) vs full, prophetkv(p=0) vs naive, cacheblend(check_layer=1, recomp_ratio=1) vs full, full vs a plain HF forward",
  "masked_attention": "auto (the engine default; kernel_check forces default / cudnn)",
  "runs": [
@@ -15,6 +22,7 @@
    "n_layers": 24,
    "dtype": "torch.bfloat16",
    "attn_implementation": "sdpa",
+   "stage1_attention": "dense",
    "pairs": {
     "prophetkv_p1_vs_full": {
      "logits_equal_bitwise": true,
@@ -26,7 +34,8 @@
      "k_max_abs_diff": 0.0,
      "v_max_abs_diff": 0.0,
      "selected_a": 6005,
-     "selected_b": null
+     "selected_b": null,
+     "selected_a_is_all_context": true
     },
     "prophetkv_p0_vs_naive": {
      "logits_equal_bitwise": false,
@@ -50,14 +59,20 @@
      "k_max_abs_diff": 1.0,
      "v_max_abs_diff": 0.71875,
      "selected_a": 6005,
-     "selected_b": null
+     "selected_b": null,
+     "selected_a_is_all_context": true
     },
     "full_vs_plain": {
      "logits_equal_bitwise": true,
      "logits_max_abs_diff": 0.0,
      "top1_a": 1374,
      "top1_b": 1374,
-     "top1_equal": true
+     "top1_equal": true,
+     "kv_equal_bitwise": true,
+     "k_max_abs_diff": 0.0,
+     "v_max_abs_diff": 0.0,
+     "selected_a": null,
+     "selected_b": null
     }
    },
    "masked_attention": "auto",
@@ -87,7 +102,8 @@
       "k_max_abs_diff": 1.0,
       "v_max_abs_diff": 0.7421875,
       "selected_a": 6005,
-      "selected_b": null
+      "selected_b": null,
+      "selected_a_is_all_context": true
      }
     },
     "cudnn": {
@@ -114,7 +130,8 @@
       "k_max_abs_diff": 1.0,
       "v_max_abs_diff": 0.71875,
       "selected_a": 6005,
-      "selected_b": null
+      "selected_b": null,
+      "selected_a_is_all_context": true
      }
     }
    }
@@ -127,6 +144,7 @@
    "n_layers": 28,
    "dtype": "torch.bfloat16",
    "attn_implementation": "sdpa",
+   "stage1_attention": "dense",
    "pairs": {
     "prophetkv_p1_vs_full": {
      "logits_equal_bitwise": true,
@@ -138,7 +156,8 @@
      "k_max_abs_diff": 0.0,
      "v_max_abs_diff": 0.0,
      "selected_a": 6005,
-     "selected_b": null
+     "selected_b": null,
+     "selected_a_is_all_context": true
     },
     "prophetkv_p0_vs_naive": {
      "logits_equal_bitwise": false,
@@ -162,14 +181,20 @@
      "k_max_abs_diff": 0.5,
      "v_max_abs_diff": 1.0,
      "selected_a": 6005,
-     "selected_b": null
+     "selected_b": null,
+     "selected_a_is_all_context": true
     },
     "full_vs_plain": {
      "logits_equal_bitwise": true,
      "logits_max_abs_diff": 0.0,
      "top1_a": 327,
      "top1_b": 327,
-     "top1_equal": true
+     "top1_equal": true,
+     "kv_equal_bitwise": true,
+     "k_max_abs_diff": 0.0,
+     "v_max_abs_diff": 0.0,
+     "selected_a": null,
+     "selected_b": null
     }
    },
    "masked_attention": "auto",
@@ -199,7 +224,8 @@
       "k_max_abs_diff": 0.515625,
       "v_max_abs_diff": 0.640625,
       "selected_a": 6005,
-      "selected_b": null
+      "selected_b": null,
+      "selected_a_is_all_context": true
      }
     },
     "cudnn": {
@@ -226,7 +252,8 @@
       "k_max_abs_diff": 0.5,
       "v_max_abs_diff": 1.0,
       "selected_a": 6005,
-      "selected_b": null
+      "selected_b": null,
+      "selected_a_is_all_context": true
      }
     }
    }
@@ -239,6 +266,7 @@
    "n_layers": 36,
    "dtype": "torch.bfloat16",
    "attn_implementation": "sdpa",
+   "stage1_attention": "dense",
    "pairs": {
     "prophetkv_p1_vs_full": {
      "logits_equal_bitwise": true,
@@ -250,7 +278,8 @@
      "k_max_abs_diff": 0.0,
      "v_max_abs_diff": 0.0,
      "selected_a": 6005,
-     "selected_b": null
+     "selected_b": null,
+     "selected_a_is_all_context": true
     },
     "prophetkv_p0_vs_naive": {
      "logits_equal_bitwise": false,
@@ -274,14 +303,20 @@
      "k_max_abs_diff": 8.71875,
      "v_max_abs_diff": 3.751953125,
      "selected_a": 6005,
-     "selected_b": null
+     "selected_b": null,
+     "selected_a_is_all_context": true
     },
     "full_vs_plain": {
      "logits_equal_bitwise": true,
      "logits_max_abs_diff": 0.0,
      "top1_a": 840,
      "top1_b": 840,
-     "top1_equal": true
+     "top1_equal": true,
+     "kv_equal_bitwise": true,
+     "k_max_abs_diff": 0.0,
+     "v_max_abs_diff": 0.0,
+     "selected_a": null,
+     "selected_b": null
     }
    },
    "masked_attention": "auto",
@@ -311,7 +346,8 @@
       "k_max_abs_diff": 7.578125,
       "v_max_abs_diff": 3.498046875,
       "selected_a": 6005,
-      "selected_b": null
+      "selected_b": null,
+      "selected_a_is_all_context": true
      }
     },
     "cudnn": {
@@ -338,7 +374,8 @@
       "k_max_abs_diff": 8.71875,
       "v_max_abs_diff": 3.751953125,
       "selected_a": 6005,
-      "selected_b": null
+      "selected_b": null,
+      "selected_a_is_all_context": true
      }
     }
    }

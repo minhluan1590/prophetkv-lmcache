@@ -2045,13 +2045,16 @@ full agree to kernel rounding, not bit for bit** (`bench/engine_invariants.py
 --models Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-1.5B-Instruct,Qwen/Qwen2.5-3B-Instruct
 --dataset ../ref/cacheblend-ref/inputs/musique_s.json --index 0
 --kernel-check`; `bench/results/engine_invariants_example0.json`; one
-example, C = 6,005, Q = 45, bf16, sdpa, torch 2.12.1+cu130, transformers
-4.57.6, 30 Dec 2026 13:13:14–13:13:52 local):
+example, C = 6,005, Q = 45, bf16, sdpa, NVIDIA GeForce RTX 5080 Laptop
+GPU, torch 2.12.1+cu130, transformers 4.57.6, `timestamp`
+2027-01-01T01:03:03+07:00, loadavg [6.5, 8.64, 7.98], `stage1_attention`
+dense):
 
 * `prophetkv(p=1.0)` vs `full`: next-token logits and per-layer K/V are
   bit-identical (`torch.equal`, max |Δ| 0.0) on 0.5B, 1.5B and 3B; 6,005
-  rows selected.  `full` vs a plain HF forward: also bit-identical on all
-  three (the `bench/full_vs_hf.py` result, re-checked in the same process).
+  rows selected (the selection is exactly 0..6,004).  `full` vs a plain HF
+  forward: next-token logits and per-layer K/V bit-identical on all three
+  too (`full_vs_plain` in the same JSON; the `bench/full_vs_hf.py` result).
 * `prophetkv(p=0.0)` vs `naive`: not bit-identical at bf16; max |Δlogits|
   0.5869 / 0.2949 / 0.3984 and max |ΔK| / |ΔV| 1.0 / 0.375 (0.5B),
   0.5 / 0.5942 (1.5B), 0.2617 / 0.5625 (3B); top-1 equal on 1.5B and 3B

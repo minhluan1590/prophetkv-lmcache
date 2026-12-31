@@ -21,6 +21,15 @@ procedures at the ratios where they must collapse onto a reference:
 recomputes layers ``0..check_layer`` of the whole prompt from fresh hidden
 states, so at ratio 0 it is a hybrid, not the cached-KV query pass.)
 
+For each pair the record holds whether the next-token logits and the
+per-layer K/V tensors are bit-identical (same dtype and shape, then
+``torch.equal``), their maximum absolute difference, and whether the greedy
+first token (``argmax``) agrees.  The p=1 and cacheblend(1.0) pairs also
+record ``selected_a_is_all_context`` (the selection is exactly 0..C-1).
+The JSON also records the wall-clock start (``timestamp``), the load
+average at the start (``loadavg``), the GPU name, and per run the engine's
+``stage1_attention``, so the quoted session facts trace to the file.
+
 With ``--kernel-check`` each model is run a second and third time with the
 masked-attention kernel forced (``masked_attention="default"`` and
 ``"cudnn"``) and the two pairs that do not share one attention op with their
@@ -30,10 +39,7 @@ check layer's masked attention vs the model's ``is_causal`` SDPA) are
 recorded under ``kernel_check``, showing how far the bf16 difference follows
 the kernel choice.
 
-and records for each pair whether the next-token logits and the per-layer
-K/V tensors are bit-identical (``torch.equal``), their maximum absolute
-difference, and whether the greedy first token (``argmax``) agrees.  The
-tiny-model float32 versions of these invariants are in
+The tiny-model float32 versions of these invariants are in
 ``tests/test_engine_qwen3.py``; this is the bfloat16/GPU counterpart on the
 models every stored evaluation used.  These are equality checks, not timing:
 the machine's speed profile does not enter.
@@ -42,7 +48,9 @@ the machine's speed profile does not enter.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
+import os
 import pathlib
 import sys
 
@@ -70,20 +78,45 @@ def parse_args(argv=None):
     return ap.parse_args(argv)
 
 
+def select_example(data: list, index: int) -> dict:
+    """Row ``index`` of a dataset list; refuses negative or past-the-end values
+    (a negative index would silently wrap around, like a tail slice)."""
+    if not (0 <= index < len(data)):
+        raise SystemExit(
+            f"--index {index} is out of range for a dataset of {len(data)} examples"
+        )
+    return data[index]
+
+
 def compare_pair(a: dict, b: dict) -> dict:
-    """Compare two procedure outputs: next-token logits and per-layer KV."""
+    """Compare two procedure outputs: next-token logits and per-layer KV.
+
+    Dtypes, logits shapes and KV layer counts/shapes must match (ValueError
+    otherwise), so ``*_equal_bitwise`` is never true across dtypes and a
+    layer-count mismatch cannot hide behind ``zip``."""
+    if a["logits"].shape != b["logits"].shape:
+        raise ValueError(f"logits shapes differ: {tuple(a['logits'].shape)} vs "
+                         f"{tuple(b['logits'].shape)}")
+    if len(a["k"]) != len(b["k"]) or len(a["v"]) != len(b["v"]):
+        raise ValueError(f"KV layer counts differ: {len(a['k'])}/{len(a['v'])} vs "
+                         f"{len(b['k'])}/{len(b['v'])}")
     la, lb = a["logits"].float(), b["logits"].float()
     top_a, top_b = int(a["logits"].argmax()), int(b["logits"].argmax())
     kmax = vmax = 0.0
     kv_equal = True
-    for ka, kb, va, vb in zip(a["k"], b["k"], a["v"], b["v"]):
-        if not (torch.equal(ka, kb) and torch.equal(va, vb)):
+    for l, (ka, kb, va, vb) in enumerate(zip(a["k"], b["k"], a["v"], b["v"])):
+        if ka.shape != kb.shape or va.shape != vb.shape:
+            raise ValueError(f"layer {l}: KV shapes differ: {tuple(ka.shape)}/{tuple(va.shape)} "
+                             f"vs {tuple(kb.shape)}/{tuple(vb.shape)}")
+        if not (ka.dtype == kb.dtype and va.dtype == vb.dtype
+                and torch.equal(ka, kb) and torch.equal(va, vb)):
             kv_equal = False
         kmax = max(kmax, float((ka.float() - kb.float()).abs().max()))
         vmax = max(vmax, float((va.float() - vb.float()).abs().max()))
     sel_a, sel_b = a.get("selected"), b.get("selected")
     return {
-        "logits_equal_bitwise": bool(torch.equal(a["logits"], b["logits"])),
+        "logits_equal_bitwise": bool(a["logits"].dtype == b["logits"].dtype
+                                     and torch.equal(a["logits"], b["logits"])),
         "logits_max_abs_diff": float((la - lb).abs().max()),
         "top1_a": top_a,
         "top1_b": top_b,
@@ -104,9 +137,10 @@ def compare_procedures(engine, tokenizer, example: dict, index: int) -> dict:
     chunk_ids = [c.to(device) for c in chunk_ids]
     query_ids = query_ids.to(device)
     ctx_ids = torch.cat([prefix_ids] + chunk_ids)
+    c = int(ctx_ids.numel())
 
     with torch.inference_mode():
-        states = [engine.chunk_kv(prefix_ids)] + [engine.chunk_kv(c) for c in chunk_ids]
+        states = [engine.chunk_kv(prefix_ids)] + [engine.chunk_kv(ch) for ch in chunk_ids]
         ctx_k, ctx_v = engine.assemble_context(states)
         del states
 
@@ -115,8 +149,13 @@ def compare_procedures(engine, tokenizer, example: dict, index: int) -> dict:
             input_ids=torch.cat([ctx_ids, query_ids]).unsqueeze(0),
             use_cache=True, logits_to_keep=1,
         )
-        plain_out = {"logits": plain.logits[0, -1]}
-        del plain
+        legacy = plain.past_key_values.to_legacy_cache()
+        plain_out = {
+            "logits": plain.logits[0, -1],
+            "k": [kk[0] for kk, _ in legacy],
+            "v": [vv[0] for _, vv in legacy],
+        }
+        del plain, legacy
 
         naive = engine.naive(ctx_k, ctx_v, query_ids)
         p1 = engine.prophetkv(ctx_k, ctx_v, ctx_ids, query_ids, p=1.0)
@@ -124,39 +163,39 @@ def compare_procedures(engine, tokenizer, example: dict, index: int) -> dict:
         cb1 = engine.cacheblend(ctx_k, ctx_v, ctx_ids, query_ids, check_layer=1,
                                 recomp_ratio=1.0)
 
+        all_ctx = torch.arange(c, device=device)
+        p1_pair = compare_pair(p1, full)
+        p1_pair["selected_a_is_all_context"] = bool(torch.equal(p1["selected"], all_ctx))
+        cb1_pair = compare_pair(cb1, full)
+        cb1_pair["selected_a_is_all_context"] = bool(torch.equal(cb1["selected"], all_ctx))
         pairs = {
-            "prophetkv_p1_vs_full": compare_pair(p1, full),
+            "prophetkv_p1_vs_full": p1_pair,
             "prophetkv_p0_vs_naive": compare_pair(p0, naive),
-            "cacheblend_r1_vs_full": compare_pair(cb1, full),
-            "full_vs_plain": {
-                "logits_equal_bitwise": bool(torch.equal(full["logits"], plain_out["logits"])),
-                "logits_max_abs_diff": float(
-                    (full["logits"].float() - plain_out["logits"].float()).abs().max()),
-                "top1_a": int(full["logits"].argmax()),
-                "top1_b": int(plain_out["logits"].argmax()),
-                "top1_equal": bool(int(full["logits"].argmax())
-                                   == int(plain_out["logits"].argmax())),
-            },
+            "cacheblend_r1_vs_full": cb1_pair,
+            "full_vs_plain": compare_pair(full, plain_out),
         }
         del p1, p0, cb1, naive, full
 
     return {
         "model": engine.config._name_or_path,
         "index": index,
-        "C": int(ctx_ids.numel()),
+        "C": c,
         "Q": int(query_ids.numel()),
         "n_layers": int(engine.num_layers),
         "dtype": str(next(engine.model.parameters()).dtype),
         "attn_implementation": getattr(engine.config, "_attn_implementation", None),
+        "stage1_attention": engine.stage1_attention,
         "pairs": pairs,
     }
 
 
 def main(args) -> dict:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    started = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    loadavg = os.getloadavg()
     with open(args.dataset) as f:
         data = json.load(f)
-    example = data[args.index]
+    example = select_example(data, args.index)
     runs = []
     for name in [m.strip() for m in args.models.split(",") if m.strip()]:
         tok = AutoTokenizer.from_pretrained(name)
@@ -179,12 +218,11 @@ def main(args) -> dict:
                 del eng2
             rec["kernel_check"] = checks
         runs.append(rec)
-        for pair, c in rec["pairs"].items():
-            print(f"{name} {pair}: logits_equal={c['logits_equal_bitwise']} "
-                  f"max_abs={c['logits_max_abs_diff']:.3g} top1_equal={c['top1_equal']}"
-                  + (f" kv_equal={c['kv_equal_bitwise']} "
-                     f"kv_max_abs={max(c['k_max_abs_diff'], c['v_max_abs_diff']):.3g}"
-                     if "kv_equal_bitwise" in c else ""), flush=True)
+        for pair, cc in rec["pairs"].items():
+            print(f"{name} {pair}: logits_equal={cc['logits_equal_bitwise']} "
+                  f"max_abs={cc['logits_max_abs_diff']:.3g} top1_equal={cc['top1_equal']} "
+                  f"kv_equal={cc['kv_equal_bitwise']} "
+                  f"kv_max_abs={max(cc['k_max_abs_diff'], cc['v_max_abs_diff']):.3g}", flush=True)
         del engine, model, tok
         if device.type == "cuda":
             torch.cuda.empty_cache()
@@ -192,8 +230,11 @@ def main(args) -> dict:
         "dataset": str(args.dataset),
         "index": args.index,
         "device": str(device),
+        "gpu": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
         "torch": torch.__version__,
         "transformers": transformers.__version__,
+        "timestamp": started,
+        "loadavg": [round(float(x), 2) for x in loadavg],
         "comparison": "prophetkv(p=1) vs full, prophetkv(p=0) vs naive, cacheblend("
                       "check_layer=1, recomp_ratio=1) vs full, full vs a plain HF forward",
         "masked_attention": "auto (the engine default; kernel_check forces default / cudnn)",
