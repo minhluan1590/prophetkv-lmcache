@@ -91,13 +91,15 @@ def select_example(data: list, index: int) -> dict:
 def compare_pair(a: dict, b: dict) -> dict:
     """Compare two procedure outputs: next-token logits and per-layer KV.
 
-    Dtypes, logits shapes and KV layer counts/shapes must match (ValueError
-    otherwise), so ``*_equal_bitwise`` is never true across dtypes and a
-    layer-count mismatch cannot hide behind ``zip``."""
+    Logits shapes and KV layer counts/shapes must match (ValueError
+    otherwise: the K and V lists of one side must have equal length too, so
+    nothing is dropped by ``zip``); a dtype mismatch is reported as not
+    bitwise-equal (``torch.equal`` alone compares values, not dtypes)."""
     if a["logits"].shape != b["logits"].shape:
         raise ValueError(f"logits shapes differ: {tuple(a['logits'].shape)} vs "
                          f"{tuple(b['logits'].shape)}")
-    if len(a["k"]) != len(b["k"]) or len(a["v"]) != len(b["v"]):
+    if (len(a["k"]) != len(b["k"]) or len(a["v"]) != len(b["v"])
+            or len(a["k"]) != len(a["v"]) or len(b["k"]) != len(b["v"])):
         raise ValueError(f"KV layer counts differ: {len(a['k'])}/{len(a['v'])} vs "
                          f"{len(b['k'])}/{len(b['v'])}")
     la, lb = a["logits"].float(), b["logits"].float()

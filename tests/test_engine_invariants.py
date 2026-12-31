@@ -86,8 +86,14 @@ class TestEngineInvariants(unittest.TestCase):
         self.assertFalse(mixed["kv_equal_bitwise"])
         with self.assertRaisesRegex(ValueError, "KV layer counts differ"):
             compare_pair(base, dict(base, k=[torch.zeros(2, 3)] * 2))
+        with self.assertRaisesRegex(ValueError, "KV layer counts differ"):
+            compare_pair(base, dict(base, v=[]))          # v shorter than k
+        with self.assertRaisesRegex(ValueError, "KV layer counts differ"):
+            compare_pair(dict(base, k=[]), base)          # v longer than k
         with self.assertRaisesRegex(ValueError, "layer 0: KV shapes differ"):
             compare_pair(base, dict(base, k=[torch.zeros(2, 4)]))
+        with self.assertRaisesRegex(ValueError, "logits shapes differ"):
+            compare_pair(base, dict(base, logits=torch.zeros(4)))
 
     def test_compare_on_tiny_model(self):
         m = make_model(seed=3)
@@ -111,8 +117,10 @@ class TestEngineInvariants(unittest.TestCase):
         self.assertTrue(pairs["full_vs_plain"]["kv_equal_bitwise"])
         c = pairs["prophetkv_p0_vs_naive"]
         self.assertEqual(c["selected_a"], 0)
-        # the FINDINGS number for this pair (1.2e-7), pinned exactly
-        self.assertEqual(c["logits_max_abs_diff"], 1.1920928955078125e-07)
+        # float32 rounding (the FINDINGS quote: 1.2e-7 on the dev machine);
+        # a bound rather than an exact ulp, since CI installs an unpinned
+        # CPU torch whose SDPA build may round differently
+        self.assertLessEqual(c["logits_max_abs_diff"], 1e-6)
         self.assertLess(max(c["k_max_abs_diff"], c["v_max_abs_diff"]), 1e-5)
         self.assertTrue(c["top1_equal"])
 
@@ -226,6 +234,8 @@ class TestEngineInvariants(unittest.TestCase):
         self.assertIn(
             "0.5B default 0.6875, cudnn 0.8281; 1.5B 0.3125 / 0.2812; 3B 0.4375 / 0.375", text)
         kc05 = runs[order[0]]["kernel_check"]
+        kd = kc05["default"]["prophetkv_p0_vs_naive"]
+        self.assertEqual((kd["top1_equal"], kd["top1_a"], kd["top1_b"]), (False, 27729, 279))
         self.assertEqual(f(kc05["default"]["prophetkv_p0_vs_naive"]["logits_max_abs_diff"]), "0.5869")
         self.assertEqual(f(kc05["cudnn"]["prophetkv_p0_vs_naive"]["logits_max_abs_diff"]), "0.5")
         self.assertEqual(kc05["cudnn"]["prophetkv_p0_vs_naive"]["top1_a"], 279)
