@@ -5,7 +5,7 @@ commit dates).  The list is refreshed periodically: the newest entry is the
 commit at the time of the last refresh, and commits made after it are not
 listed yet.
 
-## 2026-12-30
+## 2027-01-01
 
 - `09a370d` docs: test count 577 in README and CONTRIBUTING
 - `0367368` feat: normal-speed low-p kernel pairs analysis + FINDINGS section (bench/normal_kernel_pairs.py)
@@ -13,6 +13,9 @@ listed yet.
 - `a10d46e` docs: suite time claim 10–45 s depending on machine load (README, CONTRIBUTING)
 - `2af0546` fix: fold round-59 review — invariants JSON records provenance; robustness and test pins
 - `4a55ebe` docs: refresh CHANGELOG snapshot (490 commits, through 39e5793)
+
+## 2026-12-30
+
 - `39e5793` docs: test count 570 in README and CONTRIBUTING
 - `3d04ad5` feat: real-model bf16 engine invariants check (bench/engine_invariants.py) + stored result + FINDINGS/README
 - `34bd90e` docs: refresh CHANGELOG snapshot (487 commits, through ab06757)
