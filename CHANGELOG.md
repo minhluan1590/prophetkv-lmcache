@@ -7,6 +7,12 @@ listed yet.
 
 ## 2027-01-01
 
+- `4e46c56` docs: test count 588 in README and CONTRIBUTING
+- `f9a9523` feat: 3B normal-speed breakdown sweep report (bench/slope_3b_normal.py) + FINDINGS/README + tests
+- `7adb7d2` results: 3B Stage II breakdown + whole-call timing p-sweep in a normal-speed quiet session
+- `bb78808` fix: fold round-61 fresh-eyes review — load-average endpoints, loaded-session scaling, sample ranges, validation edges
+- `84d57ab` feat: stage2_breakdown records timestamp and loadavg in the stored JSON
+- `a5231e9` docs: refresh CHANGELOG snapshot (504 commits, through 0c9e0cd)
 - `0c9e0cd` docs: test count 579 in README and CONTRIBUTING
 - `f93ef24` docs: normal-speed low-p kernel-pair section; stored-evidence tests rebuild it from the JSON
 - `abbb925` feat: normal_kernel_pairs --suffix; fold round-60 review nits
