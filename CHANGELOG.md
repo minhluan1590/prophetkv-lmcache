@@ -7,6 +7,11 @@ listed yet.
 
 ## 2027-01-01
 
+- `630c13a` docs: test count 598 in README and CONTRIBUTING
+- `397992b` feat: 0.5B/1.5B normal-speed breakdown sweep report (bench/slope_normal.py) + FINDINGS/README + tests
+- `88ff5c3` fix: fold round-62 fresh-eyes review — 3B absence claim softened, timing jump SEs, load attribution, validation edges
+- `9115f98` results: 0.5B and 1.5B Stage II breakdown + whole-call timing p-sweep in the normal-speed quiet session
+- `17d9680` docs: refresh CHANGELOG snapshot (509 commits, through 4e46c56)
 - `4e46c56` docs: test count 588 in README and CONTRIBUTING
 - `f9a9523` feat: 3B normal-speed breakdown sweep report (bench/slope_3b_normal.py) + FINDINGS/README + tests
 - `7adb7d2` results: 3B Stage II breakdown + whole-call timing p-sweep in a normal-speed quiet session
