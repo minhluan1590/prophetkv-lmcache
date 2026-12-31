@@ -7,6 +7,11 @@ listed yet.
 
 ## 2027-01-01
 
+- `71d0690` docs: test count 606
+- `e92133e` bench: fold the round-63 fresh-eyes review
+- `cba86d1` bench: slope_auto report and FINDINGS section for the 0.5B row-adaptive sweep
+- `bc5b4ab` bench: 0.5B row-adaptive auto normal-speed sweep result JSONs (1 Jan 2027)
+- `31b6301` docs: refresh CHANGELOG snapshot (514 commits, through 630c13a)
 - `630c13a` docs: test count 598 in README and CONTRIBUTING
 - `397992b` feat: 0.5B/1.5B normal-speed breakdown sweep report (bench/slope_normal.py) + FINDINGS/README + tests
 - `88ff5c3` fix: fold round-62 fresh-eyes review — 3B absence claim softened, timing jump SEs, load attribution, validation edges
