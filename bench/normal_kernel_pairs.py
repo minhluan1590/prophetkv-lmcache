@@ -65,6 +65,9 @@ def parse_args(argv=None):
     ap.add_argument("--probe", default=str(
         ROOT / "bench" / "results" / "masked_attn_scaling.json"))
     ap.add_argument("--check-layer", type=int, default=1)
+    ap.add_argument("--suffix", default="normalpair",
+                    help="file-name tag of the run set, as in "
+                         "timing_<tag>_n1_p<p>_<suffix>_<kernel>_r<i>.json")
     ap.add_argument("--out", default="")
     return ap.parse_args(argv)
 
@@ -84,21 +87,24 @@ def _load(path: pathlib.Path) -> dict:
         raise FileNotFoundError(f"missing input file: {_rel(path)}") from e
 
 
-def _same_p(value: float, p: float) -> bool:
+def _same_p(value, p: float) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
     return abs(float(value) - p) <= 1e-12
 
 
-def _fname(p: float, kernel: str, rnd: int) -> str:
-    return f"timing_{TAG}_n1_p{p:g}_normalpair_{kernel}_r{rnd}.json"
+def _fname(p: float, kernel: str, rnd: int, suffix: str) -> str:
+    return f"timing_{TAG}_n1_p{p:g}_{suffix}_{kernel}_r{rnd}.json"
 
 
-def _read(res_dir: pathlib.Path, p: float, kernel: str, rnd: int) -> dict:
-    fn = res_dir / _fname(p, kernel, rnd)
+def _read(res_dir: pathlib.Path, p: float, kernel: str, rnd: int, suffix: str,
+          check_layer: int) -> dict:
+    fn = res_dir / _fname(p, kernel, rnd, suffix)
     d = _load(fn)
     meta = (d.get("model"), d.get("n"), d.get("start"), d.get("layout"),
             d.get("softmax_domain"), d.get("masked_attention"),
             d.get("check_layer"), d.get("warmups"), d.get("repeats"))
-    want = (MODEL, 1, 0, "raw", "context", kernel, 1, 2, 20)
+    want = (MODEL, 1, 0, "raw", "context", kernel, check_layer, 2, 20)
     if meta != want:
         raise ValueError(f"{fn.name}: expected {want}, got {meta}")
     if not _same_p(d.get("p"), p):
@@ -112,7 +118,10 @@ def _read(res_dir: pathlib.Path, p: float, kernel: str, rnd: int) -> dict:
 
 
 def _pair_stats(diffs: list[float], ratios: list[float]) -> dict:
-    """Mean / min / max of the paired differences and whether all share a sign."""
+    """Mean / min / max of the paired differences and whether all share a sign.
+
+    ``diffs`` are the unrounded values: the sign flags and the min / max are
+    read from them (a raw -0.004 rounds to -0.0 in the listed 2-dp copies)."""
     return {
         "diffs_ms": [round(x, 2) for x in diffs],
         "mean_ms": round(sum(diffs) / len(diffs), 2),
@@ -147,9 +156,24 @@ def _earlier(res_dir: pathlib.Path) -> dict:
     }
 
 
-def build(res_dir: pathlib.Path, probe_path: pathlib.Path, check_layer: int) -> dict:
-    runs = {(p, k, i): _read(res_dir, p, k, i) for p in PS for k in KERNELS for i in ROUNDS}
+def build(res_dir: pathlib.Path, probe_path: pathlib.Path, check_layer: int,
+          suffix: str = "normalpair") -> dict:
+    runs = {(p, k, i): _read(res_dir, p, k, i, suffix, check_layer)
+            for p in PS for k in KERNELS for i in ROUNDS}
     all_runs = list(runs.values())
+    platforms = {(d.get("torch"), d.get("gpu")) for d in all_runs}
+    if len(platforms) != 1:
+        raise ValueError(f"runs disagree on torch / gpu: {sorted(platforms, key=str)}")
+    # The stored timestamps must show the runs in the planned order
+    # (p = 0.02, 0.05, 0.1; per p r1 cudnn->default, r2 default->cudnn,
+    # r3 cudnn->default), so the r1/r2/r3 order labels cannot drift.
+    planned = [(p, i, k) for p in PS for i in ROUNDS for k in ORDER[i]]
+    actual = sorted((d["timestamp"], p, i, k) for p in PS for i in ROUNDS
+                    for k in KERNELS for d in [runs[(p, k, i)]])
+    if [(p, i, k) for _, p, i, k in actual] != planned:
+        raise ValueError("stored timestamps do not follow the planned run order "
+                         f"{ORDER}; got " + ", ".join(f"p={p:g} r={i} {k}"
+                                                       for _, p, i, k in actual))
     Cs = {d["examples"][0]["C"] for d in all_runs}
     Qs = {d["examples"][0]["Q"] for d in all_runs}
     if len(Cs) != 1 or len(Qs) != 1:
@@ -203,12 +227,12 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path, check_layer: int) -> 
             dc, dd = runs[(p, "cudnn", i)], runs[(p, "default", i)]
             rec = {"round": i, "order": ",".join(ORDER[i])}
             for r in RULES:
-                dmean = round(dd["summary"][r]["mean_ms"] - dc["summary"][r]["mean_ms"], 2)
-                dmed = round(dd["examples"][0]["modes"][r]["median_ms"]
-                             - dc["examples"][0]["modes"][r]["median_ms"], 2)
+                dmean = dd["summary"][r]["mean_ms"] - dc["summary"][r]["mean_ms"]
+                dmed = (dd["examples"][0]["modes"][r]["median_ms"]
+                        - dc["examples"][0]["modes"][r]["median_ms"])
                 ratio = dc["summary"][r]["mean_ms"] / dd["summary"][r]["mean_ms"]
-                rec[r] = {"default_minus_cudnn_ms": dmean,
-                          "median_difference_ms": dmed,
+                rec[r] = {"default_minus_cudnn_ms": round(dmean, 2),
+                          "median_difference_ms": round(dmed, 2),
                           "cudnn_default_ratio": round(ratio, 4)}
                 diffs[r].append(dmean)
                 mdiffs[r].append(dmed)
@@ -229,9 +253,11 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path, check_layer: int) -> 
         "C": C, "Q": Q, "warmups": 2, "repeats": 20,
         "torch": runs[(PS[0], "default", 1)].get("torch"),
         "gpu": runs[(PS[0], "default", 1)].get("gpu"),
+        "suffix": suffix,
         "design": "per p three back-to-back pairs: r1 cudnn->default, r2 default->cudnn, "
                   "r3 cudnn->default; one timing.py run per (kernel, round); example 0",
-        "files": [_rel(res_dir / _fname(p, k, i)) for p in PS for i in ROUNDS for k in ORDER[i]],
+        "files": [_rel(res_dir / _fname(p, k, i, suffix)) for p in PS for i in ROUNDS
+                  for k in ORDER[i]],
         "session": {
             "first_timestamp": min(stamps), "last_timestamp": max(stamps),
             "loadavg_min": min(loads), "loadavg_max": max(loads),
@@ -249,7 +275,8 @@ def build(res_dir: pathlib.Path, probe_path: pathlib.Path, check_layer: int) -> 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
-    res = build(pathlib.Path(args.res_dir), pathlib.Path(args.probe), args.check_layer)
+    res = build(pathlib.Path(args.res_dir), pathlib.Path(args.probe), args.check_layer,
+                args.suffix)
     for p in PS:
         q = res["paired"][f"{p:g}"]
         print(f"p={p:g} n={q['selected']} "
