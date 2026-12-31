@@ -10,6 +10,7 @@
  "repeats": 20,
  "torch": "2.12.1+cu130",
  "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "suffix": "normalpair",
  "design": "per p three back-to-back pairs: r1 cudnn->default, r2 default->cudnn, r3 cudnn->default; one timing.py run per (kernel, round); example 0",
  "files": [
   "bench/results/timing_0.5b_n1_p0.02_normalpair_cudnn_r1.json",

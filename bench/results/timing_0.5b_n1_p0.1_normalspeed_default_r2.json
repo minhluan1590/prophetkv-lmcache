@@ -1,0 +1,172 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dataset": "../ref/cacheblend-ref/inputs/musique_s.json",
+ "n": 1,
+ "start": 0,
+ "p": 0.1,
+ "check_layer": 1,
+ "warmups": 2,
+ "repeats": 20,
+ "layout": "raw",
+ "softmax_domain": "context",
+ "stage1_attention": "dense",
+ "masked_attention": "default",
+ "cudnn_masked": null,
+ "timestamp": "2027-01-01T02:28:35+07:00",
+ "loadavg": [
+  7.05,
+  9.22,
+  8.54
+ ],
+ "torch": "2.12.1+cu130",
+ "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "timing": "torch.cuda.Event around the mode call only (no greedy decode); median/p90 pooled over all timed calls of a mode across the examples",
+ "summary": {
+  "full": {
+   "mean_ms": 115.52,
+   "median_ms": 115.66,
+   "p90_ms": 118.26,
+   "n_samples": 20,
+   "mean_peak_mb": 1342.2
+  },
+  "cacheblend": {
+   "mean_ms": 31.89,
+   "median_ms": 31.91,
+   "p90_ms": 32.03,
+   "n_samples": 20,
+   "mean_peak_mb": 1318.7
+  },
+  "prophetkv": {
+   "mean_ms": 38.89,
+   "median_ms": 38.56,
+   "p90_ms": 39.01,
+   "n_samples": 20,
+   "mean_peak_mb": 1190.3
+  },
+  "chunks": {
+   "mean_ms": 143.42,
+   "median_ms": 140.59,
+   "p90_ms": 153.53,
+   "n_samples": 20
+  }
+ },
+ "examples": [
+  {
+   "index": 0,
+   "C": 6005,
+   "Q": 45,
+   "chunks_ms": 143.42,
+   "chunks_median_ms": 140.59,
+   "chunks_p90_ms": 153.52,
+   "chunks_samples_ms": [
+    138.73,
+    137.9,
+    163.83,
+    153.57,
+    140.12,
+    137.83,
+    137.53,
+    137.57,
+    142.67,
+    153.52,
+    148.75,
+    140.98,
+    138.9,
+    138.24,
+    138.81,
+    142.13,
+    147.79,
+    146.65,
+    142.68,
+    140.2
+   ],
+   "chunks_peak_mb": 1236.9,
+   "modes": {
+    "full": {
+     "ms": 115.52,
+     "median_ms": 115.66,
+     "p90_ms": 118.26,
+     "samples_ms": [
+      118.27,
+      119.03,
+      118.26,
+      115.73,
+      114.38,
+      113.05,
+      111.78,
+      112.84,
+      115.6,
+      117.45,
+      117.94,
+      116.55,
+      115.43,
+      114.27,
+      113.07,
+      112.85,
+      114.1,
+      116.09,
+      117.08,
+      116.54
+     ],
+     "peak_mb": 1342.2
+    },
+    "cacheblend": {
+     "ms": 31.89,
+     "median_ms": 31.91,
+     "p90_ms": 32.04,
+     "samples_ms": [
+      31.62,
+      31.48,
+      31.71,
+      31.84,
+      31.89,
+      31.87,
+      31.77,
+      32.03,
+      31.94,
+      31.95,
+      31.93,
+      31.87,
+      32.07,
+      31.9,
+      31.97,
+      32.01,
+      31.87,
+      32.12,
+      31.96,
+      31.96
+     ],
+     "peak_mb": 1318.7
+    },
+    "prophetkv": {
+     "ms": 38.89,
+     "median_ms": 38.56,
+     "p90_ms": 39.01,
+     "samples_ms": [
+      38.31,
+      38.22,
+      38.37,
+      38.38,
+      38.42,
+      38.5,
+      38.51,
+      38.61,
+      38.87,
+      38.56,
+      38.59,
+      38.68,
+      38.58,
+      38.59,
+      38.52,
+      38.56,
+      38.51,
+      38.56,
+      40.24,
+      44.14
+     ],
+     "peak_mb": 1190.3
+    }
+   }
+  }
+ ]
+}
