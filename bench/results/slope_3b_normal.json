@@ -303,6 +303,10 @@
    "cacheblend": 0.7,
    "prophetkv": 0.67
   },
+  "jump_se": {
+   "cacheblend": 4.07,
+   "prophetkv": 4.1
+  },
   "full_ms_range": [
    657.27,
    664.22
@@ -325,6 +329,10 @@
  "timing_jump_minus_breakdown_jump": {
   "cacheblend": -0.04,
   "prophetkv": -0.07
+ },
+ "timing_jump_minus_breakdown_jump_se": {
+  "cacheblend": 5.35,
+  "prophetkv": 5.37
  },
  "normal_sweep_timing": {
   "files": [

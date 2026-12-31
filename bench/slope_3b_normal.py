@@ -35,7 +35,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import pathlib
+import statistics
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -67,6 +69,10 @@ def _r2(x):
     return round(x, 2)
 
 
+def _sem(xs):
+    return statistics.stdev(xs) / math.sqrt(len(xs))
+
+
 def _breakdown_file(res_dir: pathlib.Path, p: float) -> pathlib.Path:
     return res_dir / f"stage2_breakdown_{TAG}_example0_p{p:g}_{NORMAL_SUFFIX}.json"
 
@@ -93,15 +99,20 @@ def timing_normal(res_dir: pathlib.Path, C: int, Q: int, dataset: str):
         if len(d["examples"]) != 1:
             raise ValueError(f"{fn.name}: expected 1 example")
         ex = d["examples"][0]
+        if ex.get("index") != 0:
+            raise ValueError(f"{fn.name}: expected example 0 only")
         if ex.get("C") != C or ex.get("Q") != Q:
             raise ValueError(f"{fn.name}: C/Q {ex.get('C')}/{ex.get('Q')} != {C}/{Q}")
         if d.get("timestamp") is None or d.get("loadavg") is None:
             raise ValueError(f"{fn.name}: missing timestamp/loadavg")
         pts.append((p, fn, d))
+    stamps = [d["timestamp"] for _, _, d in pts]
+    if not (stamps[0] < stamps[1] < stamps[2]):
+        raise ValueError(f"timing runs not in forward p order: {stamps}")
     return pts
 
 
-def sweep_normal(res_dir: pathlib.Path, dataset: str):
+def sweep_normal(res_dir: pathlib.Path, dataset: str, C: int, Q: int):
     """The six stored normal-speed 3B timing files (auto kernel, 20 repeats)."""
     pts = []
     for p in PS6:
@@ -118,6 +129,9 @@ def sweep_normal(res_dir: pathlib.Path, dataset: str):
             raise ValueError(f"{fn.name}: dataset {d.get('dataset')!r} != {dataset!r}")
         if len(d["examples"]) != 1:
             raise ValueError(f"{fn.name}: expected 1 example")
+        ex = d["examples"][0]
+        if ex.get("C") != C or ex.get("Q") != Q:
+            raise ValueError(f"{fn.name}: C/Q {ex.get('C')}/{ex.get('Q')} != {C}/{Q}")
         pts.append((p, fn, d))
     return pts
 
@@ -149,6 +163,9 @@ def build(res_dir: pathlib.Path) -> dict:
         if d.get("timestamp") is None or d.get("loadavg") is None:
             raise ValueError(f"p={p:g}: breakdown file carries no timestamp/loadavg")
         prov.append({"p": p, "timestamp": d["timestamp"], "loadavg": d["loadavg"]})
+    bst = [x["timestamp"] for x in prov]
+    if not (bst[0] < bst[1] < bst[2]):
+        raise ValueError(f"breakdown runs not in forward p order: {bst}")
     n = {p: top_p_count(C, p) for p in PBREAK}
     dn = {k: (n[b] - n[a]) / 1000.0 for k, (a, b) in RANGES.items()}
     rep_slopes = {k: (bpt[b]["replica_total"]["mean_ms"] - bpt[a]["replica_total"]["mean_ms"]) / dn[k]
@@ -156,13 +173,21 @@ def build(res_dir: pathlib.Path) -> dict:
     rep_jump = rep_slopes["high"] - rep_slopes["low"]
 
     tm = timing_normal(res_dir, C, Q, dataset)
+    if not (bst[-1] < tm[0][2]["timestamp"]):
+        raise ValueError("breakdown timestamps do not precede the timing timestamps")
     tby = {p: d["summary"] for p, _, d in tm}
     tslopes = {k: {r: (tby[b][r]["mean_ms"] - tby[a][r]["mean_ms"]) / dn[k] for r in RULES}
                for k, (a, b) in RANGES.items()}
     tjumps = {r: tslopes["high"][r] - tslopes["low"][r] for r in RULES}
+    tsamples = {p: {r: d["examples"][0]["modes"][r]["samples_ms"] for r in RULES}
+                for p, _, d in tm}
+    tjump_se = {r: math.sqrt(
+        (_sem(tsamples[0.02][r]) / dn["low"]) ** 2
+        + (_sem(tsamples[0.2][r]) * (1.0 / dn["low"] + 1.0 / dn["high"])) ** 2
+        + (_sem(tsamples[0.5][r]) / dn["high"]) ** 2) for r in RULES}
     fulls = [d["summary"]["full"]["mean_ms"] for _, _, d in tm]
 
-    sw = sweep_normal(res_dir, dataset)
+    sw = sweep_normal(res_dir, dataset, C, Q)
     swby = {p: d["summary"] for p, _, d in sw}
     sw_slopes = {k: {r: (swby[b][r]["mean_ms"] - swby[a][r]["mean_ms"]) / dn[k] for r in RULES}
                  for k, (a, b) in RANGES.items()}
@@ -185,6 +210,7 @@ def build(res_dir: pathlib.Path) -> dict:
                        for p, _, d in tm],
             "slopes": {k: {r: _r2(tslopes[k][r]) for r in RULES} for k in RANGES},
             "jumps_high_minus_low": {r: _r2(tjumps[r]) for r in RULES},
+            "jump_se": {r: _r2(tjump_se[r]) for r in RULES},
             "full_ms_range": [min(fulls), max(fulls)],
             "full_over_normal_sweep_mean": [round(min(fulls) / mean_full, 4),
                                             round(max(fulls) / mean_full, 4)],
@@ -192,6 +218,9 @@ def build(res_dir: pathlib.Path) -> dict:
         "session_minus_breakdown": {
             k: {r: _r2(tslopes[k][r] - rep_slopes[k]) for r in RULES} for k in RANGES},
         "timing_jump_minus_breakdown_jump": {r: _r2(tjumps[r] - rep_jump) for r in RULES},
+        "timing_jump_minus_breakdown_jump_se": {
+            r: _r2(math.sqrt(tjump_se[r] ** 2 + normal["jump_se"]["replica_total"] ** 2))
+            for r in RULES},
         "normal_sweep_timing": {
             "files": [_rel(fn) for _, fn, _ in sw],
             "mean_full_ms": _r2(mean_full),

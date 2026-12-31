@@ -76,6 +76,37 @@ class TestSlope3bNormalValidation(unittest.TestCase):
         self._value_error(fn, lambda d: d.__setitem__("repeats", 10), "unexpected metadata")
         self._value_error(fn, lambda d: d.__setitem__("model", "other"), "unexpected metadata")
 
+    def test_timing_index_and_order(self):
+        self._value_error(TM[0], lambda d: d["examples"][0].__setitem__("index", 1),
+                          "expected example 0 only")
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            self._copy(td)
+            a = json.loads((td / TM[0]).read_text())
+            b = json.loads((td / TM[2]).read_text())
+            a["timestamp"], b["timestamp"] = b["timestamp"], a["timestamp"]
+            (td / TM[0]).write_text(json.dumps(a))
+            (td / TM[2]).write_text(json.dumps(b))
+            with self.assertRaisesRegex(ValueError, "timing runs not in forward p order"):
+                s3n.build(td)
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            self._copy(td)
+            a = json.loads((td / BD[0]).read_text())
+            b = json.loads((td / BD[2]).read_text())
+            a["timestamp"], b["timestamp"] = b["timestamp"], a["timestamp"]
+            (td / BD[0]).write_text(json.dumps(a))
+            (td / BD[2]).write_text(json.dumps(b))
+            with self.assertRaisesRegex(ValueError, "breakdown runs not in forward p order"):
+                s3n.build(td)
+        # a breakdown timestamp after the first timing run is refused
+        self._value_error(BD[2], lambda d: d.__setitem__("timestamp", "2027-01-01T03:20:00+07:00"),
+                          "breakdown timestamps do not precede the timing timestamps")
+
+    def test_sweep_c_q_checked(self):
+        self._value_error(SW[0], lambda d: d["examples"][0].__setitem__("C", 6004), "C/Q")
+        self._value_error(SW[0], lambda d: d["examples"][0].__setitem__("Q", 46), "C/Q")
+
     def test_breakdown_dataset_agreement(self):
         self._value_error(BD[1], lambda d: d.__setitem__("dataset", "../other.json"),
                           "name different datasets")

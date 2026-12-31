@@ -1,5 +1,7 @@
 """bench/normal_kernel_pairs.py: rebuild from the stored files, validation, stats."""
 
+import contextlib
+import io
 import json
 import pathlib
 import tempfile
@@ -186,6 +188,14 @@ class TestNormalKernelPairs(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "stored timestamps are missing or not distinct"):
                 build(pathlib.Path(td), probe, 1)
 
+        # a missing (None) timestamp is refused
+        def no_ts(files, probe):
+            files["timing_0.5b_n1_p0.02_normalpair_default_r1.json"]["timestamp"] = None
+        with tempfile.TemporaryDirectory() as td:
+            probe = _write_fixture(pathlib.Path(td), no_ts)
+            with self.assertRaisesRegex(ValueError, "stored timestamps are missing or not distinct"):
+                build(pathlib.Path(td), probe, 1)
+
         # every run missing gpu is refused, not treated as platform agreement
         def no_gpu(files, probe):
             for f in files.values():
@@ -196,10 +206,16 @@ class TestNormalKernelPairs(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "runs missing torch / gpu"):
                 build(pathlib.Path(td), probe, 1)
 
-        # a suffix that is not a plain word is refused before any file is read
+        # a suffix that is not a plain word is refused before any file is read,
+        # and by the CLI parser
         for bad in ("../up", "a/b", "", "with space", None):
             with self.assertRaisesRegex(ValueError, "invalid suffix"):
                 build(pathlib.Path("/nonexistent"), pathlib.Path("/nonexistent/p.json"), 1, bad)
+        for bad in ("../up", "a/b", ""):
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as cm:
+                    parse_args(["--suffix", bad])
+            self.assertEqual(cm.exception.code, 2)
 
         # --check-layer 2 against files recorded at check_layer 1 is refused
         with tempfile.TemporaryDirectory() as td:

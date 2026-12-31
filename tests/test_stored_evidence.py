@@ -8262,6 +8262,18 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual(text.count(row), 1, row)
         self.assertEqual(sg(tj["cacheblend"]), "+0.70")
         self.assertEqual(sg(tj["prophetkv"]), "+0.67")
+        # whole-call timing jump SEs from the per-repeat mode samples
+        tsamp = {p6: {r: tm[p6]["examples"][0]["modes"][r]["samples_ms"] for r in ("cacheblend", "prophetkv")}
+                 for p6 in P6}
+        tj_se_raw = {r: math.sqrt(
+            (sem(tsamp["0.02"][r]) / dn["low"]) ** 2
+            + (sem(tsamp["0.2"][r]) * (1.0 / dn["low"] + 1.0 / dn["high"])) ** 2
+            + (sem(tsamp["0.5"][r]) / dn["high"]) ** 2) for r in ("cacheblend", "prophetkv")}
+        self.assertEqual((f"{tj_se_raw['cacheblend']:.2f}", f"{tj_se_raw['prophetkv']:.2f}"), ("4.07", "4.10"))
+        self.assertEqual(res["timing"]["jump_se"], {"cacheblend": 4.07, "prophetkv": 4.1})
+        tj_se = res["timing"]["jump_se"]
+        tdiff_se = res["timing_jump_minus_breakdown_jump_se"]
+        self.assertEqual(tdiff_se, {"cacheblend": 5.35, "prophetkv": 5.37})
 
         # session facts: timestamps, load average, full prefill against the sweep
         prov = res["breakdown_provenance"]
@@ -8296,21 +8308,43 @@ class TestStoredEvidence(unittest.TestCase):
             f"{jump_se['replica_total']:.2f} ms/1k from the low to the high range (t "
             f"{jumps['replica_total'] / jump_se['replica_total']:.2f}), the engine's own "
             f"`_partial_forward` {sg(jumps['engine_partial'])} \u00b1 {jump_se['engine_partial']:.2f} "
-            f"(t {jumps['engine_partial'] / jump_se['engine_partial']:.2f}) and the whole-call timing "
-            f"{sg(tj['cacheblend'])} (CacheBlend) / {sg(tj['prophetkv'])} (ProphetKV) ms/1k. The attention "
-            f"jump is {sg(jumps['attention'])} \u00b1 {jump_se['attention']:.2f} (t "
+            f"(t {jumps['engine_partial'] / jump_se['engine_partial']:.2f}) and the whole-call "
+            f"timing {sg(tj['cacheblend'])} \u00b1 {tj_se['cacheblend']:.2f} (CacheBlend) / "
+            f"{sg(tj['prophetkv'])} \u00b1 {tj_se['prophetkv']:.2f} (ProphetKV) ms/1k. The "
+            f"attention jump is {sg(jumps['attention'])} \u00b1 {jump_se['attention']:.2f} (t "
             f"{jumps['attention'] / jump_se['attention']:.2f}) and the MLP jump "
             f"{sg(jumps['mlp'])} \u00b1 {jump_se['mlp']:.2f}; the only jump beyond twice its SE is "
             f"o_proj {sg(jumps['o_proj'])} \u00b1 {jump_se['o_proj']:.2f} ms/1k, a fall of "
-            f"{abs(jumps['o_proj']):.2f} ms/1k (0.4 % of the replica-total slope).", norm)
+            f"{abs(jumps['o_proj']):.2f} ms/1k (0.4 % of the replica-total slope). The SEs are too wide to "
+            f"call the slope flat: a replica-total rise of up to about 7.5 ms/1k (95 % interval) is not "
+            f"excluded, nor is an attention-segment rise of up to about 3.4 ms/1k \u2014 well below the "
+            "+8.1 / +9.8 ms/1k replica-total jumps of 0.5B and 1.5B (section below).", norm)
+        med = res["normal"]["median_jumps_high_minus_low"]
+        self.assertIn(
+            f"From the per-repeat medians the jumps are replica total {sg(med['replica_total'])}, attention "
+            f"{sg(med['attention'])}, MLP {sg(med['mlp'])}, o_proj {sg(med['o_proj'])} and engine "
+            f"{sg(med['engine_partial'])} ms/1k (no SE; the mean-based jump SE is {jump_se['replica_total']:.2f}): "
+            "replica total, attention and MLP are positive, o_proj and engine negative, and the median-based "
+            f"replica-total jump ({sg(med['replica_total'])}) is "
+            f"{med['replica_total'] / jump_se['replica_total']:.1f}\u00d7 the mean-based jump SE.", norm)
+        rt0 = bd["0.02"]["replica_total_samples_ms"]
+        rt2 = bd["0.2"]["replica_total_samples_ms"]
+        self.assertEqual((rt0[10], rt0[11], rt0[12], rt0[13]), (39.25, 46.35, 41.24, 39.29))
+        self.assertEqual((min(rt0[:10]), max(rt0[:10])), (37.67, 38.04))
+        self.assertEqual(max(rt2), 196.51)
+        self.assertIn(
+            f"The p = 0.02 run carries a mid-run bump (samples {rt0[10]:.2f}, {rt0[11]:.2f}, {rt0[12]:.2f}, "
+            f"{rt0[13]:.2f} ms against {min(rt0[:10]):.2f}\u2013{max(rt0[:10]):.2f} before it) that lifts the "
+            f"low-range mean, and the p = 0.2 run has single slow repeats up to {max(rt2):.2f} ms.", norm)
         rep = slopes["low"]["replica_total"]
         self.assertIn(
             f"Whole-call slopes sit above the replica total by a constant amount (CacheBlend "
             f"{sg(tsl['low']['cacheblend'] - rep)} / {sg(tsl['high']['cacheblend'] - slopes['high']['replica_total'])} "
             f"ms/1k low / high; ProphetKV {sg(tsl['low']['prophetkv'] - rep)} / "
             f"{sg(tsl['high']['prophetkv'] - slopes['high']['replica_total'])}), and the timing jumps differ "
-            f"from the replica-total jump by {sg(tj['cacheblend'] - jumps['replica_total'])} (CacheBlend) and "
-            f"{sg(tj['prophetkv'] - jumps['replica_total'])} (ProphetKV) ms/1k.", norm)
+            f"from the replica-total jump by {sg(tj['cacheblend'] - jumps['replica_total'])} \u00b1 "
+            f"{tdiff_se['cacheblend']:.2f} (CacheBlend) and {sg(tj['prophetkv'] - jumps['replica_total'])} \u00b1 "
+            f"{tdiff_se['prophetkv']:.2f} (ProphetKV) ms/1k \u2014 point estimates, not resolved at these SEs.", norm)
         sw_lo = {r: sw3["timing"]["slopes"]["low"][r] for r in ("cacheblend", "prophetkv")}
         sw_hi = {r: sw3["timing"]["slopes"]["high"][r] for r in ("cacheblend", "prophetkv")}
         sw_rise = {r: sw3["jumps_high_minus_low"][f"timing_{r}"] for r in ("cacheblend", "prophetkv")}
@@ -8319,7 +8353,8 @@ class TestStoredEvidence(unittest.TestCase):
             f"{sg(sw_rise['prophetkv'])} ms/1k ({sw_lo['cacheblend']:.2f} \u2192 {sw_hi['cacheblend']:.2f}, "
             f"{sw_lo['prophetkv']:.2f} \u2192 {sw_hi['prophetkv']:.2f}), the same small magnitude as this "
             f"session's {sg(tj['cacheblend'])} / {sg(tj['prophetkv'])}; against the normal-speed rises of "
-            f"0.5B (+8.81 / +7.84) and 1.5B (+8.32 / +9.93) the 3B slope barely moves.", norm)
+            f"0.5B (+8.81 / +7.84) and 1.5B (+8.32 / +9.93) the 3B point estimates are a fraction of the size.",
+            norm)
         self.assertEqual((sw_rise["cacheblend"], sw_rise["prophetkv"]), (1.71, 1.93))
         self.assertEqual(sw3["jumps_high_minus_low"]["timing_cacheblend"], 1.71)
 
@@ -8346,26 +8381,37 @@ class TestStoredEvidence(unittest.TestCase):
             "than any loaded series' (6.65, 10.53, 9.14).", norm)
         se_loaded = [res["loaded"]["series"][x]["jump_se"]["replica_total"] for x in ("sweep", "redo", "r20")]
         self.assertEqual(se_loaded, [6.65, 10.53, 9.14])
+        l52 = [pt["loadavg"][0] for pt in st]
+        self.assertEqual([f"{x:.2f}" for x in l52], ["6.64", "6.62", "7.43"])
         self.assertIn(
-            "On the quiet machine the three measures (replica total, engine call, whole-call timing) no "
-            "longer disagree: the 3B disagreement of rounds 52\u201353 does not replicate at normal speed, and there is no "
-            "3B slope rise for the attention segment (or any other stage) to explain.", norm)
+            f"The round-52 and round-53 3B series ran on a loaded machine (round 52: stored timing load average "
+            f"{min(l52):.2f}\u2013{max(l52):.2f}, launcher log 10.80\u201311.52; round 53: load average rising "
+            "13.24 \u2192 32.42); these six runs on 1 Jan 2027 are the same experiment at normal speed and low "
+            "load.", norm)
+        self.assertIn(
+            "On the quiet machine the three measures (replica total, engine call, whole-call timing) agree as "
+            "point estimates: the 3B disagreement of rounds 52\u201353 did not reproduce in this session. With one "
+            "quiet session and these SEs, a 3B rise of the 0.5B/1.5B size (~8\u201310 ms/1k) is not resolved either "
+            "way \u2014 what the session rules out is the loaded-machine disagreement and a rise that large in the "
+            "point estimate.", norm)
 
         # README sentence
         self.assertIn(
             f"In a quiet normal-speed session on 1 Jan 2027 (full {min(fulls):.2f}\u2013{max(fulls):.2f} ms = "
             f"{lo:.3f}\u2013{hi:.3f}\u00d7 the {mean_full:.2f} ms normal-sweep mean, load average "
             f"{min(loads):.2f}\u2013{max(loads):.2f}; `bench/slope_3b_normal.py`, `slope_3b_normal.json`) the 3B "
-            f"same-session measures agree and the slope barely rises: replica total "
+            f"same-session measures agree as point estimates: replica total "
             f"{slopes['low']['replica_total']:.2f} \u2192 {slopes['high']['replica_total']:.2f} ms/1k "
             f"({sg(jumps['replica_total'])} \u00b1 {jump_se['replica_total']:.2f}), engine `_partial_forward` "
             f"{slopes['low']['engine_partial']:.2f} \u2192 {slopes['high']['engine_partial']:.2f} "
             f"({sg(jumps['engine_partial'])} \u00b1 {jump_se['engine_partial']:.2f}), whole-call timing "
             f"{tsl['low']['cacheblend']:.2f} \u2192 {tsl['high']['cacheblend']:.2f} CacheBlend / "
             f"{tsl['low']['prophetkv']:.2f} \u2192 {tsl['high']['prophetkv']:.2f} ProphetKV "
-            f"({sg(tj['cacheblend'])} / {sg(tj['prophetkv'])}) \u2014 against the stored normal-speed sweep's "
-            f"own rise of {sg(sw_rise['cacheblend'])} / {sg(sw_rise['prophetkv'])}, and +8.81 / +7.84 at 0.5B "
-            "and +8.32 / +9.93 at 1.5B.", readme)
+            f"({sg(tj['cacheblend'])} \u00b1 {tj_se['cacheblend']:.2f} / {sg(tj['prophetkv'])} \u00b1 "
+            f"{tj_se['prophetkv']:.2f}); no 3B rise of the 0.5B/1.5B size is resolved (the SEs do not exclude one "
+            f"up to about 7.5 ms/1k) \u2014 against the stored normal-speed sweep's own rise of "
+            f"{sg(sw_rise['cacheblend'])} / {sg(sw_rise['prophetkv'])}, and +8.81 / +7.84 at 0.5B and "
+            "+8.32 / +9.93 at 1.5B.", readme)
 
     def test_lowp_kernel_pairs_match_findings(self):
         """0.5B low-p kernel pairs: lowp_kernel_pairs_0.5b.json recomputed

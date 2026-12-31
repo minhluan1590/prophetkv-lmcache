@@ -68,12 +68,27 @@ class TestStage2BreakdownCli(unittest.TestCase):
         self.assertEqual(m, {"timestamp": "2027-01-01T03:20:00+07:00",
                              "loadavg": [3.14, 4.0, 5.68]})
         # run() records the wall-clock start before the model load and stores
-        # the two fields in its result
+        # the two fields in its result: the one run_metadata(started, loadavg)
+        # call precedes the first from_pretrained call, and its **-unpacking
+        # sits in the result dict literal
         import ast
         src = inspect.getsource(s2b.run)
-        calls = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call)
+        tree = ast.parse(src)
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
                  and isinstance(n.func, ast.Name) and n.func.id == "run_metadata"]
         self.assertEqual(len(calls), 1)
+        self.assertEqual([ast.unparse(x) for x in calls[0].args], ["started", "loadavg"])
+        first_load = min(n.lineno for n in ast.walk(tree) if isinstance(n, ast.Call)
+                         and isinstance(n.func, ast.Attribute) and n.func.attr == "from_pretrained")
+        assigns = {t.id: n for n in ast.walk(tree) if isinstance(n, ast.Assign)
+                   and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
+                   for t in n.targets}
+        self.assertIn("datetime.datetime.now().astimezone().isoformat(timespec='seconds')",
+                      ast.unparse(assigns["started"].value))
+        self.assertEqual(ast.unparse(assigns["loadavg"].value), "os.getloadavg()")
+        self.assertLess(assigns["started"].lineno, first_load)
+        self.assertLess(assigns["loadavg"].lineno, first_load)
+        self.assertIn("**run_metadata(started, loadavg)", src)
 
     def test_invalid_repeats_or_warmups_exit(self):
         for bad in (["--repeats", "0"], ["--warmups", "-1"]):

@@ -72,9 +72,10 @@ def parse_args(argv=None):
     ap.add_argument("--probe", default=str(
         ROOT / "bench" / "results" / "masked_attn_scaling.json"))
     ap.add_argument("--check-layer", type=int, default=1)
-    ap.add_argument("--suffix", default="normalpair",
+    ap.add_argument("--suffix", default="normalpair", type=_check_suffix,
                     help="file-name tag of the run set, as in "
-                         "timing_<tag>_n1_p<p>_<suffix>_<kernel>_r<i>.json")
+                         "timing_<tag>_n1_p<p>_<suffix>_<kernel>_r<i>.json "
+                         "(letters, digits and underscore only)")
     ap.add_argument("--out", default="")
     return ap.parse_args(argv)
 
