@@ -63,6 +63,18 @@ class TestStage2BreakdownCli(unittest.TestCase):
         self.assertIn("args.masked_attention", vals)
         self.assertNotIn("BlendEngine(", src)
 
+    def test_run_metadata_rounds_loadavg(self):
+        m = s2b.run_metadata("2027-01-01T03:20:00+07:00", (3.14159, 4, 5.678))
+        self.assertEqual(m, {"timestamp": "2027-01-01T03:20:00+07:00",
+                             "loadavg": [3.14, 4.0, 5.68]})
+        # run() records the wall-clock start before the model load and stores
+        # the two fields in its result
+        import ast
+        src = inspect.getsource(s2b.run)
+        calls = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == "run_metadata"]
+        self.assertEqual(len(calls), 1)
+
     def test_invalid_repeats_or_warmups_exit(self):
         for bad in (["--repeats", "0"], ["--warmups", "-1"]):
             with contextlib.redirect_stderr(io.StringIO()):

@@ -33,13 +33,17 @@ The engine is built with the default ``masked_attention="auto"`` unless
 every shape (the replica's ``_attend`` then calls it at every layer, also at
 0.5B rows <= 400 where ``auto`` takes the default kernel), ``default``
 forces the default SDPA kernel, ``auto`` keeps the engine's row-adaptive
-choice.  The stored JSON records the setting under ``masked_attention``.
+choice.  The stored JSON records the setting under ``masked_attention``, the
+wall-clock start under ``timestamp`` and the 1/5/15-minute load average at
+the start under ``loadavg`` (as ``bench/timing.py`` does).
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
+import os
 import pathlib
 import statistics
 import sys
@@ -187,9 +191,17 @@ def engine_for(model, masked_attention):
     return BlendEngine(model, masked_attention=masked_attention)
 
 
+def run_metadata(started, loadavg) -> dict:
+    """Run-level provenance stored in the breakdown JSON: the wall-clock
+    start (``timestamp``) and the load average at the start (``loadavg``)."""
+    return {"timestamp": started, "loadavg": [round(float(x), 2) for x in loadavg]}
+
+
 def run(args) -> dict:
     if not torch.cuda.is_available():
         raise SystemExit("stage2_breakdown.py needs CUDA")
+    started = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    loadavg = os.getloadavg()
     device = torch.device("cuda")
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16).to(device)
@@ -243,6 +255,7 @@ def run(args) -> dict:
         "p": args.p, "warmups": args.warmups, "repeats": args.repeats,
         "softmax_domain": engine.softmax_domain,
         "masked_attention": engine.masked_attention,
+        **run_metadata(started, loadavg),
         "torch": torch.__version__, "gpu": torch.cuda.get_device_name(device),
         "n_selected": n_selected, "n_layers": engine.num_layers,
         "replica_logits_equal": equal, "replica_max_abs_diff": max_abs,
