@@ -8412,5 +8412,101 @@ class TestStoredEvidence(unittest.TestCase):
                       f"estimate ({' / '.join(f'{round(x):,}' for x in ests)}) is within 2.2 MB of the "
                       "re-measured mean.", norm)
 
+    def test_normal_kernel_pairs_match_findings(self):
+        """Near-normal-speed 0.5B low-p kernel pairs: normal_kernel_pairs_0.5b.json
+        recomputed from the 18 stored timing files; the FINDINGS table and
+        reading and the README sentence rebuilt from the JSON."""
+        from bench.normal_kernel_pairs import build
+        res = _load("normal_kernel_pairs_0.5b.json")
+        self.assertEqual(build(RES, RES / "masked_attn_scaling.json", 1), res)
+        self.assertEqual((res["model"], res["num_layers"], res["check_layer"],
+                          res["C"], res["Q"], res["warmups"], res["repeats"]),
+                         ("Qwen/Qwen2.5-0.5B-Instruct", 24, 1, 6005, 45, 2, 20))
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+
+        def um(x):
+            return x.replace("-", "\u2212")
+
+        def sg(x, nd=2):
+            return um(f"{x:+.{nd}f}")
+
+        PS = (0.02, 0.05, 0.1)
+        rows = []
+        for p in PS:
+            q = res["paired"][f"{p:g}"]
+            cb, pk = q["cacheblend"], q["prophetkv"]
+            rows.append(
+                f"| {p:g} | {q['selected']} | "
+                + " / ".join(sg(x) for x in cb["diffs_ms"]) + f" | {sg(cb['mean_ms'])} | "
+                + " / ".join(sg(x) for x in pk["diffs_ms"]) + f" | {sg(pk['mean_ms'])} |")
+            # each listed diff is the rounded difference of the stored summaries
+            for i, row in enumerate(res["pairs"][f"{p:g}"]):
+                for r in ("cacheblend", "prophetkv"):
+                    cu = _load(f"timing_0.5b_n1_p{p:g}_normalpair_cudnn_r{i + 1}.json")
+                    df = _load(f"timing_0.5b_n1_p{p:g}_normalpair_default_r{i + 1}.json")
+                    self.assertEqual(row[r]["default_minus_cudnn_ms"],
+                                     round(df["summary"][r]["mean_ms"] - cu["summary"][r]["mean_ms"], 2))
+                    self.assertEqual(row[r]["median_difference_ms"],
+                                     round(df["examples"][0]["modes"][r]["median_ms"]
+                                           - cu["examples"][0]["modes"][r]["median_ms"], 2))
+        self.assertEqual(rows, [
+            "| 0.02 | 120 | \u22126.50 / \u22124.68 / \u22129.26 | \u22126.81 | "
+            "\u22122.53 / \u22124.43 / \u22123.68 | \u22123.55 |",
+            "| 0.05 | 300 | \u22121.65 / \u22123.62 / \u22124.21 | \u22123.16 | "
+            "\u22120.95 / \u22123.24 / \u22121.85 | \u22122.01 |",
+            "| 0.1 | 600 | +1.65 / \u22124.87 / \u22123.94 | \u22122.39 | "
+            "+2.90 / +3.88 / +1.81 | +2.86 |",
+        ])
+        for row in rows:
+            self.assertEqual(text.count(row), 1, row)
+
+        q = res["paired"]
+        self.assertIn(
+            f"means {sg(q['0.02']['cacheblend']['mean_ms'])} / {sg(q['0.02']['prophetkv']['mean_ms'])} ms "
+            f"at p = 0.02 and {sg(q['0.05']['cacheblend']['mean_ms'])} / "
+            f"{sg(q['0.05']['prophetkv']['mean_ms'])} ms at p = 0.05", norm)
+        self.assertIn(
+            f"means of the per-round median differences {sg(q['0.02']['cacheblend']['median_mean_ms'])} / "
+            f"{sg(q['0.02']['prophetkv']['median_mean_ms'])} and "
+            f"{sg(q['0.05']['cacheblend']['median_mean_ms'])} / "
+            f"{sg(q['0.05']['prophetkv']['median_mean_ms'])} ms", norm)
+        pk = q["0.1"]["prophetkv"]
+        cb = q["0.1"]["cacheblend"]
+        self.assertEqual(pk["all_positive"], True)
+        self.assertEqual(cb["all_negative"], False)
+        self.assertIn(
+            "default is " + " / ".join(sg(x) for x in pk["diffs_ms"]) + f" ms slower (mean "
+            f"{sg(pk['mean_ms'])}; median differences "
+            + " / ".join(sg(x) for x in pk["median_diffs_ms"])
+            + f", mean {sg(pk['median_mean_ms'])})", norm)
+        self.assertIn(
+            "does not replicate: " + ", ".join(sg(x) for x in cb["diffs_ms"]) + f" ms (mean "
+            f"{sg(cb['mean_ms'])}; median differences "
+            + " / ".join(sg(x) for x in cb["median_diffs_ms"]) + ")", norm)
+        ses = res["session"]
+        self.assertIn(
+            f"full prefill {ses['full_ms_min']:.2f}\u2013{ses['full_ms_max']:.2f} ms = "
+            f"{ses['full_over_normal'][0]:.3f}\u2013{ses['full_over_normal'][1]:.3f}\u00d7 the "
+            f"normal-speed {ses['normal_full_ms']:.2f} ms", norm)
+        self.assertIn(
+            f"Stored 1-minute load average at the run starts {ses['loadavg_min']:.2f}\u2013"
+            f"{ses['loadavg_max']:.2f}", norm)
+        self.assertIn(
+            f"stored timestamps {ses['first_timestamp'][11:19]}\u2013{ses['last_timestamp'][11:19]} "
+            "on 1 Jan 2027", norm)
+        lowp = _load("lowp_kernel_pairs_0.5b.json")
+        fulls = [pt["full_ms"] for pt in lowp["points"]]
+        self.assertEqual((min(fulls), max(fulls)), (153.39, 155.42))
+        self.assertIn("(round 54, loaded: 153.39\u2013155.42 ms)", norm)
+        # the README sentence
+        self.assertIn(
+            "mean default-minus-cuDNN \u22126.81 / \u22123.55 ms at p = 0.02 and "
+            "\u22123.16 / \u22122.01 at p = 0.05 (CacheBlend / ProphetKV). At p = 0.1 ProphetKV's "
+            "cuDNN win replicates (+2.86 ms mean, all three pairs positive) while the CacheBlend "
+            "cell is mixed (+1.65, \u22124.87, \u22123.94 ms; its per-call samples are bimodal in "
+            "this session).", readme)
+
 if __name__ == "__main__":
     unittest.main()

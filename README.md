@@ -426,7 +426,15 @@ selected tokens), −0.69 / −0.70 at p = 0.05 (300) and +4.13 / +1.61 at
 p = 0.1 (600) for CacheBlend / ProphetKV (medians −6.06 / −2.72,
 −0.66 / −0.50, +3.03 / +4.29)
 — the sign the row-adaptive switch assumes, against −3.46 / −3.70 at normal
-speed and −0.85 / −0.96 and +4.32 / +3.49 in the earlier loaded pairs.
+speed and −0.85 / −0.96 and +4.32 / +3.49 in the earlier loaded pairs. In a
+near-normal-speed session on 1 Jan 2027 (full 120.28–125.67 ms = 1.052–1.099×
+normal), three interleaved back-to-back pairs per p (`bench/normal_kernel_pairs.py`,
+`normal_kernel_pairs_0.5b.json`) keep the default kernel's win below the switch
+in all three pairs — mean default-minus-cuDNN −6.81 / −3.55 ms at p = 0.02 and
+−3.16 / −2.01 at p = 0.05 (CacheBlend / ProphetKV). At p = 0.1 ProphetKV's
+cuDNN win replicates (+2.86 ms mean, all three pairs positive) while the
+CacheBlend cell is mixed (+1.65, −4.87, −3.94 ms; its per-call samples are
+bimodal in this session).
 
 `bench/timing.py` records `torch.cuda.Event` timings and peak allocated memory
 for the four modes (GPU); the stored 0.5B run (`bench/results/timing_0.5b_n3.json`,

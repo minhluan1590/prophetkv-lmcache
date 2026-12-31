@@ -3013,6 +3013,62 @@ Reading:
   a separate stored session; same HF reference engine, not a serving
   stack.
 
+**0.5B low-p kernel pairs in a near-normal-speed session: the default
+kernel's win below the row-adaptive switch holds in all three interleaved
+pairs; above it ProphetKV's cuDNN win replicates, CacheBlend's does not**
+(`bench/normal_kernel_pairs.py`; `bench/results/normal_kernel_pairs_0.5b.json`;
+timing files
+`bench/results/timing_0.5b_n1_p{0.02,0.05,0.1}_normalpair_{cudnn,default}_r{1,2,3}.json`;
+`bench/timing.py --model Qwen/Qwen2.5-0.5B-Instruct --dataset
+../ref/cacheblend-ref/inputs/musique_s.json --n 1 --start 0 --modes
+full,cacheblend,prophetkv --warmups 2 --repeats 20 --p {0.02,0.05,0.1}
+--masked-attention {cudnn,default}`).  Musique example 0, C = 6,005,
+Q = 45, 24 layers; 18 runs, stored timestamps 00:57:33–01:02:08 on
+1 Jan 2027: per p three back-to-back pairs, r1 cuDNN then default, r2
+default then cuDNN, r3 cuDNN then default.  Stored 1-minute load average at
+the run starts 8.52–11.54; full prefill 120.28–125.67 ms = 1.052–1.099×
+the normal-speed 114.35 ms (round 54, loaded: 153.39–155.42 ms).  Paired
+default-minus-cuDNN difference of each pair's summary `mean_ms`
+(CacheBlend / ProphetKV):
+
+| p | selected | CacheBlend ms (r1 / r2 / r3) | mean | ProphetKV ms (r1 / r2 / r3) | mean |
+|---:|---:|---|---:|---|---:|
+| 0.02 | 120 | −6.50 / −4.68 / −9.26 | −6.81 | −2.53 / −4.43 / −3.68 | −3.55 |
+| 0.05 | 300 | −1.65 / −3.62 / −4.21 | −3.16 | −0.95 / −3.24 / −1.85 | −2.01 |
+| 0.1 | 600 | +1.65 / −4.87 / −3.94 | −2.39 | +2.90 / +3.88 / +1.81 | +2.86 |
+
+Reading:
+
+* Below the switch (R = 165 and R = 345 rows) the default kernel is faster
+  in all three pairs for both rules: means −6.81 / −3.55 ms at p = 0.02
+  and −3.16 / −2.01 ms at p = 0.05.  The medians agree in sign in every
+  pair (means of the per-round median differences −7.44 / −3.52 and
+  −3.07 / −1.88 ms).  That replicates the loaded session of round 54
+  (−6.00 / −2.73 and −0.69 / −0.70 ms) and the pre-switch p = 0.02 pair of
+  round 35 (−3.46 / −3.70 ms, full 115.80 / 116.43 ms).  The p = 0.05
+  default win is larger here than in either loaded pair (−0.69 / −0.70
+  round 54, −0.85 / −0.96 round 36).
+* Above the switch (R = 645 rows, p = 0.1) ProphetKV's cuDNN win replicates
+  in all three pairs: default is +2.90 / +3.88 / +1.81 ms slower (mean
+  +2.86; median differences +2.11 / +3.34 / +1.10, mean +2.18), against
+  +1.61 ms in round 54 and +3.49 ms in round 36.  CacheBlend at p = 0.1
+  does not replicate: +1.65, −4.87, −3.94 ms (mean −2.39; median
+  differences +1.26 / −6.46 / −5.38).  In this session the per-call
+  CacheBlend samples at p = 0.1 switch between about 30–34 ms and
+  37–46 ms inside a single run, in both kernel runs, so that cell carries
+  no usable signal either way; the switch choice at p = 0.1 (cuDNN) is
+  supported here by the ProphetKV rule only.
+* Session.  Full prefill 120.28–125.67 ms sits between the normal-speed
+  pairs of round 35 (115.80–116.43 ms) and the loaded profile (152–155 ms):
+  near-normal speed (1.052–1.099× the 114.35 ms normal), with a wider
+  spread of paired differences than round 54 (p = 0.02 CacheBlend −6.50 to
+  −9.26 ms); the three interleaved pairs, with the order reversed in r2,
+  are why the sign is read from the per-p list rather than one pair.
+* Limits.  One run per (p, kernel, round) of 20 timed calls after 2
+  warm-ups; one example; no `auto` rows in this set (the row-adaptive
+  equality checks are stored in rounds 38 and 45); same HF reference
+  engine, not a serving stack.
+
 **Inside Stage II at p = 0.02: masked attention over the full context is the
 largest stage (Musique example 0, current engine)**
 (`bench/stage2_breakdown.py --model Qwen/Qwen2.5-{0.5B,1.5B,3B}-Instruct
