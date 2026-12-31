@@ -433,7 +433,7 @@ night's 0.5B and 1.5B sweeps (`bench/slope_normal.py`, `slope_normal.json`; full
 replicate round 52's attention-driven rise at normal speed: replica total
 +8.11 ± 0.94 and +9.82 ± 1.43 ms/1k, of which attention +6.97 ± 0.42 (86 %) and
 +7.07 ± 0.46 (72 %), with whole-call timing jumps +8.77 ± 0.89 / +7.14 ± 1.51
-(CacheBlend / ProphetKV) and +8.33 ± 2.57 / +9.38 ± 2.72. On a calmer-load session still
+(CacheBlend / ProphetKV) and +8.33 ± 2.57 / +9.38 ± 2.72. In the same night's row-adaptive `auto` 0.5B sweep (`bench/slope_auto.py`, `slope_auto_0.5b.json`; full 113.49–114.53 ms = 0.992–1.002× normal, the default kernel at p = 0.02 and 0.05 and cuDNN above), the high range reproduces the forced-cuDNN one (replica total 22.64, attention 9.01) and the low range is steeper (17.91, 5.38), so the replica-total jump is about half: +4.73 ± 0.96 ms/1k with attention +3.62 ± 0.43 (77 %), and whole-call timing +5.22 ± 1.08 CacheBlend / +3.36 ± 1.47 ProphetKV. On a calmer-load session still
 at the loaded profile (full 1.34–1.36× normal), 0.5B low-p kernel pairs
 (`bench/lowp_kernel_pairs.py`, `lowp_kernel_pairs_0.5b.json`) give
 default-minus-cuDNN differences of −6.00 / −2.73 ms at p = 0.02 (120
