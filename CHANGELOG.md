@@ -7,6 +7,13 @@ listed yet.
 
 ## 2027-01-01
 
+- `0c9e0cd` docs: test count 579 in README and CONTRIBUTING
+- `f93ef24` docs: normal-speed low-p kernel-pair section; stored-evidence tests rebuild it from the JSON
+- `abbb925` feat: normal_kernel_pairs --suffix; fold round-60 review nits
+- `fdacd28` results: 0.5B low-p kernel pairs in a normal-speed session (18 interleaved runs)
+- `1ce70e9` fix: fold round-60 review nits in engine_invariants — KV list lengths, dtype wording, loose tiny-model bound
+- `c5e6156` docs: CHANGELOG — 1 Jan 2027 entries under a 2027-01-01 heading
+- `2f627b8` docs: refresh CHANGELOG snapshot (496 commits, through 09a370d)
 - `09a370d` docs: test count 577 in README and CONTRIBUTING
 - `0367368` feat: normal-speed low-p kernel pairs analysis + FINDINGS section (bench/normal_kernel_pairs.py)
 - `242e96a` results: 0.5B low-p kernel pairs in a near-normal-speed session (18 timing runs, interleaved)
