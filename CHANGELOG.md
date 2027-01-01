@@ -7,6 +7,12 @@ listed yet.
 
 ## 2027-01-01
 
+- `a63ac39` docs: test count 779 (local server tests)
+- `5c5dd1a` serve: local RAG server over cached document KV — add a document once, ask with ProphetKV
+- `80d3a0c` docs: test count 767 (parity protocol tests); suite 131 s at load 12.7
+- `bf49827` bench: pre-registered ProphetKV-vs-full parity study — BM25 padding, per-setting floor, stricter control
+- `5d4f03a` fix: CI — Glimmer causal-forward K/V check was below the float32 noise floor
+- `1b94db6` docs: refresh CHANGELOG snapshot (588 commits, through e900eb7)
 - `e900eb7` integration: connector call-sequence trace over a fake MP blend server (P3c)
 - `913c015` fix: fold the round-79 review — lock windows clamped to the key range, _pattern guard, citations
 - `cd6368e` docs: refresh CHANGELOG snapshot (585 commits, through 22361e9)
