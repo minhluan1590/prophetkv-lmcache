@@ -33,15 +33,26 @@ per-layer = (3 layers - 1 layer) / 2), checks that the fold is bit-identical
 to the engine (``torch.equal`` on alpha, logits, ``k_q``, ``v_q``) on tiny
 models -- three GQA geometries (0.5B / 1.5B / 3B head shapes), an ungrouped
 MHA model, float32 / bfloat16 / float64, both softmax domains, both Stage I
-attention paths and custom query positions.  It does not time anything (the
-GPU is unavailable on this machine) and does not change the engine: GPU
-bit-exactness and timing of the fold are left to a later round.
+attention paths -- and with custom query positions (0.5B head shape,
+bfloat16, softmax_domain context, both paths).  It then repeats the check
+on one Stage I layer at the real shapes (C = 6,005, Q = 45, S = 6,050;
+random tensors, the query in the engine's ``[Q, H, d]`` memory layout,
+float32 and bfloat16 models, both paths, the three GQA geometries) because
+the tiny-model exactness does not carry there: on CPU only the bf16 model
+on the bf16 path stays ``torch.equal``; a bf16 model on the default dense
+path differs in a few output elements by one rounding step and in alpha by
+up to ~4e-11, and float32 models differ in a few percent of the outputs by
+~5e-8 -- the top-p set taken from that layer's alpha is unchanged.  It
+does not time anything (the GPU is unavailable on this machine) and does
+not change the engine: GPU bit-exactness and timing of the fold are left to
+a later round.
 
 ``--out`` writes the JSON: torch / transformers versions, the geometries,
 the per-layer histograms and totals for both formulations, the op
-difference, the bit-exact matrix, the geometry checks (1.5B / 3B head
-shapes give the same per-layer counts as the 0.5B head shape; an MHA model
-has nothing to fold) and the dense KV-cast element counts at the real
+difference, the bit-exact matrix, the custom-position flags, the
+real-shape check (``real_shape_check``), the geometry checks (1.5B / 3B
+head shapes give the same per-layer counts as the 0.5B head shape; an MHA
+model has nothing to fold) and the dense KV-cast element counts at the real
 context length (C = 6,005, Q = 45).
 """
 
@@ -75,7 +86,7 @@ from bench.stage1_opcount import (  # noqa: E402
 )
 from prophetkv.hf_engine import BlendEngine  # noqa: E402
 from prophetkv.rope import apply_rope  # noqa: E402
-from prophetkv.scoring import alpha_from_attention, context_attention  # noqa: E402
+from prophetkv.scoring import alpha_from_attention, context_attention, select_top_p  # noqa: E402
 
 # Qwen2.5-1.5B-Instruct attention geometry (12 heads, 2 KV heads, head_dim
 # 128; the 0.5B head shape has head_dim 64).
@@ -100,6 +111,9 @@ GEOMETRY_MHA = {
 }
 GQA_GEOMETRIES = (GEOMETRY, GEOMETRY_1P5B, GEOMETRY_3B)
 PATHS = ("dense", "bf16")
+# real-shape single-layer check: Musique example 0 context (C = 6,005) + Q = 45
+REAL_C = 6005
+REAL_Q = 45
 
 
 def _stage1_attention_fold(engine: BlendEngine, q, k_full, v_full, c,
@@ -194,12 +208,18 @@ def query_pass_fold(engine: BlendEngine, ctx_k, ctx_v, query_ids,
 
 
 def _results_equal(a: dict, b: dict) -> dict:
-    """``torch.equal`` on the four query_pass outputs (alpha, logits, k_q, v_q)."""
+    """``torch.equal`` on the four query_pass outputs (alpha, logits, k_q, v_q).
+
+    The per-layer lists must have the same length (``zip`` alone would
+    silently ignore a missing layer).
+    """
     return {
         "alpha": bool(torch.equal(a["alpha"], b["alpha"])),
         "logits": bool(torch.equal(a["logits"], b["logits"])),
-        "k_q": bool(all(torch.equal(x, y) for x, y in zip(a["k_q"], b["k_q"]))),
-        "v_q": bool(all(torch.equal(x, y) for x, y in zip(a["v_q"], b["v_q"]))),
+        "k_q": bool(len(a["k_q"]) == len(b["k_q"])
+                    and all(torch.equal(x, y) for x, y in zip(a["k_q"], b["k_q"]))),
+        "v_q": bool(len(a["v_q"]) == len(b["v_q"])
+                    and all(torch.equal(x, y) for x, y in zip(a["v_q"], b["v_q"]))),
     }
 
 
@@ -302,6 +322,79 @@ def _custom_positions_exact() -> dict:
             if not all(eq.values()):
                 raise AssertionError(f"fold not bit-exact for positions {pos} ({mode}): {eq}")
     return out
+
+
+def _delta(a, b) -> dict:
+    """torch.equal and the largest absolute difference of two tensors."""
+    d = (a.float() - b.float()).abs()
+    return {
+        "equal": bool(torch.equal(a, b)),
+        "max_abs_delta": float(d.max().item()),
+        "mismatch": int((a != b).sum().item()),
+        "elements": int(a.numel()),
+    }
+
+
+def _real_shape_check() -> dict:
+    """Fold vs engine on one Stage I layer at the real shapes (C = 6,005,
+    Q = 45): random tensors, the query in the engine's ``[Q, H, d]`` memory
+    layout, softmax_domain "context", float32 and bfloat16 models, both
+    paths and the three GQA head geometries.
+
+    The tiny-model matrix (C = 16, Q = 5) is bit-exact; this checks whether
+    that carries to a real context length (it does not, except the bf16
+    model on the bf16 path) and whether the top-p set taken from this
+    layer's alpha changes.
+    """
+    c, q_len = REAL_C, REAL_Q
+    s = c + q_len
+    allow = torch.ones(q_len, s, dtype=torch.bool)
+    for i in range(q_len):
+        allow[i, c + i + 1:] = False
+    neg = ~allow.unsqueeze(0)
+    rows = []
+    for geom in GQA_GEOMETRIES:
+        h, hkv, d = (geom["num_attention_heads"], geom["num_key_value_heads"],
+                     geom["head_dim"])
+        n_rep = h // hkv
+        neg_fold = neg.expand(1, n_rep, q_len, s).reshape(1, n_rep * q_len, s)
+        for dtype in (torch.float32, torch.bfloat16):
+            model = make_tiny(1, geom, dtype)
+            for mode in PATHS:
+                torch.manual_seed(0)
+                # engine layout: [H, Q, d] with strides (d, H*d, 1)
+                q = torch.randn(q_len, h, d, dtype=dtype).transpose(0, 1)
+                k_full = torch.randn(hkv, s, d, dtype=dtype)
+                v_full = torch.randn(hkv, s, d, dtype=dtype)
+                engine = BlendEngine(model, softmax_domain="context",
+                                     stage1_attention=mode)
+                with torch.no_grad():
+                    out_a, alpha_a = engine._stage1_attention(
+                        q, k_full, v_full, allow, c, neg_mask=neg)
+                    out_b, alpha_b = _stage1_attention_fold(
+                        engine, q, k_full, v_full, c, neg_fold)
+                selection = {}
+                for p in (0.2, 0.02):
+                    sa, sb = select_top_p(alpha_a, p), select_top_p(alpha_b, p)
+                    selection[str(p)] = {"size": int(sa.numel()),
+                                         "mismatch": int((sa != sb).sum().item())}
+                rows.append({
+                    "geometry": geom["name"],
+                    "dtype": str(dtype).replace("torch.", ""),
+                    "stage1_attention": mode,
+                    "out": _delta(out_a, out_b),
+                    "alpha": _delta(alpha_a, alpha_b),
+                    "selection": selection,
+                })
+    return {
+        "C": c, "Q": q_len, "S": s, "softmax_domain": "context",
+        "note": "one Stage I layer, random tensors (torch.manual_seed(0)), query in "
+                "the engine's [Q, H, d] memory layout (strides (d, H*d, 1)); out = "
+                "[Q, H*d] before o_proj, alpha = [C]; selection = top-p set taken "
+                "from this layer's alpha (p = 0.2, 0.02)",
+        "rows": rows,
+        "all_equal": all(r["out"]["equal"] and r["alpha"]["equal"] for r in rows),
+    }
 
 
 def _dense_kv_cast_elements() -> dict:
@@ -428,6 +521,7 @@ def _build() -> dict:
             "n_rows": len(matrix),
         },
         "bit_exact_custom_positions": custom,
+        "real_shape_check": _real_shape_check(),
         "geometry_checks": geom_checks,
         "mha_check": mha,
         "dense_kv_cast_elements": _dense_kv_cast_elements(),
@@ -455,6 +549,12 @@ def main(argv=None) -> int:
               f"fixed {saved['fixed']:+d}); bit-exact "
               f"{all(result['bit_exact'][mode].values())}, "
               f"{result['bit_exact_matrix']['n_rows']} dtype/domain/path/geometry rows")
+    rc = result["real_shape_check"]
+    neq = [r for r in rc["rows"] if not (r["out"]["equal"] and r["alpha"]["equal"])]
+    print(f"real shapes (C = {rc['C']}, Q = {rc['Q']}): {len(rc['rows']) - len(neq)} of "
+          f"{len(rc['rows'])} rows torch.equal (out and alpha); "
+          f"{sum(r['selection']['0.2']['mismatch'] for r in rc['rows'])} top-p (p = 0.2) "
+          f"selection differences in total")
     if args.out:
         with open(args.out, "w") as f:
             json.dump(result, f, indent=2)

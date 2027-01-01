@@ -213,6 +213,67 @@ class TestStoredResult(unittest.TestCase):
             self.assertEqual(c[geom]["current_elements"], h * 6050 * dd)
             self.assertEqual(c[geom]["fold_elements"], hkv * 6050 * dd)
 
+    def test_results_equal_requires_same_layer_count(self):
+        model = make_tiny(2, TINY)
+        ctx_k, ctx_v = _context_of(model)
+        engine = BlendEngine(model)
+        q = torch.tensor(QUERY_IDS)
+        with torch.no_grad():
+            cur = engine.query_pass(ctx_k, ctx_v, q)
+        short = dict(cur)
+        short["k_q"] = cur["k_q"][:-1]
+        short["v_q"] = cur["v_q"][:-1]
+        self.assertEqual(_results_equal(cur, short),
+                         {"alpha": True, "logits": True, "k_q": False, "v_q": False})
+
+    def test_real_shape_check(self):
+        rc = self.data["real_shape_check"]
+        self.assertEqual((rc["C"], rc["Q"], rc["S"]), (6005, 45, 6050))
+        self.assertEqual(rc["softmax_domain"], "context")
+        self.assertFalse(rc["all_equal"])
+        rows = rc["rows"]
+        self.assertEqual(len(rows), 12)
+        geoms = {"0.5b_head": (14, 64, 40320), "1.5b_head": (12, 128, 69120),
+                 "3b_head": (16, 128, 92160)}
+        seen = set()
+        for r in rows:
+            h, d, out_elems = geoms[r["geometry"]]
+            seen.add((r["geometry"], r["dtype"], r["stage1_attention"]))
+            self.assertEqual(r["out"]["elements"], out_elems)
+            self.assertEqual(r["alpha"]["elements"], 6005)
+            self.assertEqual(r["selection"]["0.2"], {"size": 1201, "mismatch": 0})
+            self.assertEqual(r["selection"]["0.02"], {"size": 120, "mismatch": 0})
+            equal_row = r["dtype"] == "bfloat16" and r["stage1_attention"] == "bf16"
+            self.assertEqual(r["out"]["equal"], equal_row, r)
+            self.assertEqual(r["alpha"]["equal"], equal_row, r)
+            if equal_row:
+                self.assertEqual((r["out"]["mismatch"], r["alpha"]["mismatch"]), (0, 0))
+                self.assertEqual((r["out"]["max_abs_delta"], r["alpha"]["max_abs_delta"]), (0.0, 0.0))
+        self.assertEqual(len(seen), 12)
+
+    def test_real_shape_pinned(self):
+        rows = {(r["geometry"], r["dtype"], r["stage1_attention"]): r
+                for r in self.data["real_shape_check"]["rows"]}
+        for geom, out_n, out_max, a_n, a_max in (
+                ("0.5b_head", 9, 0.000244140625, 318, 2.9103830456733704e-11),
+                ("1.5b_head", 24, 0.0001220703125, 424, 2.9103830456733704e-11),
+                ("3b_head", 16, 0.0001220703125, 379, 4.3655745685100555e-11)):
+            r = rows[(geom, "bfloat16", "dense")]
+            self.assertEqual(r["out"]["mismatch"], out_n)
+            self.assertEqual(r["out"]["max_abs_delta"], out_max)
+            self.assertEqual(r["alpha"]["mismatch"], a_n)
+            self.assertEqual(r["alpha"]["max_abs_delta"], a_max)
+        for geom, out_n, out_max, a_n, a_max in (
+                ("0.5b_head", 3151, 5.21540641784668e-08, 561, 4.3655745685100555e-11),
+                ("1.5b_head", 63542, 5.21540641784668e-08, 680, 2.9103830456733704e-11),
+                ("3b_head", 84710, 5.587935447692871e-08, 684, 4.3655745685100555e-11)):
+            for mode in ("dense", "bf16"):
+                r = rows[(geom, "float32", mode)]
+                self.assertEqual(r["out"]["mismatch"], out_n, (geom, mode))
+                self.assertEqual(r["out"]["max_abs_delta"], out_max, (geom, mode))
+                self.assertEqual(r["alpha"]["mismatch"], a_n, (geom, mode))
+                self.assertEqual(r["alpha"]["max_abs_delta"], a_max, (geom, mode))
+
     def test_rebuild_matches_stored(self):
         """A fresh build (same torch and transformers) reproduces the stored JSON."""
         import transformers

@@ -806,6 +806,340 @@
     "dense:5,4,3,2,1": true,
     "bf16:5,4,3,2,1": true
   },
+  "real_shape_check": {
+    "C": 6005,
+    "Q": 45,
+    "S": 6050,
+    "softmax_domain": "context",
+    "note": "one Stage I layer, random tensors (torch.manual_seed(0)), query in the engine's [Q, H, d] memory layout (strides (d, H*d, 1)); out = [Q, H*d] before o_proj, alpha = [C]; selection = top-p set taken from this layer's alpha (p = 0.2, 0.02)",
+    "rows": [
+      {
+        "geometry": "0.5b_head",
+        "dtype": "float32",
+        "stage1_attention": "dense",
+        "out": {
+          "equal": false,
+          "max_abs_delta": 5.21540641784668e-08,
+          "mismatch": 3151,
+          "elements": 40320
+        },
+        "alpha": {
+          "equal": false,
+          "max_abs_delta": 4.3655745685100555e-11,
+          "mismatch": 561,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "0.5b_head",
+        "dtype": "float32",
+        "stage1_attention": "bf16",
+        "out": {
+          "equal": false,
+          "max_abs_delta": 5.21540641784668e-08,
+          "mismatch": 3151,
+          "elements": 40320
+        },
+        "alpha": {
+          "equal": false,
+          "max_abs_delta": 4.3655745685100555e-11,
+          "mismatch": 561,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "0.5b_head",
+        "dtype": "bfloat16",
+        "stage1_attention": "dense",
+        "out": {
+          "equal": false,
+          "max_abs_delta": 0.000244140625,
+          "mismatch": 9,
+          "elements": 40320
+        },
+        "alpha": {
+          "equal": false,
+          "max_abs_delta": 2.9103830456733704e-11,
+          "mismatch": 318,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "0.5b_head",
+        "dtype": "bfloat16",
+        "stage1_attention": "bf16",
+        "out": {
+          "equal": true,
+          "max_abs_delta": 0.0,
+          "mismatch": 0,
+          "elements": 40320
+        },
+        "alpha": {
+          "equal": true,
+          "max_abs_delta": 0.0,
+          "mismatch": 0,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "1.5b_head",
+        "dtype": "float32",
+        "stage1_attention": "dense",
+        "out": {
+          "equal": false,
+          "max_abs_delta": 5.21540641784668e-08,
+          "mismatch": 63542,
+          "elements": 69120
+        },
+        "alpha": {
+          "equal": false,
+          "max_abs_delta": 2.9103830456733704e-11,
+          "mismatch": 680,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "1.5b_head",
+        "dtype": "float32",
+        "stage1_attention": "bf16",
+        "out": {
+          "equal": false,
+          "max_abs_delta": 5.21540641784668e-08,
+          "mismatch": 63542,
+          "elements": 69120
+        },
+        "alpha": {
+          "equal": false,
+          "max_abs_delta": 2.9103830456733704e-11,
+          "mismatch": 680,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "1.5b_head",
+        "dtype": "bfloat16",
+        "stage1_attention": "dense",
+        "out": {
+          "equal": false,
+          "max_abs_delta": 0.0001220703125,
+          "mismatch": 24,
+          "elements": 69120
+        },
+        "alpha": {
+          "equal": false,
+          "max_abs_delta": 2.9103830456733704e-11,
+          "mismatch": 424,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "1.5b_head",
+        "dtype": "bfloat16",
+        "stage1_attention": "bf16",
+        "out": {
+          "equal": true,
+          "max_abs_delta": 0.0,
+          "mismatch": 0,
+          "elements": 69120
+        },
+        "alpha": {
+          "equal": true,
+          "max_abs_delta": 0.0,
+          "mismatch": 0,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "3b_head",
+        "dtype": "float32",
+        "stage1_attention": "dense",
+        "out": {
+          "equal": false,
+          "max_abs_delta": 5.587935447692871e-08,
+          "mismatch": 84710,
+          "elements": 92160
+        },
+        "alpha": {
+          "equal": false,
+          "max_abs_delta": 4.3655745685100555e-11,
+          "mismatch": 684,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "3b_head",
+        "dtype": "float32",
+        "stage1_attention": "bf16",
+        "out": {
+          "equal": false,
+          "max_abs_delta": 5.587935447692871e-08,
+          "mismatch": 84710,
+          "elements": 92160
+        },
+        "alpha": {
+          "equal": false,
+          "max_abs_delta": 4.3655745685100555e-11,
+          "mismatch": 684,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "3b_head",
+        "dtype": "bfloat16",
+        "stage1_attention": "dense",
+        "out": {
+          "equal": false,
+          "max_abs_delta": 0.0001220703125,
+          "mismatch": 16,
+          "elements": 92160
+        },
+        "alpha": {
+          "equal": false,
+          "max_abs_delta": 4.3655745685100555e-11,
+          "mismatch": 379,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      },
+      {
+        "geometry": "3b_head",
+        "dtype": "bfloat16",
+        "stage1_attention": "bf16",
+        "out": {
+          "equal": true,
+          "max_abs_delta": 0.0,
+          "mismatch": 0,
+          "elements": 92160
+        },
+        "alpha": {
+          "equal": true,
+          "max_abs_delta": 0.0,
+          "mismatch": 0,
+          "elements": 6005
+        },
+        "selection": {
+          "0.2": {
+            "size": 1201,
+            "mismatch": 0
+          },
+          "0.02": {
+            "size": 120,
+            "mismatch": 0
+          }
+        }
+      }
+    ],
+    "all_equal": false
+  },
   "geometry_checks": {
     "1.5b_head": {
       "dense": {

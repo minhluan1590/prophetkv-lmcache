@@ -10598,8 +10598,8 @@ class TestStoredEvidence(unittest.TestCase):
 
     def test_stage1_gqa_fold_match_findings(self):
         """Stage I GQA-fold probe (bench/stage1_gqa_fold.py): the FINDINGS
-        table, op difference, cast and geometry sentences and the README
-        sentence rebuilt from stage1_gqa_fold_0.5b_head.json."""
+        table, op difference, cast, real-shape and geometry sentences and the
+        README sentence rebuilt from stage1_gqa_fold_0.5b_head.json."""
         d = _load("stage1_gqa_fold_0.5b_head.json")
         self.assertEqual(d["tool"], "stage1_gqa_fold")
         self.assertEqual(d["dtype"], "bfloat16")
@@ -10608,7 +10608,13 @@ class TestStoredEvidence(unittest.TestCase):
         P = d["paths"]
         cols = (("dense", "current"), ("dense", "fold"), ("bf16", "current"), ("bf16", "fold"))
 
-        # header, geometry, context
+        def fmt(v):
+            if v == 0:
+                return "0"
+            m, e = f"{v:.2e}".split("e")
+            return f"{m}e{int(e)}"
+
+        # header, geometry, context, versions
         self.assertIn("**Stage I GQA fold: aten op count and bit-exactness (CPU probe, "
                       "Qwen2.5-0.5B head geometry)**", norm)
         self.assertIn("C = 16, Q = 5", norm)
@@ -10622,6 +10628,10 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual((g3["hidden_size"], g3["num_attention_heads"],
                           g3["num_key_value_heads"], g3["head_dim"]), (2048, 16, 2, 128))
         self.assertIn("hidden 2048, 16 heads, 2 KV heads, head_dim 128", norm)
+        self.assertEqual((d["torch"], d["transformers"]), ("2.12.1+cu130", "4.57.6"))
+        self.assertIn(f"Exact on CPU tiny models (C = 16, Q = 5; torch {d['torch']}, "
+                      f"transformers {d['transformers']}): the fold is `torch.equal` to the "
+                      f"engine on alpha, logits, `k_q` and `v_q` for both paths", norm)
 
         # the table, from the JSON
         self.assertIn("| per Stage I layer | dense current | dense fold | bf16 current | bf16 fold |", norm)
@@ -10673,7 +10683,7 @@ class TestStoredEvidence(unittest.TestCase):
             f"({cast[1]['ratio']}x) and {cast[2]['fold_elements']:,} against "
             f"{cast[2]['current_elements']:,} at 3B ({cast[2]['ratio']}x)", norm)
 
-        # exactness, geometry, MHA, scope
+        # tiny-model exactness
         mat = d["bit_exact_matrix"]
         self.assertEqual(mat["n_rows"], 48)
         self.assertTrue(mat["all_equal"])
@@ -10683,7 +10693,65 @@ class TestStoredEvidence(unittest.TestCase):
                              {"alpha": True, "logits": True, "k_q": True, "v_q": True})
         self.assertTrue(all(d["bit_exact_custom_positions"].values()))
         self.assertIn("in all 48 rows of the bit-exact matrix", norm)
-        self.assertIn("and with custom query positions (duplicated, overlapping, decreasing)", norm)
+        self.assertIn("and with custom query positions on the 0.5B head (duplicated, "
+                      "overlapping, decreasing; bfloat16, softmax_domain context, both paths)", norm)
+
+        # real-shape check: bullet, table, README clause
+        rc = d["real_shape_check"]
+        self.assertEqual((rc["C"], rc["Q"], rc["S"]), (6005, 45, 6050))
+        self.assertFalse(rc["all_equal"])
+        rows = rc["rows"]
+        self.assertEqual(len(rows), 12)
+        lab = {"0.5b_head": "0.5B", "1.5b_head": "1.5B", "3b_head": "3B"}
+        self.assertIn("| geometry | dtype | path | out equal (mismatch / elements) | max |Δout| | "
+                      "alpha equal (mismatch / elements) | max |Δalpha| | "
+                      "top-p set differs (p = 0.2 / 0.02) |", norm)
+        for r in rows:
+            o, a, sel = r["out"], r["alpha"], r["selection"]
+            self.assertEqual(sel, {"0.2": {"size": 1201, "mismatch": 0},
+                                   "0.02": {"size": 120, "mismatch": 0}}, (r["geometry"], r["dtype"]))
+            eq = "yes" if o["equal"] else "no"
+            aeq = "yes" if a["equal"] else "no"
+            line = (f"| {lab[r['geometry']]} | {r['dtype']} | {r['stage1_attention']} | "
+                    f"{eq} ({o['mismatch']:,} / {o['elements']:,}) | {fmt(o['max_abs_delta'])} | "
+                    f"{aeq} ({a['mismatch']:,} / {a['elements']:,}) | {fmt(a['max_abs_delta'])} | "
+                    f"{sel['0.2']['mismatch']} / {sel['0.02']['mismatch']} |")
+            self.assertIn(line, norm)
+        equal_rows = [r for r in rows if r["out"]["equal"] and r["alpha"]["equal"]]
+        self.assertEqual(len(equal_rows), 3)
+        self.assertTrue(all(r["dtype"] == "bfloat16" and r["stage1_attention"] == "bf16"
+                            for r in equal_rows))
+        bf_rows = [r for r in rows if r["stage1_attention"] == "dense" and r["dtype"] == "bfloat16"]
+        f32_rows = [r for r in rows if r["stage1_attention"] == "dense" and r["dtype"] == "float32"]
+        bf_out_n = " / ".join(str(r["out"]["mismatch"]) for r in bf_rows)
+        bf_out_e = " / ".join(f"{r['out']['elements']:,}" for r in bf_rows)
+        bf_out_m = " / ".join(fmt(r["out"]["max_abs_delta"]) for r in bf_rows)
+        bf_a_n = " / ".join(str(r["alpha"]["mismatch"]) for r in bf_rows)
+        bf_a_m = " / ".join(fmt(r["alpha"]["max_abs_delta"]) for r in bf_rows)
+        f32_out_n = " / ".join(f"{r['out']['mismatch']:,}" for r in f32_rows)
+        f32_out_m = " / ".join(fmt(r["out"]["max_abs_delta"]) for r in f32_rows)
+        f32_a_n = " / ".join(str(r["alpha"]["mismatch"]) for r in f32_rows)
+        f32_a_m = " / ".join(fmt(r["alpha"]["max_abs_delta"]) for r in f32_rows)
+        self.assertEqual((bf_out_n, bf_a_n, f32_out_n, f32_a_n),
+                         ("9 / 24 / 16", "318 / 424 / 379", "3,151 / 63,542 / 84,710",
+                          "561 / 680 / 684"))
+        self.assertIn(
+            f"On the default dense path a bf16 model differs in {bf_out_n} of {bf_out_e} output "
+            f"elements (max |Δ| {bf_out_m} = one bf16 rounding step where the grouped GEMM rounds "
+            f"differently) and alpha in {bf_a_n} of 6,005 (max |Δ| {bf_a_m}, relative at most "
+            f"2.1e-7); float32 models differ in {f32_out_n} output elements (max |Δ| {f32_out_m}) "
+            f"and {f32_a_n} alpha entries (max |Δ| {f32_a_m}).", norm)
+        self.assertIn("The top-p set taken from this single-layer alpha is unchanged at p = 0.2 "
+                      "(1,201 tokens) and p = 0.02 (120) in all twelve cells.", norm)
+        self.assertIn("the tiny-model exactness does **not** carry to the real shapes except the "
+                      "bf16 model on the bf16 path (3 of 12 rows `torch.equal` on out and alpha)", norm)
+        self.assertIn("The grouped bmm `[Hkv, n_rep*Q, d] x [Hkv, d, S]` (per bmm call) rounds "
+                      "differently from the per-head bmm at this size (CPU MKL, one thread inside "
+                      "`build()`)", norm)
+        self.assertIn("any default switch would need a GPU check (and a decision that the rounding "
+                      "is acceptable), not only a timing", norm)
+
+        # geometry, MHA, scope
         for geom in ("1.5b_head", "3b_head"):
             for mode in ("dense", "bf16"):
                 for variant in ("current", "fold"):
@@ -10694,8 +10762,8 @@ class TestStoredEvidence(unittest.TestCase):
         for m in ("dense", "bf16"):
             self.assertEqual(mh[m]["current"]["per_layer_kernel"], mh[m]["fold"]["per_layer_kernel"])
             self.assertEqual(mh[m]["fold"]["per_layer_view"] - mh[m]["current"]["per_layer_view"], 3)
-        self.assertIn(f"(75 against 72 dense, 73 against 70 bf16, kernel counts equal; `mha_check`): "
-                      f"the fold only pays when n_rep > 1", norm)
+        self.assertIn("(75 against 72 dense, 73 against 70 bf16, kernel counts equal; `mha_check`): "
+                      "the fold only pays when n_rep > 1", norm)
         self.assertIn("Not a timing and not in the engine: the GPU is unavailable on this machine "
                       "(NVML driver/library mismatch, 1 Jan 2027)", norm)
 
@@ -10707,10 +10775,14 @@ class TestStoredEvidence(unittest.TestCase):
             f"({df['per_layer_kernel']} kernel, {df['per_layer_view']} view) against "
             f"{dc['per_layer_total']} ({dc['per_layer_kernel']}, {dc['per_layer_view']}), bf16 "
             f"{bf['per_layer_total']} ({bf['per_layer_kernel']}, {bf['per_layer_view']}) against "
-            f"{bc['per_layer_total']} ({bc['per_layer_kernel']}, {bc['per_layer_view']}), bit-exact "
-            f"on CPU tiny models (48 dtype / domain / path / geometry rows) with the dense `k_full` "
-            f"float32 cast 7x / 6x / 8x smaller at 0.5B / 1.5B / 3B; an MHA model (nothing to fold) "
-            f"costs 3 view ops more, and the fold is not timed and not in the engine.", readme)
+            f"{bc['per_layer_total']} ({bc['per_layer_kernel']}, {bc['per_layer_view']}), with the "
+            f"dense `k_full` float32 cast 7x / 6x / 8x smaller at 0.5B / 1.5B / 3B; the fold is "
+            f"bit-exact on CPU tiny models (48 dtype / domain / path / geometry rows) but at the "
+            f"real C = 6,005, Q = 45 shapes only the bf16 path stays `torch.equal` (dense path "
+            f"with a bf16 model: {bf_out_n} of {bf_out_e} output elements differ by one rounding "
+            f"step, alpha by ≤ {fmt(max(r['alpha']['max_abs_delta'] for r in bf_rows))}, top-p set "
+            f"unchanged); an MHA model (nothing to fold) costs 3 view ops more, and the fold is "
+            f"not timed and not in the engine.", readme)
 
 if __name__ == "__main__":
     unittest.main()

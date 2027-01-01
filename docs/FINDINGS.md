@@ -2062,11 +2062,48 @@ Reading:
   of the H repeated heads — 774,400 against 5,420,800 elements per layer
   at C = 6,005, Q = 45 on the 0.5B head shape (7x), 1,548,800 against
   9,292,800 at 1.5B (6x) and 1,548,800 against 12,390,400 at 3B (8x).
-* Exact on CPU: the fold is `torch.equal` to the engine on alpha, logits,
-  `k_q` and `v_q` for both paths, in all 48 rows of the bit-exact matrix
-  (the 0.5B, 1.5B and 3B GQA geometries and an ungrouped MHA model x
-  float32 / bfloat16 / float64 x both softmax domains x dense / bf16),
-  and with custom query positions (duplicated, overlapping, decreasing).
+* Exact on CPU tiny models (C = 16, Q = 5; torch 2.12.1+cu130,
+  transformers 4.57.6): the fold is `torch.equal` to the engine on alpha,
+  logits, `k_q` and `v_q` for both paths, in all 48 rows of the
+  bit-exact matrix (the 0.5B, 1.5B and 3B GQA geometries and an ungrouped
+  MHA model x float32 / bfloat16 / float64 x both softmax domains x dense
+  / bf16), and with custom query positions on the 0.5B head (duplicated,
+  overlapping, decreasing; bfloat16, softmax_domain context, both paths).
+* Real shapes (C = 6,005, Q = 45, S = 6,050: one Stage I layer on random
+  tensors with the query in the engine's `[Q, H, d]` memory layout,
+  float32 and bfloat16 models, both paths, the three GQA head geometries,
+  softmax_domain "context"; `real_shape_check`): the tiny-model exactness
+  does **not** carry to the real shapes except the bf16 model on the bf16
+  path (3 of 12 rows `torch.equal` on out and alpha).  On the default
+  dense path a bf16 model differs in 9 / 24 / 16 of 40,320 / 69,120 /
+  92,160 output elements (max |Δ| 2.44e-4 / 1.22e-4 / 1.22e-4 = one bf16
+  rounding step where the grouped GEMM rounds differently) and alpha in
+  318 / 424 / 379 of 6,005 (max |Δ| 2.91e-11 / 2.91e-11 / 4.37e-11,
+  relative at most 2.1e-7); float32 models differ in 3,151 / 63,542 /
+  84,710 output elements (max |Δ| 5.22e-8 / 5.22e-8 / 5.59e-8) and
+  561 / 680 / 684 alpha entries (max |Δ| 4.37e-11 / 2.91e-11 / 4.37e-11).
+  The top-p set taken from this single-layer alpha is unchanged at
+  p = 0.2 (1,201 tokens) and p = 0.02 (120) in all twelve cells.  The
+  grouped bmm `[Hkv, n_rep*Q, d] x [Hkv, d, S]` (per bmm call) rounds
+  differently from the per-head bmm at this size (CPU MKL, one thread
+  inside `build()`): the fold is an approximation at real sizes, not an
+  exact rewrite.
+
+| geometry | dtype | path | out equal (mismatch / elements) | max |Δout| | alpha equal (mismatch / elements) | max |Δalpha| | top-p set differs (p = 0.2 / 0.02) |
+|---|---|---|---:|---|---:|---|---|
+| 0.5B | float32 | dense | no (3,151 / 40,320) | 5.22e-8 | no (561 / 6,005) | 4.37e-11 | 0 / 0 |
+| 0.5B | float32 | bf16 | no (3,151 / 40,320) | 5.22e-8 | no (561 / 6,005) | 4.37e-11 | 0 / 0 |
+| 0.5B | bfloat16 | dense | no (9 / 40,320) | 2.44e-4 | no (318 / 6,005) | 2.91e-11 | 0 / 0 |
+| 0.5B | bfloat16 | bf16 | yes (0 / 40,320) | 0 | yes (0 / 6,005) | 0 | 0 / 0 |
+| 1.5B | float32 | dense | no (63,542 / 69,120) | 5.22e-8 | no (680 / 6,005) | 2.91e-11 | 0 / 0 |
+| 1.5B | float32 | bf16 | no (63,542 / 69,120) | 5.22e-8 | no (680 / 6,005) | 2.91e-11 | 0 / 0 |
+| 1.5B | bfloat16 | dense | no (24 / 69,120) | 1.22e-4 | no (424 / 6,005) | 2.91e-11 | 0 / 0 |
+| 1.5B | bfloat16 | bf16 | yes (0 / 69,120) | 0 | yes (0 / 6,005) | 0 | 0 / 0 |
+| 3B | float32 | dense | no (84,710 / 92,160) | 5.59e-8 | no (684 / 6,005) | 4.37e-11 | 0 / 0 |
+| 3B | float32 | bf16 | no (84,710 / 92,160) | 5.59e-8 | no (684 / 6,005) | 4.37e-11 | 0 / 0 |
+| 3B | bfloat16 | dense | no (16 / 92,160) | 1.22e-4 | no (379 / 6,005) | 4.37e-11 | 0 / 0 |
+| 3B | bfloat16 | bf16 | yes (0 / 92,160) | 0 | yes (0 / 6,005) | 0 | 0 / 0 |
+
 * Geometry: the 1.5B head shape (hidden 1536, 12 heads, 2 KV heads,
   head_dim 128) and the 3B head shape (hidden 2048, 16 heads, 2 KV heads,
   head_dim 128) give the same per-layer counts as the 0.5B head shape for
@@ -2078,11 +2115,10 @@ Reading:
   machine (NVML driver/library mismatch, 1 Jan 2027); the fold is a probe
   and the engine default is unchanged.  Whether 1 kernel + 3 view ops per
   layer and the smaller cast move Stage I time is unmeasured — GPU timing
-  is a backlog item.  Nor does the CPU check cover CUDA numerics: the fold
-  runs `bmm` at `[Hkv, n_rep*Q, d] x [Hkv, d, S]` (2 large GEMMs) where
-  the engine runs `[H, Q, d] x [H, d, S]` (H = 14 small ones at 0.5B),
-  which may round differently on the GPU; a GPU bit-exactness check (and
-  the timing) would have to come before any default switch.
+  is a backlog item.  Nor does the CPU check cover CUDA numerics: with the
+  real-shape CPU check already showing one-bf16-step output differences on
+  the dense path, any default switch would need a GPU check (and a
+  decision that the rounding is acceptable), not only a timing.
 
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
