@@ -1964,8 +1964,7 @@ head_dim 64, vocab 256, intermediate 128 — C = 16, Q = 5; a
 counts are `(count with 3 layers - count with 1 layer) / 2`, the rest is
 the fixed work of one call).  After the LSE-split probe the idea item was
 that Stage I at 45 query rows is partly op-count / launch bound and that
-speed work should cut ops rather than add them.  Three cuts, all
-bit-exact: `torch.bmm` on the 3-D operands in place of `torch.matmul`
+speed work should cut ops rather than add them.  Three cuts: `torch.bmm` on the 3-D operands in place of `torch.matmul`
 (which reaches the same bmm after `expand`, `view`, `expand`, `view` and
 `_unsafe_view` — five view ops per product), the disallowed mask
 `~allow.unsqueeze(0)` built once per call instead of once per layer, and
@@ -1998,25 +1997,29 @@ Reading:
   from the per-layer counts, not a timing.
 * The bf16 path is 2 kernel ops lighter than dense in both formulations:
   dense pays the float32 casts `q.to(float32)` and `kr.to(float32)` (and
-  casts probs back to the model dtype) where the bf16 path casts only probs
-  to float32 for alpha.
-* Exact: the legacy mirror and the engine are `torch.equal` on alpha,
-  logits, `k_q` and `v_q` for both paths (`bit_exact_vs_legacy`);
-  `tests/test_stage1_opcount.py` also checks the mirror on float32,
-  bfloat16 and float64 tiny models and both softmax domains.  A tiny model
-  with the 3B head geometry (hidden 2048, 16 heads, 2 KV heads, head_dim
-  128) gives the same per-layer totals (80 / 78; `geometry_3b_check`), so
-  the op graph does not depend on the widths; C and Q only change shapes.
-* Not a timing: the GPU has been down since ~06:11 on 1 Jan 2027 (NVML
-  driver/library mismatch after an unattended upgrade; only the owner can
-  reboot), so whether the cut moves Stage I time is unmeasured — a GPU
-  backlog item.  Of the 16 ops, only one is a kernel launch; the other 15
-  are view ops (dispatcher calls without a kernel).  The block-internal 16
-  RMSNorm ops and 21 projection/MLP ops belong to the Hugging Face layer
-  and are not touched; the next candidate cut is the GQA fold (attend
-  without `repeat_interleave` on the KV, casting the context K at 2 KV
-  heads instead of 14 / 16 repeated heads) — not implemented or counted
-  here.
+  casts probs back to the model dtype) where the bf16 path's attention
+  casts only probs to float32 for alpha (of the 7 against 5 `_to_copy`
+  per layer, the other 4 are the same in both).
+* Exact: the combined cut is bit-exact — the legacy mirror and the
+  engine are `torch.equal` on alpha, logits, `k_q` and `v_q` for both
+  paths (`bit_exact_vs_legacy`); `tests/test_stage1_opcount.py` also
+  checks the mirror on float32, bfloat16 and float64 tiny models, with
+  grouped (4 query heads / 2 KV heads) and ungrouped (4 / 4) attention,
+  both softmax domains and custom query positions.  A tiny model with the
+  3B head geometry (hidden 2048, 16 heads, 2 KV heads, head_dim 128)
+  gives the same per-layer counts for both formulations and both paths
+  (legacy 96 / 94, current 80 / 78; `geometry_3b_check`).
+* Not a timing: the GPU is unavailable on this machine (NVML
+  driver/library mismatch, 1 Jan 2027), so whether the cut moves Stage I
+  time is unmeasured — a GPU backlog item.  Of the 16 ops, only one is a
+  kernel launch; the other 15 are view ops (dispatcher calls without a
+  kernel).  The block-internal RMSNorms, projections and MLP belong to
+  the Hugging Face layer and are not touched; the next candidate cut is
+  the GQA fold (attend without `repeat_interleave` on the KV:
+  `repeat_interleave` emits 4 ops per KV tensor — unsqueeze, expand,
+  clone, view — 8 ops per layer, and the dense path casts the repeated
+  `k_full` (context + query columns) to float32 at 14 / 12 / 16 heads
+  instead of the 2 KV heads) — not implemented or counted here.
 
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =

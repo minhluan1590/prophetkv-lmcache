@@ -10481,15 +10481,25 @@ class TestStoredEvidence(unittest.TestCase):
         for mode in ("dense", "bf16"):
             self.assertEqual(P[mode]["saved"], {"total": 16, "kernel": 1, "view": 15})
             self.assertTrue(all(d["bit_exact_vs_legacy"][mode].values()))
-            chk = d["geometry_3b_check"][mode]
-            self.assertTrue(chk["equal_to_0.5b_head"])
-            self.assertEqual(chk["per_layer_total"], P[mode]["current"]["per_layer_total"])
+            self.assertEqual(set(d["geometry_3b_check"][mode]), {"legacy", "current"})
+            for variant in ("legacy", "current"):
+                chk = d["geometry_3b_check"][mode][variant]
+                pv = P[mode][variant]
+                self.assertTrue(chk["equal_to_0.5b_head"], (mode, variant))
+                self.assertEqual((chk["per_layer_total"], chk["per_layer_kernel"], chk["per_layer_view"]),
+                                 (pv["per_layer_total"], pv["per_layer_kernel"], pv["per_layer_view"]),
+                                 (mode, variant))
         self.assertEqual(d["bit_exact_vs_legacy"]["dense"],
                          {"alpha": True, "logits": True, "k_q": True, "v_q": True})
         self.assertEqual(d["bit_exact_vs_legacy"]["bf16"],
                          {"alpha": True, "logits": True, "k_q": True, "v_q": True})
-        self.assertIn(f"the same per-layer totals ({d['geometry_3b_check']['dense']['per_layer_total']} / "
-                      f"{d['geometry_3b_check']['bf16']['per_layer_total']}; `geometry_3b_check`)", norm)
+        g3c = d["geometry_3b_check"]
+        leg_t = [g3c[m]["legacy"]["per_layer_total"] for m in ("dense", "bf16")]
+        cur_t = [g3c[m]["current"]["per_layer_total"] for m in ("dense", "bf16")]
+        self.assertEqual((leg_t, cur_t), ([96, 94], [80, 78]))
+        self.assertIn(
+            f"gives the same per-layer counts for both formulations and both paths (legacy "
+            f"{leg_t[0]} / {leg_t[1]}, current {cur_t[0]} / {cur_t[1]}; `geometry_3b_check`)", norm)
 
         # where the ops go, from the legacy dense histograms
         ko = dl["per_layer_kernel_ops"]
@@ -10557,11 +10567,16 @@ class TestStoredEvidence(unittest.TestCase):
                   for k in set(P["dense"][v]["per_layer_ops"]) | set(P["bf16"][v]["per_layer_ops"])}
             self.assertEqual({k: n for k, n in dd.items() if n}, {"aten._to_copy.default": 2}, v)
         self.assertIn("The bf16 path is 2 kernel ops lighter than dense in both formulations", norm)
+        self.assertIn(
+            "where the bf16 path's attention casts only probs to float32 for alpha (of the 7 against 5 "
+            "`_to_copy` per layer, the other 4 are the same in both)", norm)
 
         # exactness, scope, the GPU-down note
+        self.assertIn("the combined cut is bit-exact", norm)
         self.assertIn("the legacy mirror and the engine are `torch.equal` on alpha, logits, `k_q` and "
                       "`v_q` for both paths (`bit_exact_vs_legacy`)", norm)
-        self.assertIn("Not a timing: the GPU has been down since ~06:11 on 1 Jan 2027", norm)
+        self.assertIn("Not a timing: the GPU is unavailable on this machine (NVML driver/library mismatch, "
+                      "1 Jan 2027)", norm)
         self.assertIn(f"Of the {saved} ops, only one is a kernel launch; the other {saved_v} are view ops", norm)
         self.assertEqual((saved_k, saved_v), (1, 15))
 
@@ -10573,7 +10588,8 @@ class TestStoredEvidence(unittest.TestCase):
             f"{dc['per_layer_view']} view) after an op-count cut, down from {dl['per_layer_total']} "
             f"({dl['per_layer_kernel']} kernel, {dl['per_layer_view']} view), and the bf16 path "
             f"{bc['per_layer_total']} ({bc['per_layer_kernel']}, {bc['per_layer_view']}) from "
-            f"{bl['per_layer_total']} ({bl['per_layer_kernel']}, {bl['per_layer_view']}): `torch.bmm` on "
+            f"{bl['per_layer_total']} ({bl['per_layer_kernel']}, {bl['per_layer_view']}), plus "
+            f"{dc['fixed_total']} fixed ops per call, up from {dl['fixed_total']}: `torch.bmm` on "
             f"the 3-D operands replaces `torch.matmul`'s five view ops per product and the mask and RoPE "
             f"broadcasts are built once per call, bit-exact (`torch.equal`); the cut is not timed "
             f"(op count only).", readme)

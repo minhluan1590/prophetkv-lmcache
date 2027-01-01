@@ -1,6 +1,7 @@
 {
   "tool": "stage1_opcount",
   "torch": "2.12.1+cu130",
+  "transformers": "4.57.6",
   "dtype": "bfloat16",
   "geometry": {
     "name": "0.5b_head",
@@ -431,12 +432,32 @@
   },
   "geometry_3b_check": {
     "dense": {
-      "per_layer_total": 80,
-      "equal_to_0.5b_head": true
+      "legacy": {
+        "per_layer_total": 96,
+        "per_layer_kernel": 54,
+        "per_layer_view": 42,
+        "equal_to_0.5b_head": true
+      },
+      "current": {
+        "per_layer_total": 80,
+        "per_layer_kernel": 53,
+        "per_layer_view": 27,
+        "equal_to_0.5b_head": true
+      }
     },
     "bf16": {
-      "per_layer_total": 78,
-      "equal_to_0.5b_head": true
+      "legacy": {
+        "per_layer_total": 94,
+        "per_layer_kernel": 52,
+        "per_layer_view": 42,
+        "equal_to_0.5b_head": true
+      },
+      "current": {
+        "per_layer_total": 78,
+        "per_layer_kernel": 51,
+        "per_layer_view": 27,
+        "equal_to_0.5b_head": true
+      }
     }
   }
 }

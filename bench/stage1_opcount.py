@@ -5,18 +5,19 @@ Usage (from the repo root, CPU):
 
     python bench/stage1_opcount.py --out bench/results/stage1_opcount_0.5b_head.json
 
-Stage I (``BlendEngine.query_pass``) is partly op-count / launch bound on
-this machine: the LSE-split probe (``bench/stage1_lse_split.py``) added
-about fifteen small ops per layer and was slower than the dense path at
-0.5B (FINDINGS, "Unmasked-flash + query-block LSE split ...").  This
-script counts what one Stage I layer actually issues: a
-``TorchDispatchMode`` records every aten op (kernel and view alike) of
-``engine.query_pass`` on a tiny Qwen2 model with the 0.5B attention
-geometry (hidden 896, 14 heads, 2 KV heads, head_dim 64) in bfloat16 --
-the dtype the GPU models run in -- with C = 16, Q = 5.  The aten op graph
-does not depend on the widths or the sequence lengths: only the shapes of
-the tensors change (checked for the 3B geometry, hidden 2048, 16 heads,
-2 KV heads, head_dim 128, in the same run).
+Stage I (``BlendEngine.query_pass``) issues many small aten ops per
+layer, and its time is partly op-count / launch bound on this machine
+(the LSE-split probe, ``bench/stage1_lse_split.py``, adds small ops per
+layer and was slower than the dense path at 0.5B; FINDINGS, "Unmasked-flash
++ query-block LSE split ...").  This script counts what one Stage I layer
+actually issues: a ``TorchDispatchMode`` records every aten op (kernel
+and view alike) of ``engine.query_pass`` on a tiny Qwen2 model with the
+0.5B attention geometry (hidden 896, 14 heads, 2 KV heads, head_dim 64) in
+bfloat16 -- the dtype the GPU models run in -- with C = 16, Q = 5.  As a
+check that the widths do not change the op graph, a tiny model with the
+3B head geometry (hidden 2048, 16 heads, 2 KV heads, head_dim 128) is
+counted too and must give the same per-layer totals (kernel and view
+split) for both formulations.
 
 Two formulations are counted for each ``stage1_attention`` path:
 
@@ -33,14 +34,16 @@ Ops are classified as *view* (metadata only, no kernel launch) or
 *kernel* (``VIEW_OPS`` below; every other op is counted as a kernel).
 Per-layer counts come from differencing a 1-layer and a 3-layer model,
 ``(count(3 layers) - count(1 layer)) / 2``; the rest is the fixed work of
-a call (embedding, RoPE tables, the mask, final norm, ``lm_head``).  The
-script asserts that the legacy mirror and the engine are bit-identical
-(``torch.equal`` on alpha, logits, ``k_q`` and ``v_q``) for both paths,
-and that every per-op difference is even.
+a call (embedding, RoPE tables, final norm, ``lm_head``; plus the mask
+and the RoPE broadcasts in the current formulation).  The script asserts
+that the legacy mirror and the engine are bit-identical (``torch.equal``
+on alpha, logits, ``k_q`` and ``v_q``) for both paths, and that every
+per-op difference is even.
 
-``--out`` writes the JSON (torch version, geometry, view-op list, per
-path the per-layer histogram and totals for legacy and current, the saved
-counts, and the bit-exact flags); without it the summary is printed.
+``--out`` writes the JSON (torch and transformers versions, geometry,
+view-op list, per path the per-layer histogram and totals for legacy and
+current, the saved counts, the 3B-head check and the bit-exact flags);
+without it the summary is printed.
 """
 
 from __future__ import annotations
@@ -52,6 +55,7 @@ import pathlib
 import sys
 
 import torch
+import transformers
 from torch.utils._python_dispatch import TorchDispatchMode
 from transformers import Qwen2Config, Qwen2ForCausalLM
 
@@ -78,8 +82,8 @@ VIEW_OPS = frozenset({
     "aten.alias.default",
 })
 
-# tiny Qwen2 model with the 0.5B attention geometry (widths do not change
-# the op graph; vocab and MLP width are shrunk for speed).
+# tiny Qwen2 model with the 0.5B attention geometry (vocab and MLP width are
+# shrunk for speed; the 3B head geometry is the build() check).
 GEOMETRY = {
     "name": "0.5b_head",
     "vocab_size": 256,
@@ -170,13 +174,18 @@ def _stage1_attention_legacy(engine: BlendEngine, q, k_full, v_full, allow, c):
 
 
 @torch.no_grad()
-def query_pass_legacy(engine: BlendEngine, ctx_k, ctx_v, query_ids) -> dict:
-    """Mirror of ``BlendEngine.query_pass`` before the op-count cut."""
+def query_pass_legacy(engine: BlendEngine, ctx_k, ctx_v, query_ids,
+                      query_positions=None) -> dict:
+    """Mirror of ``BlendEngine.query_pass`` before the op-count cut.
+
+    ``query_positions`` as in ``query_pass`` (``None`` = C..C+Q-1).
+    """
     c = engine._validate_context(ctx_k, ctx_v)
     device = ctx_k[0].device
-    engine._validate_query(query_ids, None, device)
+    engine._validate_query(query_ids, query_positions, device)
     q_len = query_ids.numel()
-    query_positions = torch.arange(c, c + q_len, device=device)
+    if query_positions is None:
+        query_positions = torch.arange(c, c + q_len, device=device)
     h = engine.embed(query_ids)
     cos, sin = engine.rope_tables(query_positions)
     col_pos = torch.cat([torch.arange(c, device=device), query_positions])
@@ -205,7 +214,7 @@ def query_pass_legacy(engine: BlendEngine, ctx_k, ctx_v, query_ids) -> dict:
     }
 
 
-def _run(engine: BlendEngine, legacy: bool):
+def _run(engine: BlendEngine, legacy: bool, query_positions=None):
     """Run one ``query_pass`` under the recorder; return (Counter, result)."""
     chunks = [torch.arange(1, 1 + n) for n in CHUNK_LENS]
     states = [engine.chunk_kv(c) for c in chunks]
@@ -215,9 +224,11 @@ def _run(engine: BlendEngine, legacy: bool):
         rec = _Recorder()
         with rec:
             if legacy:
-                result = query_pass_legacy(engine, ctx_k, ctx_v, query_ids)
+                result = query_pass_legacy(engine, ctx_k, ctx_v, query_ids,
+                                           query_positions=query_positions)
             else:
-                result = engine.query_pass(ctx_k, ctx_v, query_ids)
+                result = engine.query_pass(ctx_k, ctx_v, query_ids,
+                                           query_positions=query_positions)
     return collections.Counter(rec.names), result
 
 
@@ -299,30 +310,43 @@ def build() -> dict:
             raise AssertionError(f"{mode}: engine is not bit-exact with the "
                                  f"legacy mirror: {exact[mode]}")
 
-    # the op graph must not depend on the attention geometry: count the 3B
-    # head shape (hidden 2048, 16 heads, 2 KV heads, head_dim 128) and
-    # require the same per-layer totals.
+    # check that the attention geometry does not change the op graph: count
+    # the 3B head shape (hidden 2048, 16 heads, 2 KV heads, head_dim 128)
+    # for both formulations and require the same per-layer totals and
+    # kernel/view splits as the 0.5B head shape.
     geom_equal = {}
     for mode in PATHS:
-        res = {}
-        for n_layers in LAYERS:
-            engine = BlendEngine(make_tiny(n_layers, GEOMETRY_3B),
-                                 stage1_attention=mode)
-            hist, _ = _run(engine, legacy=False)
-            res[n_layers] = hist
-        per, _ = _per_layer(res[LAYERS[0]], res[LAYERS[1]], LAYERS[0], LAYERS[1])
-        total = sum(per.values())
-        geom_equal[mode] = {
-            "per_layer_total": total,
-            "equal_to_0.5b_head": total == paths[mode]["current"]["per_layer_total"],
-        }
-        if not geom_equal[mode]["equal_to_0.5b_head"]:
-            raise AssertionError(f"{mode}: 3B geometry per-layer count "
-                                 f"{total} differs from the 0.5B head count")
+        per_mode = {}
+        for legacy in (True, False):
+            variant = "legacy" if legacy else "current"
+            res = {}
+            for n_layers in LAYERS:
+                engine = BlendEngine(make_tiny(n_layers, GEOMETRY_3B),
+                                     stage1_attention=mode)
+                hist, _ = _run(engine, legacy)
+                res[n_layers] = hist
+            per, _ = _per_layer(res[LAYERS[0]], res[LAYERS[1]], LAYERS[0], LAYERS[1])
+            summ = _summary(per, {})
+            ref = paths[mode][variant]
+            same = all(summ[k] == ref[k] for k in
+                       ("per_layer_total", "per_layer_kernel", "per_layer_view"))
+            per_mode[variant] = {
+                "per_layer_total": summ["per_layer_total"],
+                "per_layer_kernel": summ["per_layer_kernel"],
+                "per_layer_view": summ["per_layer_view"],
+                "equal_to_0.5b_head": same,
+            }
+            if not same:
+                raise AssertionError(f"{mode} {variant}: 3B geometry per-layer counts "
+                                     f"{summ['per_layer_total']}/"
+                                     f"{summ['per_layer_kernel']}/"
+                                     f"{summ['per_layer_view']} differ from the 0.5B head counts")
+        geom_equal[mode] = per_mode
 
     return {
         "tool": "stage1_opcount",
         "torch": torch.__version__,
+        "transformers": transformers.__version__,
         "dtype": "bfloat16",
         "geometry": dict(GEOMETRY, num_hidden_layers_counted=list(LAYERS)),
         "geometry_3b": dict(GEOMETRY_3B),

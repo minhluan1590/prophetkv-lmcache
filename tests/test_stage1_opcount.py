@@ -30,6 +30,8 @@ TINY = {
     "num_key_value_heads": 2,
     "head_dim": 8,
 }
+# n_rep == 1: _repeat_kv returns the tensor unchanged (a different op graph)
+TINY_MHA = dict(TINY, name="tiny_mha", num_key_value_heads=4)
 
 
 class TestOpcountCli(unittest.TestCase):
@@ -72,22 +74,39 @@ class TestLegacyMirror(unittest.TestCase):
     """The legacy mirror of query_pass is bit-identical to the engine."""
 
     def test_bit_exact_on_tiny_models(self):
-        for dtype in (torch.float32, torch.bfloat16, torch.float64):
-            for sdomain in ("context", "full"):
-                for mode in ("dense", "bf16"):
-                    with self.subTest(dtype=dtype, sdomain=sdomain, mode=mode):
-                        engine = BlendEngine(
-                            make_tiny(2, TINY, dtype),
-                            softmax_domain=sdomain,
-                            stage1_attention=mode,
-                        )
-                        _, leg = _run(engine, True)
-                        _, cur = _run(engine, False)
-                        self.assertTrue(torch.equal(leg["alpha"], cur["alpha"]))
-                        self.assertTrue(torch.equal(leg["logits"], cur["logits"]))
-                        for a, b in zip(leg["k_q"] + leg["v_q"],
-                                        cur["k_q"] + cur["v_q"]):
-                            self.assertTrue(torch.equal(a, b))
+        for geom in (TINY, TINY_MHA):
+            for dtype in (torch.float32, torch.bfloat16, torch.float64):
+                for sdomain in ("context", "full"):
+                    for mode in ("dense", "bf16"):
+                        with self.subTest(geom=geom["name"], dtype=dtype,
+                                          sdomain=sdomain, mode=mode):
+                            engine = BlendEngine(
+                                make_tiny(2, geom, dtype),
+                                softmax_domain=sdomain,
+                                stage1_attention=mode,
+                            )
+                            _, leg = _run(engine, True)
+                            _, cur = _run(engine, False)
+                            self.assertTrue(torch.equal(leg["alpha"], cur["alpha"]))
+                            self.assertTrue(torch.equal(leg["logits"], cur["logits"]))
+                            for a, b in zip(leg["k_q"] + leg["v_q"],
+                                            cur["k_q"] + cur["v_q"]):
+                                self.assertTrue(torch.equal(a, b))
+
+    def test_bit_exact_with_custom_query_positions(self):
+        """Duplicated, overlapping, shifted and decreasing query positions."""
+        for pos in ([3, 9, 20, 20, 30], [15, 16, 17, 18, 19], [5, 4, 3, 2, 1]):
+            pos_t = torch.tensor(pos)
+            for mode in ("dense", "bf16"):
+                with self.subTest(pos=pos, mode=mode):
+                    engine = BlendEngine(make_tiny(2, TINY, torch.float32),
+                                         stage1_attention=mode)
+                    _, leg = _run(engine, True, query_positions=pos_t)
+                    _, cur = _run(engine, False, query_positions=pos_t)
+                    self.assertTrue(torch.equal(leg["alpha"], cur["alpha"]))
+                    self.assertTrue(torch.equal(leg["logits"], cur["logits"]))
+                    for a, b in zip(leg["k_q"] + leg["v_q"], cur["k_q"] + cur["v_q"]):
+                        self.assertTrue(torch.equal(a, b))
 
 
 class TestStoredResult(unittest.TestCase):
@@ -99,6 +118,8 @@ class TestStoredResult(unittest.TestCase):
         d = self.data
         self.assertEqual(d["tool"], "stage1_opcount")
         self.assertEqual(d["dtype"], "bfloat16")
+        self.assertIsInstance(d["torch"], str)
+        self.assertIsInstance(d["transformers"], str)
         self.assertEqual(d["geometry"]["num_hidden_layers_counted"], [1, 3])
         self.assertEqual(d["context"]["C"], 16)
         self.assertEqual(d["context"]["Q"], 5)
@@ -159,16 +180,25 @@ class TestStoredResult(unittest.TestCase):
         for mode in ("dense", "bf16"):
             self.assertEqual(self.data["bit_exact_vs_legacy"][mode],
                              {"alpha": True, "logits": True, "k_q": True, "v_q": True})
-            chk = self.data["geometry_3b_check"][mode]
-            self.assertTrue(chk["equal_to_0.5b_head"])
-            self.assertEqual(chk["per_layer_total"],
-                             self.data["paths"][mode]["current"]["per_layer_total"])
+            self.assertEqual(set(self.data["geometry_3b_check"][mode]), {"legacy", "current"})
+            for variant in ("legacy", "current"):
+                chk = self.data["geometry_3b_check"][mode][variant]
+                p = self.data["paths"][mode][variant]
+                self.assertTrue(chk["equal_to_0.5b_head"], (mode, variant))
+                self.assertEqual((chk["per_layer_total"], chk["per_layer_kernel"],
+                                  chk["per_layer_view"]),
+                                 (p["per_layer_total"], p["per_layer_kernel"],
+                                  p["per_layer_view"]), (mode, variant))
 
     def test_rebuild_matches_stored(self):
-        """A fresh build (same torch version) reproduces the stored JSON."""
+        """A fresh build (same torch and transformers) reproduces the stored JSON."""
+        import transformers
         if torch.__version__ != self.data["torch"]:
             self.skipTest(f"torch {torch.__version__} differs from the stored "
                           f"{self.data['torch']}")
+        if transformers.__version__ != self.data["transformers"]:
+            self.skipTest(f"transformers {transformers.__version__} differs from the "
+                          f"stored {self.data['transformers']}")
         self.assertEqual(build(), self.data)
 
 
