@@ -3297,9 +3297,10 @@ class TestStoredEvidence(unittest.TestCase):
                         "stage_profile", "stage2_breakdown", "stage1_breakdown",
                         "stage1_alt_attention", "stage1_lse_split", "masked_attn_scaling",
                         "mask_position", "engine_invariants"}
-        # offline analysis CLIs (pure Python on stored JSONs): parsed, but they
-        # take no --model / --dataset flags
-        offline_cmds = {"normal_kernel_pairs"}
+        # offline analysis CLIs (pure Python, no --model / --dataset flags;
+        # normal_kernel_pairs reads stored JSONs, stage1_opcount counts aten
+        # ops on a CPU tiny model): parsed, but they take no model flags
+        offline_cmds = {"normal_kernel_pairs", "stage1_opcount"}
         cmds = [seg for seg in re.findall(r"`([^`]+)`", text)
                 if re.match(r"^bench/[A-Za-z0-9_]+\.py \S", seg)]
         self.assertGreaterEqual(len(cmds), 16)
@@ -10392,6 +10393,150 @@ class TestStoredEvidence(unittest.TestCase):
             f"p = 0.5, and base-slope differences of {sg(sl_d['low'][0])} \u00b1 {sl_d['low'][1]:.2f} (low) / "
             f"{sg(sl_d['high'][0])} \u00b1 {sl_d['high'][1]:.2f} (high) ms/1k \u2014 no base change is resolved "
             "there.", readme)
+
+
+    def test_stage1_opcount_match_findings(self):
+        """Stage I aten op count (bench/stage1_opcount.py): the FINDINGS table,
+        histogram bullet, saved-op arithmetic, geometry check and README
+        sentence rebuilt from stage1_opcount_0.5b_head.json."""
+        d = _load("stage1_opcount_0.5b_head.json")
+        self.assertEqual(d["tool"], "stage1_opcount")
+        self.assertEqual(d["dtype"], "bfloat16")
+        norm = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        P = d["paths"]
+
+        # geometry and context quoted in the section
+        g = d["geometry"]
+        self.assertEqual((g["hidden_size"], g["num_attention_heads"], g["num_key_value_heads"],
+                          g["head_dim"], g["vocab_size"], g["intermediate_size"]),
+                         (896, 14, 2, 64, 256, 128))
+        self.assertEqual((d["context"]["C"], d["context"]["Q"]), (16, 5))
+        self.assertIn("hidden 896, 14 heads, 2 KV heads, head_dim 64, vocab 256, intermediate 128", norm)
+        self.assertIn("C = 16, Q = 5", norm)
+        g3 = d["geometry_3b"]
+        self.assertEqual((g3["hidden_size"], g3["num_attention_heads"], g3["num_key_value_heads"],
+                          g3["head_dim"]), (2048, 16, 2, 128))
+        self.assertIn("hidden 2048, 16 heads, 2 KV heads, head_dim 128", norm)
+        self.assertIn("`TorchDispatchMode` records every aten op of `BlendEngine.query_pass`", norm)
+
+        # the table: header plus four rows from the JSON
+        self.assertIn("| per Stage I layer | dense legacy | dense current | bf16 legacy | bf16 current |", norm)
+        cols = (("dense", "legacy"), ("dense", "current"), ("bf16", "legacy"), ("bf16", "current"))
+        for label, key in (("aten ops", "per_layer_total"), ("kernel ops", "per_layer_kernel"),
+                           ("view ops", "per_layer_view"), ("fixed ops per `query_pass` call", "fixed_total")):
+            cells = " | ".join(str(P[m][v][key]) for m, v in cols)
+            self.assertIn(f"| {label} | {cells} |", norm)
+
+        dl, dc = P["dense"]["legacy"], P["dense"]["current"]
+        bl, bc = P["bf16"]["legacy"], P["bf16"]["current"]
+        self.assertEqual((dl["per_layer_total"], dc["per_layer_total"],
+                          bl["per_layer_total"], bc["per_layer_total"]), (96, 80, 94, 78))
+        self.assertEqual((dl["per_layer_kernel"], dc["per_layer_kernel"],
+                          bl["per_layer_kernel"], bc["per_layer_kernel"]), (54, 53, 52, 51))
+        self.assertEqual((dl["per_layer_view"], dc["per_layer_view"],
+                          bl["per_layer_view"], bc["per_layer_view"]), (42, 27, 42, 27))
+        self.assertEqual((dl["fixed_total"], dc["fixed_total"],
+                          bl["fixed_total"], bc["fixed_total"]), (42, 46, 42, 46))
+        for mode in ("dense", "bf16"):
+            self.assertEqual(P[mode]["saved"], {"total": 16, "kernel": 1, "view": 15})
+            self.assertTrue(all(d["bit_exact_vs_legacy"][mode].values()))
+            chk = d["geometry_3b_check"][mode]
+            self.assertTrue(chk["equal_to_0.5b_head"])
+            self.assertEqual(chk["per_layer_total"], P[mode]["current"]["per_layer_total"])
+        self.assertEqual(d["bit_exact_vs_legacy"]["dense"],
+                         {"alpha": True, "logits": True, "k_q": True, "v_q": True})
+        self.assertEqual(d["bit_exact_vs_legacy"]["bf16"],
+                         {"alpha": True, "logits": True, "k_q": True, "v_q": True})
+        self.assertIn(f"the same per-layer totals ({d['geometry_3b_check']['dense']['per_layer_total']} / "
+                      f"{d['geometry_3b_check']['bf16']['per_layer_total']}; `geometry_3b_check`)", norm)
+
+        # where the ops go, from the legacy dense histograms
+        ko = dl["per_layer_kernel_ops"]
+        self.assertEqual([ko[k] for k in ("aten.mul.Tensor", "aten._to_copy.default", "aten.add.Tensor",
+                                          "aten.cat.default", "aten.mm.default", "aten.addmm.default",
+                                          "aten.clone.default", "aten.mean.dim")],
+                         [10, 7, 6, 4, 4, 3, 3, 3])
+        for name in ("aten.bmm.default", "aten.neg.default", "aten.pow.Tensor_Scalar", "aten.rsqrt.default"):
+            self.assertEqual(ko[name], 2, name)
+        for name in ("aten._softmax.default", "aten.masked_fill_.Scalar", "aten.bitwise_not.default",
+                     "aten.sum.dim_IntList", "aten.div.Tensor", "aten.silu.default"):
+            self.assertEqual(ko[name], 1, name)
+        self.assertEqual(len(ko), 18)
+        self.assertEqual(sum(ko.values()), dl["per_layer_kernel"])
+        self.assertIn("`mul` 10, `_to_copy` 7, `add` 6, `cat` 4, `mm` 4, `addmm` 3, `clone` 3, `mean` 3, "
+                      "then `bmm`, `neg`, `pow` and `rsqrt` 2 each and `_softmax`, `masked_fill_`, "
+                      "`bitwise_not`, `sum`, `div` and `silu` 1 each", norm)
+        vo = dl["per_layer_view_ops"]
+        self.assertEqual([vo[k] for k in ("aten.view.default", "aten.t.default", "aten.unsqueeze.default",
+                                          "aten.expand.default", "aten.slice.Tensor", "aten.transpose.int",
+                                          "aten._unsafe_view.default")],
+                         [10, 7, 7, 6, 5, 5, 2])
+        self.assertEqual(len(vo), 7)
+        self.assertEqual(sum(vo.values()), dl["per_layer_view"])
+        self.assertIn("`view` 10, `t` 7, `unsqueeze` 7, `expand` 6, `slice` 5, `transpose` 5 and "
+                      "`_unsafe_view` 2", norm)
+
+        # the cut: 16 ops per layer, where they come from, the fixed growth
+        saved = dl["per_layer_total"] - dc["per_layer_total"]
+        saved_k = dl["per_layer_kernel"] - dc["per_layer_kernel"]
+        saved_v = dl["per_layer_view"] - dc["per_layer_view"]
+        self.assertEqual(bl["per_layer_total"] - bc["per_layer_total"], saved)
+        lv, cv = dl["per_layer_view_ops"], dc["per_layer_view_ops"]
+        matmul_views = sum(lv.get(k, 0) - cv.get(k, 0) for k in
+                           ("aten.expand.default", "aten.view.default", "aten._unsafe_view.default"))
+        unsq = lv["aten.unsqueeze.default"] - cv["aten.unsqueeze.default"]
+        self.assertEqual((matmul_views, unsq, saved_k, saved_v), (10, 5, 1, 15))
+        self.assertEqual([lv.get(k, 0) - cv.get(k, 0) for k in ("aten.expand.default", "aten.view.default",
+                                                                "aten._unsafe_view.default")], [4, 4, 2])
+        for k in set(lv) | set(cv):
+            if k not in ("aten.expand.default", "aten.view.default", "aten._unsafe_view.default",
+                         "aten.unsqueeze.default"):
+                self.assertEqual(lv.get(k, 0), cv.get(k, 0), k)
+        self.assertEqual(dl["per_layer_kernel_ops"].get("aten.bitwise_not.default", 0), 1)
+        self.assertEqual(dc["per_layer_kernel_ops"].get("aten.bitwise_not.default", 0), 0)
+        saved_kd = dl["per_layer_kernel_ops"]["aten.bitwise_not.default"] - dc["per_layer_kernel_ops"].get("aten.bitwise_not.default", 0)
+        self.assertEqual(saved_kd, saved_k)
+        self.assertIn(f"The cut removes {saved} aten ops per layer in both paths: {matmul_views} view ops "
+                      f"(five per 3-D matmul, two matmuls), {saved_kd} `bitwise_not` kernel and 1 `unsqueeze` "
+                      f"view for the mask, {unsq - 1} `unsqueeze` views for the RoPE broadcasts. "
+                      f"Kernel ops {dl['per_layer_kernel']} \u2192 {dc['per_layer_kernel']} (dense) and "
+                      f"{bl['per_layer_kernel']} \u2192 {bc['per_layer_kernel']} (bf16); view ops "
+                      f"{dl['per_layer_view']} \u2192 {dc['per_layer_view']}; fixed ops per call "
+                      f"{dl['fixed_total']} \u2192 {dc['fixed_total']}.", norm)
+        fixed_delta = dc["fixed_total"] - dl["fixed_total"]
+        self.assertEqual((saved, fixed_delta), (16, 4))
+        nets = [saved * L - fixed_delta for L in (24, 28, 36)]
+        self.assertEqual(nets, [380, 444, 572])
+        self.assertIn(f"Net per `query_pass` call: {saved}L \u2212 {fixed_delta} fewer aten ops, i.e. "
+                      f"{' / '.join(map(str, nets))} at 24 / 28 / 36 layers (0.5B / 1.5B / 3B)", norm)
+
+        # bf16 vs dense casts
+        for v in ("legacy", "current"):
+            dd = {k: P["dense"][v]["per_layer_ops"].get(k, 0) - P["bf16"][v]["per_layer_ops"].get(k, 0)
+                  for k in set(P["dense"][v]["per_layer_ops"]) | set(P["bf16"][v]["per_layer_ops"])}
+            self.assertEqual({k: n for k, n in dd.items() if n}, {"aten._to_copy.default": 2}, v)
+        self.assertIn("The bf16 path is 2 kernel ops lighter than dense in both formulations", norm)
+
+        # exactness, scope, the GPU-down note
+        self.assertIn("the legacy mirror and the engine are `torch.equal` on alpha, logits, `k_q` and "
+                      "`v_q` for both paths (`bit_exact_vs_legacy`)", norm)
+        self.assertIn("Not a timing: the GPU has been down since ~06:11 on 1 Jan 2027", norm)
+        self.assertIn(f"Of the {saved} ops, only one is a kernel launch; the other {saved_v} are view ops", norm)
+        self.assertEqual((saved_k, saved_v), (1, 15))
+
+        # README sentence
+        self.assertIn(
+            f"Counting the aten ops of one Stage I layer on a CPU tiny model with the 0.5B head geometry "
+            f"(`bench/stage1_opcount.py`, `stage1_opcount_0.5b_head.json`) gives the dense path "
+            f"{dc['per_layer_total']} aten ops per layer ({dc['per_layer_kernel']} kernel, "
+            f"{dc['per_layer_view']} view) after an op-count cut, down from {dl['per_layer_total']} "
+            f"({dl['per_layer_kernel']} kernel, {dl['per_layer_view']} view), and the bf16 path "
+            f"{bc['per_layer_total']} ({bc['per_layer_kernel']}, {bc['per_layer_view']}) from "
+            f"{bl['per_layer_total']} ({bl['per_layer_kernel']}, {bl['per_layer_view']}): `torch.bmm` on "
+            f"the 3-D operands replaces `torch.matmul`'s five view ops per product and the mask and RoPE "
+            f"broadcasts are built once per call, bit-exact (`torch.equal`); the cut is not timed "
+            f"(op count only).", readme)
 
 if __name__ == "__main__":
     unittest.main()

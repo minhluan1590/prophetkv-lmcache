@@ -526,7 +526,7 @@ first-token probe on the same examples agrees: gold probability +0.0003
 unmasked-flash plus query-block LSE split (`bench/stage1_lse_split.py`,
 example 0) is 0.86 / 1.23 / 1.24x the dense `query_pass` speed and
 0.16 / 0.84 ms behind the all-bf16 path at 1.5B / 3B (slower than dense at
-0.5B), with smaller logit drift (max |Δ| 1.16 / 1.44 / 1.84). On 3B
+0.5B), with smaller logit drift (max |Δ| 1.16 / 1.44 / 1.84). Counting the aten ops of one Stage I layer on a CPU tiny model with the 0.5B head geometry (`bench/stage1_opcount.py`, `stage1_opcount_0.5b_head.json`) gives the dense path 80 aten ops per layer (53 kernel, 27 view) after an op-count cut, down from 96 (54 kernel, 42 view), and the bf16 path 78 (51, 27) from 94 (52, 42): `torch.bmm` on the 3-D operands replaces `torch.matmul`'s five view ops per product and the mask and RoPE broadcasts are built once per call, bit-exact (`torch.equal`); the cut is not timed (op count only). On 3B
 example 0 a GPU-time `p` sweep (`timing_3b_n1_p{0.1,0.2,0.3,0.5}.json`) puts
 CacheBlend at 0.18 / 0.28 / 0.38 / 0.60x of full prefill and ProphetKV at
 0.21 / 0.31 / 0.41 / 0.64x (600 / 1,201 / 1,801 / 3,002 selected tokens);

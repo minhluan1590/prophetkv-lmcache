@@ -1954,6 +1954,70 @@ Reading:
   (34 of 1,201 tokens at 1.5B, p = 0.2).  It is a probe only: the engine
   default stays `stage1_attention="dense"`.
 
+**Stage I aten op count per layer and an op-count cut (CPU dispatch count,
+Qwen2.5-0.5B head geometry)** (`bench/stage1_opcount.py --out
+bench/results/stage1_opcount_0.5b_head.json`; CPU, bfloat16 tiny Qwen2
+model with the 0.5B attention geometry — hidden 896, 14 heads, 2 KV heads,
+head_dim 64, vocab 256, intermediate 128 — C = 16, Q = 5; a
+`TorchDispatchMode` records every aten op of `BlendEngine.query_pass`
+("current") and of a local mirror of the pre-cut code ("legacy"); per-layer
+counts are `(count with 3 layers - count with 1 layer) / 2`, the rest is
+the fixed work of one call).  After the LSE-split probe the idea item was
+that Stage I at 45 query rows is partly op-count / launch bound and that
+speed work should cut ops rather than add them.  Three cuts, all
+bit-exact: `torch.bmm` on the 3-D operands in place of `torch.matmul`
+(which reaches the same bmm after `expand`, `view`, `expand`, `view` and
+`_unsafe_view` — five view ops per product), the disallowed mask
+`~allow.unsqueeze(0)` built once per call instead of once per layer, and
+the RoPE broadcasts `cos[None]` / `sin[None]` built once per call.  Ops
+are split into kernel ops and view ops (metadata only, `view_ops` in the
+JSON):
+
+| per Stage I layer | dense legacy | dense current | bf16 legacy | bf16 current |
+|---|---:|---:|---:|---:|
+| aten ops | 96 | 80 | 94 | 78 |
+| kernel ops | 54 | 53 | 52 | 51 |
+| view ops | 42 | 27 | 42 | 27 |
+| fixed ops per `query_pass` call | 42 | 46 | 42 | 46 |
+
+Reading:
+
+* The 54 legacy dense kernel ops per layer are mostly small elementwise,
+  copy and reduction kernels: `mul` 10, `_to_copy` 7, `add` 6, `cat` 4,
+  `mm` 4, `addmm` 3, `clone` 3, `mean` 3, then `bmm`, `neg`, `pow` and
+  `rsqrt` 2 each and `_softmax`, `masked_fill_`, `bitwise_not`, `sum`,
+  `div` and `silu` 1 each (`per_layer_kernel_ops`).  The 42 view ops are
+  `view` 10, `t` 7, `unsqueeze` 7, `expand` 6, `slice` 5, `transpose` 5
+  and `_unsafe_view` 2 (`per_layer_view_ops`).
+* The cut removes 16 aten ops per layer in both paths: 10 view ops (five
+  per 3-D matmul, two matmuls), 1 `bitwise_not` kernel and 1 `unsqueeze`
+  view for the mask, 4 `unsqueeze` views for the RoPE broadcasts.  Kernel
+  ops 54 → 53 (dense) and 52 → 51 (bf16); view ops 42 → 27; fixed ops per
+  call 42 → 46.  Net per `query_pass` call: 16L − 4 fewer aten ops, i.e.
+  380 / 444 / 572 at 24 / 28 / 36 layers (0.5B / 1.5B / 3B) — arithmetic
+  from the per-layer counts, not a timing.
+* The bf16 path is 2 kernel ops lighter than dense in both formulations:
+  dense pays the float32 casts `q.to(float32)` and `kr.to(float32)` (and
+  casts probs back to the model dtype) where the bf16 path casts only probs
+  to float32 for alpha.
+* Exact: the legacy mirror and the engine are `torch.equal` on alpha,
+  logits, `k_q` and `v_q` for both paths (`bit_exact_vs_legacy`);
+  `tests/test_stage1_opcount.py` also checks the mirror on float32,
+  bfloat16 and float64 tiny models and both softmax domains.  A tiny model
+  with the 3B head geometry (hidden 2048, 16 heads, 2 KV heads, head_dim
+  128) gives the same per-layer totals (80 / 78; `geometry_3b_check`), so
+  the op graph does not depend on the widths; C and Q only change shapes.
+* Not a timing: the GPU has been down since ~06:11 on 1 Jan 2027 (NVML
+  driver/library mismatch after an unattended upgrade; only the owner can
+  reboot), so whether the cut moves Stage I time is unmeasured — a GPU
+  backlog item.  Of the 16 ops, only one is a kernel launch; the other 15
+  are view ops (dispatcher calls without a kernel).  The block-internal 16
+  RMSNorm ops and 21 projection/MLP ops belong to the Hugging Face layer
+  and are not touched; the next candidate cut is the GQA fold (attend
+  without `repeat_interleave` on the KV, casting the context K at 2 KV
+  heads instead of 14 / 16 repeated heads) — not implemented or counted
+  here.
+
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
 `bench/results/timing_0.5b_n3_before_lmhead.json`, after =
