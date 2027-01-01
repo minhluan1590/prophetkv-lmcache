@@ -17,16 +17,21 @@ Optional per-head projection norms ``self_attn.q_norm`` / ``k_norm``
 the model's own attention does; ``tests/test_engine_qwen3.py`` covers that
 family on a tiny Qwen3 model.
 
-Only Llama / Qwen2 / Mistral-style blocks with this layout are supported,
-and anything else is refused at construction with ``ValueError``: a config
-whose ``layer_types`` list is malformed or names a layer type other than
-``full_attention`` / ``sliding_attention``, a ``sliding_attention`` layer
-without a positive integer ``config.sliding_window``, and a block whose norm
-placement differs from the Llama/Qwen layout (Gemma2 / Gemma3 have
-``pre_feedforward_layernorm`` / ``post_feedforward_layernorm`` around the MLP
-and apply ``post_attention_layernorm`` to the attention output before the
-residual; ``full`` would match a plain forward there, but the reuse
-procedures would compute a different function).
+Two block layouts are supported.  Plain Llama / Qwen2 / Qwen3 / Mistral:
+``h += o_proj(attn(input_layernorm(h))); h += mlp(post_attention_layernorm(h))``.
+Muse-Glimmer (``tests/glimmer_tiny.py``; ``ref/vllm/vllm/models/muse_glimmer/
+common/model.py``): Gemma-style sandwich norms (``pre_feedforward_layernorm``
+/ ``post_feedforward_layernorm`` plus ``post_attention_layernorm`` on the
+attention output), a weightless fp32 QK-norm per head (``self_attn.qk_norm``),
+the query pre-scaled by ``self_attn.scale_query_by`` before RoPE, an
+attention output gate (``sigmoid(output_gate_proj(x)) * attn``), and a
+weightless RMSNorm on the token embeddings (``model.embed_norm``).  A block
+with the sandwich norms but without those Glimmer attention modules (Gemma2 /
+Gemma3, whose attention soft-capping is not implemented) is refused at
+construction with ``ValueError``, as is a config whose ``layer_types`` list
+is malformed or names a layer type other than ``full_attention`` /
+``sliding_attention``, or a ``sliding_attention`` layer without a positive
+integer ``config.sliding_window``.
 
 Hybrid sliding-window models are supported: a ``sliding_attention`` layer
 attends only keys at positions ``> row_position - window`` (transformers'
@@ -177,24 +182,43 @@ class BlendEngine:
             windows = [None] * len(self.layers)
         self.layer_windows: list[Optional[int]] = windows
         self.has_sliding = any(w is not None for w in windows)
-        # The reuse procedures run a block as the Llama / Qwen2 / Qwen3 /
-        # Mistral block does: h += o_proj(attn(input_layernorm(h)));
-        # h += mlp(post_attention_layernorm(h)).  A Gemma2 / Gemma3 block
-        # applies post_attention_layernorm to the attention output before the
-        # residual add and wraps the MLP in pre/post feed-forward norms, so
-        # full() matches a plain forward but naive / prophetkv / cacheblend
-        # would compute a different function (round-57 review: a tiny
-        # all-full Gemma3 slipped past the sliding-window guard and p=1 was
-        # 1.26 logits off).  Refuse such blocks.
+        # Block styles.  Plain (Llama / Qwen2 / Qwen3 / Mistral):
+        #   h += o_proj(attn(input_layernorm(h))); h += mlp(post_attention_layernorm(h)).
+        # Muse-Glimmer (ref/vllm/vllm/models/muse_glimmer/common/model.py):
+        #   a = o_proj(sigmoid(output_gate_proj(x)) * attn(input_layernorm(h)));
+        #   h = h + post_attention_layernorm(a);
+        #   h = h + post_feedforward_layernorm(mlp(pre_feedforward_layernorm(h))),
+        #   with a weightless fp32 QK-norm per head (attn.qk_norm), the query
+        #   pre-scaled by attn.scale_query_by before RoPE, and a weightless
+        #   RMSNorm on the token embeddings (model.embed_norm).  A Gemma2 /
+        #   Gemma3 block has the sandwich norms but none of the Glimmer
+        #   attention modules, and its attention soft-capping is not
+        #   implemented: refuse it (round-57 review: a tiny all-full Gemma3
+        #   slipped past the sliding-window guard and p=1 was 1.26 logits off).
+        styles = set()
         for i, layer in enumerate(self.layers):
             if hasattr(layer, "pre_feedforward_layernorm") or hasattr(
                     layer, "post_feedforward_layernorm"):
-                raise ValueError(
-                    "BlendEngine supports Llama/Qwen/Mistral-style blocks only; layer "
-                    f"{i} has Gemma2/Gemma3-style feed-forward layernorms "
-                    "(pre_feedforward_layernorm / post_feedforward_layernorm), whose "
-                    "norm placement the reuse procedures do not implement"
-                )
+                attn = layer.self_attn
+                if not (hasattr(attn, "qk_norm") and hasattr(attn, "output_gate_proj")
+                        and hasattr(attn, "scale_query_by")):
+                    raise ValueError(
+                        "BlendEngine supports Llama/Qwen/Mistral-style blocks only; layer "
+                        f"{i} has Gemma2/Gemma3-style feed-forward layernorms "
+                        "(pre_feedforward_layernorm / post_feedforward_layernorm), whose "
+                        "sandwich norms the reuse procedures implement only for a "
+                        "Muse-Glimmer-style block (self_attn.qk_norm, "
+                        "self_attn.output_gate_proj and self_attn.scale_query_by)"
+                    )
+                styles.add("glimmer")
+            else:
+                styles.add("plain")
+        if len(styles) > 1:
+            raise ValueError(
+                "BlendEngine needs one block style for the whole model, got a mix of "
+                f"{sorted(styles)}"
+            )
+        self.glimmer_style = styles == {"glimmer"}
         self.num_layers = len(self.layers)
         attn0 = self.layers[0].self_attn
         self.head_dim = attn0.head_dim
@@ -335,7 +359,14 @@ class BlendEngine:
                 )
 
     def embed(self, ids: Tensor) -> Tensor:
-        return self.model.model.embed_tokens(ids)
+        """Token ids -> embeddings.  A Muse-Glimmer model normalises the
+        embeddings with a weightless RMSNorm (``model.embed_norm``); apply it
+        when present, exactly as the model's own forward does."""
+        h = self.model.model.embed_tokens(ids)
+        embed_norm = getattr(self.model.model, "embed_norm", None)
+        if embed_norm is not None:
+            h = embed_norm(h)
+        return h
 
     def rope_tables(self, positions: Tensor) -> tuple[Tensor, Tensor]:
         """``(cos, sin)`` for ``positions``, shape ``[len(positions), head_dim]``,
@@ -366,7 +397,38 @@ class BlendEngine:
             q = q_norm(q)
         if k_norm is not None:
             k = k_norm(k)
+        # Muse-Glimmer: one weightless QK-norm over head_dim for both
+        # projections (the module computes in fp32), then the query is
+        # pre-scaled by scale_query_by -- before RoPE, as the model does.
+        qk_norm = getattr(attn, "qk_norm", None)
+        if qk_norm is not None:
+            q = qk_norm(q) * getattr(attn, "scale_query_by", 1.0)
+            k = qk_norm(k)
         return q.transpose(0, 1), k.transpose(0, 1), v.transpose(0, 1)
+
+    def _o_proj(self, layer, out: Tensor, x: Tensor) -> Tensor:
+        """Attention output projection; a Muse-Glimmer block gates the
+        attention output first (``sigmoid(output_gate_proj(x)) * attn``)."""
+        attn = layer.self_attn
+        gate_proj = getattr(attn, "output_gate_proj", None)
+        if gate_proj is not None:
+            out = torch.sigmoid(gate_proj(x)) * out
+        return attn.o_proj(out)
+
+    def _block_update(self, layer, h: Tensor, attn_out: Tensor) -> Tensor:
+        """Residual + MLP after the attention output ``attn_out`` (already
+        projected): the plain block adds ``attn_out`` and
+        ``mlp(post_attention_layernorm(h))``; the Muse-Glimmer sandwich adds
+        ``post_attention_layernorm(attn_out)`` to the residual and
+        ``post_feedforward_layernorm(mlp(pre_feedforward_layernorm(h)))``."""
+        if self.glimmer_style:
+            h = h + layer.post_attention_layernorm(attn_out)
+            h = h + layer.post_feedforward_layernorm(
+                layer.mlp(layer.pre_feedforward_layernorm(h)))
+            return h
+        h = h + attn_out
+        h = h + layer.mlp(layer.post_attention_layernorm(h))
+        return h
 
     def _repeat_kv(self, x: Tensor) -> Tensor:
         """``[Hkv, S, d] -> [H, S, d]`` (grouped-query attention)."""
@@ -523,8 +585,7 @@ class BlendEngine:
             k = apply_rope(k, cos[None], sin[None])
             allow = self._window_allow(pos, pos, w)
             out, _ = self._attend(q, k, v, allow, is_causal=(w is None))
-            h = h + layer.self_attn.o_proj(out)
-            h = h + layer.mlp(layer.post_attention_layernorm(h))
+            h = self._block_update(layer, h, self._o_proj(layer, out, x))
             ks.append(k)
             vs.append(v)
         logits = self.model.lm_head(self.model.model.norm(h[-1:]))
@@ -638,8 +699,7 @@ class BlendEngine:
                 q, k_full, v_full, allow_by_window[w], c, neg_mask=neg_by_window[w]
             )
             alphas.append(alpha)  # [C]
-            h = h + layer.self_attn.o_proj(out)
-            h = h + layer.mlp(layer.post_attention_layernorm(h))
+            h = self._block_update(layer, h, self._o_proj(layer, out, x))
         h = self.model.model.norm(h)
         logits = self.model.lm_head(h)
         return {
@@ -778,8 +838,7 @@ class BlendEngine:
             w = self.layer_windows[l]
             out, _ = self._attend(q, full_k, full_v, allow_by_window[w],
                                   is_causal=is_all_causal and w is None)
-            h = h + layer.self_attn.o_proj(out)
-            h = h + layer.mlp(layer.post_attention_layernorm(h))
+            h = self._block_update(layer, h, self._o_proj(layer, out, x))
             k_final[l] = full_k
             v_final[l] = full_v
         # Only the last row's next-token logits are used by both callers
@@ -937,8 +996,7 @@ class BlendEngine:
             fresh_v[l] = v
             allow_l = self._window_allow(all_pos, all_pos, w)
             out, _ = self._attend(q, k, v, allow_l, is_causal=(w is None))
-            h = h + layer.self_attn.o_proj(out)
-            h = h + layer.mlp(layer.post_attention_layernorm(h))
+            h = self._block_update(layer, h, self._o_proj(layer, out, x))
         cl = check_layer
         layer = self.layers[cl]
         x = layer.input_layernorm(h)
@@ -955,8 +1013,7 @@ class BlendEngine:
         row_pos = all_pos[rows]
         allow_rows = self._window_allow(row_pos, all_pos, self.layer_windows[cl])
         out, _ = self._attend(q[:, rows, :], k, v, allow_rows)
-        h_rows = h[rows] + layer.self_attn.o_proj(out)
-        h_rows = h_rows + layer.mlp(layer.post_attention_layernorm(h_rows))
+        h_rows = self._block_update(layer, h[rows], self._o_proj(layer, out, x[rows]))
         logits, kf, vf = self._partial_forward(
             ctx_k, ctx_v, ctx_ids, T, query_ids, None, start_layer=cl + 1, h_rows=h_rows
         )
