@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `6f3b5f4` docs: test count 682 (Glimmer-block tests); suite 82.5 s at load 11.3
+- `f122d4a` docs: Muse-Glimmer-style block — README engine row, CONTRIBUTING block notes, DECISIONS row 25
+- `1e78ce8` engine: Muse-Glimmer-style block — sandwich norms, weightless QK-norm, output gate, embed norm
+- `55744e7` docs: refresh CHANGELOG snapshot (564 commits, through 121fe51)
 - `121fe51` docs: test count 673 (hybrid attention tests); suite 80.7 s at load 12.7
 - `d5a1955` docs: sliding-window support — README engine row, CONTRIBUTING limits, DECISIONS row 24
 - `9228ac8` engine: hybrid sliding-window attention — per-layer window masks in every procedure
