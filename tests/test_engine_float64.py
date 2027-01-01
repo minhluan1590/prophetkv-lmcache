@@ -9,6 +9,7 @@ from transformers import Qwen2Config, Qwen2ForCausalLM
 
 from prophetkv.hf_engine import BlendEngine
 from prophetkv.rope import apply_rope
+from prophetkv.scoring import fuse_layer_scores, select_top_p
 
 TOL = 1e-9
 
@@ -128,6 +129,151 @@ class EngineFloat64Test(unittest.TestCase):
         self.assertTrue(bool((a_full.sum(-1) <= 1.0 + 1e-12).all()))
         self.assertTrue(bool((a_ctx.sum(-1) - 1.0).abs().max() < 1e-12))
         self.assertFalse(torch.allclose(a_full, a_ctx, atol=1e-6))
+
+
+    # ---- selection swaps: _partial_forward for arbitrary sets T ----------
+    def _ref_partial_forward(self, T, query_ids=None):
+        """Independent forward of the rows ``T`` (context indices, any order)
+        + the query tokens, with the cached KV of the other context tokens.
+
+        Straight from the definition (einsum scores, repeat_interleave KV,
+        explicit absolute-position mask); returns ``(logits [1, vocab],
+        k_layers, v_layers)`` like ``_partial_forward``.
+        """
+        query_ids = self.query_ids if query_ids is None else query_ids
+        layers = self.model.model.layers
+        c = self.ctx_ids.numel()
+        q_len = query_ids.numel()
+        n_t = T.numel()
+        ids = torch.cat([self.ctx_ids[T], query_ids])
+        r = ids.numel()
+        h = self.model.model.embed_tokens(ids)
+        pos = torch.cat([T, torch.arange(c, c + q_len)])
+        col_pos = torch.cat([torch.arange(c), torch.arange(c, c + q_len)])
+        allow = col_pos.unsqueeze(0) <= pos.unsqueeze(1)  # [R, C+Q]
+        cos, sin = self.engine.rope_tables(pos)
+        hd = self.engine.num_heads * self.engine.head_dim
+        ks, vs = [], []
+        for l, layer in enumerate(layers):
+            attn = layer.self_attn
+            x = layer.input_layernorm(h)
+            q = attn.q_proj(x).view(r, self.engine.num_heads, self.engine.head_dim).transpose(0, 1)
+            k = attn.k_proj(x).view(r, self.engine.num_kv_heads, self.engine.head_dim).transpose(0, 1)
+            v = attn.v_proj(x).view(r, self.engine.num_kv_heads, self.engine.head_dim).transpose(0, 1)
+            q = apply_rope(q, cos[None], sin[None])
+            k = apply_rope(k, cos[None], sin[None])
+            k_all = self.ctx_k[l].clone()
+            v_all = self.ctx_v[l].clone()
+            if n_t:
+                k_all[:, T, :] = k[:, :n_t, :]
+                v_all[:, T, :] = v[:, :n_t, :]
+            k_all = torch.cat([k_all, k[:, n_t:, :]], dim=1)
+            v_all = torch.cat([v_all, v[:, n_t:, :]], dim=1)
+            kr = k_all.repeat_interleave(self.engine.n_rep, dim=0)
+            vr = v_all.repeat_interleave(self.engine.n_rep, dim=0)
+            scores = torch.einsum("hrd,hsd->hrs", q, kr) * attn.scaling
+            scores = scores.masked_fill(~allow.unsqueeze(0), float("-inf"))
+            probs = torch.softmax(scores, dim=-1)
+            out = torch.einsum("hrs,hsd->hrd", probs, vr)
+            out = out.transpose(0, 1).reshape(r, hd)
+            h = h + attn.o_proj(out)
+            h = h + layer.mlp(layer.post_attention_layernorm(h))
+            ks.append(k_all)
+            vs.append(v_all)
+        logits = self.model.lm_head(self.model.model.norm(h[-1:]))
+        return logits, ks, vs
+
+    def _selection_sets(self):
+        """The p = 0.2 selection and hand-made alternatives, including
+        swapped-membership and permuted (unsorted) sets."""
+        qp = self.engine.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        fused = fuse_layer_scores(qp["alpha"])
+        default = select_top_p(fused, 0.2)
+        swapped = torch.sort(torch.cat([default[1:], torch.tensor([8])])).values
+        return {
+            "default_p0.2": default,
+            "swapped_membership": swapped,
+            "permuted_order": torch.flip(default, dims=[0]),
+            "single": torch.tensor([11]),
+            "all_but_one": torch.tensor([i for i in range(16) if i != 13]),
+            "empty": torch.tensor([], dtype=torch.long),
+            "full": torch.arange(16),
+        }
+
+    def test_partial_forward_matches_reference_for_arbitrary_T(self):
+        """``_partial_forward`` (the Stage II core) equals the independent
+        forward for every selection set, whatever its members or order."""
+        c = self.ctx_ids.numel()
+        qp = self.engine.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        default = select_top_p(fuse_layer_scores(qp["alpha"]), 0.2)
+        self.assertEqual(default.numel(), 3)  # floor(0.2 * 16)
+        for name, T in self._selection_sets().items():
+            with self.subTest(set=name):
+                logits, kf, vf = self.engine._partial_forward(
+                    self.ctx_k, self.ctx_v, self.ctx_ids, T, self.query_ids, None,
+                    start_layer=0)
+                rl, rk, rv = self._ref_partial_forward(T)
+                self.assertEqual(logits.shape, (1, 256))
+                self.assertLess((logits - rl).abs().max().item(), TOL)
+                for l in range(3):
+                    self.assertEqual(kf[l].shape, (self.engine.num_kv_heads, c + 5, self.engine.head_dim))
+                    self.assertLess((kf[l] - rk[l]).abs().max().item(), TOL)
+                    self.assertLess((vf[l] - rv[l]).abs().max().item(), TOL)
+
+    def test_selection_order_does_not_matter(self):
+        """T is scattered by position: an unsorted T gives the same result as
+        its sorted version (the rows are computed in T order, the mask is by
+        absolute position)."""
+        T = torch.tensor([13, 7, 11])
+        sorted_T = torch.sort(T).values
+        a = self.engine._partial_forward(self.ctx_k, self.ctx_v, self.ctx_ids, T,
+                                         self.query_ids, None, start_layer=0)
+        b = self.engine._partial_forward(self.ctx_k, self.ctx_v, self.ctx_ids, sorted_T,
+                                         self.query_ids, None, start_layer=0)
+        self.assertLess((a[0] - b[0]).abs().max().item(), TOL)
+        for l in range(3):
+            self.assertLess((a[1][l] - b[1][l]).abs().max().item(), TOL)
+            self.assertLess((a[2][l] - b[2][l]).abs().max().item(), TOL)
+
+    def test_selection_membership_changes_the_logits(self):
+        """Swapping a selected token for one from a later chunk changes the
+        logits; swapping among tokens of the first chunk does not (the
+        cached first-chunk KV already equals its causal-prefix recomputation)."""
+
+        def logits(T):
+            return self.engine._partial_forward(
+                self.ctx_k, self.ctx_v, self.ctx_ids, T, self.query_ids, None,
+                start_layer=0)[0]
+
+        base = logits(torch.tensor([7, 11, 13]))
+        # first chunk (positions 0..7): recomputing any of them matches the cache
+        for a in range(8):
+            swapped = torch.sort(torch.tensor([a, 11, 13])).values
+            self.assertLess((logits(swapped) - base).abs().max().item(), TOL, a)
+        # second chunk (positions 8..15): their cached KV was computed within
+        # the chunk, so a recomputed row differs from the cache
+        for a in (8, 9, 10, 12, 14, 15):
+            swapped = torch.sort(torch.tensor([a, 11, 13])).values
+            self.assertGreater((logits(swapped) - base).abs().max().item(), 1e-3, a)
+        # dropping the whole selection (naive) differs as well
+        self.assertGreater((logits(torch.tensor([], dtype=torch.long)) - base).abs().max().item(), 1e-3)
+
+    def test_prophetkv_uses_the_top_p_selection_of_the_fused_alpha(self):
+        """The ``selected`` set of ``prophetkv(p)`` is select_top_p of the
+        fused Stage I alpha, and its logits equal a direct _partial_forward
+        with that set (the selection is what Stage II runs)."""
+        qp = self.engine.query_pass(self.ctx_k, self.ctx_v, self.query_ids)
+        fused = fuse_layer_scores(qp["alpha"])
+        for p in (0.0, 0.2, 0.5, 1.0):
+            with self.subTest(p=p):
+                out = self.engine.prophetkv(self.ctx_k, self.ctx_v, self.ctx_ids,
+                                            self.query_ids, p=p)
+                T = select_top_p(fused, p)
+                self.assertTrue(torch.equal(out["selected"], T))
+                direct = self.engine._partial_forward(
+                    self.ctx_k, self.ctx_v, self.ctx_ids, T, self.query_ids, None,
+                    start_layer=0)
+                self.assertLess((out["logits"] - direct[0][-1]).abs().max().item(), TOL)
 
 
 if __name__ == "__main__":
