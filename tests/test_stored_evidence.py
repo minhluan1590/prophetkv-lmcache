@@ -9732,6 +9732,254 @@ class TestStoredEvidence(unittest.TestCase):
             f"{sg(tj['prophetkv'])} \u00b1 {tj_se['prophetkv']:.2f} ProphetKV.", readme)
 
 
+    def test_rstar_auto_match_findings(self):
+        """Break-even query count R* of the 0.5B row-adaptive auto sweep:
+        rstar_auto_0.5b.json recomputed from the stored timing files; the
+        FINDINGS tables, reading bullets and README sentence."""
+        import statistics
+        from bench.rstar_auto import build, top_p_count, RULES
+        res = _load("rstar_auto_0.5b.json")
+        self.assertEqual(build(RES), res)
+        self.assertEqual(res["tool"], "bench/rstar_auto.py")
+        self.assertEqual((res["model"], res["layers"], res["C"], res["Q"]),
+                         ("Qwen/Qwen2.5-0.5B-Instruct", 24, 6005, 45))
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+
+        def um(x):
+            return x.replace("-", "\u2212")
+
+        def sg(x, nd=2):
+            return um(f"{x:+.{nd}f}")
+
+        def sem(xs):
+            return statistics.stdev(xs) / math.sqrt(len(xs))
+
+        PS = ("0.02", "0.05", "0.1", "0.2", "0.5")
+        P3 = ("0.02", "0.2", "0.5")
+        PR = ("0.1", "0.2", "0.5")
+
+        def rp(fn):
+            d = _load(fn)
+            ex = d["examples"][0]
+            s = d["summary"]
+            c = s["chunks"]["mean_ms"]
+            out = {}
+            for m in RULES:
+                f = s["full"]["mean_ms"]
+                mm = s[m]["mean_ms"]
+                g = f - mm
+                r = c / g
+                se = r * math.sqrt((sem(ex["chunks_samples_ms"]) / c) ** 2
+                                   + (sem(ex["modes"]["full"]["samples_ms"]) ** 2
+                                      + sem(ex["modes"][m]["samples_ms"]) ** 2) / g ** 2)
+                med = s["chunks"]["median_ms"] / (s["full"]["median_ms"] - s[m]["median_ms"])
+                out[m] = {"r": r, "se": se, "med": med, "gap": g,
+                          "sd": statistics.stdev(ex["modes"][m]["samples_ms"])}
+            return out
+
+        auto = {p: rp(f"timing_0.5b_n1_p{p}_auto_normal.json") for p in PS}
+        ref = {p: rp(f"timing_0.5b_n1_p{p}_cudnn_normal.json") for p in P3}
+        prior = {p: rp(f"timing_0.5b_n1_p{p}.json") for p in PR}
+        pair = {p: (rp(f"timing_0.5b_n1_p{p}_auto.json"),
+                    rp(f"timing_0.5b_n1_p{p}_default_attn.json")) for p in ("0.02", "0.05", "0.1")}
+
+        def diff(a, b):
+            out = {}
+            for m in RULES:
+                d_ = a[m]["r"] - b[m]["r"]
+                se = math.sqrt(a[m]["se"] ** 2 + b[m]["se"] ** 2)
+                out[m] = {"diff": d_, "se": se, "t": d_ / se,
+                          "pct": (a[m]["r"] / b[m]["r"] - 1.0) * 100.0}
+            return out
+
+        def check_diff(stored, dd):
+            for m in RULES:
+                self.assertEqual(f"{stored[m]['diff']:+.4f}", f"{dd[m]['diff']:+.4f}", m)
+                self.assertEqual(f"{stored[m]['se']:.4f}", f"{dd[m]['se']:.4f}", m)
+                self.assertEqual(f"{stored[m]['t']:+.2f}", f"{dd[m]['t']:+.2f}", m)
+                self.assertEqual(f"{stored[m]['pct']:+.1f}", f"{dd[m]['pct']:+.1f}", m)
+
+        def sgn(x, nd=2):
+            return um(f"{x:.{nd}f}")
+
+        amc = {p: diff(auto[p], ref[p]) for p in P3}
+        amp = {p: diff(auto[p], prior[p]) for p in PR}
+        prd = {p: diff(pair[p][1], pair[p][0]) for p in ("0.02", "0.05", "0.1")}
+
+        # stored JSON against the recomputation
+        for i, p in enumerate(PS):
+            pt = res["auto"]["points"][i]
+            self.assertEqual((pt["p"], pt["kernel"], pt["selected"], pt["rows"]),
+                             (float(p), "default" if p in ("0.02", "0.05") else "cuDNN",
+                              top_p_count(6005, float(p)), top_p_count(6005, float(p)) + 45))
+            d = _load(f"timing_0.5b_n1_p{p}_auto_normal.json")
+            s, ex = d["summary"], d["examples"][0]
+            self.assertEqual((pt["full_ms"], pt["cacheblend_ms"], pt["prophetkv_ms"], pt["chunks_ms"]),
+                             (s["full"]["mean_ms"], s["cacheblend"]["mean_ms"], s["prophetkv"]["mean_ms"],
+                              s["chunks"]["mean_ms"]))
+            self.assertEqual((pt["chunks_sem_ms"], pt["full_sem_ms"]),
+                             (round(sem(ex["chunks_samples_ms"]), 4),
+                              round(sem(ex["modes"]["full"]["samples_ms"]), 4)))
+            for m in RULES:
+                self.assertEqual(pt["rstar"][m], round(auto[p][m]["r"], 4), (p, m))
+                self.assertEqual(pt["rstar_se"][m], round(auto[p][m]["se"], 4), (p, m))
+                self.assertEqual(pt["rstar_median"][m], round(auto[p][m]["med"], 4), (p, m))
+                self.assertEqual(pt["gap_ms"][m], round(auto[p][m]["gap"], 4), (p, m))
+                self.assertEqual(pt["mode_sem_ms"][m], round(sem(ex["modes"][m]["samples_ms"]), 4), (p, m))
+            self.assertEqual((pt["timestamp"], pt["loadavg"]), (d["timestamp"], d["loadavg"]))
+            if p in P3:
+                rt = res["cudnn_normal"]["points"][P3.index(p)]
+                self.assertEqual((rt["p"], rt["kernel"]), (float(p), "cuDNN"))
+                for m in RULES:
+                    self.assertEqual(rt["rstar"][m], round(ref[p][m]["r"], 4), (p, m))
+                    self.assertEqual(rt["rstar_se"][m], round(ref[p][m]["se"], 4), (p, m))
+                    self.assertEqual(rt["rstar_median"][m], round(ref[p][m]["med"], 4), (p, m))
+        for p in P3:
+            check_diff(res["auto_minus_cudnn"][p], amc[p])
+        for p in PR:
+            check_diff(res["prior_psweep"]["auto_minus_prior"][p], amp[p])
+            for m in RULES:
+                self.assertEqual(res["prior_psweep"]["points"][p]["rstar"][m], round(prior[p][m]["r"], 4))
+        for p in ("0.02", "0.05", "0.1"):
+            check_diff(res["prior_default_pair"][p]["default_minus_cudnn"], prd[p])
+        # raw 4-dp R* values
+        self.assertEqual((f"{auto['0.02']['cacheblend']['r']:.4f}", f"{auto['0.02']['prophetkv']['r']:.4f}"),
+                         ("1.4897", "1.5888"))
+        self.assertEqual((f"{auto['0.5']['cacheblend']['r']:.4f}", f"{auto['0.5']['prophetkv']['r']:.4f}"),
+                         ("4.0141", "5.0988"))
+        self.assertEqual((f"{auto['0.5']['cacheblend']['se']:.2f}", f"{auto['0.5']['prophetkv']['se']:.2f}"),
+                         ("0.16", "0.27"))
+        self.assertEqual((f"{auto['0.5']['cacheblend']['sd']:.2f}", f"{auto['0.5']['prophetkv']['sd']:.2f}"),
+                         ("5.93", "6.05"))
+
+        # session metadata
+        load0 = [_load(f"timing_0.5b_n1_p{p}_auto_normal.json")["loadavg"][0] for p in PS]
+        allv = [v for p in PS for v in _load(f"timing_0.5b_n1_p{p}_auto_normal.json")["loadavg"]]
+        self.assertEqual((f"{min(load0):.2f}", f"{max(load0):.2f}", f"{max(allv):.2f}"), ("5.46", "6.03", "6.63"))
+        fulls = [_load(f"timing_0.5b_n1_p{p}_auto_normal.json")["summary"]["full"]["mean_ms"] for p in PS]
+        chunks = [_load(f"timing_0.5b_n1_p{p}_auto_normal.json")["summary"]["chunks"]["mean_ms"] for p in PS]
+        self.assertEqual((f"{min(fulls):.2f}", f"{max(fulls):.2f}", f"{min(chunks):.2f}", f"{max(chunks):.2f}"),
+                         ("113.49", "114.53", "140.70", "142.20"))
+        ts = [_load(f"timing_0.5b_n1_p{p}_auto_normal.json")["timestamp"] for p in PS]
+        self.assertEqual((ts[0], ts[-1]), ("2027-01-01T05:02:35+07:00", "2027-01-01T05:03:35+07:00"))
+
+        # table 1: auto R* per p
+        for i, p in enumerate(PS):
+            pt = res["auto"]["points"][i]
+            row = (f"| {p} | {pt['rows']:,} | {pt['kernel']} | {pt['full_ms']:.2f} | {pt['cacheblend_ms']:.2f} | "
+                   f"{pt['prophetkv_ms']:.2f} | {pt['chunks_ms']:.2f} | {auto[p]['cacheblend']['r']:.2f} \u00b1 "
+                   f"{auto[p]['cacheblend']['se']:.2f} | {auto[p]['prophetkv']['r']:.2f} \u00b1 "
+                   f"{auto[p]['prophetkv']['se']:.2f} | {auto[p]['cacheblend']['med']:.2f} / "
+                   f"{auto[p]['prophetkv']['med']:.2f} |")
+            self.assertEqual(text.count(row + "\n"), 1, row)
+        # table 2: same-p differences auto minus forced cuDNN
+        for p in P3:
+            k = "default / cuDNN" if p == "0.02" else "cuDNN / cuDNN"
+            cb, pk = amc[p]["cacheblend"], amc[p]["prophetkv"]
+            tc, tp = sgn(cb["t"]), sgn(pk["t"])
+            row = (f"| {p} | {k} | {auto[p]['cacheblend']['r']:.2f} | {ref[p]['cacheblend']['r']:.2f} | "
+                   f"{sg(cb['diff'])} \u00b1 {cb['se']:.2f} (t {tc}) | "
+                   f"{auto[p]['prophetkv']['r']:.2f} | {ref[p]['prophetkv']['r']:.2f} | "
+                   f"{sg(pk['diff'])} \u00b1 {pk['se']:.2f} (t {tp}) |")
+            self.assertEqual(text.count(row + "\n"), 1, row)
+
+        # reading bullets
+        a, b = auto["0.02"], ref["0.02"]
+        c0, p0 = amc["0.02"]["cacheblend"], amc["0.02"]["prophetkv"]
+        pc_, pp_ = prd["0.02"]["cacheblend"], prd["0.02"]["prophetkv"]
+        c0pct, p0pct = sgn(c0["pct"], 1), sgn(p0["pct"], 1)
+        self.assertIn(
+            f"R* is lower under auto by {sgn(abs(c0['diff']), 3)} \u00b1 {c0['se']:.3f} queries for CacheBlend "
+            f"({b['cacheblend']['r']:.2f} \u2192 {a['cacheblend']['r']:.2f}; {c0pct} %) and "
+            f"{sgn(abs(p0['diff']), 3)} \u00b1 {p0['se']:.3f} for ProphetKV ({b['prophetkv']['r']:.2f} \u2192 "
+            f"{a['prophetkv']['r']:.2f}; {p0pct} %), {abs(c0['t']):.2f} and {abs(p0['t']):.2f} SE.", norm)
+        tpc, tpp = sgn(pc_["t"]), sgn(pp_["t"])
+        self.assertIn(
+            f"gave {sg(pc_['diff'], 3)} \u00b1 {pc_['se']:.3f} (t {tpc}) / {sg(pp_['diff'], 3)} \u00b1 "
+            f"{pp_['se']:.3f} (t {tpp}) at p = 0.02", norm)
+        agree = max(abs(c0["diff"] - pc_["diff"]), abs(p0["diff"] - pp_["diff"]))
+        self.assertEqual(f"{agree:.3f}", "0.002")
+        self.assertIn(f"it agrees with the same-session pair to {agree:.3f} queries.", norm)
+
+        d2, d5 = amc["0.2"], amc["0.5"]
+        t2c, t2p, t5c, t5p = sgn(d2["cacheblend"]["t"]), sgn(d2["prophetkv"]["t"]), sgn(d5["cacheblend"]["t"]), sgn(d5["prophetkv"]["t"])
+        self.assertIn(
+            f"the same-p differences are {sg(d2['cacheblend']['diff'], 3)} \u00b1 {d2['cacheblend']['se']:.3f} "
+            f"(t {t2c}) / {sg(d2['prophetkv']['diff'], 3)} \u00b1 {d2['prophetkv']['se']:.3f} "
+            f"(t {t2p}) and {sg(d5['cacheblend']['diff'], 3)} \u00b1 {d5['cacheblend']['se']:.3f} "
+            f"(t {t5c}) / {sg(d5['prophetkv']['diff'], 3)} \u00b1 {d5['prophetkv']['se']:.3f} "
+            f"(t {t5p}) \u2014 not resolved.", norm)
+        cb_auto = _load("timing_0.5b_n1_p0.5_auto_normal.json")["summary"]["cacheblend"]["mean_ms"]
+        cb_ref = _load("timing_0.5b_n1_p0.5_cudnn_normal.json")["summary"]["cacheblend"]["mean_ms"]
+        self.assertEqual((f"{cb_auto:.2f}", f"{cb_ref:.2f}", f"{cb_auto - cb_ref:+.2f}"), ("79.18", "76.95", "+2.23"))
+        self.assertIn(
+            f"At p = 0.5 the denominator full \u2212 mode is small ({auto['0.5']['cacheblend']['gap']:.2f} ms CacheBlend, "
+            f"{auto['0.5']['prophetkv']['gap']:.2f} ms ProphetKV) and the mode samples are spread (sd "
+            f"{auto['0.5']['cacheblend']['sd']:.2f} / {auto['0.5']['prophetkv']['sd']:.2f} ms over 20 calls), so the "
+            f"SEs are {auto['0.5']['cacheblend']['se']:.2f} / {auto['0.5']['prophetkv']['se']:.2f}; a "
+            f"{sg(cb_auto - cb_ref)} ms CacheBlend time in the auto session ({cb_auto:.2f} against {cb_ref:.2f}) "
+            f"moves the point estimate by {sg(d5['cacheblend']['diff'])}.", norm)
+        cbr = [f"{auto[p]['cacheblend']['r']:.2f}" for p in PS]
+        pkr = [f"{auto[p]['prophetkv']['r']:.2f}" for p in PS]
+        self.assertEqual(cbr, ["1.49", "1.57", "1.67", "1.86", "4.01"])
+        self.assertEqual(pkr, ["1.59", "1.68", "1.82", "2.07", "5.10"])
+        self.assertIn(
+            f"Across p the auto R* is {cbr[0]} \u2192 {cbr[1]} \u2192 {cbr[2]} \u2192 {cbr[3]} \u2192 {cbr[4]} "
+            f"(CacheBlend) and {pkr[0]} \u2192 {pkr[1]} \u2192 {pkr[2]} \u2192 {pkr[3]} \u2192 {pkr[4]} (ProphetKV): "
+            "one chunk prefill (about 141 ms) is paid back within two queries up to p = 0.2 and within 4\u20135 "
+            "queries at p = 0.5.", norm)
+        m02, m05 = auto["0.02"], auto["0.5"]
+        self.assertIn(
+            f"is lower at every p: {m02['cacheblend']['med']:.2f} / {m02['prophetkv']['med']:.2f} at p = 0.02, rising "
+            f"to {m05['cacheblend']['med']:.2f} / {m05['prophetkv']['med']:.2f} at p = 0.5 (CacheBlend / ProphetKV).",
+            norm)
+        meds = [_load(f"timing_0.5b_n1_p{p}_auto_normal.json")["summary"]["chunks"]["median_ms"] for p in PS]
+        self.assertEqual((f"{min(meds):.1f}", f"{max(meds):.1f}"), ("138.0", "139.2"))
+        self.assertIn(
+            f"median {min(meds):.1f}\u2013{max(meds):.1f} ms against mean {min(chunks):.1f}\u2013{max(chunks):.1f} ms "
+            "over the five runs.", norm)
+        self.assertEqual([f"{prior[p]['cacheblend']['r']:.2f}" for p in PR], ["1.68", "1.83", "3.79"])
+        self.assertEqual([f"{prior[p]['prophetkv']['r']:.2f}" for p in PR], ["1.82", "2.06", "5.31"])
+        self.assertEqual([f"{auto[p]['cacheblend']['r']:.2f}" for p in PR], ["1.67", "1.86", "4.01"])
+        self.assertEqual([f"{auto[p]['prophetkv']['r']:.2f}" for p in PR], ["1.82", "2.07", "5.10"])
+        self.assertIn("R* 1.68 / 1.82 at p = 0.1, 1.83 / 2.06 at p = 0.2 and 3.79 / 5.31 at p = 0.5.", norm)
+        for p in PR:
+            self.assertLess(abs(amp[p]["cacheblend"]["t"]), 1.0)
+            self.assertLess(abs(amp[p]["prophetkv"]["t"]), 1.0)
+            c, q = amp[p]["cacheblend"], amp[p]["prophetkv"]
+            tc, tq = sgn(c["t"]), sgn(q["t"])
+            piece = (f"{sg(c['diff'], 3)} \u00b1 {c['se']:.3f} (t {tc}) / {sg(q['diff'], 3)} \u00b1 "
+                     f"{q['se']:.3f} (t {tq})")
+            self.assertIn(piece, norm, p)
+        self.assertIn("all within one SE of zero.", norm)
+        q05, q1 = prd["0.05"], prd["0.1"]
+        t05c, t05p = sgn(q05["cacheblend"]["t"]), sgn(q05["prophetkv"]["t"])
+        self.assertIn(
+            f"at p = 0.05 default \u2212 cuDNN is {sg(q05['cacheblend']['diff'], 3)} \u00b1 {q05['cacheblend']['se']:.3f} "
+            f"(t {t05c}) / {sg(q05['prophetkv']['diff'], 3)} \u00b1 {q05['prophetkv']['se']:.3f} (t {t05p})", norm)
+        self.assertIn(
+            f"(cuDNN in auto) {sg(q1['cacheblend']['diff'], 3)} \u00b1 {q1['cacheblend']['se']:.3f} "
+            f"(t {q1['cacheblend']['t']:.2f}) / {sg(q1['prophetkv']['diff'], 3)} \u00b1 {q1['prophetkv']['se']:.3f} "
+            f"(t {q1['prophetkv']['t']:.2f}).", norm)
+
+        # headline
+        self.assertIn(
+            "Break-even query count R* of the 0.5B row-adaptive `auto` path at normal speed: the default kernel at "
+            "p = 0.02 lowers R* by 0.06\u20130.07 queries against the same night's forced-cuDNN session, as the "
+            "round-43 interleaved pair said, and the cuDNN points agree with the stored pre-switch cuDNN rows", norm)
+
+        # README sentence
+        self.assertIn(
+            "In break-even terms (`bench/rstar_auto.py`, `rstar_auto_0.5b.json`: R* = chunks / (full \u2212 mode) from "
+            "the summary means, SE by the delta method), the auto sweep's R* is 1.49 \u2192 1.57 \u2192 1.67 \u2192 "
+            "1.86 \u2192 4.01 (CacheBlend) and 1.59 \u2192 1.68 \u2192 1.82 \u2192 2.07 \u2192 5.10 (ProphetKV) across "
+            "p = 0.02 \u2192 0.5; at p = 0.02 the default kernel lowers R* by 0.06 \u00b1 0.02 / 0.07 \u00b1 0.02 "
+            "queries against the same night's forced-cuDNN session (the round-43 interleaved pair gave \u22120.061 / "
+            "\u22120.074), while at the cuDNN points p = 0.2 and 0.5 the same-p differences (+0.02 / +0.01 and +0.19 / "
+            "\u22120.02) are not resolved.", readme)
+
     def test_base_slope_match_findings(self):
         """The non-attention base at normal speed measured from the
         same-session breakdowns: base_slope.json recomputed from the stored

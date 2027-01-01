@@ -4170,6 +4170,98 @@ Reading:
   `default`); at R > 400 rows the default `auto` behaves as the `cudnn`
   run.
 
+**Break-even query count R* of the 0.5B row-adaptive `auto` path at normal
+speed: the default kernel at p = 0.02 lowers R* by 0.06–0.07 queries against
+the same night's forced-cuDNN session, as the round-43 interleaved pair
+said, and the cuDNN points agree with the stored pre-switch cuDNN rows**
+(`bench/rstar_auto.py`; `bench/results/rstar_auto_0.5b.json`; timing runs
+`bench/results/timing_0.5b_n1_p{0.02,0.05,0.1,0.2,0.5}_auto_normal.json`
+and `bench/results/timing_0.5b_n1_p{0.02,0.2,0.5}_cudnn_normal.json`;
+the cross-references read
+`bench/results/timing_0.5b_n1_p{0.1,0.2,0.5}.json` and
+`bench/results/timing_0.5b_n1_p{0.02,0.05,0.1}_{auto,default_attn}.json`;
+runs and commands as in the 0.5B auto section and the 0.5B/1.5B
+forced-cuDNN section above).  `R* = chunks / (full − mode)` from the stored
+summary `mean_ms` fields, as the R* tables above.  The auto runs are the
+same normal-speed session as the auto sweep (1 Jan 2027, 05:02:35–05:03:35,
+stored 1-minute load average 5.46–6.03 = loadavg[0], arrays to 6.63; full
+prefill 113.49–114.53 ms; chunk prefill 140.70–142.20 ms); the
+row-adaptive rule takes the default SDPA kernel at p = 0.02 (R = 165 rows)
+and p = 0.05 (R = 345) and cuDNN at 0.1, 0.2 and 0.5 (`cudnn_masked` null
+at the two default points, true at the other three).  Each R* SE is the
+delta-method SE from the per-sample standard errors of the three means
+(20 samples each, treated as independent: the chunk prefill and each mode
+are timed in separate loops of consecutive calls); the median-based R*
+uses the stored summary medians.
+
+| p | rows R | kernel | full ms | CacheBlend ms | ProphetKV ms | chunks ms | R* CacheBlend ± SE | R* ProphetKV ± SE | median-based R* CacheBlend / ProphetKV |
+|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.02 | 165 | default | 113.49 | 18.99 | 24.88 | 140.78 | 1.49 ± 0.02 | 1.59 ± 0.02 | 1.46 / 1.56 |
+| 0.05 | 345 | default | 113.65 | 23.88 | 30.07 | 140.70 | 1.57 ± 0.02 | 1.68 ± 0.02 | 1.54 / 1.65 |
+| 0.1 | 645 | cuDNN | 113.97 | 29.38 | 35.97 | 141.65 | 1.67 ± 0.02 | 1.82 ± 0.02 | 1.64 / 1.78 |
+| 0.2 | 1,246 | cuDNN | 114.37 | 38.04 | 45.80 | 142.20 | 1.86 ± 0.02 | 2.07 ± 0.04 | 1.80 / 1.98 |
+| 0.5 | 3,047 | cuDNN | 114.53 | 79.18 | 86.70 | 141.90 | 4.01 ± 0.16 | 5.10 ± 0.27 | 3.67 / 4.45 |
+
+Same-p differences against the same night's forced-cuDNN session (03:57–03:58;
+`timing_0.5b_n1_p{0.02,0.2,0.5}_cudnn_normal.json`, cuDNN at every p;
+queries):
+
+| p | auto kernel / cuDNN | R* CacheBlend auto | cuDNN | auto − cuDNN | R* ProphetKV auto | cuDNN | auto − cuDNN |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 0.02 | default / cuDNN | 1.49 | 1.55 | −0.06 ± 0.02 (t −2.64) | 1.59 | 1.66 | −0.07 ± 0.02 (t −2.95) |
+| 0.2 | cuDNN / cuDNN | 1.86 | 1.84 | +0.02 ± 0.03 (t 0.68) | 2.07 | 2.07 | +0.01 ± 0.05 (t 0.12) |
+| 0.5 | cuDNN / cuDNN | 4.01 | 3.82 | +0.19 ± 0.23 (t 0.85) | 5.10 | 5.11 | −0.02 ± 0.40 (t −0.04) |
+
+Reading:
+
+* At p = 0.02 the auto run takes the default kernel and the forced-cuDNN
+  run takes cuDNN: R* is lower under auto by 0.060 ± 0.023 queries for
+  CacheBlend (1.55 → 1.49; −3.9 %) and 0.073 ± 0.025 for ProphetKV
+  (1.66 → 1.59; −4.4 %), 2.64 and 2.95 SE.  The round-43 same-session pair
+  (`--masked-attention default` against `auto` before the switch = cuDNN)
+  gave −0.061 ± 0.023 (t −2.62) / −0.074 ± 0.025 (t −2.95) at p = 0.02:
+  the switch's break-even gain replicates at normal speed on the current
+  engine.  This comparison is between sessions (03:57 against 05:02), so
+  it carries the session drift; it agrees with the same-session pair to
+  0.002 queries.
+* At p = 0.2 and p = 0.5 both sessions run cuDNN: the same-p differences
+  are +0.023 ± 0.033 (t 0.68) / +0.006 ± 0.050 (t 0.12) and +0.194 ± 0.229
+  (t 0.85) / −0.016 ± 0.401 (t −0.04) — not resolved.  At p = 0.5 the
+  denominator full − mode is small (35.35 ms CacheBlend, 27.83 ms
+  ProphetKV) and the mode samples are spread (sd 5.93 / 6.05 ms over 20
+  calls), so the SEs are 0.16 / 0.27; a +2.23 ms CacheBlend time in the
+  auto session (79.18 against 76.95) moves the point estimate by +0.19.
+* Across p the auto R* is 1.49 → 1.57 → 1.67 → 1.86 → 4.01 (CacheBlend)
+  and 1.59 → 1.68 → 1.82 → 2.07 → 5.10 (ProphetKV): one chunk prefill
+  (about 141 ms) is paid back within two queries up to p = 0.2 and within
+  4–5 queries at p = 0.5.
+* Median-based R* (the medians of the three times instead of the means)
+  is lower at every p: 1.46 / 1.56 at p = 0.02, rising to 3.67 / 4.45 at
+  p = 0.5 (CacheBlend / ProphetKV).  The chunk-prefill samples have a right
+  tail: median 138.0–139.2 ms against mean 140.7–142.2 ms over the five
+  runs.  No SE is given for the median-based values.
+* Against the stored pre-switch cuDNN p-sweep rows
+  (`timing_0.5b_n1_p{p}.json`, timed with cuDNN before the row-adaptive
+  switch, another normal-speed session): R* 1.68 / 1.82 at p = 0.1,
+  1.83 / 2.06 at p = 0.2 and 3.79 / 5.31 at p = 0.5.  The auto session,
+  which runs the same cuDNN kernel at these p, gives 1.67 / 1.82, 1.86 /
+  2.07 and 4.01 / 5.10: the differences (auto minus stored) are
+  −0.001 ± 0.025 (t −0.05) / −0.004 ± 0.027 (t −0.15), +0.029 ± 0.034
+  (t 0.85) / +0.010 ± 0.051 (t 0.20) and +0.224 ± 0.228 (t 0.98) /
+  −0.212 ± 0.419 (t −0.51) — all within one SE of zero.
+* Round-43 same-session pairs at the other two p: at p = 0.05 default −
+  cuDNN is −0.002 ± 0.051 (t −0.05) / −0.005 ± 0.057 (t −0.10), inside the
+  switch's region where the auto sweep also takes the default kernel (no
+  forced-cuDNN comparator at p = 0.05 in the 05:02 session); at p = 0.1
+  (cuDNN in auto) +0.056 ± 0.059 (t 0.96) / +0.055 ± 0.074 (t 0.74).
+  Neither is resolved.
+* Limits: one session (05:02:35–05:03:35, forward p order, one example,
+  n = 1, 20 repeats after 2 warm-ups, one run per p); the cuDNN comparator
+  is from a separate session about an hour earlier (03:57–03:58); the SEs
+  are within-run only (no run-to-run or drift term: the chunk-prefill mean
+  moved 140.70–142.20 ms over the five runs); the median-based R* has no
+  SE; same HF reference engine, not a serving stack.
+
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
 `--store-indices`; `bench/overlap.py`): mean Jaccard 0.266, mean containment
