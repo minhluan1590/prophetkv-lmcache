@@ -578,6 +578,18 @@ inside a live vLLM/LMCache process — there is no runnable vLLM + LMCache blend
 stack on the development machine (see `DESIGN.md` §6 and `docs/FINDINGS.md`
 §3). The HF engine in `prophetkv/` is where the algorithm itself is evaluated.
 
+**Production target — Muse-Glimmer-1.5-30B.** The engine runs the model's
+hybrid block shape (39 sliding-window layers, window 2048, and 13 global
+layers; Muse-Glimmer-style norms, QK-norm, query pre-scale, output gate)
+on the `tests/glimmer_tiny.py` replica (FINDINGS §7).
+`bench/glimmer_geometry.py` (`bench/results/glimmer_geometry.json`, from the
+stored config `bench/results/glimmer_1_5_config.json`) computes the layout's
+cost: at C = 6,005 the hybrid KV cache is 13,466.07 values per token
+(50.6 % of the same 52 layers all full-attention) and the Stage I query pass
+(Q = 45) touches 7,120,620 pairs (50.5 % of all-full); by the engine's window
+mask, sliding-layer alpha is exactly zero on the 3,958 old columns outside
+the window, so the 13 global layers alone vote there.
+
 ## Conventions and decisions
 
 Every point the paper leaves open is listed in `docs/DECISIONS.md`:

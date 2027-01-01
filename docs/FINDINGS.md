@@ -5316,3 +5316,87 @@ citations below were spot-checked against the files (1 Jan 2027).
   groups with different block-table lengths, the min-slot bound); the Stage I
   cost on a GPU; selection quality on Muse-Glimmer; the GQA 32 / 2 head
   mapping in a live engine.
+
+## 7. Production track P2: Muse-Glimmer-1.5-30B geometry and cost (CPU probe, 1 Jan 2027)
+
+**Muse-Glimmer-1.5-30B geometry and cost (P2, CPU probe)**. The input is the
+public `config.json` of `meta-models/Muse-Glimmer-1.5-30B` (fetched 1 Jan
+2027, 5,179 bytes, sha256
+`31b40c168a3f00c9ad4c4c480733b3329a11223fdd50b95d286350b3098cb30e`), stored
+as `bench/results/glimmer_1_5_config.json`; `bench/glimmer_geometry.py --out bench/results/glimmer_geometry.json`
+computes the tables below with integer arithmetic on that config and runs one
+tiny-replica check — no weights, no GPU. The text model is a hybrid: 52
+layers with `layer_types` repeating [sliding, sliding, sliding, full] — 39
+sliding-window layers (window `W = 2048`, the engine's mask `col > row - W`)
+and 13 global layers (indices 3, 7, 11, …, 51); 32 query heads, 2 KV heads,
+head_dim 128 (q_dim 4096 inside a 6,656-wide hidden state), bfloat16,
+max_position_embeddings 1,048,576. The 13 global layers are also the NoPE
+layers (`layer_rope_theta` 0 there, 500000 on the 39 sliding layers); the
+engine does not model per-layer rope theta yet (P1c).
+
+**KV cache.** Per layer per token a KV head holds K and V of `head_dim`:
+2 x 2 x 128 = 512 values (1,024 bytes in bfloat16, 512 in fp8). A global
+layer keeps all C tokens; a sliding layer keeps at most `W = 2048` of them.
+The all-full column is the same 52 layers without windows — 26,624 values
+(53,248 bytes) per token. The Stage I column is `Q = 45` query rows at
+positions C..C+44: a full layer has `Q*C + Q(Q+1)/2` pairs; a sliding
+layer's row i sees the `W - 1 - i` context columns inside its window plus
+the query triangle, so once `C >= W - 1` its count is `Q*W` = 92,160 pairs
+whatever C is.
+
+| C | hybrid KV values per token | bfloat16 bytes per token | % of all-full | Stage I pairs, % of all-full |
+|---:|---:|---:|---:|---:|
+| 512 | 26,624 | 53,248 | 100.0 % | 100.0 % |
+| 2,048 | 26,624 | 53,248 | 100.0 % | 99.2 % |
+| 4,096 | 16,640 | 33,280 | 62.5 % | 62.3 % |
+| 6,005 | 13,466.07 | 26,932.14 | 50.6 % | 50.5 % |
+| 8,192 | 11,648 | 23,296 | 43.8 % | 43.7 % |
+| 32,768 | 7,904 | 15,808 | 29.7 % | 29.7 % |
+| 131,072 | 6,968 | 13,936 | 26.2 % | 26.2 % |
+| 1,048,576 | 6,695 | 13,390 | 25.1 % | 25.1 % |
+
+At C = 6,005 the hybrid cache is 80,863,744 values (13 global layers
+39,969,280 + 39 sliding layers 40,894,464) against 159,877,120 all-full.
+The Stage I totals at C = 6,005 are 271,260 pairs in a full layer and
+92,160 (34.0 % of a full layer) in a sliding layer — 7,120,620 pairs over
+the 52 layers (mean 136,935 per layer) against 14,105,520 all-full. Both
+hybrid shares fall toward 25 % as C grows: the sliding layers' cache is
+bounded by the window and their Stage I pair count is constant, while the
+13 global layers keep every token and every query row.
+
+**Alpha layer composition** (C = 6,005, Q = 45). The fused score is the
+uniform mean over the 52 layers. A sliding layer's alpha is exactly 0 on
+every column outside the window of every query row; the earliest row (i = 0)
+has the widest window (`t >= C - (W - 1)`), so the 3,958 old columns
+(`t < C - 2,047`) receive votes from the 13 global layers only — layer
+weight 0.25 with sliding 0.0 — while the 2,047 in-window columns (34.1 % of
+the context) can receive all 52 layer votes (global 0.25, sliding 0.75).
+The per-row old-column count runs from 3,958 (row 0) to 4,002 (row 44).
+The top-p set has size `floor(p*C)`: 120 / 300 / 600 / 1,201 / 3,002 /
+6,005 at p = 0.02 / 0.05 / 0.1 / 0.2 / 0.5 / 1.0. Only the 2,047 in-window
+columns can receive sliding-layer votes, so for p <= 0.2 the set can fit
+inside the window (0 old columns required), whereas at p = 0.5 at least 955
+of the 3,002 tokens are old columns whatever alpha is (3,958 at p = 1.0).
+With the 39 sliding layers zeroed the fused alpha equals the hybrid one on
+the 3,958 old columns and is smaller on the 2,047 in-window columns: adding
+the sliding layers back can only raise in-window columns. On the tiny
+Muse-Glimmer replica ([sliding, sliding, sliding, full], window 4, C = 16,
+Q = 5, seed 0) the identities hold on the engine's numbers: sliding-layer
+alpha on the 13 old columns is at most 0.0 (exactly zero), the fused alpha
+there equals `alpha_full / 4` bit for bit (`torch.equal`, and equals the
+fused score with the sliding layers zeroed), and the in-window excess over
+the zeroed score is positive on every in-window column (min 0.0604).
+
+What it means for ProphetKV on Glimmer (P3/P4 design inputs, not a
+measurement on the real model): a sliding layer's Stage I needs only the
+last `W` positions, so the 13 global layers carry the growing share of the
+Stage I cost at long context (their pair share is 49.5 % at C = 6,005 and
+84.2 % at 32,768, from the same rows). The fused score is decided by the 13
+global layers on the old columns (65.9 % of the context at C = 6,005,
+99.8 % at 1,048,576) and by all 52 layers on the most recent 2,047 tokens
+only. The halved KV cache at 6k context (50.6 %) and the 25.1 % floor at
+1M are properties of the model's hybrid layout that a serving engine's
+hybrid KV manager exploits; they are the budget ProphetKV's cached context
+sits in, not a saving ProphetKV adds. Whether the sliding-window layers'
+75 % weight share on the newest tokens helps or hurts selection quality on
+the trained weights is unknown until P4.

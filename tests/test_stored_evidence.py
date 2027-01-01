@@ -3301,7 +3301,8 @@ class TestStoredEvidence(unittest.TestCase):
         # normal_kernel_pairs reads stored JSONs, stage1_opcount and
         # stage1_gqa_fold count aten ops on a CPU tiny model): parsed, but
         # they take no model flags
-        offline_cmds = {"normal_kernel_pairs", "stage1_opcount", "stage1_gqa_fold"}
+        offline_cmds = {"normal_kernel_pairs", "stage1_opcount", "stage1_gqa_fold",
+                        "glimmer_geometry"}
         cmds = [seg for seg in re.findall(r"`([^`]+)`", text)
                 if re.match(r"^bench/[A-Za-z0-9_]+\.py \S", seg)]
         self.assertGreaterEqual(len(cmds), 16)
