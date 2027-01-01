@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `12beaa4` docs: base_slope section — the per-repeat sample-sum difference reaches 0.02 ms, not 0.01
+- `d07befb` docs: test count 615
+- `206b9ad` bench: base_slope — the non-attention base measured from the normal-speed same-session breakdowns
+- `8d6dcba` docs: refresh CHANGELOG snapshot (519 commits, through 71d0690)
 - `71d0690` docs: test count 606
 - `e92133e` bench: fold the round-63 fresh-eyes review
 - `cba86d1` bench: slope_auto report and FINDINGS section for the 0.5B row-adaptive sweep
