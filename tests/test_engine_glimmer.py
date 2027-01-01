@@ -91,9 +91,13 @@ class GlimmerBlockTest(unittest.TestCase):
             out = self.model(input_ids=ids_all.unsqueeze(0), use_cache=True,
                              logits_to_keep=1)
         legacy = out.past_key_values.to_legacy_cache()
+        # Layer 0 is bit-exact (same inputs, same ops); each later layer adds
+        # float32 rounding through the manual forward, up to 3.3e-6 at layer 3
+        # with torch 2.16.0 CPU (1.9e-6 with 2.12.1), so 1e-6 is below the
+        # noise floor of the comparison itself.
         for l in range(4):
-            self.assertTrue(torch.allclose(ks[l], legacy[l][0][0], atol=1e-6))
-            self.assertTrue(torch.allclose(vs[l], legacy[l][1][0], atol=1e-6))
+            self.assertTrue(torch.allclose(ks[l], legacy[l][0][0], atol=1e-5))
+            self.assertTrue(torch.allclose(vs[l], legacy[l][1][0], atol=1e-5))
 
     def test_full_returns_full_length_kv_for_every_layer(self):
         ids_all = torch.cat([self.ctx_ids, self.query_ids])
