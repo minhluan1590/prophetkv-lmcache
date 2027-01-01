@@ -7,6 +7,11 @@ listed yet.
 
 ## 2027-01-01
 
+- `d4facac` docs: test count 656; suite 60.8 s at load 8.7 (182.4 s at load 26 in round 70)
+- `cd8ff5b` engine+docs: fold round-70 review nits — comment says 'may be' op-count bound; CONTRIBUTING suite range
+- `d739b00` bench: GQA-fold real-shape check — not bit-exact at C = 6,005 except the bf16 path
+- `934cd2b` docs: CHANGELOG — list b5a453b, the previous refresh commit, to keep the chain
+- `6852dff` docs: refresh CHANGELOG snapshot (549 commits, through 2f5c658)
 - `2f5c658` docs: test count 653; suite time range 10–180 s (182 s at load 26)
 - `db93715` bench: GQA-fold Stage I probe — op count and CPU bit-exactness
 - `b5a453b` docs: refresh CHANGELOG snapshot (546 commits, through d9dafe7)
