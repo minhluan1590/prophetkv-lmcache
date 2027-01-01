@@ -77,8 +77,14 @@ weightless RMSNorm on the token embeddings (`model.embed_norm`).  The engine
 recognises the style from those module attributes; `tests/test_engine_glimmer.py`
 checks `prophetkv(p=1) == full`, `prophetkv(p=0) == naive`, single-chunk
 `naive == full`, the sliding-window alpha and `cacheblend(1.0) == full` on a
-[sliding, sliding, sliding, full] tiny model.  Not in the replica: the
-per-layer `layer_rope_theta` (iRoPE NoPE layers) and the packed qkv gate.
+[sliding, sliding, sliding, full] tiny model.  Per-layer RoPE (iRoPE, round
+77): `config.layer_rope_theta` lists one theta per layer; a zero entry is a
+NoPE layer that skips RoPE (vLLM: `use_rope = bool(layer_rope_theta[idx])`),
+a nonzero entry must equal the shared table's theta (`rope_theta` or
+`rope_parameters["rope_theta"]`) — a different per-layer theta is refused;
+`chunk_kv` un-rotates and `assemble_context` re-rotates only the RoPE
+layers; `GlimmerNoRopeTest` checks the invariants with the full layer NoPE.
+Not in the replica: the packed qkv gate.
 
 Known limits (not supported today): a config whose `layer_types` is not a
 non-empty list of strings, names a layer type other than `full_attention` /
@@ -88,8 +94,9 @@ norms (`pre_feedforward_layernorm` / `post_feedforward_layernorm`) that is
 not a Muse-Glimmer-style block (no `self_attn.qk_norm` / `output_gate_proj` /
 `scale_query_by`; Gemma2 / Gemma3 attention soft-capping is not implemented);
 MLA (multi-head latent attention); models whose rotary embedding is not
-`model.model.rotary_emb` (e.g. mRoPE variants, or a per-layer rotary
-embedding as in iRoPE).
+`model.model.rotary_emb` (e.g. mRoPE variants, or per-layer rotary modules
+with distinct tables; `config.layer_rope_theta` covers only 0 = NoPE or the
+shared table's theta).
 
 ## Adding a dataset
 

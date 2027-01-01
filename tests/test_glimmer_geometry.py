@@ -224,8 +224,10 @@ class TestFindingsSection(unittest.TestCase):
             f"{g['hidden_size']:,}-wide hidden state), {g['dtype']}, max_position_embeddings "
             f"{g['max_position_embeddings']:,}.", text)
         self.assertIn("The 13 global layers are also the NoPE layers (`layer_rope_theta` 0 "
-                      "there, 500000 on the 39 sliding layers); the engine does not model "
-                      "per-layer rope theta yet (P1c).", text)
+                      "there, 500000 on the 39 sliding layers); the engine and the tiny "
+                      "replica model this per-layer RoPE flag (round 77, P1c: a zero entry "
+                      "is a NoPE layer, a nonzero entry must equal the shared rotary table's "
+                      "theta).", text)
         self.assertEqual(g["nope_layer_indices"], g["full_layer_indices"])
         self.assertIn(
             f"2 x {g['num_key_value_heads']} x {g['head_dim']} = "

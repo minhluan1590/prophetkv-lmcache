@@ -5332,7 +5332,9 @@ and 13 global layers (indices 3, 7, 11, …, 51); 32 query heads, 2 KV heads,
 head_dim 128 (q_dim 4096 inside a 6,656-wide hidden state), bfloat16,
 max_position_embeddings 1,048,576. The 13 global layers are also the NoPE
 layers (`layer_rope_theta` 0 there, 500000 on the 39 sliding layers); the
-engine does not model per-layer rope theta yet (P1c).
+engine and the tiny replica model this per-layer RoPE flag (round 77, P1c:
+a zero entry is a NoPE layer, a nonzero entry must equal the shared rotary
+table's theta).
 
 **KV cache.** Per layer per token a KV head holds K and V of `head_dim`:
 2 x 2 x 128 = 512 values (1,024 bytes in bfloat16, 512 in fp8). A global
