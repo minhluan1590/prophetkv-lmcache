@@ -5262,7 +5262,7 @@ citations below were spot-checked against the files (1 Jan 2027).
   are fetched and locked without a window trim.  The segmented-prefix path is
   forced off when any prefix group is windowed (`blend/lookup.py:569-579`).
   Retrieve bounds the scatter slots by the smallest group (under HMA the
-  sliding group has fewer blocks; `blend/retrieve.py:993-999`).
+  sliding group has fewer blocks; `blend/retrieve.py:996-999`).
 * **The connector-private aux group** is a page pool declared by registering
   a KV tensor named `cb.aux_pool.<tokens_per_block>`
   (`lmcache/integration/vllm/kv_cache_groups.py:425-467`); its kind is derived

@@ -150,7 +150,7 @@ the per-token selection happens in the worker.
   positions, §8). Pure torch, standalone (no `prophetkv` or LMCache
   import; `finalize()` inlines the top-p rule). One instance per request;
   `reset()` clears the accumulation to reuse the object. Tested
-  (`tests/test_lmcache_selection.py`, 20 tests: GQA/MQA head mapping, layer
+  (`tests/test_lmcache_selection.py`, 21 tests: GQA/MQA head mapping, layer
   mean, top-p edges, empty context, reset, sliding windows and query
   positions against a row-by-row reference and against the engine).
 * `../../tests/test_lmcache_selection.py` — unit tests, incl. equivalence of
@@ -171,9 +171,10 @@ the per-token selection happens in the worker.
   (Stage I `update` per layer, then `T_p ∪ query_rows` at the check layer,
   same scatter / `update_from_top_indices`).
 * `prophetkv_blend_layout.py` — hybrid layout facts for the MP blend path
-  (§9): attention object groups, prefix lock windows, blend prefetch
-  windows, scatter bound.  Pure Python (no torch / LMCache import).  Tested
-  in `tests/test_lmcache_blend_layout.py` (8 tests).
+  (§9): attention object groups, prefix lock windows (clamped to the key's
+  chunk range), blend prefetch windows, segmented-prefix gate, scatter
+  bound.  Pure Python (no torch / LMCache import).  Tested in
+  `tests/test_lmcache_blend_layout.py` (10 tests).
 
 ## 6. What is *not* done here
 
@@ -256,9 +257,9 @@ above; FINDINGS §6.2 records why a connector alone cannot express Stage II.
 
 `prophetkv_blend_layout.py` turns a hybrid config into the attention object
 groups and the rules that bound a blend request, following `ref/lmcache`
-(`kv_layer_groups.py`, `modules/lookup.py:213-232`, `blend/lookup.py:222-232`
-and `569-579`, `blend/retrieve.py:993-998`; 8 tests in
-`tests/test_lmcache_blend_layout.py`):
+(`kv_layer_groups.py`, `modules/lookup.py:208-209, 217-231`,
+`blend/lookup.py:222-232` and `569-579`, `blend/retrieve.py:996-999` and
+`1002-1009`; 10 tests in `tests/test_lmcache_blend_layout.py`):
 
 * **Groups.** Muse-Glimmer-1.5-30B ([sliding, sliding, sliding, full] x 13,
   window 2048): two attention object groups in object-group order — gid 0
@@ -266,18 +267,24 @@ and `569-579`, `blend/retrieve.py:993-998`; 8 tests in
   chunk 256, 4 at 512, 1 at 2048) and gid 1 full (13 layers: 3, 7, ..., 51;
   `num_chunks_in_sw` = -1).  Object groups bucket by the window in chunks
   (ceil(2048 / chunk)), which is what the server sees.
-* **Prefix lock range.** For a prefix hit of H chunks the full group locks
-  `[0, H)`; the sliding group locks only its trailing window
-  `[max(0, H - 8), H)` at chunk 256 — a 20-chunk hit (5,120 tokens) locks
-  chunks 12..19 of the sliding group and 0..19 of the full group.
+* **Prefix lock range.** For a prefix hit of H chunks over a key that starts
+  at chunk 0 the full group locks `[0, H)`; the sliding group locks only its
+  trailing window `[max(0, H - 8), H)` at chunk 256 — a 20-chunk hit (5,120
+  tokens) locks chunks 12..19 of the sliding group and 0..19 of the full
+  group.  The server clamps both to the key's own chunk range
+  `[start_chunk, end_chunk)` (`start_chunk = key.start // chunk_size`), and
+  with `hit_chunks < 0` (its "no hit boundary" branch) full groups lock the
+  whole key range while windowed groups are skipped.
 * **Blend prefetch.** Every blend prefetch row is forced to
   `FULL_ATTENTION_WINDOW_CHUNKS = -1`: the blend leg fetches whole matched
   chunks of the sliding group with no window trim.
 * **Segmented prefix** is forced off (a prefix group is windowed).
 * **Scatter bound.** A retrieve may scatter only up to
-  `min(blocks * block_size)` over the request's block tables — under HMA the
-  sliding group's table is the smaller one (10 blocks x 16 against 4 blocks
-  x 16 gives 64 slots); a match whose `cur_ed` exceeds it is a RuntimeError.
+  `min(blocks * block_size)` over the request's block tables — one per
+  staged kernel group of the blend read set (`blend/retrieve.py:878-891`),
+  not necessarily one per object group; under HMA the sliding group's table
+  is the smaller one (10 blocks x 16 against 4 blocks x 16 gives 64 slots);
+  a match whose `cur_ed` exceeds it is a RuntimeError.
 
 These are the numbers a connector for Glimmer must satisfy.  What they do
 not settle is whether vLLM's scheduler allocates a request that needs a

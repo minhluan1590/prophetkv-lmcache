@@ -15,6 +15,7 @@ from bench.glimmer_geometry import (
     CONTEXTS,
     QUERY_LEN,
     TOP_P,
+    _pattern,
     alpha_composition,
     build,
     geometry,
@@ -165,7 +166,18 @@ class TestGlimmerCosts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must be positive"):
             stage1_pair_counts(0, 45, 2048)
         with self.assertRaisesRegex(ValueError, "must be positive"):
+            stage1_pair_counts(10, 0, 2048)
+        with self.assertRaisesRegex(ValueError, "must be positive"):
+            stage1_pair_counts(10, 45, 0)
+        with self.assertRaisesRegex(ValueError, "must be positive"):
             stage1_row(-5, self.geom)
+        # _pattern keeps an unknown layer type's full name (never a KeyError)
+        self.assertEqual(_pattern(["window_attention", "full_attention"]),
+                         "window_attention,F")
+        self.assertEqual(_pattern(["sliding_attention"] * 3 + ["full_attention"]),
+                         "S,S,S,F")
+        self.assertEqual(_pattern(["sliding_attention"] * 3 + ["full_attention"] + ["sliding_attention"] * 3 + ["full_attention"]),
+                         "S,S,S,F x2")
 
     def test_alpha_composition(self):
         a = alpha_composition(ALPHA_CONTEXT, self.geom)

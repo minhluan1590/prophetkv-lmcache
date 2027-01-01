@@ -73,6 +73,34 @@ class TestObjectGroups(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "full_attention and sliding_attention"):
             attention_object_groups(["sliding_attention", "window_attention"], 4, 256)
 
+    def test_group_order_and_pure_python(self):
+        # order is by first layer index: a full layer at index 0 makes the
+        # full group gid 0; a non-multiple window rounds up (ceil)
+        g = attention_object_groups(
+            ["full_attention", "sliding_attention", "sliding_attention"], 4, 256)
+        self.assertEqual([(x["gid"], x["num_chunks_in_sw"], x["layer_ids"]) for x in g],
+                         [(0, -1, [0]), (1, 1, [1, 2])])
+        self.assertEqual(window_chunks(2049, 256), 9)
+        self.assertEqual(window_chunks(2048, 255), 9)
+        # the module is pure Python: it imports from a bare interpreter
+        import pathlib
+        import subprocess
+        import sys
+
+        path = pathlib.Path(__file__).resolve().parents[1] / "integration" / "lmcache" / "prophetkv_blend_layout.py"
+        code = (
+            "import importlib.util as u\n"
+            f"s = u.spec_from_file_location('pkvl', r'{path}')\n"
+            "m = u.module_from_spec(s); s.loader.exec_module(m)\n"
+            "g = m.attention_object_groups(['sliding_attention'] * 3 + ['full_attention'], 2048, 256)\n"
+            "print(m.window_chunks(2048, 256), g[0]['num_chunks_in_sw'], g[1]['num_chunks_in_sw'],\n"
+            "      m.prefix_lock_windows(g, 20))\n"
+        )
+        r = subprocess.run([sys.executable, "-I", "-c", code], cwd="/",
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-500:])
+        self.assertEqual(r.stdout.strip(), "8 8 -1 [(12, 20), (0, 20)]")
+
 
 class TestBlendRules(unittest.TestCase):
     @classmethod
@@ -89,8 +117,40 @@ class TestBlendRules(unittest.TestCase):
         self.assertEqual(prefix_lock_windows(self.groups, 0), [None, None])
         full_only = attention_object_groups(["full_attention"] * 4, None, 256)
         self.assertEqual(prefix_lock_windows(full_only, 20), [(0, 20)])
-        with self.assertRaisesRegex(ValueError, "non-negative integer"):
+        with self.assertRaisesRegex(ValueError, "end_chunk is required"):
             prefix_lock_windows(self.groups, -1)
+        for bad in (True, 2.5, "3"):
+            with self.assertRaisesRegex(ValueError, "hit_chunks must be an integer"):
+                prefix_lock_windows(self.groups, bad)
+
+    def test_prefix_lock_windows_key_range(self):
+        # lookup.py:208-209, 227-229: both bounds are clamped to the key's
+        # own chunk range [start_chunk, end_chunk)
+        self.assertEqual(prefix_lock_windows(self.groups, 20, start_chunk=15),
+                         [(15, 20), (15, 20)])
+        self.assertEqual(prefix_lock_windows(self.groups, 20, 15, 18),
+                         [(15, 18), (15, 18)])
+        self.assertEqual(prefix_lock_windows(self.groups, 20, 0, 18),
+                         [(12, 18), (0, 18)])
+        # the windowed range starts past the key's end -> nothing locked
+        self.assertEqual(prefix_lock_windows(self.groups, 20, 0, 10),
+                         [None, (0, 10)])
+        # an empty key range locks nothing
+        self.assertEqual(prefix_lock_windows(self.groups, 20, 15, 15), [None, None])
+        # hit_chunks < 0 (the server's no-boundary branch, lookup.py:220-223):
+        # full groups lock the whole key range, windowed groups are skipped
+        self.assertEqual(prefix_lock_windows(self.groups, -1, 10, 14),
+                         [None, (10, 14)])
+        self.assertEqual(prefix_lock_windows(self.groups, -5, 0, 5),
+                         [None, (0, 5)])
+        with self.assertRaisesRegex(ValueError, "start_chunk must be a non-negative"):
+            prefix_lock_windows(self.groups, 20, -1)
+        with self.assertRaisesRegex(ValueError, "start_chunk must be a non-negative"):
+            prefix_lock_windows(self.groups, 20, True)
+        with self.assertRaisesRegex(ValueError, "end_chunk must be an integer"):
+            prefix_lock_windows(self.groups, 20, 5, 4)
+        with self.assertRaisesRegex(ValueError, "end_chunk must be an integer"):
+            prefix_lock_windows(self.groups, -1, 0, 2.5)
 
     def test_blend_prefetch_forced_full_window(self):
         self.assertEqual(blend_prefetch_windows(self.groups), [-1, -1])

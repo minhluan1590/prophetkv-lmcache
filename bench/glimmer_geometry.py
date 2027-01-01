@@ -99,12 +99,13 @@ def load_config(config_path=CONFIG_PATH):
 
 def _pattern(layer_types):
     """Short form of the layer pattern: its smallest repeating cycle, e.g.
-    ``S,S,S,F x13`` (S = sliding_attention, F = full_attention)."""
+    ``S,S,S,F x13`` (S = sliding_attention, F = full_attention).  Any other
+    layer type keeps its full name."""
     short = {"sliding_attention": "S", "full_attention": "F"}
     n = len(layer_types)
     for period in range(1, n + 1):
         if n % period == 0 and all(layer_types[i] == layer_types[i % period] for i in range(n)):
-            block = ",".join(short[t] for t in layer_types[:period])
+            block = ",".join(short.get(t, t) for t in layer_types[:period])
             return block if period == n else f"{block} x{n // period}"
     return ",".join(short.get(t, t) for t in layer_types)
 

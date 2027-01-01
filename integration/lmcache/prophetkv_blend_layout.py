@@ -12,22 +12,34 @@ Sources (vendored snapshot ``ref/lmcache``):
   layer's sliding window ``sw_size_tokens`` becomes ``sw_size_chunks =
   ceil(sw_size_tokens / chunk_tokens)``; full attention is ``-1``.  Layers
   with the same bucket ``(extra_object_group_tag, recurrent_state,
-  sw_size_chunks)`` share one object group, so two sliding windows that
-  round to the same number of chunks are one group.  Object groups are
-  ordered by their first kernel group index (regular groups before extras).
-* **Prefix lock range** — ``lmcache/v1/multiprocess/modules/lookup.py:213-232``:
-  for a hit of ``hit_chunks`` chunks the full-attention group locks chunks
-  ``[0, hit_chunks)``; a windowed group locks only its trailing
-  ``num_chunks_in_sw`` chunks, ``[max(0, hit_chunks - window), hit_chunks)``.
+  sw_size_chunks)`` share one object group, so in general two sliding
+  windows that round to the same number of chunks are one group (this API
+  takes a single ``sliding_window``, so each bucket holds one token window).
+  Object groups are ordered by their first kernel group index (regular
+  groups before extras).
+* **Prefix lock range** — ``lmcache/v1/multiprocess/modules/lookup.py:208-209,
+  217-231``: the key covers chunks ``[start_chunk, end_chunk)`` with
+  ``start_chunk = key.start // chunk_size`` and ``end_chunk = start_chunk +
+  len(chunk_hashes)``.  For a hit boundary of ``hit_chunks`` chunks the
+  full-attention group locks ``[0, hit_chunks)`` clamped to the key range,
+  and a windowed group locks its trailing ``num_chunks_in_sw`` chunks,
+  ``[max(0, hit_chunks - window), hit_chunks)`` clamped the same way
+  (``lo = max(lo, start_chunk)``, ``hi = min(hit_chunks, end_chunk)``).  With
+  ``hit_chunks < 0`` (the server's "no hit boundary" branch) the full groups
+  lock the whole key range ``[start_chunk, end_chunk)`` and the windowed
+  groups are skipped.
 * **Blend prefetch** — ``lmcache/v1/multiprocess/modules/blend/lookup.py:222-232``:
   every blend prefetch row is forced to ``FULL_ATTENTION_WINDOW_CHUNKS =
   -1`` (whole matched chunks, no window trim).
 * **Segmented prefix** — ``blend/lookup.py:569-579``: forced off when any
   prefix group is windowed.
-* **Scatter bound** — ``blend/retrieve.py:993-998``: the scatter slots are
-  bounded by the smallest group, ``min(blocks * block_size)`` over the
-  request's block tables (under HMA the sliding group has fewer blocks); a
-  match with ``cur_ed > n_slots`` is a RuntimeError.
+* **Scatter bound** — ``blend/retrieve.py:996-999``: the scatter slots are
+  bounded by the smallest table, ``min(blocks * block_size)`` over the
+  request's block tables; a match with ``cur_ed > num_slots`` is a
+  RuntimeError (1002-1009).  The tables are one per staged kernel group of
+  the blend read set (``blend/retrieve.py:878-891``), which is not
+  necessarily one per object group; under HMA the sliding group has fewer
+  blocks.
 
 Model conventions: context columns are ``0..C-1``; each layer's window is
 ``config.sliding_window`` for a ``sliding_attention`` layer (a row at
@@ -51,7 +63,6 @@ __all__ = [
 ]
 
 FULL_ATTENTION_WINDOW_CHUNKS = -1
-_LAYER_TYPES = ("full_attention", "sliding_attention")
 
 
 def _is_int(x) -> bool:
@@ -85,9 +96,10 @@ def attention_object_groups(
     layer needs a positive integer window.  Layers are bucketed by their
     chunk window (``-1`` for full attention) and ordered by their first
     layer index.  Each group is a dict: ``gid``, ``kind`` (``"attention"``),
-    ``num_chunks_in_sw`` (``-1`` = full attention), ``sw_size_tokens`` (the
-    sorted distinct token windows in the bucket; ``[-1]`` for full),
-    ``layer_ids`` and ``n_layers``.
+    ``num_chunks_in_sw`` (``-1`` = full attention), ``sw_size_tokens``
+    (``[sliding_window]``, or ``[-1]`` for a full-attention bucket; one token
+    window per bucket because the window is a single scalar), ``layer_ids``
+    and ``n_layers``.
     """
     if (not isinstance(layer_types, (list, tuple)) or not layer_types
             or not all(isinstance(t, str) for t in layer_types)):
@@ -128,28 +140,60 @@ def attention_object_groups(
     ]
 
 
-def prefix_lock_windows(groups: Sequence[dict], hit_chunks: int) -> list[Optional[tuple[int, int]]]:
+def prefix_lock_windows(
+    groups: Sequence[dict],
+    hit_chunks: int,
+    start_chunk: int = 0,
+    end_chunk: Optional[int] = None,
+) -> list[Optional[tuple[int, int]]]:
     """The chunk range ``[lo, hi)`` each group locks for a prefix hit of
-    ``hit_chunks`` chunks (``lmcache/v1/multiprocess/modules/lookup.py:213-232``).
+    ``hit_chunks`` chunks (``lmcache/v1/multiprocess/modules/lookup.py:208-209,
+    217-231``).
 
-    Full attention locks the whole hit ``[0, hit_chunks)``; a windowed group
-    locks its trailing ``num_chunks_in_sw`` chunks, ``[max(0, hit_chunks -
-    window), hit_chunks)``.  A group with nothing to lock (no hit, or a
-    windowed group when ``hit_chunks`` is 0) maps to ``None``.
+    The lookup key covers chunks ``[start_chunk, end_chunk)``
+    (``start_chunk = key.start // chunk_size``; ``end_chunk`` defaults to
+    ``hit_chunks``, the whole-prompt key that reaches the hit boundary).
+
+    * ``hit_chunks >= 0``: full attention locks ``[0, hit_chunks)``; a
+      windowed group locks its trailing ``num_chunks_in_sw`` chunks,
+      ``[max(0, hit_chunks - window), hit_chunks)``.  Both are clamped to the
+      key range (``lo = max(lo, start_chunk)``, ``hi = min(hit_chunks,
+      end_chunk)``).
+    * ``hit_chunks < 0`` (the server's "no hit boundary" branch): full groups
+      lock the whole key range ``[start_chunk, end_chunk)`` and windowed
+      groups are skipped; ``end_chunk`` must be given.
+
+    A group with nothing to lock (``lo >= hi``, e.g. ``hit_chunks == 0`` or a
+    windowed group on a negative boundary) maps to ``None``.
     """
-    if not _is_int(hit_chunks) or hit_chunks < 0:
-        raise ValueError(f"hit_chunks must be a non-negative integer, got {hit_chunks!r}")
+    if not _is_int(hit_chunks):
+        raise ValueError(f"hit_chunks must be an integer, got {hit_chunks!r}")
+    if not _is_int(start_chunk) or start_chunk < 0:
+        raise ValueError(
+            f"start_chunk must be a non-negative integer, got {start_chunk!r}"
+        )
+    if end_chunk is None:
+        if hit_chunks < 0:
+            raise ValueError("end_chunk is required when hit_chunks < 0")
+        end_chunk = hit_chunks
+    if not _is_int(end_chunk) or end_chunk < start_chunk:
+        raise ValueError(
+            f"end_chunk must be an integer >= start_chunk ({start_chunk}), "
+            f"got {end_chunk!r}"
+        )
     out: list[Optional[tuple[int, int]]] = []
     for g in groups:
         window = g["num_chunks_in_sw"]
-        if hit_chunks == 0:
-            out.append(None)
-            continue
-        if window < 0:
-            lo = 0
+        if hit_chunks < 0:
+            if window >= 0:
+                out.append(None)
+                continue
+            lo, hi = start_chunk, end_chunk
         else:
-            lo = max(0, hit_chunks - window)
-        out.append((lo, hit_chunks) if lo < hit_chunks else None)
+            lo = 0 if window < 0 else max(0, hit_chunks - window)
+            lo = max(lo, start_chunk)
+            hi = min(hit_chunks, end_chunk)
+        out.append((lo, hi) if lo < hi else None)
     return out
 
 
@@ -161,18 +205,26 @@ def blend_prefetch_windows(groups: Sequence[dict]) -> list[int]:
     return [FULL_ATTENTION_WINDOW_CHUNKS for _ in groups]
 
 
-def segmented_prefix_allowed(groups: Sequence[dict]) -> bool:
+def segmented_prefix_allowed(prefix_groups: Sequence[dict]) -> bool:
     """Whether LMCache's segmented-prefix leg may stay on: it is forced off
-    when any prefix group is windowed (``blend/lookup.py:569-579``)."""
-    return not any(g["num_chunks_in_sw"] != FULL_ATTENTION_WINDOW_CHUNKS for g in groups)
+    when any prefix group is windowed (``blend/lookup.py:569-579``).
+
+    ``prefix_groups`` are the groups of the prefix read set only (the server
+    checks ``prefix_gids``)."""
+    return not any(
+        g["num_chunks_in_sw"] != FULL_ATTENTION_WINDOW_CHUNKS for g in prefix_groups
+    )
 
 
 def min_scatter_slots(block_tables: Sequence[tuple[int, int]]) -> int:
     """The scatter slot bound of a retrieve: ``min(blocks * block_size)``
-    over the request's block tables, one per group (``blend/retrieve.py:993-998``).
+    over the request's block tables (``blend/retrieve.py:996-999``).
 
-    Under HMA the sliding group has fewer blocks than the full group, so the
-    smallest table bounds where a matched row may be scattered.
+    ``block_tables`` has one ``(blocks, block_size)`` entry per staged kernel
+    group of the blend read set (``blend/retrieve.py:878-891``), not
+    necessarily one per object group.  Under HMA the sliding group has fewer
+    blocks than the full group, so the smallest table bounds where a matched
+    row may be scattered.
     """
     if not block_tables:
         raise ValueError("block_tables must contain at least one (blocks, block_size)")
@@ -194,7 +246,8 @@ def check_scatter_fits(
     """Raise if any match's ``cur_ed`` exceeds :func:`min_scatter_slots`.
 
     ``matches`` are ``(cur_st, cur_ed)`` token ranges (``CBMatchResult``);
-    returns the slot bound when every match fits.
+    returns the slot bound when every match fits.  Mirrors the
+    ``blend/retrieve.py:1002-1009`` RuntimeError.
     """
     num_slots = min_scatter_slots(block_tables)
     for cur_st, cur_ed in matches:
