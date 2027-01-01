@@ -1,9 +1,10 @@
 """CPU tests for the input checks of bench/slope_auto.py (no GPU).
 
 Each test copies the stored normal-speed 0.5B auto files (five breakdown runs
-and five timing runs) and the forced-cuDNN reference slope_normal.json to a
-temporary directory, mutates one field, and checks that the script refuses it
-with a ValueError / FileNotFoundError.
+and five timing runs), the three raw forced-cuDNN reference breakdown runs
+and three reference timing runs, and slope_normal.json to a temporary
+directory, mutates one field, and checks that the script refuses it with a
+ValueError / FileNotFoundError.
 """
 
 import json
@@ -101,7 +102,9 @@ class TestSlopeAutoValidation(unittest.TestCase):
         self._value_error(fn, lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("loadavg", None), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("timestamp", 5), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("examples", []), "expected example 0 only")
+        self._value_error(fn, lambda d: d.__setitem__("examples", None), "expected example 0 only")
         self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", 1),
                           "expected example 0 only")
 
@@ -122,6 +125,25 @@ class TestSlopeAutoValidation(unittest.TestCase):
         self._value_error(rt[0], lambda d: d["examples"][0].__setitem__("index", 1),
                           "expected example 0 only")
         self._value_error(rt[2], lambda d: d.__setitem__("p", True), "p True != 0.5")
+        self._value_error(rb[2], lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
+        self._value_error(rb[2], lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
+        self._value_error(rb[2], lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
+        self._value_error(rt[2], lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
+        self._value_error(rt[2], lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
+        self._value_error(rt[2], lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
+        self._value_error(rt[2], lambda d: d.__setitem__("loadavg", [None]), "missing timestamp/loadavg")
+        for names, suffix in ((rb, "breakdown"), (rt, "timing")):
+            with tempfile.TemporaryDirectory() as td:
+                td = pathlib.Path(td)
+                self._copy(td)
+                a = json.loads((td / names[0]).read_text())
+                b = json.loads((td / names[2]).read_text())
+                a["timestamp"], b["timestamp"] = b["timestamp"], a["timestamp"]
+                (td / names[0]).write_text(json.dumps(a))
+                (td / names[2]).write_text(json.dumps(b))
+                with self.assertRaisesRegex(
+                        ValueError, f"cudnn reference {suffix} runs not in forward p order"):
+                    sa.build(td)
         with tempfile.TemporaryDirectory() as td:
             td = pathlib.Path(td)
             self._copy(td)

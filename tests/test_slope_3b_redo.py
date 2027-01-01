@@ -118,12 +118,14 @@ class TestSlope3bRedoValidation(unittest.TestCase):
             for p in s3.PBREAK:
                 fn = td / f"stage2_breakdown_3b_example0_p{p:g}_cudnn_r20.json"
                 d = json.loads(fn.read_text())
-                d["n_selected"] = d["n_selected"] + 1
-                fn.write_text(json.dumps(d))
-                with self.assertRaises(ValueError) as cm:
-                    s3.replica_jump_se(td, SUFFIX, WARMUPS, REPEATS)
-                self.assertIn(f"p={p}: n_selected {d['n_selected']} !=", str(cm.exception))
-                d["n_selected"] = d["n_selected"] - 1
+                good = d["n_selected"]
+                for bad in (good + 1, True, str(good)):
+                    d["n_selected"] = bad
+                    fn.write_text(json.dumps(d))
+                    with self.assertRaises(ValueError) as cm:
+                        s3.replica_jump_se(td, SUFFIX, WARMUPS, REPEATS)
+                    self.assertIn(f"p={p}: n_selected {bad} !=", str(cm.exception))
+                d["n_selected"] = good
                 fn.write_text(json.dumps(d))
             self.assertAlmostEqual(s3.replica_jump_se(td, SUFFIX, WARMUPS, REPEATS),
                                    s3.replica_jump_se(RES, SUFFIX, WARMUPS, REPEATS), places=9)

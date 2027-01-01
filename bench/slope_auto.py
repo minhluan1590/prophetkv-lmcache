@@ -174,12 +174,14 @@ def load_timings(res_dir: pathlib.Path, C: int, Q: int, dataset: str) -> dict:
                              f"expected {EXPECTED_CUDNN_MASKED[p]!r}")
         if d.get("dataset") != dataset:
             raise ValueError(f"{fn.name}: dataset {d.get('dataset')!r} != {dataset!r}")
-        if len(d["examples"]) != 1 or d["examples"][0].get("index") != 0:
+        if not isinstance(d.get("examples"), list) or len(d["examples"]) != 1 \
+                or not isinstance(d["examples"][0], dict) or d["examples"][0].get("index") != 0:
             raise ValueError(f"{fn.name}: expected example 0 only")
         ex = d["examples"][0]
         if ex.get("C") != C or ex.get("Q") != Q:
             raise ValueError(f"{fn.name}: C/Q {ex.get('C')}/{ex.get('Q')} != {C}/{Q}")
-        if d.get("timestamp") is None or not _loadavg_ok(d.get("loadavg")):
+        if not isinstance(d.get("timestamp"), str) or not d["timestamp"] \
+                or not _loadavg_ok(d.get("loadavg")):
             raise ValueError(f"{fn.name}: missing timestamp/loadavg")
         tm[p] = d
     tst = [tm[p]["timestamp"] for p in PS]
@@ -214,19 +216,36 @@ def cudnn_ref(res_dir: pathlib.Path) -> dict:
     }
 
 
-def cudnn_raw(res_dir: pathlib.Path) -> dict:
+def _ref_meta(fn: pathlib.Path, d: dict, dataset) -> None:
+    """dataset / timestamp / loadavg checks of a raw forced-cuDNN reference file."""
+    if dataset is not None and d.get("dataset") != dataset:
+        raise ValueError(f"{fn.name}: dataset {d.get('dataset')!r} != {dataset!r}")
+    if not isinstance(d.get("timestamp"), str) or not d["timestamp"] \
+            or not _loadavg_ok(d.get("loadavg")):
+        raise ValueError(f"{fn.name}: missing timestamp/loadavg")
+
+
+def cudnn_raw(res_dir: pathlib.Path, dataset=None) -> dict:
     """The forced-cuDNN 0.5B normal series recomputed from its raw breakdown files.
 
     The stored ``slope_normal.json`` fields are rounded to 2 dp; a difference
     or t value that combines them with this auto series is computed from these
-    unrounded values instead.
+    unrounded values instead.  The three reference files also carry dataset,
+    timestamp and loadavg and the same forward-p order as the auto series.
     """
     bpt = {}
     for p in REF_PS:
         fn = res_dir / f"stage2_breakdown_{TAG}_example0_p{p:g}_{REF_SUFFIX}.json"
         d = _load(fn)
         _check_breakdown(fn, d, p, "cudnn")
+        _ref_meta(fn, d, dataset)
         bpt[p] = d
+    datasets = {d.get("dataset") for d in bpt.values()}
+    if len(datasets) != 1 or None in datasets:
+        raise ValueError(f"cudnn reference breakdowns name different datasets: {sorted(datasets, key=str)}")
+    stamps = [bpt[p]["timestamp"] for p in REF_PS]
+    if not all(stamps[i] < stamps[i + 1] for i in range(len(stamps) - 1)):
+        raise ValueError(f"cudnn reference breakdown runs not in forward p order: {stamps}")
 
     def mean(p, k):
         d = bpt[p]
@@ -260,7 +279,7 @@ def cudnn_raw(res_dir: pathlib.Path) -> dict:
     return {"slopes": slopes, "slope_se": slope_se, "jumps": jumps, "jump_se": jump_se}
 
 
-def cudnn_timing_raw(res_dir: pathlib.Path) -> dict:
+def cudnn_timing_raw(res_dir: pathlib.Path, dataset=None) -> dict:
     """The forced-cuDNN 0.5B normal timing runs: whole-call jumps and jump SEs."""
     tm = {}
     for p in REF_PS:
@@ -281,7 +300,14 @@ def cudnn_timing_raw(res_dir: pathlib.Path) -> dict:
         ex = d["examples"][0]
         if ex.get("C") != C or ex.get("Q") != Q:
             raise ValueError(f"{fn.name}: C/Q {ex.get('C')}/{ex.get('Q')} != {C}/{Q}")
+        _ref_meta(fn, d, dataset)
         tm[p] = d
+    datasets = {d.get("dataset") for d in tm.values()}
+    if len(datasets) != 1 or None in datasets:
+        raise ValueError(f"cudnn reference timing runs name different datasets: {sorted(datasets, key=str)}")
+    stamps = [tm[p]["timestamp"] for p in REF_PS]
+    if not all(stamps[i] < stamps[i + 1] for i in range(len(stamps) - 1)):
+        raise ValueError(f"cudnn reference timing runs not in forward p order: {stamps}")
     n = {p: top_p_count(C, p) for p in REF_PS}
     dn = {k: (n[b] - n[a]) / 1000.0 for k, (a, b) in RANGES.items()}
     tby = {p: tm[p]["summary"] for p in REF_PS}
@@ -412,8 +438,8 @@ def build(res_dir: pathlib.Path) -> dict:
         }
 
     # Differences against the raw forced-cuDNN reference (unrounded SEs).
-    raw_ref = cudnn_raw(res_dir)
-    raw_ref_t = cudnn_timing_raw(res_dir)
+    raw_ref = cudnn_raw(res_dir, dataset)
+    raw_ref_t = cudnn_timing_raw(res_dir, dataset)
     auto_minus_cudnn = {
         "high_slope": {key: {"diff": _r2(slopes["high"][key] - raw_ref["slopes"]["high"][key]),
                              "se": _r2(math.sqrt(slope_se["high"][key] ** 2
