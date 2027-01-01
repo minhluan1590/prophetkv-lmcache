@@ -1,0 +1,234 @@
+{
+ "mode": "prophetkv",
+ "reference": "full",
+ "margin": 0.02,
+ "alpha": 0.05,
+ "n_boot": 10000,
+ "seed": 0,
+ "dataset": "../ref/hotpot-long/hotpot_long_1500.json",
+ "inputs": {
+  "1.5b-raw": [
+   "bench/results/parity_hotpot_1.5B_raw_p03_s0.json",
+   "bench/results/parity_hotpot_1.5B_raw_p03_s500.json",
+   "bench/results/parity_hotpot_1.5B_raw_p03_s1000.json"
+  ],
+  "1.5b-chat": [
+   "bench/results/parity_hotpot_1.5B_chat_p03_s0.json",
+   "bench/results/parity_hotpot_1.5B_chat_p03_s500.json",
+   "bench/results/parity_hotpot_1.5B_chat_p03_s1000.json"
+  ],
+  "3b-raw": [
+   "bench/results/parity_hotpot_3B_raw_p03_s0.json",
+   "bench/results/parity_hotpot_3B_raw_p03_s500.json",
+   "bench/results/parity_hotpot_3B_raw_p03_s1000.json"
+  ],
+  "3b-chat": [
+   "bench/results/parity_hotpot_3B_chat_p03_s0.json",
+   "bench/results/parity_hotpot_3B_chat_p03_s500.json",
+   "bench/results/parity_hotpot_3B_chat_p03_s1000.json"
+  ]
+ },
+ "subsets": {
+  "all": {
+   "n_questions": 1500,
+   "primary": {
+    "n": 1500,
+    "mean": -0.05845502476888825,
+    "sd": 0.2265741363494885,
+    "se": 0.0058501190450859835,
+    "ci_t": [
+     -0.06808356478266486,
+     -0.048826484755111636
+    ],
+    "ci_boot": [
+     -0.06796260504001217,
+     -0.04915094628453761
+    ],
+    "equivalent": false,
+    "demonstrably_worse": true,
+    "non_inferior": false,
+    "p_tost_normal": 0.9999999999754063
+   },
+   "h1": {
+    "primary_within_margin": false,
+    "per_setting_floor": -0.04,
+    "worst_setting": "3b-raw",
+    "worst_setting_ci_low": -0.0875712690253569,
+    "settings_ok": false,
+    "holds": false
+   },
+   "settings": {
+    "1.5b-raw": {
+     "n": 1500,
+     "mean": -0.053264557964903515,
+     "ci_t": [
+      -0.06737530518997913,
+      -0.0391538107398279
+     ],
+     "same_first_line": 716
+    },
+    "1.5b-chat": {
+     "n": 1500,
+     "mean": -0.0546221424831332,
+     "ci_t": [
+      -0.06978631455283213,
+      -0.03945797041343427
+     ],
+     "same_first_line": 803
+    },
+    "3b-raw": {
+     "n": 1500,
+     "mean": -0.07155156749568514,
+     "ci_t": [
+      -0.0875712690253569,
+      -0.05553186596601338
+     ],
+     "same_first_line": 868
+    },
+    "3b-chat": {
+     "n": 1500,
+     "mean": -0.05438183113183113,
+     "ci_t": [
+      -0.06902028311842721,
+      -0.03974337914523504
+     ],
+     "same_first_line": 929
+    }
+   }
+  },
+  "exclude_yesno_in_question": {
+   "n_questions": 1280,
+   "primary": {
+    "n": 1280,
+    "mean": -0.06877088642385144,
+    "sd": 0.23502672785823972,
+    "se": 0.006569196750254594,
+    "ci_t": [
+     -0.07958408561045371,
+     -0.05795768723724917
+    ],
+    "ci_boot": [
+     -0.07959317074038522,
+     -0.05801644839065626
+    ],
+    "equivalent": false,
+    "demonstrably_worse": true,
+    "non_inferior": false,
+    "p_tost_normal": 0.9999999999999433
+   },
+   "h1": {
+    "primary_within_margin": false,
+    "per_setting_floor": -0.04,
+    "worst_setting": "3b-raw",
+    "worst_setting_ci_low": -0.10114474118475683,
+    "settings_ok": false,
+    "holds": false
+   },
+   "settings": {
+    "1.5b-raw": {
+     "n": 1280,
+     "mean": -0.06023547234525228,
+     "ci_t": [
+      -0.07615227459408486,
+      -0.04431867009641972
+     ],
+     "same_first_line": 526
+    },
+    "1.5b-chat": {
+     "n": 1280,
+     "mean": -0.06691210893670743,
+     "ci_t": [
+      -0.0834924243848187,
+      -0.05033179348859616
+     ],
+     "same_first_line": 617
+    },
+    "3b-raw": {
+     "n": 1280,
+     "mean": -0.08356241478599016,
+     "ci_t": [
+      -0.10114474118475683,
+      -0.0659800883872235
+     ],
+     "same_first_line": 688
+    },
+    "3b-chat": {
+     "n": 1280,
+     "mean": -0.06437354962745587,
+     "ci_t": [
+      -0.08073809091018118,
+      -0.048009008344730555
+     ],
+     "same_first_line": 728
+    }
+   }
+  },
+  "cross_chunk": {
+   "n_questions": 1396,
+   "primary": {
+    "n": 1396,
+    "mean": -0.05799327338620831,
+    "sd": 0.22705020297321582,
+    "se": 0.0060768593597168505,
+    "ci_t": [
+     -0.06799545978144733,
+     -0.0479910869909693
+    ],
+    "ci_boot": [
+     -0.06827676328061107,
+     -0.0483406013080664
+    ],
+    "equivalent": false,
+    "demonstrably_worse": true,
+    "non_inferior": false,
+    "p_tost_normal": 0.9999999997975451
+   },
+   "h1": {
+    "primary_within_margin": false,
+    "per_setting_floor": -0.04,
+    "worst_setting": "3b-raw",
+    "worst_setting_ci_low": -0.08808124446389812,
+    "settings_ok": false,
+    "holds": false
+   },
+   "settings": {
+    "1.5b-raw": {
+     "n": 1396,
+     "mean": -0.0522931225449034,
+     "ci_t": [
+      -0.0670948261020743,
+      -0.03749141898773249
+     ],
+     "same_first_line": 660
+    },
+    "1.5b-chat": {
+     "n": 1396,
+     "mean": -0.05309146221860123,
+     "ci_t": [
+      -0.06892616451572588,
+      -0.03725675992147659
+     ],
+     "same_first_line": 740
+    },
+    "3b-raw": {
+     "n": 1396,
+     "mean": -0.07159825269866564,
+     "ci_t": [
+      -0.08808124446389812,
+      -0.055115260933433156
+     ],
+     "same_first_line": 806
+    },
+    "3b-chat": {
+     "n": 1396,
+     "mean": -0.05499025608266296,
+     "ci_t": [
+      -0.0699232000090276,
+      -0.04005731215629831
+     ],
+     "same_first_line": 864
+    }
+   }
+  }
+ }
+}

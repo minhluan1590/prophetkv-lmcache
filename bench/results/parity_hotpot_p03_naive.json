@@ -1,0 +1,303 @@
+{
+ "mode": "naive",
+ "reference": "full",
+ "allow_unbalanced": false,
+ "inputs": {
+  "1.5b-raw": {
+   "files": [
+    "bench/results/parity_hotpot_1.5B_raw_p03_s0.json",
+    "bench/results/parity_hotpot_1.5B_raw_p03_s500.json",
+    "bench/results/parity_hotpot_1.5B_raw_p03_s1000.json"
+   ],
+   "reference_files": null
+  },
+  "1.5b-chat": {
+   "files": [
+    "bench/results/parity_hotpot_1.5B_chat_p03_s0.json",
+    "bench/results/parity_hotpot_1.5B_chat_p03_s500.json",
+    "bench/results/parity_hotpot_1.5B_chat_p03_s1000.json"
+   ],
+   "reference_files": null
+  },
+  "3b-raw": {
+   "files": [
+    "bench/results/parity_hotpot_3B_raw_p03_s0.json",
+    "bench/results/parity_hotpot_3B_raw_p03_s500.json",
+    "bench/results/parity_hotpot_3B_raw_p03_s1000.json"
+   ],
+   "reference_files": null
+  },
+  "3b-chat": {
+   "files": [
+    "bench/results/parity_hotpot_3B_chat_p03_s0.json",
+    "bench/results/parity_hotpot_3B_chat_p03_s500.json",
+    "bench/results/parity_hotpot_3B_chat_p03_s1000.json"
+   ],
+   "reference_files": null
+  }
+ },
+ "expect_n": 1500,
+ "expect_p": 0.3,
+ "expect_settings": [
+  [
+   "Qwen/Qwen2.5-1.5B-Instruct",
+   "raw"
+  ],
+  [
+   "Qwen/Qwen2.5-1.5B-Instruct",
+   "chat"
+  ],
+  [
+   "Qwen/Qwen2.5-3B-Instruct",
+   "raw"
+  ],
+  [
+   "Qwen/Qwen2.5-3B-Instruct",
+   "chat"
+  ]
+ ],
+ "expect_dataset_sha256": "9f9f8821bfbd6d3b73381507157d2e9889149a5753f88950f4d6d10863e5789d",
+ "margin": 0.02,
+ "alpha": 0.05,
+ "ci_level": 0.9,
+ "n_boot": 10000,
+ "seed": 0,
+ "n_questions": 1500,
+ "primary": {
+  "n": 1500,
+  "mean": -0.2372503225459356,
+  "sd": 0.31535420204667924,
+  "se": 0.00814241048455545,
+  "ci_t": [
+   -0.25065167806621186,
+   -0.22384896702565932
+  ],
+  "ci_boot": [
+   -0.2501909873802948,
+   -0.223368365191304
+  ],
+  "equivalent": false,
+  "demonstrably_worse": true,
+  "non_inferior": false,
+  "p_tost_normal": 1.0
+ },
+ "h1": {
+  "primary_within_margin": false,
+  "per_setting_floor": -0.04,
+  "worst_setting": "3b-chat",
+  "worst_setting_ci_low": -0.3592357286644517,
+  "settings_ok": false,
+  "holds": false
+ },
+ "settings": {
+  "1.5b-raw": {
+   "n": 1500,
+   "mean": -0.18696138280471125,
+   "sd": 0.42323122110398126,
+   "se": 0.010927783139538324,
+   "ci_t": [
+    -0.20494710179778033,
+    -0.16897566381164217
+   ],
+   "ci_boot": [
+    -0.20486232412718977,
+    -0.16869857457469517
+   ],
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "layout": "raw",
+   "p": 0.3,
+   "max_new_tokens": 16,
+   "check_layer": 1,
+   "softmax_domain": "context",
+   "stage1_attention": "dense",
+   "dataset_sha256": "9f9f8821bfbd6d3b73381507157d2e9889149a5753f88950f4d6d10863e5789d",
+   "environment": {
+    "device": [
+     "cuda"
+    ],
+    "cuda_device_name": [
+     "NVIDIA GeForce RTX 5080 Laptop GPU"
+    ],
+    "torch": [
+     "2.12.1+cu130"
+    ],
+    "transformers": [
+     "4.57.6"
+    ],
+    "dtype": [],
+    "git_commit": [
+     "5717c042bc037ac41395e4a132f0b68784749620"
+    ],
+    "cudnn_warnings": []
+   },
+   "f1_mode": 0.16886599158582602,
+   "f1_ref": 0.3558273743905373,
+   "em_mode": 99,
+   "em_ref": 342,
+   "same_text": 58,
+   "same_first_line": 162
+  },
+  "1.5b-chat": {
+   "n": 1500,
+   "mean": -0.18625884410280696,
+   "sd": 0.4521409923149527,
+   "se": 0.01167423022249005,
+   "ci_t": [
+    -0.20547311854081263,
+    -0.1670445696648013
+   ],
+   "ci_boot": [
+    -0.20535866593560093,
+    -0.16707265923504314
+   ],
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "layout": "chat",
+   "p": 0.3,
+   "max_new_tokens": 16,
+   "check_layer": 1,
+   "softmax_domain": "context",
+   "stage1_attention": "dense",
+   "dataset_sha256": "9f9f8821bfbd6d3b73381507157d2e9889149a5753f88950f4d6d10863e5789d",
+   "environment": {
+    "device": [
+     "cuda"
+    ],
+    "cuda_device_name": [
+     "NVIDIA GeForce RTX 5080 Laptop GPU"
+    ],
+    "torch": [
+     "2.12.1+cu130"
+    ],
+    "transformers": [
+     "4.57.6"
+    ],
+    "dtype": [],
+    "git_commit": [
+     "5717c042bc037ac41395e4a132f0b68784749620",
+     "94474733e90d58d095bf359e6211ec1bb8ddfee5"
+    ],
+    "cudnn_warnings": []
+   },
+   "f1_mode": 0.20299536847076047,
+   "f1_ref": 0.3892542125735674,
+   "em_mode": 180,
+   "em_ref": 428,
+   "same_text": 258,
+   "same_first_line": 286
+  },
+  "3b-raw": {
+   "n": 1500,
+   "mean": -0.23579841703243237,
+   "sd": 0.4699192458169542,
+   "se": 0.012133262754076087,
+   "ci_t": [
+    -0.25576819970265324,
+    -0.2158286343622115
+   ],
+   "ci_boot": [
+    -0.2557162667208703,
+    -0.21551811324036388
+   ],
+   "model": "Qwen/Qwen2.5-3B-Instruct",
+   "layout": "raw",
+   "p": 0.3,
+   "max_new_tokens": 16,
+   "check_layer": 1,
+   "softmax_domain": "context",
+   "stage1_attention": "dense",
+   "dataset_sha256": "9f9f8821bfbd6d3b73381507157d2e9889149a5753f88950f4d6d10863e5789d",
+   "environment": {
+    "device": [
+     "cuda"
+    ],
+    "cuda_device_name": [
+     "NVIDIA GeForce RTX 5080 Laptop GPU"
+    ],
+    "torch": [
+     "2.12.1+cu130"
+    ],
+    "transformers": [
+     "4.57.6"
+    ],
+    "dtype": [],
+    "git_commit": [
+     "94474733e90d58d095bf359e6211ec1bb8ddfee5"
+    ],
+    "cudnn_warnings": []
+   },
+   "f1_mode": 0.22334125310135539,
+   "f1_ref": 0.45913967013378776,
+   "em_mode": 156,
+   "em_ref": 495,
+   "same_text": 3,
+   "same_first_line": 253
+  },
+  "3b-chat": {
+   "n": 1500,
+   "mean": -0.33998264624379176,
+   "sd": 0.4530542029513292,
+   "se": 0.011697809219731821,
+   "ci_t": [
+    -0.3592357286644517,
+    -0.32072956382313184
+   ],
+   "ci_boot": [
+    -0.3589608557363975,
+    -0.3206927330094513
+   ],
+   "model": "Qwen/Qwen2.5-3B-Instruct",
+   "layout": "chat",
+   "p": 0.3,
+   "max_new_tokens": 16,
+   "check_layer": 1,
+   "softmax_domain": "context",
+   "stage1_attention": "dense",
+   "dataset_sha256": "9f9f8821bfbd6d3b73381507157d2e9889149a5753f88950f4d6d10863e5789d",
+   "environment": {
+    "device": [
+     "cuda"
+    ],
+    "cuda_device_name": [
+     "NVIDIA GeForce RTX 5080 Laptop GPU"
+    ],
+    "torch": [
+     "2.12.1+cu130"
+    ],
+    "transformers": [
+     "4.57.6"
+    ],
+    "dtype": [],
+    "git_commit": [
+     "94474733e90d58d095bf359e6211ec1bb8ddfee5"
+    ],
+    "cudnn_warnings": []
+   },
+   "f1_mode": 0.09031304140189589,
+   "f1_ref": 0.4302956876456876,
+   "em_mode": 56,
+   "em_ref": 481,
+   "same_text": 75,
+   "same_first_line": 83
+  }
+ },
+ "environment": {
+  "device": [
+   "cuda"
+  ],
+  "cuda_device_name": [
+   "NVIDIA GeForce RTX 5080 Laptop GPU"
+  ],
+  "torch": [
+   "2.12.1+cu130"
+  ],
+  "transformers": [
+   "4.57.6"
+  ],
+  "dtype": [],
+  "git_commit": [
+   "5717c042bc037ac41395e4a132f0b68784749620",
+   "94474733e90d58d095bf359e6211ec1bb8ddfee5"
+  ],
+  "cudnn_warnings": []
+ }
+}
