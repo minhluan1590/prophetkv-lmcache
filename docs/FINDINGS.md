@@ -5225,3 +5225,94 @@ Reading:
   only, and the blend client is the private plugin (`lmcache_cacheblend`;
   §1). A community implementation of ProphetKV for LMCache has to either
   target the legacy in-process blender or the private plugin's hook.
+
+## 6. Production insertion path: the LMCache MP blend server and the vLLM v1 connector (research, 1 Jan 2027)
+
+Snapshots: LMCache main `04f6f00` (24 Dec 2026), vLLM main `145e89d`
+(27 Dec 2026).  A read-only research pass over the vendored trees; the
+citations below were spot-checked against the files (1 Jan 2027).
+
+### 6.1 The MP blend server (`lmcache/v1/multiprocess/modules/blend/`)
+
+* **RPCs.** `CB_UNIFIED_LOOKUP(key, tp_size, engine_id)` returns the prefix
+  coverage, the matched non-prefix chunk ranges and segmented-prefix ranges
+  (`blend/lookup.py`; types in `v1/common/custom_types.py`);
+  `CB_RETRIEVE_PRE_COMPUTED(key, cb_match_result[], gpu_block_ids, instance_id,
+  event_ipc)` scatters the matched rows into paged KV (K-only re-RoPE of
+  shifted matches; all-or-nothing with reason codes, `blend/retrieve.py`);
+  `CB_REGISTER_ROPE(instance_id, cos_sin_ipc[], head_size, is_neox,
+  group_to_cache[], group_rot[][], group_head_size[], kv_quant)` registers the
+  RoPE tables per engine group (`blend/registration.py:56`); `CB_REORDER_PLAN`
+  and the store side live in `blend/module.py` / `blend/store.py`.  The module
+  is built only for `lmcache server --engine-type blend` (`blend/module.py:86-92`)
+  and has no in-tree caller outside tests (§1).
+* **Sliding-window groups.** `GroupKind = attention | recurrent | aux`
+  (`v1/common/attn_window.py`); `KernelGroupInfo.sw_size_tokens` is the window
+  in tokens, -1 = not sliding-window (`v1/common/kv_layer_groups.py:209-211`);
+  object groups bucket attention layers by cross-chunk window, so a model
+  mixing full-attention and sliding-window layers registers one attention
+  object group per window (`kv_layer_groups.py`, `blend/read_set.py`).  Both
+  the prefix leg and the blend leg read every attention group; the blend leg
+  reads attention + the connector-private aux group and never recurrent state,
+  the prefix leg reads attention + recurrent state (`blend/read_set.py`;
+  `lmcache/tests/v1/multiprocess/test_blend_store.py:614-624`).
+* **Window handling in the blend leg.** The sparse prefetch keys over the
+  blend groups with every row forced to `FULL_ATTENTION_WINDOW_CHUNKS = -1`
+  (`blend/lookup.py:222-232`): whole matched chunks of a sliding-window group
+  are fetched and locked without a window trim.  The segmented-prefix path is
+  forced off when any prefix group is windowed (`blend/lookup.py:569-579`).
+  Retrieve bounds the scatter slots by the smallest group (under HMA the
+  sliding group has fewer blocks; `blend/retrieve.py:993-998`).
+* **The connector-private aux group** is a page pool declared by registering
+  a KV tensor named `cb.aux_pool.<tokens_per_block>`
+  (`lmcache/integration/vllm/kv_cache_groups.py:426-479`); its kind is derived
+  server-side (`aux`), never sent on the wire, and only the blend retrieve
+  reads it.  Nothing in-tree says what bytes it stores.
+* **Tests.** Hybrid / sliding-window blend is covered only as read-set
+  classification (`test_blend_store.py:614-624`) and layer-group bucketing
+  (`lmcache/tests/v1/test_kv_layer_groups_manager.py`); no test runs
+  lookup/retrieve/scatter of the blend leg over a sliding-window layout.
+
+### 6.2 The vLLM v1 connector API (`vllm/distributed/kv_transfer/kv_connector/v1/base.py`)
+
+* A connector implements `start_load_kv`, `wait_for_layer_load`,
+  `save_kv_layer`, `wait_for_save`, `get_num_new_matched_tokens`,
+  `update_state_after_alloc`, `build_connector_meta` (optional
+  `register_kv_caches`, `finish_forward`, ...).  Layerwise loading exists:
+  `maybe_transfer_kv_layer` (`vllm/model_executor/layers/attention/kv_transfer_utils.py:15`)
+  wraps each attention forward and calls `wait_for_layer_load` on entry and
+  `save_kv_layer` on exit (no-ops without bound metadata).  There is no hook
+  to skip rows or to run an extra forward.
+* `get_num_new_matched_tokens` must return **the largest prefix** of prompt
+  tokens whose KV is available (base.py:662-695); the scheduler sets
+  `num_computed_tokens = local + external` and schedules the rest.  So a
+  connector can express "context `0..C-1` came from cache, compute the rest"
+  (prefix reuse) but not a non-prefix match, a recomputation of a subset of
+  loaded tokens (ProphetKV Stage II rows `T_p ∪ query`) or a second pass --
+  those need an attention-backend / model-layer change.  vLLM main has no
+  CacheBlend code (grep: 0 hits).
+* `LMCacheConnectorV1` dispatches to a module that is in neither LMCache 0.5.8
+  nor main (§1); the in-tree `LMCacheMPConnector` is prefix only, its
+  `wait_for_layer_load` is `return`
+  (`lmcache/integration/vllm/lmcache_mp_connector.py:1251-1262`).
+* LMCache's SGLang integration (`lmcache/integration/sglang/`) has no blend
+  path (no `blend` / `cb_` reference): prefix / hierarchical cache only.
+
+### 6.3 What a ProphetKV production connector needs
+
+* Scorer: `integration/lmcache/prophetkv_selection.py` -- no LMCache server
+  change is needed for the scoring itself (the blend server scatters whatever
+  matches the client sends).
+* A vLLM connector (`KVConnectorBase_V1` + `SupportsHMA`) that sends
+  `CB_REGISTER_ROPE`, `CB_UNIFIED_LOOKUP`, `CB_RETRIEVE_PRE_COMPUTED` and
+  drives lookup/retrieve per block-alloc round.
+* An attention / model patch (not expressible in a connector): per-layer
+  capture of the Stage I query-only attention `q_query · k_ctx^T`, and the
+  Stage II row-subset attention for `T_p ∪ query`.
+* Unknowns that need a GPU run: whether a hybrid sliding-window + global
+  request with non-prefix blended KV can be scheduled at all under the
+  prefix-only `get_num_new_matched_tokens`; whether the blend retrieve plan
+  builds for a Muse-Glimmer layout (39 sliding + 13 global layers, two engine
+  groups with different block-table lengths, the min-slot bound); the Stage I
+  cost on a GPU; selection quality on Muse-Glimmer; the GQA 32 / 2 head
+  mapping in a live engine.

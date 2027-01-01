@@ -182,3 +182,21 @@ the per-token selection happens in the worker.
   applies `attn_layer.rotary_emb(self.metadata.positions, q, k)` to the fresh
   `q, k` and `old_k` comes back from the gpu connector already re-positioned.
   Check this against the exact LMCache commit you patch.
+
+## 7. Update (1 Jan 2027): the MP blend RPCs and the vLLM v1 connector
+
+`docs/FINDINGS.md` §6 records what the MP blend server
+(`lmcache/v1/multiprocess/modules/blend/`: `CB_UNIFIED_LOOKUP`,
+`CB_RETRIEVE_PRE_COMPUTED`, `CB_REGISTER_ROPE`, ...) and the vLLM v1 KV
+connector API offer for a hybrid sliding-window model:
+
+* the MP blend server has per-window attention object groups and a
+  connector-private aux group; the blend leg reads attention groups + aux and
+  never recurrent state;
+* the vLLM v1 connector contract (`get_num_new_matched_tokens`) accepts only a
+  contiguous prompt prefix as externally loaded tokens: a connector can
+  express "context `0..C-1` is cached, run the rest", not a partial
+  recomputation of rows `T_p ∪ query`.  Stage I (query-only pass) and Stage II
+  (`T_p ∪ query` rows) therefore need an attention / model patch on top of the
+  connector;
+* the LMCache SGLang integration has no blend path.
