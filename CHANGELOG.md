@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-02
 
+- `9fd4d53` docs: test count 801 (parity result tests)
+- `831615d` docs: FINDINGS §8 — the registered test result (H1 does not hold); tests pin it
+- `a01bbdd` bench: registered p=0.3 runs and analysis — ProphetKV is 0.0585 F1 below full re-read (H1 fails)
+- `9447473` docs: refresh CHANGELOG snapshot (601 commits, through 9aa5b00)
 - `9aa5b00` docs: PARITY.md amendments from the round-81 review; README serve.py row; test count 797
 - `c66693d` bench: dataset description for the registered study — chunk overflow, answer flags, padding BM25 ranks
 - `fb99718` fix: serve.py lock-free /health, 413 drain, bounded chunks, 400 for bad input (round-81 review)
