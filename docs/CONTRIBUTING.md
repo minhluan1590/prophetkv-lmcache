@@ -51,16 +51,27 @@ hidden size) and copy the invariant set from `tests/test_engine_qwen3.py`:
 5. `cacheblend(ratio=1.0)` == `full`;
 6. `query_pass` alpha sums to 1 per layer (context domain).
 
-Known limits (not supported today): sliding-window attention (`BlendEngine`
-raises `ValueError` at construction for a config whose `layer_types` is not
-a non-empty list of strings or names a sliding-window layer, or that sets
-`sliding_window` without a `layer_types` list, e.g. Gemma2 / Gemma3, a Qwen2
-config with `use_sliding_window=True`, or Mistral unless `sliding_window=None`),
-blocks that do not use the Llama/Qwen block layout (`ValueError` for a layer
-with `pre_feedforward_layernorm` / `post_feedforward_layernorm`, i.e.
-Gemma2 / Gemma3 even with all-full `layer_types`: there `full()` matches a
-plain forward but the reuse procedures would compute a different function),
-MLA (multi-head latent attention), models whose rotary embedding is not
+Sliding-window layers (round 74): a `layer_types` entry `sliding_attention`
+uses `config.sliding_window` (a positive integer); a config with
+`sliding_window` and no `layer_types` list (Mistral) applies the window to
+every layer.  A sliding layer attends keys at positions `> row_position -
+window` (transformers' `sliding_window_overlay`: the row itself plus the
+`window - 1` previous positions); Stage I, Stage II and the baselines use the
+per-layer mask, and a query row that sees no context column contributes 0 to
+`alpha`.  On a hybrid model transformers' sliding-layer cache keeps only the
+last `window - 1` tokens, so `chunk_kv` and `full` run the engine's own layer
+loop (`_causal_forward`) to return full-length KV; `tests/test_engine_hybrid.py`
+checks the invariants on a tiny [sliding, sliding, sliding, full] Qwen2 model
+and on a sliding-window Mistral.
+
+Known limits (not supported today): a config whose `layer_types` is not a
+non-empty list of strings, names a layer type other than `full_attention` /
+`sliding_attention`, or marks a layer `sliding_attention` without a positive
+integer `config.sliding_window`; blocks that do not use the Llama/Qwen block
+layout (`ValueError` for a layer with `pre_feedforward_layernorm` /
+`post_feedforward_layernorm`, i.e. Gemma2 / Gemma3: there `full()` matches a
+plain forward but the reuse procedures would compute a different function);
+MLA (multi-head latent attention); models whose rotary embedding is not
 `model.model.rotary_emb` (e.g. mRoPE variants).
 
 ## Adding a dataset
