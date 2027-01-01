@@ -1,6 +1,7 @@
 {
  "mode": "prophetkv",
  "reference": "full",
+ "allow_unbalanced": true,
  "inputs": {
   "mu15": {
    "files": [
@@ -45,6 +46,7 @@
  },
  "expect_n": null,
  "expect_p": null,
+ "expect_settings": null,
  "expect_dataset_sha256": null,
  "margin": 0.02,
  "alpha": 0.05,
@@ -67,6 +69,7 @@
   ],
   "equivalent": false,
   "demonstrably_worse": false,
+  "non_inferior": false,
   "p_tost_normal": 0.05101896100189718
  },
  "h1": {
@@ -99,6 +102,15 @@
    "softmax_domain": "context",
    "stage1_attention": null,
    "dataset_sha256": null,
+   "environment": {
+    "device": [],
+    "cuda_device_name": [],
+    "torch": [],
+    "transformers": [],
+    "dtype": [],
+    "git_commit": [],
+    "cudnn_warnings": []
+   },
    "f1_mode": 0.24034181722417017,
    "f1_ref": 0.19474272024272024,
    "em_mode": 12,
@@ -127,6 +139,15 @@
    "softmax_domain": "context",
    "stage1_attention": null,
    "dataset_sha256": null,
+   "environment": {
+    "device": [],
+    "cuda_device_name": [],
+    "torch": [],
+    "transformers": [],
+    "dtype": [],
+    "git_commit": [],
+    "cudnn_warnings": []
+   },
    "f1_mode": 0.2766635586635587,
    "f1_ref": 0.2509004329004329,
    "em_mode": 22,
@@ -155,6 +176,15 @@
    "softmax_domain": "context",
    "stage1_attention": null,
    "dataset_sha256": null,
+   "environment": {
+    "device": [],
+    "cuda_device_name": [],
+    "torch": [],
+    "transformers": [],
+    "dtype": [],
+    "git_commit": [],
+    "cudnn_warnings": []
+   },
    "f1_mode": 0.23183261183261186,
    "f1_ref": 0.24004761904761907,
    "em_mode": 15,
@@ -183,6 +213,15 @@
    "softmax_domain": "context",
    "stage1_attention": null,
    "dataset_sha256": null,
+   "environment": {
+    "device": [],
+    "cuda_device_name": [],
+    "torch": [],
+    "transformers": [],
+    "dtype": [],
+    "git_commit": [],
+    "cudnn_warnings": []
+   },
    "f1_mode": 0.26406774880892525,
    "f1_ref": 0.3059699799111564,
    "em_mode": 32,
@@ -211,6 +250,15 @@
    "softmax_domain": "context",
    "stage1_attention": null,
    "dataset_sha256": null,
+   "environment": {
+    "device": [],
+    "cuda_device_name": [],
+    "torch": [],
+    "transformers": [],
+    "dtype": [],
+    "git_commit": [],
+    "cudnn_warnings": []
+   },
    "f1_mode": 0.26898835978835983,
    "f1_ref": 0.27584126984126983,
    "em_mode": 35,
@@ -218,5 +266,14 @@
    "same_text": 88,
    "same_first_line": 89
   }
+ },
+ "environment": {
+  "device": [],
+  "cuda_device_name": [],
+  "torch": [],
+  "transformers": [],
+  "dtype": [],
+  "git_commit": [],
+  "cudnn_warnings": []
  }
 }

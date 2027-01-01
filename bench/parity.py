@@ -80,28 +80,52 @@ def _read(path: str) -> dict:
     return run
 
 
+STRICT = ("model", "layout", "max_new_tokens", "check_layer", "softmax_domain",
+          "stage1_attention", "dataset_sha256")
+ENV_FIELDS = ("device", "cuda_device_name", "torch", "transformers", "dtype", "git_commit")
+
+
 def _meta(run: dict) -> dict:
     return {"model": run["model"], "layout": run.get("layout", "raw"), "p": run.get("p"),
             **{k: run.get(k) for k in SHARED_SETTINGS},
             "dataset_sha256": run.get("dataset_sha256")}
 
 
+def _strict(meta: dict) -> dict:
+    return {k: meta.get(k) for k in STRICT}
+
+
+def _env(run: dict) -> dict:
+    return {**{k: run.get(k) for k in ENV_FIELDS}, "cudnn_warnings": list(run.get("cudnn_warnings") or [])}
+
+
+def _merge_env(envs: Sequence[dict]) -> dict:
+    """What produced these runs: the distinct values of each recorded field
+    (a field the runner did not record stays an empty list)."""
+    out = {k: sorted({e[k] for e in envs if e[k] is not None}) for k in ENV_FIELDS}
+    out["cudnn_warnings"] = sorted({w for e in envs for w in e["cudnn_warnings"]})
+    return out
+
+
 def _rows(files: Sequence[str], mode: str, what: str) -> tuple[dict, dict]:
-    """``{(dataset name, index): row}`` for one mode over segment files, and the run settings."""
+    """``{(dataset name, index): row}`` for one mode over segment files, and the run settings
+    (the strict settings plus ``environment``: what produced the runs)."""
     rows: dict = {}
-    meta = None
+    base = None
+    envs: list = []
     for path in files:
         run = _read(path)
         ds = pathlib.Path(run["dataset"]).name
         this = _meta(run)
-        if meta is None:
-            meta = this
+        envs.append(_env(run))
+        if base is None:
+            base = this
         elif what == "mode":
-            if this != meta:
-                raise ValueError(f"{path}: run settings differs from the earlier segment: {this} vs {meta}")
+            if this != base:
+                raise ValueError(f"{path}: run settings differs from the earlier segment: {this} vs {base}")
         else:
             a = {k: v for k, v in this.items() if k != "p"}
-            b = {k: v for k, v in meta.items() if k != "p"}
+            b = {k: v for k, v in base.items() if k != "p"}
             if a != b:
                 raise ValueError(f"{path}: reference run settings differ within one setting: {a} vs {b}")
         for ex in run["examples"]:
@@ -113,6 +137,8 @@ def _rows(files: Sequence[str], mode: str, what: str) -> tuple[dict, dict]:
             rows[key] = ex["modes"][mode]
     if not rows:
         raise ValueError(f"no examples in {list(files)}")
+    meta = dict(base)
+    meta["environment"] = _merge_env(envs)
     return rows, meta
 
 
@@ -128,8 +154,7 @@ def load_setting(files: Sequence[str], mode: str, reference: str,
     """Paired rows ``{key: {...}}`` of one setting and its run settings."""
     mode_rows, meta = _rows(files, mode, "mode")
     ref_rows, ref_meta = _rows(reference_files or files, reference, "reference")
-    a = {k: v for k, v in ref_meta.items() if k != "p"}
-    b = {k: v for k, v in meta.items() if k != "p"}
+    a, b = _strict(ref_meta), _strict(meta)
     if a != b:
         raise ValueError(f"reference runs are {a}, mode runs are {b}")
     paired = {}
@@ -159,8 +184,15 @@ def interval(diffs: Sequence[float], alpha: float, n_boot: int, seed: int) -> di
 
 def analyze(settings: dict, margin: float, alpha: float = 0.05, n_boot: int = 10000,
             seed: int = 0, require_complete: bool = True, per_setting_floor: float | None = None,
-            expect_n: int | None = None, expect_p: float | None = None) -> dict:
-    """``settings``: ``{name: (paired rows, run settings)}``."""
+            expect_n: int | None = None, expect_p: float | None = None,
+            expect_settings: Sequence[tuple] | None = None) -> dict:
+    """``settings``: ``{name: (paired rows, run settings)}``.
+
+    ``expect_n`` / ``expect_p`` / ``expect_settings`` pin a registered study:
+    when ``expect_n`` is given the analysis is complete by construction (no
+    missing question, no ``require_complete=False``), the margin is 0.02,
+    alpha is 0.05, and the set of ``(model, layout)`` pairs must equal
+    ``expect_settings`` -- so a dropped or substituted setting cannot pass."""
     if not settings:
         raise ValueError("no settings")
     if margin <= 0:
@@ -171,6 +203,17 @@ def analyze(settings: dict, margin: float, alpha: float = 0.05, n_boot: int = 10
         per_setting_floor = -2 * margin
     if per_setting_floor >= 0:
         raise ValueError("per_setting_floor must be negative")
+    if expect_n is not None:
+        if not require_complete:
+            raise ValueError("a pinned study (--expect-n) needs complete settings; --allow-unbalanced is refused")
+        if expect_p is None:
+            raise ValueError("--expect-p is required with --expect-n")
+        if abs(margin - 0.02) > 1e-12:
+            raise ValueError("a pinned study (--expect-n) fixes the margin at 0.02")
+        if abs(alpha - 0.05) > 1e-12:
+            raise ValueError("a pinned study (--expect-n) fixes alpha at 0.05")
+        if expect_settings is None:
+            raise ValueError("--expect-setting is required with --expect-n")
     metas = {name: meta for name, (_, meta) in settings.items()}
     for field in SHARED_SETTINGS:
         vals = {m.get(field) for m in metas.values()} - {None}
@@ -183,10 +226,11 @@ def analyze(settings: dict, margin: float, alpha: float = 0.05, n_boot: int = 10
         for name, m in metas.items():
             if abs(m["p"] - expect_p) > 1e-9:
                 raise ValueError(f"setting {name!r} has p={m['p']}, expected {expect_p}")
-    if expect_n is not None:
-        pairs = [(m.get("model"), m.get("layout")) for m in metas.values()]
-        if len(set(pairs)) != len(pairs):
-            raise ValueError(f"settings repeat a (model, layout) pair: {pairs}")
+    if expect_settings is not None:
+        want = sorted(tuple(x) for x in expect_settings)
+        pairs = sorted((m.get("model"), m.get("layout")) for m in metas.values())
+        if pairs != want:
+            raise ValueError(f"settings (model, layout) pairs {pairs} do not equal the expected {want}")
     keys: dict = {}
     for name, (rows, _) in settings.items():
         for key in rows:
@@ -209,6 +253,7 @@ def analyze(settings: dict, margin: float, alpha: float = 0.05, n_boot: int = 10
     lo, hi = primary["ci_t"]
     primary["equivalent"] = bool(-margin < lo and hi < margin)
     primary["demonstrably_worse"] = bool(hi < -margin)
+    primary["non_inferior"] = bool(lo > -margin)
     if primary["se"] > 0:
         nd = NormalDist()
         p_low = 1 - nd.cdf((primary["mean"] + margin) / primary["se"])
@@ -236,18 +281,30 @@ def analyze(settings: dict, margin: float, alpha: float = 0.05, n_boot: int = 10
     h1 = {"primary_within_margin": primary["equivalent"], "per_setting_floor": per_setting_floor,
           "worst_setting": worst, "worst_setting_ci_low": per_setting[worst]["ci_t"][0],
           "settings_ok": bool(settings_ok), "holds": bool(primary["equivalent"] and settings_ok)}
+    envs = [m.get("environment") or {} for m in metas.values()]
+    environment = {k: sorted({v for e in envs for v in e.get(k, [])})
+                   for k in (*ENV_FIELDS, "cudnn_warnings")}
     return {"margin": margin, "alpha": alpha, "ci_level": 1 - 2 * alpha, "n_boot": n_boot, "seed": seed,
-            "n_questions": len(per_q), "primary": primary, "h1": h1, "settings": per_setting}
+            "n_questions": len(per_q), "primary": primary, "h1": h1, "settings": per_setting,
+            "environment": environment}
 
 
 def combine_control(result: dict, control: dict, margin: float) -> dict:
     """Positive control: the reference test run on ``naive`` must show naive
     demonstrably worse (90 % upper bound below ``-margin``) for H1 to mean
-    anything; ``benefit_kept`` is (mode - naive) / (full - naive)."""
-    if control.get("n_questions") != result.get("n_questions"):
-        raise ValueError("control analysis has a different question count")
+    anything; ``benefit_kept`` is (mode - naive) / (full - naive).
+
+    The control must be the same study: mode ``naive``, the same reference,
+    alpha, margin, question count, expectations and inputs (the same files)."""
+    if control.get("mode") != "naive":
+        raise ValueError("the control analysis must be --mode naive")
+    for key in ("reference", "alpha", "n_questions", "expect_n", "expect_p", "expect_dataset_sha256"):
+        if control.get(key) != result.get(key):
+            raise ValueError(f"control analysis differs in {key}: {control.get(key)!r} vs {result.get(key)!r}")
     if abs(control.get("margin", 0.0) - margin) > 1e-12:
         raise ValueError("control analysis used a different margin")
+    if control.get("inputs") != result.get("inputs"):
+        raise ValueError("control analysis used different inputs")
     c = control["primary"]
     p = result["primary"]
     return {"mode": control.get("mode"), "mean": c["mean"], "ci_t": c["ci_t"],
@@ -279,6 +336,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--expect-n", type=int, default=0)
     ap.add_argument("--expect-p", type=float, default=None)
+    ap.add_argument("--expect-setting", action="append", default=[],
+                    help="MODEL:LAYOUT that must be one of the settings (repeat; the set must match exactly)")
     ap.add_argument("--expect-dataset-sha256", default="")
     ap.add_argument("--control", default="", help="analysis JSON of the positive control (naive vs full)")
     ap.add_argument("--allow-unbalanced", action="store_true",
@@ -300,6 +359,14 @@ def main(argv=None) -> None:
             if path in owner and owner[path] != name:
                 raise SystemExit(f"{path} is given under two settings ({owner[path]!r} and {name!r})")
             owner[path] = name
+    expect_settings = []
+    for item in args.expect_setting:
+        model, sep, layout = item.rpartition(":")
+        if not sep or not model or not layout:
+            raise SystemExit(f"--expect-setting must be MODEL:LAYOUT, got {item!r}")
+        expect_settings.append((model, layout))
+    if args.expect_n and args.reference != "full":
+        raise SystemExit("a pinned study (--expect-n) compares against --reference full")
     try:
         settings = {n: load_setting(f, args.mode, args.reference, refs.get(n)) for n, f in files.items()}
         if args.expect_dataset_sha256:
@@ -309,12 +376,14 @@ def main(argv=None) -> None:
                                      f"expected {args.expect_dataset_sha256!r}")
         result = analyze(settings, args.margin, args.alpha, args.bootstrap, args.seed,
                          require_complete=not args.allow_unbalanced,
-                         expect_n=args.expect_n or None, expect_p=args.expect_p)
+                         expect_n=args.expect_n or None, expect_p=args.expect_p,
+                         expect_settings=expect_settings or None)
     except ValueError as e:
         raise SystemExit(str(e))
-    result = {"mode": args.mode, "reference": args.reference,
+    result = {"mode": args.mode, "reference": args.reference, "allow_unbalanced": bool(args.allow_unbalanced),
               "inputs": {n: {"files": f, "reference_files": refs.get(n)} for n, f in files.items()},
               "expect_n": args.expect_n or None, "expect_p": args.expect_p,
+              "expect_settings": [list(x) for x in expect_settings] or None,
               "expect_dataset_sha256": args.expect_dataset_sha256 or None, **result}
     if args.control:
         try:
@@ -338,6 +407,11 @@ def main(argv=None) -> None:
         print(f"  {name:12} F1 {s['f1_mode']:.4f} vs {s['f1_ref']:.4f}  diff {s['mean']:+.4f} "
               f"[{s['ci_t'][0]:+.4f}, {s['ci_t'][1]:+.4f}]  same text {s['same_text']}/{s['n']} "
               f"first line {s['same_first_line']}/{s['n']}")
+    env = result.get("environment") or {}
+    if env:
+        print(f"  environment: device {env.get('device')} torch {env.get('torch')} "
+              f"transformers {env.get('transformers')} dtype {env.get('dtype')} "
+              f"git_commit {env.get('git_commit')} cudnn_warnings {env.get('cudnn_warnings')}")
     if "control" in result:
         c = result["control"]
         print(f"  control ({c['mode']} vs {args.reference}): mean {c['mean']:+.4f} "

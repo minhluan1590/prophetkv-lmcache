@@ -173,19 +173,22 @@ class TestDecisionRule(unittest.TestCase):
         self.assertTrue(ctrl["primary"]["demonstrably_worse"])
         self.assertFalse(ctrl["primary"]["equivalent"])
         main = parity.analyze(self._const({"a": (0.01, "m1"), "b": (0.01, "m2")}), margin=0.02, n_boot=100)
+        main.update({"mode": "prophetkv", "reference": "full",
+                     "inputs": {"a": {"files": ["x"], "reference_files": None}}})
         self.assertFalse(main["primary"]["demonstrably_worse"])
-        c = parity.combine_control(main, {"mode": "naive", **ctrl}, 0.02)
+        self.assertTrue(main["primary"]["non_inferior"])
+        good = {"mode": "naive", "reference": "full", "inputs": main["inputs"], **ctrl}
+        c = parity.combine_control(main, good, 0.02)
         self.assertTrue(c["demonstrated"])
         self.assertEqual(c["mode"], "naive")
         # benefit kept = (0.01 - (-0.1)) / (0 - (-0.1)) = 1.1
         self.assertAlmostEqual(c["benefit_kept"], 1.1)
-        ctrl["n_questions"] = 39
-        with self.assertRaisesRegex(ValueError, "question count"):
-            parity.combine_control(main, ctrl, 0.02)
-        ctrl["n_questions"] = 40
-        ctrl["margin"] = 0.03
-        with self.assertRaisesRegex(ValueError, "margin"):
-            parity.combine_control(main, ctrl, 0.02)
+        for key, value, msg in (("n_questions", 39, "n_questions"), ("margin", 0.03, "margin"),
+                                ("mode", "cacheblend", "naive"), ("alpha", 0.1, "alpha"),
+                                ("reference", "naive", "reference"),
+                                ("inputs", {"a": {"files": ["y"], "reference_files": None}}, "inputs")):
+            with self.assertRaisesRegex(ValueError, msg):
+                parity.combine_control(main, dict(good, **{key: value}), 0.02)
 
     def test_not_demonstrated_when_control_is_close_to_full(self):
         run = make_run(self.d / "naive.json", range(40), [-0.01] * 40, [0.0] * 40, model="m1")
@@ -207,10 +210,28 @@ class TestDecisionRule(unittest.TestCase):
         a = make_run(self.d / "a.json", range(40), [0.0] * 40, [0.0] * 40, model="m1", max_new_tokens=16)
         b = make_run(self.d / "b.json", range(40), [0.0] * 40, [0.0] * 40, model="m2", max_new_tokens=16)
         st = {"a": parity.load_setting([a], "prophetkv", "full"), "b": parity.load_setting([b], "prophetkv", "full")}
-        r = parity.analyze(st, margin=0.02, n_boot=100, expect_n=40, expect_p=0.3)
+        both = [("m1", "raw"), ("m2", "raw")]
+        r = parity.analyze(st, margin=0.02, n_boot=100, expect_n=40, expect_p=0.3, expect_settings=both)
         self.assertTrue(r["h1"]["holds"])
         with self.assertRaisesRegex(ValueError, "indices 0..49"):
-            parity.analyze(st, margin=0.02, n_boot=100, expect_n=50)
+            parity.analyze(st, margin=0.02, n_boot=100, expect_n=50, expect_p=0.3, expect_settings=both)
+        # a pinned study is complete by construction and fixes margin, alpha, p and the settings
+        with self.assertRaisesRegex(ValueError, "allow-unbalanced"):
+            parity.analyze(st, margin=0.02, n_boot=100, require_complete=False, expect_n=40, expect_p=0.3,
+                           expect_settings=both)
+        with self.assertRaisesRegex(ValueError, "margin at 0.02"):
+            parity.analyze(st, margin=0.05, n_boot=100, expect_n=40, expect_p=0.3, expect_settings=both)
+        with self.assertRaisesRegex(ValueError, "alpha at 0.05"):
+            parity.analyze(st, margin=0.02, alpha=0.1, n_boot=100, expect_n=40, expect_p=0.3,
+                           expect_settings=both)
+        with self.assertRaisesRegex(ValueError, "expect-p is required"):
+            parity.analyze(st, margin=0.02, n_boot=100, expect_n=40, expect_settings=both)
+        with self.assertRaisesRegex(ValueError, "expect-setting is required"):
+            parity.analyze(st, margin=0.02, n_boot=100, expect_n=40, expect_p=0.3)
+        # dropping a setting (a one-setting study) is refused by the expected set
+        one = {"a": st["a"]}
+        with self.assertRaisesRegex(ValueError, "do not equal the expected"):
+            parity.analyze(one, margin=0.02, n_boot=100, expect_n=40, expect_p=0.3, expect_settings=both)
         with self.assertRaisesRegex(ValueError, "expected 0.2"):
             parity.analyze(st, margin=0.02, n_boot=100, expect_p=0.2)
         st_p = {"a": parity.load_setting([a], "prophetkv", "full"),
@@ -228,8 +249,9 @@ class TestDecisionRule(unittest.TestCase):
         st3 = {"a": parity.load_setting([a], "prophetkv", "full"),
                "d": parity.load_setting([d], "prophetkv", "full")}
         parity.analyze(st3, margin=0.02, n_boot=100)
-        with self.assertRaisesRegex(ValueError, "repeat"):
-            parity.analyze(st3, margin=0.02, n_boot=100, expect_n=40)
+        with self.assertRaisesRegex(ValueError, "do not equal the expected"):
+            parity.analyze(st3, margin=0.02, n_boot=100, expect_n=40, expect_p=0.3,
+                           expect_settings=[("m1", "raw")])
         # dataset hash recorded and checked by the CLI
         h = make_run(self.d / "h.json", range(40), [0.0] * 40, [0.0] * 40, dataset_sha256="abc")
         sh = {"a": parity.load_setting([h], "prophetkv", "full")}
@@ -240,6 +262,53 @@ class TestDecisionRule(unittest.TestCase):
         # one file under two setting names is refused
         with self.assertRaises(SystemExit):
             parity.main(["--setting", f"a={a}", "--setting", f"b={a}", "--bootstrap", "50"])
+
+
+class TestEnvironmentAndCli(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = pathlib.Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_environment_is_recorded_and_merged(self):
+        a = make_run(self.d / "a.json", range(40), [0.0] * 40, [0.0] * 40, model="m1",
+                     device="cuda", torch="2.12.1", transformers="4.57.6", git_commit="aaa1111",
+                     cudnn_warnings=[])
+        b = make_run(self.d / "b.json", range(40), [0.0] * 40, [0.0] * 40, model="m2",
+                     device="cuda", torch="2.12.1", transformers="4.57.6", git_commit="bbb2222",
+                     cudnn_warnings=["cuDNN error: test"])
+        r = parity.analyze({"a": parity.load_setting([a], "prophetkv", "full"),
+                            "b": parity.load_setting([b], "prophetkv", "full")}, margin=0.02, n_boot=50)
+        env = r["environment"]
+        self.assertEqual(env["device"], ["cuda"])
+        self.assertEqual(env["git_commit"], ["aaa1111", "bbb2222"])
+        self.assertEqual(env["cudnn_warnings"], ["cuDNN error: test"])
+        self.assertEqual(r["settings"]["a"]["environment"]["git_commit"], ["aaa1111"])
+
+    def test_cli_expect_setting_parsing(self):
+        a = make_run(self.d / "a.json", range(40), [0.0] * 40, [0.0] * 40, model="m1", layout="raw")
+        b = make_run(self.d / "b.json", range(40), [0.0] * 40, [0.0] * 40, model="m2", layout="chat")
+        out = self.d / "res.json"
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            parity.main(["--setting", f"a={a}", "--setting", f"b={b}", "--bootstrap", "50",
+                         "--expect-n", "40", "--expect-p", "0.3",
+                         "--expect-setting", "m1:raw", "--expect-setting", "m2:chat", "--out", str(out)])
+        res = json.loads(out.read_text())
+        self.assertEqual(res["expect_settings"], [["m1", "raw"], ["m2", "chat"]])
+        self.assertFalse(res["allow_unbalanced"])
+        self.assertIn("H1 HOLDS", buf.getvalue())
+        # one setting alone passes only if that is the whole expected set; a study
+        # that lost a setting fails against the full expected set
+        with self.assertRaises(SystemExit):
+            parity.main(["--setting", f"a={a}", "--bootstrap", "50", "--expect-n", "40", "--expect-p", "0.3",
+                         "--expect-setting", "m1:raw", "--expect-setting", "m2:chat"])
+        with self.assertRaises(SystemExit):
+            parity.main(["--setting", f"a={a}", "--bootstrap", "50", "--expect-n", "40", "--expect-p", "0.3"])
+        with self.assertRaises(SystemExit):
+            parity.main(["--setting", f"a={a}", "--bootstrap", "50", "--expect-setting", "nocolon"])
+        with self.assertRaises(SystemExit):
+            parity.main(["--setting", f"a={a}", "--bootstrap", "50", "--expect-n", "40", "--expect-p", "0.3",
+                         "--expect-setting", "m1:raw", "--reference", "naive"])
 
 
 class TestStoredExploratory(unittest.TestCase):
