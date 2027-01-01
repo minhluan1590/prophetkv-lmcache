@@ -7,6 +7,9 @@ listed yet.
 
 ## 2027-01-01
 
+- `e900eb7` integration: connector call-sequence trace over a fake MP blend server (P3c)
+- `913c015` fix: fold the round-79 review — lock windows clamped to the key range, _pattern guard, citations
+- `cd6368e` docs: refresh CHANGELOG snapshot (585 commits, through 22361e9)
 - `22361e9` docs: test count 729 (review fold: selector fast/masked parity test); suite 73.7 s at load 5.4
 - `815b32c` fix: fold the round-78 review — §6 citations, query_pass oracle in the selector loop, scoped rebuild tolerance
 - `5d6ea74` docs: test count 728 (blend layout tests); suite 78.7 s at load 6.7
