@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `f58464d` docs: fold round-65 review — base SEs and wording, local decomposition, pins
+- `d97e984` bench: slope_auto raw cuDNN reference — dataset/timestamp/loadavg/order checks
+- `c538a1d` bench: base_slope — validation hardening, same-p base SEs and base-slope differences
+- `1b8f4d1` docs: refresh CHANGELOG snapshot (529 commits, through a4a1d44)
 - `a4a1d44` docs: test count 625
 - `7379228` docs: R* section for the 0.5B auto sweep — FINDINGS, README, stored-evidence test
 - `159c1d5` bench: rstar_auto — break-even R* of the 0.5B auto sweep from stored timing runs
