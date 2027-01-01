@@ -170,6 +170,10 @@ the per-token selection happens in the worker.
   path (top-k over all rows incl. the query rows) and the ProphetKV path
   (Stage I `update` per layer, then `T_p ∪ query_rows` at the check layer,
   same scatter / `update_from_top_indices`).
+* `prophetkv_blend_layout.py` — hybrid layout facts for the MP blend path
+  (§9): attention object groups, prefix lock windows, blend prefetch
+  windows, scatter bound.  Pure Python (no torch / LMCache import).  Tested
+  in `tests/test_lmcache_blend_layout.py` (8 tests).
 
 ## 6. What is *not* done here
 
@@ -246,3 +250,36 @@ Still ahead (needs the GPU host / the private client): the vLLM connector
 (RPC call order, `SupportsHMA` groups for the two windows, largest-prefix-only
 contract) and the attention patch that emits the per-layer `q` / `old_k`
 above; FINDINGS §6.2 records why a connector alone cannot express Stage II.
+
+## 9. P3b (round 79): the Glimmer layout as the MP blend server sees it
+
+`prophetkv_blend_layout.py` turns a hybrid config into the attention object
+groups and the rules that bound a blend request, following `ref/lmcache`
+(`kv_layer_groups.py`, `modules/lookup.py:213-232`, `blend/lookup.py:222-232`
+and `569-579`, `blend/retrieve.py:993-998`; 8 tests in
+`tests/test_lmcache_blend_layout.py`):
+
+* **Groups.** Muse-Glimmer-1.5-30B ([sliding, sliding, sliding, full] x 13,
+  window 2048): two attention object groups in object-group order — gid 0
+  sliding (39 layers: 0, 1, 2, 4, 5, 6, ..., 50; `num_chunks_in_sw` = 8 at
+  chunk 256, 4 at 512, 1 at 2048) and gid 1 full (13 layers: 3, 7, ..., 51;
+  `num_chunks_in_sw` = -1).  Object groups bucket by the window in chunks
+  (ceil(2048 / chunk)), which is what the server sees.
+* **Prefix lock range.** For a prefix hit of H chunks the full group locks
+  `[0, H)`; the sliding group locks only its trailing window
+  `[max(0, H - 8), H)` at chunk 256 — a 20-chunk hit (5,120 tokens) locks
+  chunks 12..19 of the sliding group and 0..19 of the full group.
+* **Blend prefetch.** Every blend prefetch row is forced to
+  `FULL_ATTENTION_WINDOW_CHUNKS = -1`: the blend leg fetches whole matched
+  chunks of the sliding group with no window trim.
+* **Segmented prefix** is forced off (a prefix group is windowed).
+* **Scatter bound.** A retrieve may scatter only up to
+  `min(blocks * block_size)` over the request's block tables — under HMA the
+  sliding group's table is the smaller one (10 blocks x 16 against 4 blocks
+  x 16 gives 64 slots); a match whose `cur_ed` exceeds it is a RuntimeError.
+
+These are the numbers a connector for Glimmer must satisfy.  What they do
+not settle is whether vLLM's scheduler allocates a request that needs a
+non-prefix blend over this layout at all (the largest-prefix contract,
+FINDINGS §6.2), or whether the blend retrieve plan builds on the real engine
+group registration — GPU / live-engine questions (P4).
