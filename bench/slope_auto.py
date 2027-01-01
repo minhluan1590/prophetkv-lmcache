@@ -144,7 +144,8 @@ def load_breakdowns(res_dir: pathlib.Path) -> dict:
         fn = _bd_file(res_dir, p)
         d = _load(fn)
         _check_breakdown(fn, d, p, "auto")
-        if d.get("timestamp") is None or not _loadavg_ok(d.get("loadavg")):
+        if not isinstance(d.get("timestamp"), str) or not d["timestamp"] \
+                or not _loadavg_ok(d.get("loadavg")):
             raise ValueError(f"{fn.name}: carries no timestamp/loadavg")
         bpt[p] = d
     datasets = {d.get("dataset") for d in bpt.values()}
@@ -175,7 +176,9 @@ def load_timings(res_dir: pathlib.Path, C: int, Q: int, dataset: str) -> dict:
         if d.get("dataset") != dataset:
             raise ValueError(f"{fn.name}: dataset {d.get('dataset')!r} != {dataset!r}")
         if not isinstance(d.get("examples"), list) or len(d["examples"]) != 1 \
-                or not isinstance(d["examples"][0], dict) or d["examples"][0].get("index") != 0:
+                or not isinstance(d["examples"][0], dict) \
+                or type(d["examples"][0].get("index")) is not int \
+                or d["examples"][0].get("index") != 0:
             raise ValueError(f"{fn.name}: expected example 0 only")
         ex = d["examples"][0]
         if ex.get("C") != C or ex.get("Q") != Q:
@@ -218,8 +221,11 @@ def cudnn_ref(res_dir: pathlib.Path) -> dict:
 
 def _ref_meta(fn: pathlib.Path, d: dict, dataset) -> None:
     """dataset / timestamp / loadavg checks of a raw forced-cuDNN reference file."""
-    if dataset is not None and d.get("dataset") != dataset:
-        raise ValueError(f"{fn.name}: dataset {d.get('dataset')!r} != {dataset!r}")
+    ds = d.get("dataset")
+    if not isinstance(ds, str) or not ds:
+        raise ValueError(f"{fn.name}: dataset {ds!r} is not a non-empty string")
+    if dataset is not None and ds != dataset:
+        raise ValueError(f"{fn.name}: dataset {ds!r} != {dataset!r}")
     if not isinstance(d.get("timestamp"), str) or not d["timestamp"] \
             or not _loadavg_ok(d.get("loadavg")):
         raise ValueError(f"{fn.name}: missing timestamp/loadavg")
@@ -295,6 +301,8 @@ def cudnn_timing_raw(res_dir: pathlib.Path, dataset=None) -> dict:
         if d.get("cudnn_masked") is not True:
             raise ValueError(f"{fn.name}: cudnn_masked {d.get('cudnn_masked')!r}, expected True")
         if not isinstance(d.get("examples"), list) or len(d["examples"]) != 1 \
+                or not isinstance(d["examples"][0], dict) \
+                or type(d["examples"][0].get("index")) is not int \
                 or d["examples"][0].get("index") != 0:
             raise ValueError(f"{fn.name}: expected example 0 only")
         ex = d["examples"][0]

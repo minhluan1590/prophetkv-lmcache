@@ -103,9 +103,13 @@ class TestSlopeAutoValidation(unittest.TestCase):
         self._value_error(fn, lambda d: d.__setitem__("loadavg", None), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("timestamp", 5), "missing timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("timestamp", ""), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("examples", []), "expected example 0 only")
         self._value_error(fn, lambda d: d.__setitem__("examples", None), "expected example 0 only")
+        self._value_error(fn, lambda d: d.__setitem__("examples", ["x"]), "expected example 0 only")
         self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", 1),
+                          "expected example 0 only")
+        self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", False),
                           "expected example 0 only")
 
     def test_forced_cudnn_reference_checks(self):
@@ -122,14 +126,23 @@ class TestSlopeAutoValidation(unittest.TestCase):
                           "cudnn_masked False, expected True")
         self._value_error(rt[0], lambda d: d.__setitem__("masked_attention", "auto"), "unexpected metadata")
         self._value_error(rt[0], lambda d: d.__setitem__("examples", []), "expected example 0 only")
+        self._value_error(rt[0], lambda d: d.__setitem__("examples", ["x"]), "expected example 0 only")
         self._value_error(rt[0], lambda d: d["examples"][0].__setitem__("index", 1),
+                          "expected example 0 only")
+        self._value_error(rt[0], lambda d: d["examples"][0].__setitem__("index", False),
                           "expected example 0 only")
         self._value_error(rt[2], lambda d: d.__setitem__("p", True), "p True != 0.5")
         self._value_error(rb[2], lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
+        for bad in (None, "", 5):
+            self._value_error(rb[2], lambda d, bad=bad: d.__setitem__("dataset", bad), "dataset")
         self._value_error(rb[2], lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
+        self._value_error(rb[2], lambda d: d.__setitem__("timestamp", ""), "missing timestamp/loadavg")
         self._value_error(rb[2], lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
         self._value_error(rt[2], lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
+        for bad in (None, "", 5):
+            self._value_error(rt[2], lambda d, bad=bad: d.__setitem__("dataset", bad), "dataset")
         self._value_error(rt[2], lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
+        self._value_error(rt[2], lambda d: d.__setitem__("timestamp", ""), "missing timestamp/loadavg")
         self._value_error(rt[2], lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
         self._value_error(rt[2], lambda d: d.__setitem__("loadavg", [None]), "missing timestamp/loadavg")
         for names, suffix in ((rb, "breakdown"), (rt, "timing")):
@@ -157,6 +170,8 @@ class TestSlopeAutoValidation(unittest.TestCase):
         tm = _tm_names()
         self._value_error(tm[0], lambda d: d["examples"][0].__setitem__("index", 1),
                           "expected example 0 only")
+        self._value_error(tm[0], lambda d: d["examples"][0].__setitem__("index", False),
+                          "expected example 0 only")
         with tempfile.TemporaryDirectory() as td:
             td = pathlib.Path(td)
             self._copy(td)
@@ -175,6 +190,8 @@ class TestSlopeAutoValidation(unittest.TestCase):
         self._value_error(bd[1], lambda d: d.__setitem__("dataset", "../other.json"),
                           "name different datasets")
         self._value_error(bd[0], lambda d: d.pop("timestamp"), "carries no timestamp/loadavg")
+        self._value_error(bd[0], lambda d: d.__setitem__("timestamp", ""), "carries no timestamp/loadavg")
+        self._value_error(bd[0], lambda d: d.__setitem__("timestamp", 5), "carries no timestamp/loadavg")
         self._value_error(bd[0], lambda d: d.__setitem__("loadavg", None), "carries no timestamp/loadavg")
         self._value_error(bd[2], lambda d: d.__setitem__("repeats", 10), "unexpected metadata")
         self._value_error(bd[2], lambda d: d.__setitem__("masked_attention", "cudnn"), "unexpected metadata")

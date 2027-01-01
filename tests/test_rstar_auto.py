@@ -82,9 +82,19 @@ class TestRstarAutoValidation(unittest.TestCase):
         self._value_error(fn, lambda d: d.__setitem__("cudnn_masked", None),
                           "cudnn_masked None, expected True")
         self._value_error(fn, lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("timestamp", ""), "missing timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("timestamp", 5), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("loadavg", None), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
+        for bad in (None, "", 5):
+            self._value_error(fn, lambda d, bad=bad: d.__setitem__("dataset", bad),
+                              "dataset")  # not a non-empty string
+        self._value_error(fn, lambda d: d.pop("dataset"), "dataset")  # missing on a later file
+        self._value_error("timing_0.5b_n1_p0.02_auto_normal.json",
+                          lambda d: d.__setitem__("dataset", None), "dataset")  # first auto file
+        self._value_error("timing_0.5b_n1_p0.02_auto_normal.json",
+                          lambda d: d.pop("dataset"), "dataset")
         self._value_error(fn, lambda d: d.__setitem__("p", 0.3), "p 0.3 != 0.1")
         self._value_error(fn, lambda d: d.__setitem__("p", True), "p True != 0.1")
         fn02 = "timing_0.5b_n1_p0.02_auto_normal.json"
@@ -96,9 +106,17 @@ class TestRstarAutoValidation(unittest.TestCase):
     def test_auto_shape_samples_summary(self):
         fn = "timing_0.5b_n1_p0.1_auto_normal.json"
         self._value_error(fn, lambda d: d.__setitem__("examples", []), "expected example 0 only")
+        self._value_error(fn, lambda d: d.__setitem__("examples", None), "expected example 0 only")
+        self._value_error(fn, lambda d: d.__setitem__("examples", ["x"]), "expected example 0 only")
         self._value_error(fn, lambda d: d["examples"].append(dict(d["examples"][0])),
                           "expected example 0 only")
         self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", 1),
+                          "expected example 0 only")
+        self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", False),
+                          "expected example 0 only")
+        self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", 0.0),
+                          "expected example 0 only")
+        self._value_error(fn, lambda d: d["examples"][0].pop("index"),
                           "expected example 0 only")
         self._value_error(fn, lambda d: d["examples"][0].__setitem__("C", 6004), "C/Q")
         self._value_error(fn, lambda d: d["examples"][0].__setitem__("Q", 46), "C/Q")
@@ -159,6 +177,7 @@ class TestRstarAutoValidation(unittest.TestCase):
         fn = "timing_0.5b_n1_p0.2.json"
         self._value_error(fn, lambda d: d.__setitem__("masked_attention", "default"), "unexpected metadata")
         self._value_error(fn, lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
+        self._value_error(fn, lambda d: d.__setitem__("dataset", None), "dataset")
         self._value_error(fn, lambda d: d.__setitem__("p", 0.3), "p 0.3 != 0.2")
         self._value_error(fn, lambda d: d["examples"][0]["chunks_samples_ms"].pop(),
                           "chunks samples length != 20")

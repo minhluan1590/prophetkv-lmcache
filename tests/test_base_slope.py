@@ -144,10 +144,13 @@ class TestBaseSlopeValidation(unittest.TestCase):
                           "cudnn_masked None, expected True")
         self._value_error(fnc, lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
         self._value_error(fnc, lambda d: d["examples"][0].__setitem__("index", 1), "expected example 0 only")
+        self._value_error(fnc, lambda d: d["examples"][0].__setitem__("index", False), "expected example 0 only")
+        self._value_error(fn0, lambda d: d["examples"][0].__setitem__("index", False), "expected example 0 only")
         self._value_error(fnc, lambda d: d.__setitem__("examples", []), "expected example 0 only")
         self._value_error(fnc, lambda d: d["examples"][0].__setitem__("Q", 46), "C/Q")
         self._value_error(fnc, lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
         self._value_error(fnc, lambda d: d.__setitem__("timestamp", 5), "missing timestamp/loadavg")
+        self._value_error(fnc, lambda d: d.__setitem__("timestamp", ""), "missing timestamp/loadavg")
         self._value_error(fnc, lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
         self._value_error(fnc, lambda d: d.__setitem__("loadavg", [1.0, "x"]), "missing timestamp/loadavg")
         self._value_error(fnc, lambda d: d.__setitem__("examples", None), "expected example 0 only")
@@ -174,6 +177,7 @@ class TestBaseSlopeValidation(unittest.TestCase):
         self._value_error(fn, lambda d: d.__setitem__("repeats", 10), "unexpected metadata")
         self._value_error(fn, lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
         self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", 1), "expected example 0 only")
+        self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", False), "expected example 0 only")
         self._value_error(fn, lambda d: d["examples"][0].__setitem__("C", 6004), "C/Q")
 
     def test_decomp_cross_checks(self):

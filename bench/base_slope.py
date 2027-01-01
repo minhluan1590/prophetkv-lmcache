@@ -41,7 +41,8 @@ and between adjacent points:
   each base stage's share of the base (MLP, q/k/v, o_proj, the rest);
 * the inferred base of ``slope_decomp.json`` beside the measured one, the
   measured-minus-inferred difference, and for the 0.5B auto series the
-  same-p difference to the 0.5B cuDNN series (same p, different kernel):
+  same-p difference to the 0.5B cuDNN series (same p; different kernel at
+  p = 0.02, same kernel at p = 0.2 / 0.5; different sessions):
   base, replica total and attention differences, the base difference with
   its quadrature SE from the per-repeat base samples, and the base-slope
   and base-jump differences with their SEs.
@@ -201,7 +202,9 @@ def load_timings(res_dir: pathlib.Path, cfg: dict, dataset: str) -> dict:
             raise ValueError(f"{fn.name}: cudnn_masked {d.get('cudnn_masked')!r}, "
                              f"expected {cfg['cudnn_masked'][p]!r}")
         if not isinstance(d.get("examples"), list) or len(d["examples"]) != 1 \
-                or not isinstance(d["examples"][0], dict) or d["examples"][0].get("index") != 0:
+                or not isinstance(d["examples"][0], dict) \
+                or type(d["examples"][0].get("index")) is not int \
+                or d["examples"][0].get("index") != 0:
             raise ValueError(f"{fn.name}: expected example 0 only")
         ex = d["examples"][0]
         if ex.get("C") != C or ex.get("Q") != Q:
@@ -233,7 +236,9 @@ def sweep_mean_full(res_dir: pathlib.Path, cfg: dict, dataset: str) -> float:
         if d.get("dataset") != dataset:
             raise ValueError(f"{fn.name}: dataset {d.get('dataset')!r} != {dataset!r}")
         if not isinstance(d.get("examples"), list) or len(d["examples"]) != 1 \
-                or not isinstance(d["examples"][0], dict) or d["examples"][0].get("index") != 0:
+                or not isinstance(d["examples"][0], dict) \
+                or type(d["examples"][0].get("index")) is not int \
+                or d["examples"][0].get("index") != 0:
             raise ValueError(f"{fn.name}: expected example 0 only")
         ex = d["examples"][0]
         if ex.get("C") != C or ex.get("Q") != Q:

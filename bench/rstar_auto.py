@@ -119,19 +119,23 @@ def _check_timing(fn: pathlib.Path, d: dict, p: float, masked_attention: str,
         raise ValueError(f"{fn.name}: unexpected metadata {meta}")
     if not _same_p(d.get("p"), p):
         raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
-    if dataset is not None and d.get("dataset") != dataset:
-        raise ValueError(f"{fn.name}: dataset {d.get('dataset')!r} != {dataset!r}")
+    ds = d.get("dataset")
+    if not isinstance(ds, str) or not ds:
+        raise ValueError(f"{fn.name}: dataset {ds!r} is not a non-empty string")
+    if dataset is not None and ds != dataset:
+        raise ValueError(f"{fn.name}: dataset {ds!r} != {dataset!r}")
     if new_meta:
         expected = EXPECTED_CUDNN_MASKED[p] if masked_attention == "auto" else True
         if d.get("cudnn_masked") is not expected:
             raise ValueError(f"{fn.name}: cudnn_masked {d.get('cudnn_masked')!r}, expected {expected!r}")
         if d.get("stage1_attention") != "dense":
             raise ValueError(f"{fn.name}: stage1_attention {d.get('stage1_attention')!r} != 'dense'")
-        if d.get("timestamp") is None or not _loadavg_ok(d.get("loadavg")):
+        if not isinstance(d.get("timestamp"), str) or not d["timestamp"] \
+                or not _loadavg_ok(d.get("loadavg")):
             raise ValueError(f"{fn.name}: missing timestamp/loadavg")
     exs = d.get("examples")
     if not isinstance(exs, list) or len(exs) != 1 or not isinstance(exs[0], dict) \
-            or exs[0].get("index") != 0:
+            or type(exs[0].get("index")) is not int or exs[0].get("index") != 0:
         raise ValueError(f"{fn.name}: expected example 0 only")
     ex = exs[0]
     if ex.get("C") != C or ex.get("Q") != Q:
