@@ -20,6 +20,7 @@ REGISTERED_OUTPUTS = {
 } | {
     "bench/results/parity_hotpot_p03_prophetkv.json", "bench/results/parity_hotpot_p03_naive.json",
     "bench/results/parity_hotpot_p03_cacheblend.json", "bench/results/parity_hotpot_p02_prophetkv.json",
+    "bench/results/parity_hotpot_p03_subsets.json",
 }
 
 
