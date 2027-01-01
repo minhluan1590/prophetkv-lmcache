@@ -27,9 +27,17 @@ def _tm_names():
     return [f"timing_0.5b_n1_p{p:g}_auto_normal.json" for p in sa.PS]
 
 
+def _ref_bd_names():
+    return [f"stage2_breakdown_0.5b_example0_p{p:g}_cudnn_normal.json" for p in sa.REF_PS]
+
+
+def _ref_tm_names():
+    return [f"timing_0.5b_n1_p{p:g}_cudnn_normal.json" for p in sa.REF_PS]
+
+
 class TestSlopeAutoValidation(unittest.TestCase):
     def _copy(self, dst):
-        for n in _bd_names() + _tm_names() + [REF]:
+        for n in _bd_names() + _tm_names() + _ref_bd_names() + _ref_tm_names() + [REF]:
             shutil.copy(RES / n, dst)
 
     def _value_error(self, fn_name, fn, contains):
@@ -92,6 +100,36 @@ class TestSlopeAutoValidation(unittest.TestCase):
         self._value_error(fn, lambda d: d.__setitem__("dataset", "../other.json"), "dataset")
         self._value_error(fn, lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
         self._value_error(fn, lambda d: d.__setitem__("loadavg", None), "missing timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("examples", []), "expected example 0 only")
+        self._value_error(fn, lambda d: d["examples"][0].__setitem__("index", 1),
+                          "expected example 0 only")
+
+    def test_forced_cudnn_reference_checks(self):
+        rb, rt = _ref_bd_names(), _ref_tm_names()
+        self._value_error(rb[0], lambda d: d.__setitem__("masked_attention", "auto"), "unexpected metadata")
+        self._value_error(rb[0], lambda d: d.__setitem__("softmax_domain", "softmax"), "unexpected metadata")
+        self._value_error(rb[0], lambda d: d.__setitem__("n_selected", 1), "n_selected")
+        self._value_error(rb[0], lambda d: d["samples_ms"]["mlp"].pop(),
+                          "segment mlp samples length != 20")
+        self._value_error(rb[1], lambda d: d.__setitem__("p", 0.3), "p 0.3 != 0.2")
+        self._value_error(rt[0], lambda d: d.__setitem__("cudnn_masked", None),
+                          "cudnn_masked None, expected True")
+        self._value_error(rt[0], lambda d: d.__setitem__("cudnn_masked", False),
+                          "cudnn_masked False, expected True")
+        self._value_error(rt[0], lambda d: d.__setitem__("masked_attention", "auto"), "unexpected metadata")
+        self._value_error(rt[0], lambda d: d.__setitem__("examples", []), "expected example 0 only")
+        self._value_error(rt[0], lambda d: d["examples"][0].__setitem__("index", 1),
+                          "expected example 0 only")
+        self._value_error(rt[2], lambda d: d.__setitem__("p", True), "p True != 0.5")
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            self._copy(td)
+            (td / rt[1]).unlink()
+            with self.assertRaises(FileNotFoundError) as cm:
+                sa.build(td)
+            self.assertIn("missing input file", str(cm.exception))
+            self.assertIn(rt[1], str(cm.exception))
 
     def test_timing_index_and_order(self):
         tm = _tm_names()
@@ -126,7 +164,26 @@ class TestSlopeAutoValidation(unittest.TestCase):
                           "replica logits not equal")
         self._value_error(bd[0], lambda d: d.__setitem__("replica_max_abs_diff", 0.001),
                           "replica logits not equal")
-        self._value_error(bd[0], lambda d: d.__setitem__("C", 6004), "differ in C/Q")
+        self._value_error(bd[0], lambda d: d.__setitem__("C", 6004), "C/Q 6004/45 != 6005/45")
+        self._value_error(bd[0], lambda d: d.__setitem__("index", True), "unexpected metadata")
+        self._value_error(bd[0], lambda d: d.__setitem__("index", 1), "unexpected metadata")
+        self._value_error(bd[0], lambda d: d.__setitem__("softmax_domain", "softmax"), "unexpected metadata")
+        self._value_error(bd[2], lambda d: d.__setitem__("p", 0.3), "p 0.3 != 0.1")
+        self._value_error(bd[2], lambda d: d.__setitem__("p", True), "p True != 0.1")
+        self._value_error(bd[0], lambda d: d.__setitem__("replica_max_abs_diff", False),
+                          "replica logits not equal")
+        self._value_error(bd[0], lambda d: d.__setitem__("replica_logits_equal", 1),
+                          "replica logits not equal")
+        self._value_error(bd[0], lambda d: d["replica_total_samples_ms"].pop(),
+                          "replica_total samples length != 20")
+        self._value_error(bd[0], lambda d: d["engine_partial_samples_ms"].pop(),
+                          "engine_partial samples length != 20")
+        self._value_error(bd[0], lambda d: d["samples_ms"].__setitem__("attention", [1.0]),
+                          "segment attention samples length != 20")
+        self._value_error(bd[0], lambda d: d["samples_ms"].pop("setup"),
+                          "segment setup samples length != 20")
+        self._value_error(bd[0], lambda d: d.__setitem__("loadavg", []), "carries no timestamp/loadavg")
+        self._value_error(bd[0], lambda d: d.__setitem__("loadavg", ["5.0"]), "carries no timestamp/loadavg")
         with tempfile.TemporaryDirectory() as td:
             td = pathlib.Path(td)
             self._copy(td)

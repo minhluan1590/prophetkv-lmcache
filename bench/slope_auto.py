@@ -16,9 +16,9 @@ Reads the five normal-speed 0.5B runs of each tool at p = 0.02 / 0.05 / 0.1 /
   rows <= 400 (p = 0.02: 120 + 45 = 165 rows; p = 0.05: 345), cuDNN above it
   (p = 0.1: 645; p = 0.2: 1,246; p = 0.5: 3,047);
 * ``timing_0.5b_n1_p{p}_auto_normal.json`` -- the same-session whole-call
-  timing runs; their ``cudnn_masked`` field says whether cuDNN was used
-  (None = default kernel only, True = cuDNN used), which is the kernel read
-  back per point here.
+  timing runs; their ``cudnn_masked`` field records whether cuDNN was
+  masked (None = not tried: the default path, the kernel the row-adaptive
+  rule takes at those rows; True = cuDNN tried and used).
 
 It reports, over the standard ranges (low 0.02 -> 0.2, high 0.2 -> 0.5) and
 between each pair of adjacent points:
@@ -30,9 +30,12 @@ between each pair of adjacent points:
   (with jump SEs from the per-repeat mode samples) and their difference to
   the breakdown;
 * the forced-cuDNN normal-speed 0.5B series of ``bench/results/slope_normal.json``
-  (copied as the comparison) and the same-p differences of this auto session
-  against it, plus the stored six-point normal-speed timing sweep (which
-  predates the row-adaptive switch).
+  (copied as the comparison for the tables), the same-p differences of this
+  auto session against it, and its high-range slope, jump and timing-jump
+  differences against the raw ``cudnn_normal`` breakdown and timing files
+  (recomputed there, not from the stored 2-dp fields), plus the stored
+  six-point normal-speed timing sweep (which predates the row-adaptive
+  switch).
 
 The breakdown files carry their own ``timestamp`` and ``loadavg``; the timing
 files carry theirs.  No GPU and no timing here; every number is arithmetic on
@@ -67,12 +70,17 @@ RULES = ("cacheblend", "prophetkv")
 SUFFIX = "auto_normal"
 # The row-adaptive rule on the 0.5B head shape (14, 2, 64): default SDPA kernel at
 # rows <= 400 (p = 0.02: 165 rows; p = 0.05: 345), cuDNN above it (p = 0.1: 645,
-# 0.2: 1,246, 0.5: 3,047).  ``cudnn_masked`` reads back which one ran.
+# 0.2: 1,246, 0.5: 3,047).  ``cudnn_masked`` is None (cuDNN not tried: default
+# path) at the two low shapes and True (cuDNN tried and used) above them.
 EXPECTED_CUDNN_MASKED = {0.02: None, 0.05: None, 0.1: True, 0.2: True, 0.5: True}
+C = 6005
+Q = 45
 WARMUPS = 2
 REPEATS = 20
 CHECK_LAYER = 1
 REF_SOURCE = "slope_normal.json"
+REF_SUFFIX = "cudnn_normal"
+REF_PS = (0.02, 0.2, 0.5)
 
 
 def parse_args(argv=None):
@@ -90,6 +98,42 @@ def _sem(xs):
     return statistics.stdev(xs) / math.sqrt(len(xs))
 
 
+def _zero_float(x):
+    return type(x) in (int, float) and x == 0.0
+
+
+def _loadavg_ok(x):
+    return isinstance(x, list) and len(x) >= 1 and all(type(v) in (int, float) for v in x)
+
+
+def _check_breakdown(fn: pathlib.Path, d: dict, p: float, masked_attention: str) -> None:
+    """Metadata, logits, shape and sample checks shared by both 0.5B series."""
+    idx = d.get("index")
+    meta = (d.get("model"), d.get("masked_attention"), d.get("warmups"), d.get("repeats"),
+            d.get("softmax_domain"))
+    if meta != (MODEL, masked_attention, WARMUPS, REPEATS, "context") or type(idx) is not int or idx != 0:
+        raise ValueError(f"{fn.name}: unexpected metadata {meta} index={idx!r}")
+    if not _same_p(d.get("p"), p):
+        raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
+    if d.get("replica_logits_equal") is not True or not _zero_float(d.get("replica_max_abs_diff")):
+        raise ValueError(f"{fn.name}: replica logits not equal to the engine")
+    if d.get("n_layers") != LAYERS:
+        raise ValueError(f"{fn.name}: n_layers {d.get('n_layers')!r} != {LAYERS}")
+    if d.get("C") != C or d.get("Q") != Q:
+        raise ValueError(f"{fn.name}: C/Q {d.get('C')!r}/{d.get('Q')!r} != {C}/{Q}")
+    if d.get("n_selected") != top_p_count(C, p):
+        raise ValueError(f"{fn.name}: n_selected {d.get('n_selected')!r} != {top_p_count(C, p)}")
+    for key, xs in (("replica_total", d.get("replica_total_samples_ms")),
+                    ("engine_partial", d.get("engine_partial_samples_ms"))):
+        if not isinstance(xs, list) or len(xs) != REPEATS:
+            raise ValueError(f"{fn.name}: {key} samples length != {REPEATS}")
+    sm = d.get("samples_ms")
+    for seg in SEGMENTS:
+        xs = sm.get(seg) if isinstance(sm, dict) else None
+        if not isinstance(xs, list) or len(xs) != REPEATS:
+            raise ValueError(f"{fn.name}: segment {seg} samples length != {REPEATS}")
+
+
 def _bd_file(res_dir: pathlib.Path, p: float) -> pathlib.Path:
     return res_dir / f"stage2_breakdown_{TAG}_example0_p{p:g}_{SUFFIX}.json"
 
@@ -99,25 +143,10 @@ def load_breakdowns(res_dir: pathlib.Path) -> dict:
     for p in PS:
         fn = _bd_file(res_dir, p)
         d = _load(fn)
-        meta = (d.get("model"), d.get("masked_attention"), d.get("warmups"), d.get("repeats"),
-                d.get("index"))
-        if meta != (MODEL, "auto", WARMUPS, REPEATS, 0):
-            raise ValueError(f"{fn.name}: unexpected metadata {meta}")
-        if not _same_p(d.get("p"), p):
-            raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
-        if not d.get("replica_logits_equal") or d.get("replica_max_abs_diff") != 0.0:
-            raise ValueError(f"{fn.name}: replica logits not equal to the engine")
-        if d.get("n_layers") != LAYERS:
-            raise ValueError(f"{fn.name}: n_layers {d.get('n_layers')!r} != {LAYERS}")
-        if d.get("n_selected") != top_p_count(6005, p):
-            raise ValueError(f"{fn.name}: n_selected {d.get('n_selected')!r} != {top_p_count(6005, p)}")
-        if d.get("timestamp") is None or d.get("loadavg") is None:
+        _check_breakdown(fn, d, p, "auto")
+        if d.get("timestamp") is None or not _loadavg_ok(d.get("loadavg")):
             raise ValueError(f"{fn.name}: carries no timestamp/loadavg")
         bpt[p] = d
-    Cs = {d["C"] for d in bpt.values()}
-    Qs = {d["Q"] for d in bpt.values()}
-    if len(Cs) != 1 or len(Qs) != 1:
-        raise ValueError("breakdown runs differ in C/Q")
     datasets = {d.get("dataset") for d in bpt.values()}
     if len(datasets) != 1 or None in datasets:
         raise ValueError(f"breakdown runs name different datasets: {sorted(datasets, key=str)}")
@@ -150,7 +179,7 @@ def load_timings(res_dir: pathlib.Path, C: int, Q: int, dataset: str) -> dict:
         ex = d["examples"][0]
         if ex.get("C") != C or ex.get("Q") != Q:
             raise ValueError(f"{fn.name}: C/Q {ex.get('C')}/{ex.get('Q')} != {C}/{Q}")
-        if d.get("timestamp") is None or d.get("loadavg") is None:
+        if d.get("timestamp") is None or not _loadavg_ok(d.get("loadavg")):
             raise ValueError(f"{fn.name}: missing timestamp/loadavg")
         tm[p] = d
     tst = [tm[p]["timestamp"] for p in PS]
@@ -183,6 +212,88 @@ def cudnn_ref(res_dir: pathlib.Path) -> dict:
         "stored_sweep_timing": m["normal_sweep_timing"],
         "normal_full_ms": m["timing"]["full_ms_range"],
     }
+
+
+def cudnn_raw(res_dir: pathlib.Path) -> dict:
+    """The forced-cuDNN 0.5B normal series recomputed from its raw breakdown files.
+
+    The stored ``slope_normal.json`` fields are rounded to 2 dp; a difference
+    or t value that combines them with this auto series is computed from these
+    unrounded values instead.
+    """
+    bpt = {}
+    for p in REF_PS:
+        fn = res_dir / f"stage2_breakdown_{TAG}_example0_p{p:g}_{REF_SUFFIX}.json"
+        d = _load(fn)
+        _check_breakdown(fn, d, p, "cudnn")
+        bpt[p] = d
+
+    def mean(p, k):
+        d = bpt[p]
+        if k == "replica_total":
+            return d["replica_total"]["mean_ms"]
+        if k == "engine_partial":
+            return d["engine_partial"]["mean_ms"]
+        return d["summary"][k]["mean_ms"]
+
+    def samples(p, k):
+        d = bpt[p]
+        if k == "replica_total":
+            return d["replica_total_samples_ms"]
+        if k == "engine_partial":
+            return d["engine_partial_samples_ms"]
+        return d["samples_ms"][k]
+
+    n = {p: top_p_count(C, p) for p in REF_PS}
+    dn = {k: (n[b] - n[a]) / 1000.0 for k, (a, b) in RANGES.items()}
+    slopes = {k: {key: (mean(b, key) - mean(a, key)) / dn[k] for key in KEYS}
+              for k, (a, b) in RANGES.items()}
+    slope_se = {k: {key: math.sqrt(_sem(samples(a, key)) ** 2 + _sem(samples(b, key)) ** 2) / dn[k]
+                    for key in KEYS} for k, (a, b) in RANGES.items()}
+    jumps = {key: slopes["high"][key] - slopes["low"][key] for key in KEYS}
+    jump_se = {}
+    for key in JUMP_KEYS:
+        jump_se[key] = math.sqrt(
+            (_sem(samples(0.02, key)) / dn["low"]) ** 2
+            + (_sem(samples(0.2, key)) * (1.0 / dn["low"] + 1.0 / dn["high"])) ** 2
+            + (_sem(samples(0.5, key)) / dn["high"]) ** 2)
+    return {"slopes": slopes, "slope_se": slope_se, "jumps": jumps, "jump_se": jump_se}
+
+
+def cudnn_timing_raw(res_dir: pathlib.Path) -> dict:
+    """The forced-cuDNN 0.5B normal timing runs: whole-call jumps and jump SEs."""
+    tm = {}
+    for p in REF_PS:
+        fn = res_dir / f"timing_{TAG}_n1_p{p:g}_{REF_SUFFIX}.json"
+        d = _load(fn)
+        meta = (d.get("model"), d.get("n"), d.get("start"), d.get("layout"),
+                d.get("softmax_domain"), d.get("masked_attention"),
+                d.get("check_layer"), d.get("warmups"), d.get("repeats"))
+        if meta != (MODEL, 1, 0, "raw", "context", "cudnn", CHECK_LAYER, WARMUPS, REPEATS):
+            raise ValueError(f"{fn.name}: unexpected metadata {meta}")
+        if not _same_p(d.get("p"), p):
+            raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
+        if d.get("cudnn_masked") is not True:
+            raise ValueError(f"{fn.name}: cudnn_masked {d.get('cudnn_masked')!r}, expected True")
+        if not isinstance(d.get("examples"), list) or len(d["examples"]) != 1 \
+                or d["examples"][0].get("index") != 0:
+            raise ValueError(f"{fn.name}: expected example 0 only")
+        ex = d["examples"][0]
+        if ex.get("C") != C or ex.get("Q") != Q:
+            raise ValueError(f"{fn.name}: C/Q {ex.get('C')}/{ex.get('Q')} != {C}/{Q}")
+        tm[p] = d
+    n = {p: top_p_count(C, p) for p in REF_PS}
+    dn = {k: (n[b] - n[a]) / 1000.0 for k, (a, b) in RANGES.items()}
+    tby = {p: tm[p]["summary"] for p in REF_PS}
+    tsl = {k: {r: (tby[b][r]["mean_ms"] - tby[a][r]["mean_ms"]) / dn[k] for r in RULES}
+           for k, (a, b) in RANGES.items()}
+    jumps = {r: tsl["high"][r] - tsl["low"][r] for r in RULES}
+    tsamp = {p: {r: tm[p]["examples"][0]["modes"][r]["samples_ms"] for r in RULES} for p in REF_PS}
+    jump_se = {r: math.sqrt(
+        (_sem(tsamp[0.02][r]) / dn["low"]) ** 2
+        + (_sem(tsamp[0.2][r]) * (1.0 / dn["low"] + 1.0 / dn["high"])) ** 2
+        + (_sem(tsamp[0.5][r]) / dn["high"]) ** 2) for r in RULES}
+    return {"jumps": jumps, "jump_se": jump_se}
 
 
 def build(res_dir: pathlib.Path) -> dict:
@@ -300,6 +411,22 @@ def build(res_dir: pathlib.Path) -> dict:
             "full_ms": _r2(tby[p]["full"]["mean_ms"] - rt["full_ms"]),
         }
 
+    # Differences against the raw forced-cuDNN reference (unrounded SEs).
+    raw_ref = cudnn_raw(res_dir)
+    raw_ref_t = cudnn_timing_raw(res_dir)
+    auto_minus_cudnn = {
+        "high_slope": {key: {"diff": _r2(slopes["high"][key] - raw_ref["slopes"]["high"][key]),
+                             "se": _r2(math.sqrt(slope_se["high"][key] ** 2
+                                                 + raw_ref["slope_se"]["high"][key] ** 2))}
+                       for key in JUMP_KEYS},
+        "jump": {key: {"diff": _r2(jumps[key] - raw_ref["jumps"][key]),
+                       "se": _r2(math.sqrt(jump_se[key] ** 2 + raw_ref["jump_se"][key] ** 2))}
+                 for key in JUMP_KEYS},
+        "timing_jump": {r: {"diff": _r2(tjumps[r] - raw_ref_t["jumps"][r]),
+                            "se": _r2(math.sqrt(tjump_se[r] ** 2 + raw_ref_t["jump_se"][r] ** 2))}
+                        for r in RULES},
+    }
+
     loadlist = [la[0] for x in points for la in (x["breakdown_loadavg"], x["timing_loadavg"])]
 
     return {
@@ -331,6 +458,7 @@ def build(res_dir: pathlib.Path) -> dict:
         "timing_jump_minus_breakdown_jump": {r: _r2(tjumps[r] - rep_jump) for r in RULES},
         "timing_jump_minus_breakdown_jump_se": {
             r: _r2(math.sqrt(tjump_se[r] ** 2 + jump_se["replica_total"] ** 2)) for r in RULES},
+        "auto_minus_cudnn": auto_minus_cudnn,
         "same_p_auto_minus_cudnn": same_p_diff,
         "cudnn_ref": ref,
         "session": {

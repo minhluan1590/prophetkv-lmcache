@@ -228,6 +228,9 @@ def replica_jump_se(res_dir: pathlib.Path, suffix: str, warmups: int, repeats: i
     pts = series_points(res_dir, suffix, warmups, repeats, model=model, tag=tag, layers=layers)
     bpt = {p: d for p, _, d in pts}
     n = {p: cm.top_p_count(pts[0][2]["C"], p) for p in PBREAK}
+    for p, _, d in pts:
+        if d["n_selected"] != n[p]:
+            raise ValueError(f"p={p}: n_selected {d['n_selected']} != {n[p]}")
     dn = {k: (n[b] - n[a]) / 1000.0 for k, (a, b) in RANGES.items()}
     return math.sqrt(
         (_se(bpt[0.02]["replica_total_samples_ms"]) / dn["low"]) ** 2

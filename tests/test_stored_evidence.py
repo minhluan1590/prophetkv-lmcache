@@ -8168,6 +8168,13 @@ class TestStoredEvidence(unittest.TestCase):
         def sg(x, nd=2):
             return um(f"{x:+.{nd}f}")
 
+        self.assertIn(
+            "3B same-session breakdown sweep in a normal-speed quiet session: the replica-total point "
+            "estimate is a small rise (" + sg(res["normal"]["jumps_high_minus_low"]["replica_total"]) + " "
+            "\u00b1 " + f"{res['normal']['jump_se']['replica_total']:.2f} ms/1k), no rise of the 0.5B/1.5B size "
+            "(~8\u201310 ms/1k) is resolved, and the breakdown and whole-call timing agree as point estimates**",
+            norm)
+
         P6 = ("0.02", "0.2", "0.5")
         segs = ("setup", "qkv_rope", "kv_scatter", "attention", "o_proj", "mlp", "lm_head")
         bd = {}
@@ -8697,8 +8704,11 @@ class TestStoredEvidence(unittest.TestCase):
             "attention \u00d71.46 / \u00d71.38, MLP \u00d71.37 / \u00d71.38, q/k/v \u00d71.40 / \u00d71.38, "
             "o_proj \u00d71.36 / \u00d71.34, low / high), the engine's own `_partial_forward` \u00d71.40 / \u00d71.31 "
             f"({L15['low']['engine_partial']:.2f} and {L15['high']['engine_partial']:.2f} loaded against "
-            f"{N15['low']['engine_partial']:.2f} and {N15['high']['engine_partial']:.2f} normal), while the KV "
-            "scatter, setup and lm_head slopes are hundredths of a ms and do not follow it. At 0.5B the five listed "
+            f"{N15['low']['engine_partial']:.2f} and {N15['high']['engine_partial']:.2f} normal); the KV scatter "
+            "slopes are 0.07\u20130.29 ms/1k with loaded/normal ratios that scatter (\u00d73.10 / \u00d71.46 at "
+            "1.5B, \u00d72.75 / \u00d71.25 at 0.5B), and the setup and lm_head slopes are at most 0.14 ms/1k (their "
+            "eight ratios run from \u00d70.55 to \u00d73.00 or a sign flip, two scaling a zero normal slope). At 0.5B "
+            "the five listed "
             "high-range slopes scale \u00d71.31\u20131.36 (replica total \u00d71.35, attention \u00d71.35, q/k/v "
             f"\u00d71.34, o_proj \u00d71.31, MLP \u00d71.36) and the engine \u00d71.45 ({L05['high']['engine_partial']:.2f} "
             f"against {N05['high']['engine_partial']:.2f}), as does the MLP low-range slope (\u00d71.36), while the "
@@ -8749,6 +8759,33 @@ class TestStoredEvidence(unittest.TestCase):
                          ("1.39", "1.38", "1.46", "1.38", "1.37", "1.38", "1.40", "1.38", "1.36", "1.34"))
         self.assertEqual((f"{lr['0.5B']['high']['o_proj']:.2f}", f"{lr['0.5B']['low']['o_proj']:.2f}",
                           f"{lr['0.5B']['low']['mlp']:.2f}"), ("1.31", "1.40", "1.36"))
+        # the small stages (KV scatter, setup, lm_head) behind the Levels sentence
+        def _small_slopes(tag, suffix):
+            bd = {p6: _load(f"stage2_breakdown_{tag}_example0_p{p6}_{suffix}.json") for p6 in P6}
+            return {rg: {k: (bd[b2]["summary"][k]["mean_ms"] - bd[a2]["summary"][k]["mean_ms"]) / dn[rg]
+                         for k in ("kv_scatter", "setup", "lm_head")}
+                    for rg, (a2, b2) in ranges.items()}
+        kv_vals, sl_vals, ratios, zero_norm, kv_ratio = [], [], [], 0, {}
+        for tag in ("0.5b", "1.5b"):
+            ls_, ns_ = _small_slopes(tag, "cudnn_sweep"), _small_slopes(tag, "cudnn_normal")
+            for rg in ("low", "high"):
+                kv_vals += [abs(ls_[rg]["kv_scatter"]), abs(ns_[rg]["kv_scatter"])]
+                kv_ratio[(tag, rg)] = ls_[rg]["kv_scatter"] / ns_[rg]["kv_scatter"]
+                for k in ("setup", "lm_head"):
+                    sl_vals.append(abs(ls_[rg][k]))
+                    if ns_[rg][k] == 0:
+                        zero_norm += 1
+                    else:
+                        ratios.append(ls_[rg][k] / ns_[rg][k])
+        self.assertEqual((f"{min(kv_vals):.2f}", f"{max(kv_vals):.2f}"), ("0.07", "0.29"))
+        self.assertEqual((f"{kv_ratio[('1.5b', 'low')]:.2f}", f"{kv_ratio[('1.5b', 'high')]:.2f}",
+                          f"{kv_ratio[('0.5b', 'low')]:.2f}", f"{kv_ratio[('0.5b', 'high')]:.2f}"),
+                         ("3.10", "1.46", "2.75", "1.25"))
+        self.assertEqual(f"{max(sl_vals):.2f}", "0.14")
+        pos = sorted(r for r in ratios if r > 0)
+        neg = [r for r in ratios if r < 0]
+        self.assertEqual((f"{min(pos):.2f}", f"{max(pos):.2f}", len(neg), zero_norm, len(ratios) + zero_norm),
+                         ("0.55", "3.00", 2, 2, 8))
         self.assertIn(
             "the six stored normal-speed timing files rise +8.81 / +7.84 (0.5B) and +8.32 / +9.93 (1.5B) ms/1k "
             "(CacheBlend / ProphetKV); this session's whole-call jumps +8.77 \u00b1 0.89 / +7.14 \u00b1 1.51 and "
@@ -9309,7 +9346,7 @@ class TestStoredEvidence(unittest.TestCase):
         FINDINGS tables, reading and README sentence."""
         import statistics
         from bench.cost_model import top_p_count
-        from bench.slope_auto import build
+        from bench.slope_auto import build, cudnn_raw, cudnn_timing_raw
         res = _load("slope_auto_0.5b.json")
         self.assertEqual(build(RES), res)
         self.assertEqual(res["tool"], "bench/slope_auto.py")
@@ -9424,6 +9461,17 @@ class TestStoredEvidence(unittest.TestCase):
         # table 2: stage slopes against the forced-cuDNN reference
         m05 = _load("slope_normal.json")["models"]["0.5B"]
         sd = m05["normal"]
+        raw = cudnn_raw(RES)
+        raw_t = cudnn_timing_raw(RES)
+        for key in jkeys:
+            self.assertEqual(f"{sd['slopes']['low'][key]:.2f} {sd['slopes']['high'][key]:.2f} "
+                             f"{sd['jumps_high_minus_low'][key]:.2f} {sd['jump_se'][key]:.2f}",
+                             f"{raw['slopes']['low'][key]:.2f} {raw['slopes']['high'][key]:.2f} "
+                             f"{raw['jumps'][key]:.2f} {raw['jump_se'][key]:.2f}", key)
+        self.assertEqual(f"{raw['slopes']['low']['replica_total']:.4f}", "14.4588")
+        self.assertEqual(f"{raw['jumps']['mlp']:.4f}", "0.8366")
+        slope_se = {k: {key: math.sqrt(sem(samples(a_, key)) ** 2 + sem(samples(b_, key)) ** 2) / dn[k]
+                        for key in keys} for k, (a_, b_) in ranges.items()}
         rows2 = [
             ("attention (`_attend`; default kernel at p = 0.02 / 0.05, cuDNN above)", "attention"),
             ("MLP + post-attention norm + residual", "mlp"),
@@ -9434,9 +9482,9 @@ class TestStoredEvidence(unittest.TestCase):
         ]
         for lab, key in rows2:
             row = (f"| {lab} | {slopes['low'][key]:.2f} | {slopes['high'][key]:.2f} | "
-                   f"{sg(jumps[key])} \u00b1 {jump_se[key]:.2f} | {sd['slopes']['low'][key]:.2f} | "
-                   f"{sd['slopes']['high'][key]:.2f} | {sg(sd['jumps_high_minus_low'][key])} \u00b1 "
-                   f"{sd['jump_se'][key]:.2f} |")
+                   f"{sg(jumps[key])} \u00b1 {jump_se[key]:.2f} | {raw['slopes']['low'][key]:.2f} | "
+                   f"{raw['slopes']['high'][key]:.2f} | {sg(raw['jumps'][key])} \u00b1 "
+                   f"{raw['jump_se'][key]:.2f} |")
             self.assertEqual(text.count(row), 1, row)
         kv3_lo = sum(slopes["low"][x] for x in ("kv_scatter", "setup", "lm_head"))
         kv3_hi = sum(slopes["high"][x] for x in ("kv_scatter", "setup", "lm_head"))
@@ -9456,6 +9504,23 @@ class TestStoredEvidence(unittest.TestCase):
             + (sem(tsamp["0.5"][r]) / dn["high"]) ** 2) for r in rules}
         self.assertEqual(res["timing"]["jumps_high_minus_low"], {r: round(tj[r], 2) for r in rules})
         self.assertEqual(res["timing"]["jump_se"], {r: round(tj_se[r], 2) for r in rules})
+        exp_amc = {
+            "high_slope": {key: {"diff": round(slopes["high"][key] - raw["slopes"]["high"][key], 2),
+                                 "se": round(math.sqrt(slope_se["high"][key] ** 2
+                                                       + raw["slope_se"]["high"][key] ** 2), 2)}
+                           for key in jkeys},
+            "jump": {key: {"diff": round(jumps[key] - raw["jumps"][key], 2),
+                           "se": round(math.sqrt(jump_se[key] ** 2 + raw["jump_se"][key] ** 2), 2)}
+                     for key in jkeys},
+            "timing_jump": {r: {"diff": round(tj[r] - raw_t["jumps"][r], 2),
+                                "se": round(math.sqrt(tj_se[r] ** 2 + raw_t["jump_se"][r] ** 2), 2)}
+                            for r in rules},
+        }
+        self.assertEqual(res["auto_minus_cudnn"], exp_amc)
+        self.assertEqual(res["auto_minus_cudnn"]["high_slope"], {
+            "replica_total": {"diff": 0.07, "se": 0.86}, "engine_partial": {"diff": 0.03, "se": 0.88},
+            "attention": {"diff": 0.02, "se": 0.37}, "mlp": {"diff": 0.04, "se": 0.37},
+            "qkv_rope": {"diff": 0.01, "se": 0.08}, "o_proj": {"diff": 0.0, "se": 0.03}})
         row = ("| auto | " + " | ".join(
             [f"{tsl['low'][r]:.2f} | {tsl['high'][r]:.2f} | {sg(tj[r])} \u00b1 {tj_se[r]:.2f}" for r in rules]
             + [f"{slopes['low']['replica_total']:.2f} | {slopes['high']['replica_total']:.2f} | "
@@ -9525,35 +9590,35 @@ class TestStoredEvidence(unittest.TestCase):
                          ("4.93", "4.96", "8.45", "2.22", "2.33", "4.32"))
         self.assertEqual(f"{jumps['attention'] / jumps['replica_total'] * 100:.0f}", "77")
         for key in ("replica_total", "attention", "mlp", "engine_partial"):
-            d = jumps[key] - sd["jumps_high_minus_low"][key]
-            se = math.sqrt(jump_se[key] ** 2 + sd["jump_se"][key] ** 2)
+            d = jumps[key] - raw["jumps"][key]
+            se = math.sqrt(jump_se[key] ** 2 + raw["jump_se"][key] ** 2)
             if key == "replica_total":
-                self.assertEqual((f"{d:+.2f}", f"{se:.2f}", f"{d / se:.2f}"), ("-3.38", "1.34", "-2.51"))
+                self.assertEqual((f"{d:+.2f}", f"{se:.2f}", f"{d / se:.2f}"), ("-3.38", "1.34", "-2.52"))
             elif key == "attention":
-                self.assertEqual((f"{d:+.2f}", f"{se:.2f}", f"{d / se:.2f}"), ("-3.35", "0.60", "-5.58"))
+                self.assertEqual((f"{d:+.2f}", f"{se:.2f}", f"{d / se:.2f}"), ("-3.35", "0.60", "-5.56"))
             elif key == "mlp":
-                self.assertEqual((f"{d:+.2f}", f"{se:.2f}"), ("+0.02", "0.54"))
+                self.assertEqual((f"{d:+.2f}", f"{se:.2f}"), ("+0.03", "0.54"))
             else:
-                self.assertEqual((f"{d:+.2f}", f"{se:.2f}", f"{d / se:.2f}"), ("-3.35", "1.36", "-2.47"))
-        d_rt = jumps["replica_total"] - sd["jumps_high_minus_low"]["replica_total"]
-        se_rt = math.sqrt(jump_se["replica_total"] ** 2 + sd["jump_se"]["replica_total"] ** 2)
-        d_att = jumps["attention"] - sd["jumps_high_minus_low"]["attention"]
-        se_att = math.sqrt(jump_se["attention"] ** 2 + sd["jump_se"]["attention"] ** 2)
-        d_mlp = jumps["mlp"] - sd["jumps_high_minus_low"]["mlp"]
-        se_mlp = math.sqrt(jump_se["mlp"] ** 2 + sd["jump_se"]["mlp"] ** 2)
-        d_ep = jumps["engine_partial"] - sd["jumps_high_minus_low"]["engine_partial"]
-        se_ep = math.sqrt(jump_se["engine_partial"] ** 2 + sd["jump_se"]["engine_partial"] ** 2)
+                self.assertEqual((f"{d:+.2f}", f"{se:.2f}", f"{d / se:.2f}"), ("-3.35", "1.36", "-2.46"))
+        d_rt = jumps["replica_total"] - raw["jumps"]["replica_total"]
+        se_rt = math.sqrt(jump_se["replica_total"] ** 2 + raw["jump_se"]["replica_total"] ** 2)
+        d_att = jumps["attention"] - raw["jumps"]["attention"]
+        se_att = math.sqrt(jump_se["attention"] ** 2 + raw["jump_se"]["attention"] ** 2)
+        d_mlp = jumps["mlp"] - raw["jumps"]["mlp"]
+        se_mlp = math.sqrt(jump_se["mlp"] ** 2 + raw["jump_se"]["mlp"] ** 2)
+        d_ep = jumps["engine_partial"] - raw["jumps"]["engine_partial"]
+        se_ep = math.sqrt(jump_se["engine_partial"] ** 2 + raw["jump_se"]["engine_partial"] ** 2)
         self.assertIn(
             f"replica total {sg(jumps['replica_total'])} \u00b1 {jump_se['replica_total']:.2f} (t {t_rt:.2f}) "
-            f"against {sg(sd['jumps_high_minus_low']['replica_total'])} \u00b1 {sd['jump_se']['replica_total']:.2f} "
+            f"against {sg(raw['jumps']['replica_total'])} \u00b1 {raw['jump_se']['replica_total']:.2f} "
             f"(difference {sg(d_rt)} \u00b1 {se_rt:.2f}, t {um(f'{d_rt / se_rt:.2f}')}); attention "
             f"{sg(jumps['attention'])} \u00b1 {jump_se['attention']:.2f} (t {t_att:.2f}) against "
-            f"{sg(sd['jumps_high_minus_low']['attention'])} \u00b1 {sd['jump_se']['attention']:.2f} "
+            f"{sg(raw['jumps']['attention'])} \u00b1 {raw['jump_se']['attention']:.2f} "
             f"(difference {sg(d_att)} \u00b1 {se_att:.2f}, t {um(f'{d_att / se_att:.2f}')}), "
-            f"{jumps['attention'] / jumps['replica_total'] * 100:.0f} % of the replica-total jump; the "
+            f"{jumps['attention'] / jumps['replica_total'] * 100:.0f} % of the auto replica-total jump; the "
             f"engine's own `_partial_forward` {sg(jumps['engine_partial'])} \u00b1 {jump_se['engine_partial']:.2f} "
-            f"(t {t_ep:.2f}) against {sg(sd['jumps_high_minus_low']['engine_partial'])} \u00b1 "
-            f"{sd['jump_se']['engine_partial']:.2f} (difference {sg(d_ep)} \u00b1 {se_ep:.2f}); MLP "
+            f"(t {t_ep:.2f}) against {sg(raw['jumps']['engine_partial'])} \u00b1 "
+            f"{raw['jump_se']['engine_partial']:.2f} (difference {sg(d_ep)} \u00b1 {se_ep:.2f}); MLP "
             f"{sg(jumps['mlp'])} \u00b1 {jump_se['mlp']:.2f} (t {t_mlp:.2f}; difference {sg(d_mlp)} \u00b1 "
             f"{se_mlp:.2f}), q/k/v {sg(jumps['qkv_rope'])} \u00b1 {jump_se['qkv_rope']:.2f} (t {t_qkv:.2f}) "
             f"and o_proj {sg(jumps['o_proj'])} \u00b1 {jump_se['o_proj']:.2f} (t {t_o:.2f}).", norm)
@@ -9573,8 +9638,8 @@ class TestStoredEvidence(unittest.TestCase):
             f"that is {sg(tjb['cacheblend'])} \u00b1 {tjb_se['cacheblend']:.2f} / "
             f"{sg(tjb['prophetkv'])} \u00b1 {tjb_se['prophetkv']:.2f}, inside one SE of zero.", norm)
         for r in rules:
-            d = tj[r] - m05["timing"]["jumps_high_minus_low"][r]
-            se = math.sqrt(tj_se[r] ** 2 + m05["timing"]["jump_se"][r] ** 2)
+            d = tj[r] - raw_t["jumps"][r]
+            se = math.sqrt(tj_se[r] ** 2 + raw_t["jump_se"][r] ** 2)
             if r == "cacheblend":
                 self.assertEqual((f"{d:+.2f}", f"{se:.2f}", f"{d / se:.2f}"), ("-3.55", "1.40", "-2.54"))
             else:
@@ -9589,33 +9654,80 @@ class TestStoredEvidence(unittest.TestCase):
             "(cuDNN): 14.28 \u00b1 0.90, 1.13 \u00b1 0.44, 10.60 \u00b1 0.33; p = 0.2 \u2192 0.5 (cuDNN): "
             "22.64 \u00b1 0.64, 9.01 \u00b1 0.28, 11.07 \u00b1 0.28.", norm)
         self.assertIn("(CacheBlend 27.17, 18.33, 14.41, 22.84; ProphetKV 28.83, 19.67, 16.36, 22.71)", norm)
+        def loc_sl(a6, b6, key):
+            return (mean(b6, key) - mean(a6, key)) / ((n[b6] - n[a6]) / 1000.0)
+        c1, c2, c3 = [((mean(b6, "attention") - mean(a6, "attention")) / dn["low"])
+                      for a6, b6 in (("0.02", "0.05"), ("0.05", "0.1"), ("0.1", "0.2"))]
+        self.assertEqual((f"{c1:.2f}", f"{c2:.2f}", f"{c3:.2f}", f"{c1 + c2:.2f}", f"{c1 + c2 + c3:.2f}"),
+                         ("2.77", "1.99", "0.63", "4.75", "5.38"))
         self.assertIn(
-            "the kernel switch makes the low-range slope steeper and the high-minus-low jump about half the "
-            f"forced-cuDNN one (replica total {sg(jumps['replica_total'])} \u00b1 {jump_se['replica_total']:.2f} "
-            f"ms/1k, attention {sg(jumps['attention'])} \u00b1 {jump_se['attention']:.2f}), while the cuDNN high "
-            "range is unchanged", norm)
+            f"the low-range attention slope {c1 + c2 + c3:.2f} ms/1k is the sum of {c1:.2f} "
+            f"(0.02 \u2192 0.05) + {c2:.2f} (0.05 \u2192 0.1) + {c3:.2f} (0.1 \u2192 0.2), and the two steps "
+            f"with a default-kernel endpoint carry {c1 + c2:.2f} of it.", norm)
+        ml = [loc_sl(a6, b6, "mlp") for a6, b6 in (("0.02", "0.05"), ("0.05", "0.1"), ("0.1", "0.2"),
+                                                   ("0.2", "0.5"))]
+        self.assertEqual((f"{min(ml):.2f}", f"{max(ml):.2f}"), ("9.63", "11.07"))
+        self.assertIn(f"MLP is linear across all four local ranges ({min(ml):.2f}\u2013{max(ml):.2f} ms/1k)", norm)
+        self.assertIn("the default kernel's attention cost rises steeply between 165 and 345 rows", norm)
+        amc = res["auto_minus_cudnn"]
+        self.assertIn(
+            "the row-adaptive switch still picks the faster kernel at the low-p shapes (default at 165 and 345 rows), "
+            "and this section gives its effect on the slope fits: the high-minus-low slope rise is not a property of "
+            "the engine alone \u2014 it is 58 % (replica total) of the forced-cuDNN figure when the low end runs on "
+            "the default kernel, which lowers the p = 0.02 point while the high range (cuDNN in both sessions) "
+            f"agrees within its SE (replica total difference {sg(amc['high_slope']['replica_total']['diff'])} \u00b1 "
+            f"{amc['high_slope']['replica_total']['se']:.2f} ms/1k).", norm)
+        self.assertIn(
+            f"the default kernel puts the Stage II replica total at {mean('0.02', 'replica_total'):.2f} ms against "
+            f"{cbd['0.02']['replica_total']['mean_ms']:.2f} ms forced cuDNN (engine `_partial_forward` "
+            f"{mean('0.02', 'engine_partial'):.2f} against {cbd['0.02']['engine_partial']['mean_ms']:.2f}; "
+            f"attention {mean('0.02', 'attention'):.2f} against {cbd['0.02']['summary']['attention']['mean_ms']:.2f}; "
+            f"the whole call CacheBlend {tm['0.02']['summary']['cacheblend']['mean_ms']:.2f} against "
+            f"{ctm['0.02']['summary']['cacheblend']['mean_ms']:.2f}, ProphetKV "
+            f"{tm['0.02']['summary']['prophetkv']['mean_ms']:.2f} against "
+            f"{ctm['0.02']['summary']['prophetkv']['mean_ms']:.2f}).", norm)
+        self.assertIn(
+            "with the default kernel at the low end the low-range slope is steeper and the high-minus-low jump is "
+            f"58 % of the forced-cuDNN one (replica total {sg(jumps['replica_total'])} \u00b1 "
+            f"{jump_se['replica_total']:.2f} ms/1k, attention {sg(jumps['attention'])} \u00b1 "
+            f"{jump_se['attention']:.2f}); the cuDNN high range agrees within its SE (replica total difference "
+            f"{sg(exp_amc['high_slope']['replica_total']['diff'])} \u00b1 "
+            f"{exp_amc['high_slope']['replica_total']['se']:.2f} ms/1k)", norm)
+        amc = res["auto_minus_cudnn"]
+        self.assertIn(
+            f"the high-range slopes agree within their SEs (replica total 22.64 against 22.57, difference "
+            f"{sg(amc['high_slope']['replica_total']['diff'])} \u00b1 {amc['high_slope']['replica_total']['se']:.2f} "
+            f"ms/1k; attention 9.01 against 8.99, {sg(amc['high_slope']['attention']['diff'])} \u00b1 "
+            f"{amc['high_slope']['attention']['se']:.2f}; MLP 11.07 against 11.02, "
+            f"{sg(amc['high_slope']['mlp']['diff'])} \u00b1 {amc['high_slope']['mlp']['se']:.2f}; the 95 % "
+            f"interval on the replica-total difference reaches about \u00b1{1.96 * amc['high_slope']['replica_total']['se']:.1f} "
+            "ms/1k), so \"no change is resolved\" is the claim, not equality.", norm)
         # provenance: timestamps, load average, full prefill ratio
         fulls = [tm[p6]["summary"]["full"]["mean_ms"] for p6 in P5]
         loads = [bd[p6]["loadavg"][0] for p6 in P5] + [tm[p6]["loadavg"][0] for p6 in P5]
         self.assertEqual((min(fulls), max(fulls)), (113.49, 114.53))
         self.assertEqual((min(loads), max(loads)), (5.11, 6.23))
+        allvals = [v for p6 in P5 for x in (bd[p6]["loadavg"], tm[p6]["loadavg"]) for v in x]
+        self.assertEqual((f"{min(allvals):.2f}", f"{max(allvals):.2f}"), ("5.11", "6.65"))
         self.assertIn(
-            "breakdown runs 05:01:47\u201305:02:24 and timing runs 05:02:35\u201305:03:35, stored load "
-            "average 5.11\u20136.23, full prefill 113.49\u2013114.53 ms = 0.992\u20131.002\u00d7 the "
-            "114.35 ms normal-sweep mean.", norm)
+            "breakdown runs 05:01:47\u201305:02:24 and timing runs 05:02:35\u201305:03:35, stored 1-minute load "
+            "average 5.11\u20136.23 (loadavg[0]; the arrays span 5.11\u20136.65), full prefill "
+            "113.49\u2013114.53 ms = 0.992\u20131.002\u00d7 the 114.35 ms normal-sweep mean.", norm)
         self.assertEqual((f"{min(fulls) / 114.35:.3f}", f"{max(fulls) / 114.35:.3f}"), ("0.992", "1.002"))
 
         # README sentence
         self.assertIn(
             "In the same night's row-adaptive `auto` 0.5B sweep (`bench/slope_auto.py`, "
             "`slope_auto_0.5b.json`; full 113.49\u2013114.53 ms = 0.992\u20131.002\u00d7 normal, "
-            "the default kernel at p = 0.02 and 0.05 and cuDNN above), the high range reproduces "
-            f"the forced-cuDNN one (replica total {slopes['high']['replica_total']:.2f}, attention "
-            f"{slopes['high']['attention']:.2f}) and the low range is steeper "
+            "the default kernel at p = 0.02 and 0.05 and cuDNN above), the high range agrees with the "
+            "forced-cuDNN one within its SE (replica total difference "
+            f"{sg(amc['high_slope']['replica_total']['diff'])} \u00b1 {amc['high_slope']['replica_total']['se']:.2f} "
+            f"ms/1k, attention {sg(amc['high_slope']['attention']['diff'])} \u00b1 "
+            f"{amc['high_slope']['attention']['se']:.2f}) and the low range is steeper "
             f"({slopes['low']['replica_total']:.2f}, {slopes['low']['attention']:.2f}), so the "
-            f"replica-total jump is about half: {sg(jumps['replica_total'])} \u00b1 "
+            f"replica-total jump is 58 % of the forced-cuDNN one: {sg(jumps['replica_total'])} \u00b1 "
             f"{jump_se['replica_total']:.2f} ms/1k with attention {sg(jumps['attention'])} \u00b1 "
-            f"{jump_se['attention']:.2f} ({jumps['attention'] / jumps['replica_total'] * 100:.0f} %), "
+            f"{jump_se['attention']:.2f} ({jumps['attention'] / jumps['replica_total'] * 100:.0f} % of it), "
             f"and whole-call timing {sg(tj['cacheblend'])} \u00b1 {tj_se['cacheblend']:.2f} CacheBlend / "
             f"{sg(tj['prophetkv'])} \u00b1 {tj_se['prophetkv']:.2f} ProphetKV.", readme)
 

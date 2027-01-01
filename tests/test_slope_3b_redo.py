@@ -111,6 +111,23 @@ class TestSlope3bRedoValidation(unittest.TestCase):
                 s3.analyze_series(td, SUFFIX, WARMUPS, REPEATS)
             self.assertIn("n_selected", str(cm.exception))
 
+    def test_replica_jump_se_checks_n_selected(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            self._copy(td)
+            for p in s3.PBREAK:
+                fn = td / f"stage2_breakdown_3b_example0_p{p:g}_cudnn_r20.json"
+                d = json.loads(fn.read_text())
+                d["n_selected"] = d["n_selected"] + 1
+                fn.write_text(json.dumps(d))
+                with self.assertRaises(ValueError) as cm:
+                    s3.replica_jump_se(td, SUFFIX, WARMUPS, REPEATS)
+                self.assertIn(f"p={p}: n_selected {d['n_selected']} !=", str(cm.exception))
+                d["n_selected"] = d["n_selected"] - 1
+                fn.write_text(json.dumps(d))
+            self.assertAlmostEqual(s3.replica_jump_se(td, SUFFIX, WARMUPS, REPEATS),
+                                   s3.replica_jump_se(RES, SUFFIX, WARMUPS, REPEATS), places=9)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -442,6 +442,70 @@
   "cacheblend": 1.45,
   "prophetkv": 1.76
  },
+ "auto_minus_cudnn": {
+  "high_slope": {
+   "replica_total": {
+    "diff": 0.07,
+    "se": 0.86
+   },
+   "engine_partial": {
+    "diff": 0.03,
+    "se": 0.88
+   },
+   "attention": {
+    "diff": 0.02,
+    "se": 0.37
+   },
+   "mlp": {
+    "diff": 0.04,
+    "se": 0.37
+   },
+   "qkv_rope": {
+    "diff": 0.01,
+    "se": 0.08
+   },
+   "o_proj": {
+    "diff": 0.0,
+    "se": 0.03
+   }
+  },
+  "jump": {
+   "replica_total": {
+    "diff": -3.38,
+    "se": 1.34
+   },
+   "engine_partial": {
+    "diff": -3.35,
+    "se": 1.36
+   },
+   "attention": {
+    "diff": -3.35,
+    "se": 0.6
+   },
+   "mlp": {
+    "diff": 0.03,
+    "se": 0.54
+   },
+   "qkv_rope": {
+    "diff": -0.03,
+    "se": 0.13
+   },
+   "o_proj": {
+    "diff": 0.0,
+    "se": 0.04
+   }
+  },
+  "timing_jump": {
+   "cacheblend": {
+    "diff": -3.55,
+    "se": 1.4
+   },
+   "prophetkv": {
+    "diff": -3.78,
+    "se": 2.11
+   }
+  }
+ },
  "same_p_auto_minus_cudnn": {
   "0.02": {
    "attention_ms": -3.61,

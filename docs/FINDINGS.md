@@ -2950,9 +2950,10 @@ median-based: −0.25, −0.56, −0.90 ms/1k):
   the 3B same-session breakdown does not resolve whether the slope rises
   with p on this loaded machine.
 
-**3B same-session breakdown sweep in a normal-speed quiet session: no rise
-of the 0.5B/1.5B size is resolved and the breakdown and whole-call timing
-agree as point estimates** (`bench/slope_3b_normal.py`; `bench/results/slope_3b_normal.json`;
+**3B same-session breakdown sweep in a normal-speed quiet session: the
+replica-total point estimate is a small rise (+0.74 ± 3.47 ms/1k), no rise
+of the 0.5B/1.5B size (~8–10 ms/1k) is resolved, and the breakdown and
+whole-call timing agree as point estimates** (`bench/slope_3b_normal.py`; `bench/results/slope_3b_normal.json`;
 breakdown files
 `bench/results/stage2_breakdown_3b_example0_p{0.02,0.2,0.5}_cudnn_normal.json`;
 timing files
@@ -3130,8 +3131,11 @@ Reading:
   scales ×1.34–1.46 (replica total ×1.39 / ×1.38, attention ×1.46 / ×1.38,
   MLP ×1.37 / ×1.38, q/k/v ×1.40 / ×1.38, o_proj ×1.36 / ×1.34, low / high),
   the engine's own `_partial_forward` ×1.40 / ×1.31 (74.32 and 83.24 loaded
-  against 53.24 and 63.46 normal), while the KV scatter, setup and lm_head
-  slopes are hundredths of a ms and do not follow it.  At 0.5B the five
+  against 53.24 and 63.46 normal); the KV scatter slopes are 0.07–0.29
+  ms/1k with loaded/normal ratios that scatter (×3.10 / ×1.46 at 1.5B,
+  ×2.75 / ×1.25 at 0.5B), and the setup and lm_head slopes are at most
+  0.14 ms/1k (their eight ratios run from ×0.55 to ×3.00 or a sign flip,
+  two scaling a zero normal slope).  At 0.5B the five
   listed high-range slopes scale ×1.31–1.36 (replica total ×1.35, attention
   ×1.35, q/k/v ×1.34, o_proj ×1.31, MLP ×1.36) and the engine ×1.45 (32.42
   against 22.43), as does the MLP low-range slope (×1.36), while the
@@ -3161,10 +3165,11 @@ Reading:
   reference engine, not a serving stack.
 
 **0.5B row-adaptive `auto` same-session breakdown sweep in a normal-speed
-session: the kernel switch makes the low-range slope steeper and the
-high-minus-low jump about half the forced-cuDNN one (replica total
-+4.73 ± 0.96 ms/1k, attention +3.62 ± 0.43), while the cuDNN high range is
-unchanged** (`bench/slope_auto.py`; `bench/results/slope_auto_0.5b.json`;
+session: with the default kernel at the low end the low-range slope is
+steeper and the high-minus-low jump is 58 % of the forced-cuDNN one
+(replica total +4.73 ± 0.96 ms/1k, attention +3.62 ± 0.43); the cuDNN high
+range agrees within its SE (replica total difference +0.07 ± 0.86 ms/1k)**
+(`bench/slope_auto.py`; `bench/results/slope_auto_0.5b.json`;
 breakdown files
 `bench/results/stage2_breakdown_0.5b_example0_p{0.02,0.05,0.1,0.2,0.5}_auto_normal.json`;
 timing files
@@ -3185,13 +3190,15 @@ on the 0.5B head shape it takes the default SDPA kernel at R ≤ 400 rows
 (p = 0.02: 120 + 45 = 165 rows; p = 0.05: 345) and cuDNN above (p = 0.1:
 645; p = 0.2: 1,246; p = 0.5: 3,047).  Run on 1 Jan 2027 in a quiet
 normal-speed session: breakdown runs 05:01:47–05:02:24 and timing runs
-05:02:35–05:03:35, stored load average 5.11–6.23, full prefill
-113.49–114.53 ms = 0.992–1.002× the 114.35 ms normal-sweep mean.  Musique
-example 0, C = 6,005, Q = 45, 24 layers, 2 warm-ups, 20 repeats, forward p
-order; the timing files read back the kernel that ran (`cudnn_masked` null
-at p = 0.02 and 0.05, true at 0.1, 0.2 and 0.5), and replica logits are
-`torch.equal` to the engine (`replica_max_abs_diff` 0.0) in every breakdown
-run.  Per-point means (ms):
+05:02:35–05:03:35, stored 1-minute load average 5.11–6.23 (loadavg[0]; the
+arrays span 5.11–6.65), full prefill 113.49–114.53 ms = 0.992–1.002× the
+114.35 ms normal-sweep mean.  Musique example 0, C = 6,005, Q = 45,
+24 layers, 2 warm-ups, 20 repeats, forward p order; the timing files
+record whether cuDNN was masked (`cudnn_masked` null = cuDNN not tried at
+p = 0.02 and 0.05, the rows where the row-adaptive rule takes the default
+kernel; true = cuDNN tried and used at 0.1, 0.2 and 0.5), and replica
+logits are `torch.equal` to the engine (`replica_max_abs_diff` 0.0) in
+every breakdown run.  Per-point means (ms):
 
 | p | selected | R rows | kernel | replica total | attention | MLP | full prefill | CacheBlend | ProphetKV |
 |---:|---:|---:|---|---:|---:|---:|---:|---:|---:|
@@ -3249,33 +3256,41 @@ between-session comparison at every p):
 
 Reading:
 
-* Same p, different kernel (p = 0.02): the default kernel puts the partial
-  forward at 15.15 ms against 18.83 ms forced cuDNN (attention 9.44 against
-  13.05; the whole call CacheBlend 18.99 against 22.50, ProphetKV 24.88
-  against 28.59).  The same-p differences are −3.68 ms replica total,
+* Same p, different kernel (p = 0.02): the default kernel puts the Stage II
+  replica total at 15.15 ms against 18.83 ms forced cuDNN (engine
+  `_partial_forward` 14.86 against 18.51; attention 9.44 against 13.05; the
+  whole call CacheBlend 18.99 against 22.50, ProphetKV 24.88 against
+  28.59).  The same-p differences are −3.68 ms replica total,
   −3.61 attention and −3.51 / −3.71 whole call (CacheBlend / ProphetKV) —
   the size of the round-61 interleaved normal-speed kernel pairs, whose
   mean default-minus-cuDNN difference at p = 0.02 was −3.46 / −3.70 ms
   (p = 0.05: −1.40 / −1.35; p = 0.1: +2.16 / +2.58).
 * Same kernel (p = 0.2, 0.5): both series run cuDNN and the breakdown
   points agree (replica total +0.05 / +0.18 ms, attention +0.03 / +0.06
-  ms), as do the high-range slopes (replica total 22.64 against 22.57,
-  attention 9.01 against 8.99, MLP 11.07 against 11.02).  Whole-call timing
+  ms); the high-range slopes agree within their SEs (replica total 22.64
+  against 22.57, difference +0.07 ± 0.86 ms/1k; attention 9.01 against
+  8.99, +0.02 ± 0.37; MLP 11.07 against 11.02, +0.04 ± 0.37; the 95 %
+  interval on the replica-total difference reaches about ±1.7 ms/1k), so
+  "no change is resolved" is the claim, not equality.  Whole-call timing
   at those p differs more (CacheBlend +1.04 / +2.23 ms, ProphetKV +0.38 /
   +0.38, full +0.86 / +0.56) — a difference between the two sessions, not
   between the kernels.
 * The consequence for the two-range jump: the low-range slope is steeper
   under `auto` — replica total 17.91 against 14.46, attention 5.38 against
   2.02, MLP 10.20 against 10.19 — because its low end (p = 0.02, default
-  kernel) sits about 3.6 ms lower.  The jump is therefore about half the
-  forced-cuDNN jump: replica total +4.73 ± 0.96 (t 4.93) against
-  +8.11 ± 0.94 (difference −3.38 ± 1.34, t −2.51); attention +3.62 ± 0.43
-  (t 8.45) against +6.97 ± 0.42 (difference −3.35 ± 0.60, t −5.58), 77 % of
-  the replica-total jump; the engine's own `_partial_forward` +4.70 ± 0.95
-  (t 4.96) against +8.05 ± 0.97 (difference −3.35 ± 1.36); MLP +0.86 ± 0.39
-  (t 2.22; difference +0.02 ± 0.54), q/k/v +0.21 ± 0.09 (t 2.33) and o_proj
-  +0.13 ± 0.03 (t 4.32).  From the per-repeat medians the auto jumps are
-  replica total +5.29, engine +5.17, attention +3.97, MLP +1.01.
+  kernel) sits about 3.6 ms lower (a between-session comparison at the
+  same p; the interleaved normal-speed whole-call kernel pairs of the
+  earlier section give the same sign and size, −3.46 / −3.70 ms at
+  p = 0.02).  The jump is 58 % of the forced-cuDNN replica-total jump
+  (attention 52 %): replica total +4.73 ± 0.96 (t 4.93) against
+  +8.11 ± 0.94 (difference −3.38 ± 1.34, t −2.52); attention +3.62 ± 0.43
+  (t 8.45) against +6.97 ± 0.42 (difference −3.35 ± 0.60, t −5.56), 77 % of
+  the auto replica-total jump; the engine's own `_partial_forward`
+  +4.70 ± 0.95 (t 4.96) against +8.05 ± 0.97 (difference −3.35 ± 1.36);
+  MLP +0.86 ± 0.39 (t 2.22; difference +0.03 ± 0.54), q/k/v +0.21 ± 0.09
+  (t 2.33) and o_proj +0.13 ± 0.03 (t 4.32).  From the per-repeat medians
+  the auto jumps are replica total +5.29, engine +5.17, attention +3.97,
+  MLP +1.01.
 * Whole-call timing: the auto jumps are +5.22 ± 1.08 (CacheBlend, t 4.84)
   and +3.36 ± 1.47 (ProphetKV, t 2.28); minus the breakdown replica-total
   jump that is +0.49 ± 1.45 / −1.38 ± 1.76, inside one SE of zero.
@@ -3293,17 +3308,21 @@ Reading:
   local ranges (9.63–11.07 ms/1k); the whole-call timing local slopes
   (CacheBlend 27.17, 18.33, 14.41, 22.84; ProphetKV 28.83, 19.67, 16.36,
   22.71) follow the same shape.  So the default kernel's attention cost
-  rises steeply between 165 and 345 rows, and that rise, more than the
-  cuDNN high range, sets the low-range slope.
+  rises steeply between 165 and 345 rows: the low-range attention slope
+  5.38 ms/1k is the sum of 2.77 (0.02 → 0.05) + 1.99 (0.05 → 0.1) + 0.63
+  (0.1 → 0.2), and the two steps with a default-kernel endpoint carry 4.75
+  of it.
 * Reading with the kernel pairs: the row-adaptive switch still picks the
   faster kernel at the low-p shapes (default at 165 and 345 rows), and
   this section gives its effect on the slope fits: the high-minus-low
-  slope rise is not a property of the engine alone — it roughly halves
-  when the low end runs on the default kernel, because the default kernel
-  lowers the p = 0.02 point while leaving the cuDNN high range unchanged.
-  The 0.5B rises quoted from the forced-cuDNN sweeps (+8.11 ± 0.94 in
-  `slope_normal.json`, +8.81 / +7.84 in the stored sweep) are
-  forced-cuDNN numbers; on the current engine `auto` is the default.
+  slope rise is not a property of the engine alone — it is 58 % (replica
+  total) of the forced-cuDNN figure when the low end runs on the default
+  kernel, which lowers the p = 0.02 point while the high range (cuDNN in
+  both sessions) agrees within its SE (replica total difference
+  +0.07 ± 0.86 ms/1k).  The 0.5B rises quoted from the forced-cuDNN
+  sweeps (+8.11 ± 0.94 in `slope_normal.json`, +8.81 / +7.84 in the stored
+  sweep) are forced-cuDNN numbers; on the current engine `auto` is the
+  default.
 * Limits.  One session (forward p order; one run per (p, tool) of 20
   repeats after 2 warm-ups); one example; the same-p differences are
   against the forced-cuDNN session from 03:57 the same night, not

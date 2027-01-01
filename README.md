@@ -26,7 +26,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`) |
-| `tests/` | CPU tests (615): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
+| `tests/` | CPU tests (617): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -78,7 +78,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 615 tests, 10–45 s depending on machine load
+python -m unittest discover -s tests                        # 617 tests, 10–45 s depending on machine load
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -433,7 +433,7 @@ night's 0.5B and 1.5B sweeps (`bench/slope_normal.py`, `slope_normal.json`; full
 replicate round 52's attention-driven rise at normal speed: replica total
 +8.11 ± 0.94 and +9.82 ± 1.43 ms/1k, of which attention +6.97 ± 0.42 (86 %) and
 +7.07 ± 0.46 (72 %), with whole-call timing jumps +8.77 ± 0.89 / +7.14 ± 1.51
-(CacheBlend / ProphetKV) and +8.33 ± 2.57 / +9.38 ± 2.72. In the same night's row-adaptive `auto` 0.5B sweep (`bench/slope_auto.py`, `slope_auto_0.5b.json`; full 113.49–114.53 ms = 0.992–1.002× normal, the default kernel at p = 0.02 and 0.05 and cuDNN above), the high range reproduces the forced-cuDNN one (replica total 22.64, attention 9.01) and the low range is steeper (17.91, 5.38), so the replica-total jump is about half: +4.73 ± 0.96 ms/1k with attention +3.62 ± 0.43 (77 %), and whole-call timing +5.22 ± 1.08 CacheBlend / +3.36 ± 1.47 ProphetKV. Measured directly in the same-session breakdowns (`bench/base_slope.py`, `base_slope.json`: replica total minus the attention segment), the non-attention base is 0.66–0.84 of the rows price in all sixteen cells — 0.5B cuDNN 12.44 → 13.58 ms/1k (jump +1.14 ± 0.51), 0.5B auto 12.53 → 13.64 (+1.11 ± 0.53), 1.5B 41.02 → 43.77 (+2.75 ± 0.97), 3B 88.09 → 87.48 (−0.61 ± 2.41) — is 81–85 % MLP, and is unchanged by the kernel switch (same-p difference −0.07 / +0.02 / +0.12 ms against −3.68 / +0.05 / +0.18 ms replica total). On a calmer-load session still
+(CacheBlend / ProphetKV) and +8.33 ± 2.57 / +9.38 ± 2.72. In the same night's row-adaptive `auto` 0.5B sweep (`bench/slope_auto.py`, `slope_auto_0.5b.json`; full 113.49–114.53 ms = 0.992–1.002× normal, the default kernel at p = 0.02 and 0.05 and cuDNN above), the high range agrees with the forced-cuDNN one within its SE (replica total difference +0.07 ± 0.86 ms/1k, attention +0.02 ± 0.37) and the low range is steeper (17.91, 5.38), so the replica-total jump is 58 % of the forced-cuDNN one: +4.73 ± 0.96 ms/1k with attention +3.62 ± 0.43 (77 % of it), and whole-call timing +5.22 ± 1.08 CacheBlend / +3.36 ± 1.47 ProphetKV. Measured directly in the same-session breakdowns (`bench/base_slope.py`, `base_slope.json`: replica total minus the attention segment), the non-attention base is 0.66–0.84 of the rows price in all sixteen cells — 0.5B cuDNN 12.44 → 13.58 ms/1k (jump +1.14 ± 0.51), 0.5B auto 12.53 → 13.64 (+1.11 ± 0.53), 1.5B 41.02 → 43.77 (+2.75 ± 0.97), 3B 88.09 → 87.48 (−0.61 ± 2.41) — is 81–85 % MLP, and is unchanged by the kernel switch (same-p difference −0.07 / +0.02 / +0.12 ms against −3.68 / +0.05 / +0.18 ms replica total). On a calmer-load session still
 at the loaded profile (full 1.34–1.36× normal), 0.5B low-p kernel pairs
 (`bench/lowp_kernel_pairs.py`, `lowp_kernel_pairs_0.5b.json`) give
 default-minus-cuDNN differences of −6.00 / −2.73 ms at p = 0.02 (120
