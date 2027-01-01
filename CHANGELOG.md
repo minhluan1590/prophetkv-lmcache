@@ -7,6 +7,9 @@ listed yet.
 
 ## 2027-01-01
 
+- `68c7c45` test: drop the unused geometry unpack in the GQA-fold real-shape test
+- `553c3df` fix: fold the round-71 review — real-shape wording in FINDINGS, README and the probe docstring
+- `261c316` docs: refresh CHANGELOG snapshot (557 commits, through c0482aa)
 - `c0482aa` docs: test count 660; suite range 10–200 s (190.0 s at load 16.9; 60.8 s at load 8.7)
 - `044228a` tests: selection swaps — _partial_forward for arbitrary T sets against an independent float64 reference
 - `23921c4` docs: refresh CHANGELOG snapshot (554 commits, through d4facac)
