@@ -7,6 +7,8 @@ listed yet.
 
 ## 2027-01-01
 
+- `dbf95a5` review: fold round-64 review — raw cuDNN reference, sharper claims, test gaps
+- `5d131c0` docs: refresh CHANGELOG snapshot (523 commits, through 12beaa4)
 - `12beaa4` docs: base_slope section — the per-repeat sample-sum difference reaches 0.02 ms, not 0.01
 - `d07befb` docs: test count 615
 - `206b9ad` bench: base_slope — the non-attention base measured from the normal-speed same-session breakdowns
