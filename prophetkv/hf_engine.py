@@ -348,13 +348,16 @@ class BlendEngine:
         allow: Optional[Tensor] = None,
         need_probs: bool = False,
         is_causal: bool = False,
+        neg_mask: Optional[Tensor] = None,
     ) -> tuple[Tensor, Optional[Tensor]]:
         """Attention for explicit query rows.
 
         ``q`` ``[H, R, d]``; ``k_full`` / ``v_full`` ``[Hkv, S, d]``;
         ``allow`` ``[R, S]`` boolean (True = may attend); ``is_causal`` for
         the case rows == columns (standard causal prefill, uses SDPA's fast
-        path).
+        path).  ``neg_mask`` (optional, ``[1, R, S]`` boolean, equal to
+        ``~allow.unsqueeze(0)``) lets a loop over layers build the mask once
+        instead of once per layer.
 
         Returns ``(out, probs)``: ``out`` ``[R, H*d]`` before ``o_proj``;
         ``probs`` float32 (float64 for a float64 model) ``[H, R, S]`` only when
@@ -367,11 +370,15 @@ class BlendEngine:
             # scores are needed for the selection: compute them in float32
             # (q is small here: |Q| rows); a float64 model keeps float64 so
             # the reference-parity tests can use a 1e-9 tolerance.
+            # ``torch.bmm`` on the 3D operands is the same kernel call
+            # ``torch.matmul`` makes after its expand/view plumbing (five
+            # extra aten ops per matmul); see bench/stage1_opcount.py.
             acc = torch.float64 if q.dtype == torch.float64 else torch.float32
-            score = torch.matmul(q.to(acc), kr.to(acc).transpose(-1, -2)) * self.scaling
-            score.masked_fill_(~allow.unsqueeze(0), float("-inf"))
+            score = torch.bmm(q.to(acc), kr.to(acc).transpose(-1, -2)) * self.scaling
+            mask = neg_mask if neg_mask is not None else ~allow.unsqueeze(0)
+            score.masked_fill_(mask, float("-inf"))
             probs = torch.softmax(score, dim=-1)
-            out = torch.matmul(probs.to(q.dtype), vr)
+            out = torch.bmm(probs.to(q.dtype), vr)
         elif is_causal:
             out = torch.nn.functional.scaled_dot_product_attention(
                 q.unsqueeze(0), kr.unsqueeze(0), vr.unsqueeze(0),
@@ -511,17 +518,24 @@ class BlendEngine:
         # decreasing order) it keeps prophetkv(p=0) == naive.
         col_pos = torch.cat([torch.arange(c, device=device), query_positions])
         allow = col_pos.unsqueeze(0) <= query_positions.unsqueeze(1)  # [Q, C+Q]
+        # Stage I is partially op-count bound (bench/stage1_opcount.py counts
+        # the aten ops of one layer), so the per-call work that does not
+        # change from layer to layer is done once here: the disallowed-key
+        # mask for ``masked_fill_`` and the ``[1, Q, d]`` RoPE broadcasts.
+        neg_mask = ~allow.unsqueeze(0)  # [1, Q, C+Q] boolean
+        cos1, sin1 = cos[None], sin[None]
         alphas, k_q, v_q = [], [], []
         for l, layer in enumerate(self.layers):
             x = layer.input_layernorm(h)
             q, k, v = self._qkv(layer, x)
-            q = apply_rope(q, cos[None], sin[None])
-            k = apply_rope(k, cos[None], sin[None])
+            q = apply_rope(q, cos1, sin1)
+            k = apply_rope(k, cos1, sin1)
             k_q.append(k)
             v_q.append(v)
             k_full = torch.cat([ctx_k[l], k], dim=1)  # [Hkv, C+Q, d]
             v_full = torch.cat([ctx_v[l], v], dim=1)
-            out, alpha = self._stage1_attention(q, k_full, v_full, allow, c)
+            out, alpha = self._stage1_attention(q, k_full, v_full, allow, c,
+                                                neg_mask=neg_mask)
             alphas.append(alpha)  # [C]
             h = h + layer.self_attn.o_proj(out)
             h = h + layer.mlp(layer.post_attention_layernorm(h))
@@ -535,7 +549,8 @@ class BlendEngine:
         }
 
     def _stage1_attention(self, q: Tensor, k_full: Tensor, v_full: Tensor,
-                          allow: Tensor, c: int) -> tuple[Tensor, Tensor]:
+                          allow: Tensor, c: int,
+                          neg_mask: Optional[Tensor] = None) -> tuple[Tensor, Tensor]:
         """One Stage I layer's attention output and alpha (``[C]``).
 
         ``stage1_attention="dense"`` (default): ``_attend(..., need_probs=True)``
@@ -546,10 +561,12 @@ class BlendEngine:
         alpha from the context columns of the probabilities cast to float32
         (float64 for a float64 model).  The two paths differ only in the
         attention + alpha step; see ``bench/stage1_alt_attention.py`` for the
-        measured speed and numerics.
+        measured speed and numerics.  ``neg_mask`` (optional) is the
+        precomputed ``~allow.unsqueeze(0)`` passed by ``query_pass``.
         """
         if self.stage1_attention == "dense":
-            out, probs = self._attend(q, k_full, v_full, allow, need_probs=True)
+            out, probs = self._attend(q, k_full, v_full, allow, need_probs=True,
+                                      neg_mask=neg_mask)
             # [H, Q, C] context columns of the full causal softmax
             if self.softmax_domain == "context":
                 w_ctx = context_attention(probs, c)
@@ -558,10 +575,11 @@ class BlendEngine:
             return out, alpha_from_attention(w_ctx)
         kr = self._repeat_kv(k_full)
         vr = self._repeat_kv(v_full)
-        score = torch.matmul(q, kr.transpose(-1, -2)) * self.scaling
-        score.masked_fill_(~allow.unsqueeze(0), float("-inf"))
+        score = torch.bmm(q, kr.transpose(-1, -2)) * self.scaling
+        mask = neg_mask if neg_mask is not None else ~allow.unsqueeze(0)
+        score.masked_fill_(mask, float("-inf"))
         probs = torch.softmax(score, dim=-1)
-        out = torch.matmul(probs, vr)
+        out = torch.bmm(probs, vr)
         out = out.transpose(0, 1).contiguous().view(
             q.shape[1], self.num_heads * self.head_dim)
         acc = torch.float64 if q.dtype == torch.float64 else torch.float32
