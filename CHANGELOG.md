@@ -5,8 +5,17 @@ commit dates).  The list is refreshed periodically: the newest entry is the
 commit at the time of the last refresh, and commits made after it are not
 listed yet.
 
+## 2027-01-02
+
+- `9aa5b00` docs: PARITY.md amendments from the round-81 review; README serve.py row; test count 797
+- `c66693d` bench: dataset description for the registered study — chunk overflow, answer flags, padding BM25 ranks
+- `fb99718` fix: serve.py lock-free /health, 413 drain, bounded chunks, 400 for bad input (round-81 review)
+- `0f1368b` bench: registered secondary subset analyses (exclude yes/no + in-question; cross-chunk)
+- `8976593` fix: parity.py cannot pass on a partial study or an unrelated control (round-81 review)
+
 ## 2027-01-01
 
+- `5717c04` docs: refresh CHANGELOG snapshot (595 commits, through a63ac39)
 - `a63ac39` docs: test count 779 (local server tests)
 - `5c5dd1a` serve: local RAG server over cached document KV — add a document once, ask with ProphetKV
 - `80d3a0c` docs: test count 767 (parity protocol tests); suite 131 s at load 12.7
