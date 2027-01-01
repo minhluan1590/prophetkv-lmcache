@@ -1,0 +1,100 @@
+{
+ "dataset": "../ref/hotpot-long/hotpot_long_1500.json",
+ "dataset_sha256": "9f9f8821bfbd6d3b73381507157d2e9889149a5753f88950f4d6d10863e5789d",
+ "source": "../ref/hotpot-long/validation.parquet",
+ "source_sha256": "c20b638ca82b21d04fe12e14ff417ad05153d4d215a65de54497fca4e972f7c6",
+ "n_questions": 1500,
+ "chunks": 20983,
+ "chunk_tokens": 512,
+ "passage_tokens": {
+  "min": 5800,
+  "median": 5871,
+  "max": 6588
+ },
+ "chunks_per_question": {
+  "min": 10,
+  "median": 14,
+  "max": 16
+ },
+ "paragraphs_per_question": {
+  "min": 25,
+  "median": 43,
+  "max": 70
+ },
+ "chunks_over_limit": {
+  "count": 112,
+  "questions": 107,
+  "max_tokens": 1992
+ },
+ "supporting_chunks": {
+  "one": 104,
+  "several": 1396
+ },
+ "answers": {
+  "yes_no": 97,
+  "in_question_raw": 113,
+  "in_question_lowercase": 116,
+  "in_question_normalised": 123,
+  "over_5_words": 66
+ },
+ "supporting_bm25_rank": {
+  "n_questions": 25,
+  "n_supporting": 50,
+  "supporting_in_context": 50,
+  "reconstruction_mismatches": 0,
+  "median_rank": 2,
+  "top3": 31,
+  "ranks": [
+   12,
+   1,
+   1,
+   3,
+   16,
+   1,
+   5,
+   8,
+   1,
+   2,
+   1,
+   3,
+   1,
+   3,
+   1,
+   2,
+   2,
+   1,
+   1,
+   18,
+   1,
+   4,
+   1,
+   5,
+   34,
+   19,
+   2,
+   1,
+   10,
+   1,
+   1,
+   43,
+   2,
+   1,
+   1,
+   15,
+   1,
+   7,
+   52,
+   1,
+   1,
+   17,
+   29,
+   1,
+   28,
+   1,
+   4,
+   1,
+   29,
+   1
+  ]
+ }
+}

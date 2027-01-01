@@ -10,7 +10,10 @@ context, where every retrieved passage is on-topic, and would make the
 question's own paragraphs easy to spot (the first review found this: random
 padding made the task easier for a question-guided selector).  All paragraphs
 are shuffled and packed, on paragraph boundaries, into chunks of at most
-``--chunk-tokens`` tokens.  The output is the CacheBlend input format
+``--chunk-tokens`` tokens -- except that a single paragraph longer than that
+limit is a chunk of its own (title and closing blank line included: in the
+built set 112 chunks in 107 questions exceed 512 tokens, max 1,992; see
+``bench/parity_padding_check.py``).  The output is the CacheBlend input format
 ``bench/run_eval.py`` reads (``question``, ``answers``, ``ctxs`` of
 ``{title, text}``, plus ``supporting_titles`` and ``supporting_chunks``, the
 number of chunks holding supporting paragraphs).  Deterministic for a given
