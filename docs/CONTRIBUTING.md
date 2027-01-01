@@ -64,15 +64,32 @@ loop (`_causal_forward`) to return full-length KV; `tests/test_engine_hybrid.py`
 checks the invariants on a tiny [sliding, sliding, sliding, full] Qwen2 model
 and on a sliding-window Mistral.
 
+Muse-Glimmer-style blocks (round 75): the engine also runs the
+Muse-Glimmer-1.5-30B block shape, replicated in `tests/glimmer_tiny.py`
+(transformers 4.57 has no MuseGlimmer class; the replica follows
+`ref/vllm/vllm/models/muse_glimmer/common/model.py`): Gemma-style sandwich
+norms (`input_layernorm`, `post_attention_layernorm(attn_out)`,
+`pre_feedforward_layernorm`, `post_feedforward_layernorm(mlp)`), a weightless
+fp32 QK-norm over head_dim for q and k (`self_attn.qk_norm`), the query
+pre-scaled by `self_attn.scale_query_by` (config `qk_scale_factor`) before
+RoPE, an attention output gate `sigmoid(output_gate_proj(x)) * attn`, and a
+weightless RMSNorm on the token embeddings (`model.embed_norm`).  The engine
+recognises the style from those module attributes; `tests/test_engine_glimmer.py`
+checks `prophetkv(p=1) == full`, `prophetkv(p=0) == naive`, single-chunk
+`naive == full`, the sliding-window alpha and `cacheblend(1.0) == full` on a
+[sliding, sliding, sliding, full] tiny model.  Not in the replica: the
+per-layer `layer_rope_theta` (iRoPE NoPE layers) and the packed qkv gate.
+
 Known limits (not supported today): a config whose `layer_types` is not a
 non-empty list of strings, names a layer type other than `full_attention` /
 `sliding_attention`, or marks a layer `sliding_attention` without a positive
-integer `config.sliding_window`; blocks that do not use the Llama/Qwen block
-layout (`ValueError` for a layer with `pre_feedforward_layernorm` /
-`post_feedforward_layernorm`, i.e. Gemma2 / Gemma3: there `full()` matches a
-plain forward but the reuse procedures would compute a different function);
+integer `config.sliding_window`; a block with Gemma2 / Gemma3-style sandwich
+norms (`pre_feedforward_layernorm` / `post_feedforward_layernorm`) that is
+not a Muse-Glimmer-style block (no `self_attn.qk_norm` / `output_gate_proj` /
+`scale_query_by`; Gemma2 / Gemma3 attention soft-capping is not implemented);
 MLA (multi-head latent attention); models whose rotary embedding is not
-`model.model.rotary_emb` (e.g. mRoPE variants).
+`model.model.rotary_emb` (e.g. mRoPE variants, or a per-layer rotary
+embedding as in iRoPE).
 
 ## Adding a dataset
 

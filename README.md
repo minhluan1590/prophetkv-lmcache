@@ -25,7 +25,7 @@ pass, then one global top-`p` set for every layer.
 |---|---|
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
-| `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`; full-attention and hybrid sliding-window layers via `layer_types` + `sliding_window`, per-layer window masks) |
+| `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`; full-attention and hybrid sliding-window layers via `layer_types` + `sliding_window`, per-layer window masks; Muse-Glimmer-style blocks — sandwich norms, weightless fp32 QK-norm, query pre-scale, output gate, embedding RMSNorm — on the `tests/glimmer_tiny.py` replica) |
 | `tests/` | CPU tests (673): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models and hybrid sliding-window models, LMCache selector + simulation + patch, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper + design note (no patched blender file is shipped) |
