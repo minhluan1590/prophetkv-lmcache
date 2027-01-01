@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `a4a1d44` docs: test count 625
+- `7379228` docs: R* section for the 0.5B auto sweep — FINDINGS, README, stored-evidence test
+- `159c1d5` bench: rstar_auto — break-even R* of the 0.5B auto sweep from stored timing runs
+- `9c5d462` docs: refresh CHANGELOG snapshot (525 commits, through dbf95a5)
 - `dbf95a5` review: fold round-64 review — raw cuDNN reference, sharper claims, test gaps
 - `5d131c0` docs: refresh CHANGELOG snapshot (523 commits, through 12beaa4)
 - `12beaa4` docs: base_slope section — the per-repeat sample-sum difference reaches 0.02 ms, not 0.01
