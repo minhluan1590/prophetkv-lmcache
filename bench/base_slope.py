@@ -30,15 +30,21 @@ basis of ``slope_decomp.py``.
 It reports, over the two standard ranges (low 0.02 -> 0.2, high 0.2 -> 0.5)
 and between adjacent points:
 
-* the base slope (per-repeat ``replica_total - attention`` samples) with its
-  within-run SE, the jump and its shared-run SE, the median-based jump, and
-  the base as a share of the replica total;
+* the base slope with its within-run SE, the jump and its shared-run SE,
+  the median-based jump, and the base as a share of the replica total: the
+  point values are differences of the stored summary means
+  (``replica_total.mean_ms - attention.mean_ms``), the SEs come from the
+  per-repeat differences of the two stored 2-dp sample lists
+  (``replica_total_samples_ms - samples_ms.attention``);
 * the base over the rows price for both rules (CacheBlend: layers minus the
   check layer; ProphetKV: all layers), the rows price over the base, and
   each base stage's share of the base (MLP, q/k/v, o_proj, the rest);
 * the inferred base of ``slope_decomp.json`` beside the measured one, the
   measured-minus-inferred difference, and for the 0.5B auto series the
-  same-p difference to the 0.5B cuDNN series (same p, different kernel).
+  same-p difference to the 0.5B cuDNN series (same p, different kernel):
+  base, replica total and attention differences, the base difference with
+  its quadrature SE from the per-repeat base samples, and the base-slope
+  and base-jump differences with their SEs.
 
 No GPU and no timing here; every number is arithmetic on the stored JSONs.
 """
@@ -115,6 +121,14 @@ def _sem(xs):
     return statistics.stdev(xs) / math.sqrt(len(xs))
 
 
+def _zero_float(x):
+    return type(x) in (int, float) and x == 0.0
+
+
+def _loadavg_ok(x):
+    return isinstance(x, list) and len(x) >= 1 and all(type(v) in (int, float) for v in x)
+
+
 def _bd_file(res_dir: pathlib.Path, cfg: dict, p: float) -> pathlib.Path:
     return res_dir / f"stage2_breakdown_{cfg['tag']}_example0_p{p:g}_{cfg['suffix']}.json"
 
@@ -128,13 +142,15 @@ def load_breakdowns(res_dir: pathlib.Path, cfg: dict) -> tuple:
     for p in cfg["ps"]:
         fn = _bd_file(res_dir, cfg, p)
         d = _load(fn)
+        idx = d.get("index")
         meta = (d.get("model"), d.get("masked_attention"), d.get("warmups"), d.get("repeats"),
-                d.get("index"))
-        if meta != (cfg["model"], cfg["masked_attention"], WARMUPS, REPEATS, 0):
-            raise ValueError(f"{fn.name}: unexpected metadata {meta}")
+                d.get("softmax_domain"))
+        if meta != (cfg["model"], cfg["masked_attention"], WARMUPS, REPEATS, "context") \
+                or type(idx) is not int or idx != 0:
+            raise ValueError(f"{fn.name}: unexpected metadata {meta} index={idx!r}")
         if not _same_p(d.get("p"), p):
             raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
-        if not d.get("replica_logits_equal") or d.get("replica_max_abs_diff") != 0.0:
+        if d.get("replica_logits_equal") is not True or not _zero_float(d.get("replica_max_abs_diff")):
             raise ValueError(f"{fn.name}: replica logits not equal to the engine")
         if d.get("n_layers") != cfg["layers"]:
             raise ValueError(f"{fn.name}: n_layers {d.get('n_layers')!r} != {cfg['layers']}")
@@ -142,13 +158,17 @@ def load_breakdowns(res_dir: pathlib.Path, cfg: dict) -> tuple:
             raise ValueError(f"{fn.name}: n_selected {d.get('n_selected')!r} != {top_p_count(C, p)}")
         if d.get("C") != C or d.get("Q") != Q:
             raise ValueError(f"{fn.name}: C/Q {d.get('C')}/{d.get('Q')} != {C}/{Q}")
-        if d.get("timestamp") is None or d.get("loadavg") is None:
+        if not isinstance(d.get("timestamp"), str) or not d["timestamp"] \
+                or not _loadavg_ok(d.get("loadavg")):
             raise ValueError(f"{fn.name}: carries no timestamp/loadavg")
-        n_rt = len(d.get("replica_total_samples_ms", []))
-        if n_rt != REPEATS:
-            raise ValueError(f"{fn.name}: {n_rt} replica_total samples != {REPEATS}")
+        rt = d.get("replica_total_samples_ms")
+        if not isinstance(rt, list) or len(rt) != REPEATS:
+            raise ValueError(f"{fn.name}: {len(rt) if isinstance(rt, list) else rt!r} "
+                             f"replica_total samples != {REPEATS}")
+        sm = d.get("samples_ms")
         for s in STAGES:
-            if len(d.get("samples_ms", {}).get(s, [])) != REPEATS:
+            xs = sm.get(s) if isinstance(sm, dict) else None
+            if not isinstance(xs, list) or len(xs) != REPEATS:
                 raise ValueError(f"{fn.name}: stage {s} does not carry {REPEATS} samples")
         bpt[p] = d
     datasets = {d.get("dataset") for d in bpt.values()}
@@ -180,12 +200,14 @@ def load_timings(res_dir: pathlib.Path, cfg: dict, dataset: str) -> dict:
         if d.get("cudnn_masked") is not cfg["cudnn_masked"][p]:
             raise ValueError(f"{fn.name}: cudnn_masked {d.get('cudnn_masked')!r}, "
                              f"expected {cfg['cudnn_masked'][p]!r}")
-        if len(d.get("examples", [])) != 1 or d["examples"][0].get("index") != 0:
+        if not isinstance(d.get("examples"), list) or len(d["examples"]) != 1 \
+                or not isinstance(d["examples"][0], dict) or d["examples"][0].get("index") != 0:
             raise ValueError(f"{fn.name}: expected example 0 only")
         ex = d["examples"][0]
         if ex.get("C") != C or ex.get("Q") != Q:
             raise ValueError(f"{fn.name}: C/Q {ex.get('C')}/{ex.get('Q')} != {C}/{Q}")
-        if d.get("timestamp") is None or d.get("loadavg") is None:
+        if not isinstance(d.get("timestamp"), str) or not d["timestamp"] \
+                or not _loadavg_ok(d.get("loadavg")):
             raise ValueError(f"{fn.name}: missing timestamp/loadavg")
         tm[p] = d
     stamps = [tm[p]["timestamp"] for p in cfg["ps"]]
@@ -210,7 +232,8 @@ def sweep_mean_full(res_dir: pathlib.Path, cfg: dict, dataset: str) -> float:
             raise ValueError(f"{fn.name}: p {d.get('p')!r} != {p}")
         if d.get("dataset") != dataset:
             raise ValueError(f"{fn.name}: dataset {d.get('dataset')!r} != {dataset!r}")
-        if len(d.get("examples", [])) != 1 or d["examples"][0].get("index") != 0:
+        if not isinstance(d.get("examples"), list) or len(d["examples"]) != 1 \
+                or not isinstance(d["examples"][0], dict) or d["examples"][0].get("index") != 0:
             raise ValueError(f"{fn.name}: expected example 0 only")
         ex = d["examples"][0]
         if ex.get("C") != C or ex.get("Q") != Q:
@@ -320,6 +343,9 @@ def build_series(res_dir: pathlib.Path, name: str, cfg: dict) -> dict:
         "base_stage_slopes": {k: {s: _r2(base_stage_slope[k][s]) for s in BASE_STAGES} for k in RANGES},
         "base_stage_share": base_stage_share,
     }
+    raw = {"base_mean": {p: mean(p, "base") for p in cfg["ps"]},
+           "base_se": {p: _sem(base_samples(bpt[p])) for p in cfg["ps"]},
+           "slopes": slopes, "slope_se": slope_se, "jumps": jumps, "jump_se": jump_se}
     if cfg["decomp"] is not None:
         src = _load(res_dir / DECOMP_SOURCE)["models"][cfg["decomp"]]
         if src["timing"]["mean_full_ms"] != out["mean_full_ms"]:
@@ -335,23 +361,39 @@ def build_series(res_dir: pathlib.Path, name: str, cfg: dict) -> dict:
         }
         out["measured_minus_inferred_base"] = {
             k: {r: _r2(slopes[k]["base"] - inferred[k][r]) for r in RULES} for k in RANGES}
-    return out
+    return out, raw
 
 
 def build(res_dir: pathlib.Path) -> dict:
-    series = {name: build_series(res_dir, name, cfg) for name, cfg in SERIES.items()}
+    built = {name: build_series(res_dir, name, cfg) for name, cfg in SERIES.items()}
+    series = {name: pair[0] for name, pair in built.items()}
+    raw = {name: pair[1] for name, pair in built.items()}
     auto, cud = series["0.5B auto"], series["0.5B cuDNN"]
+    ra, rc = raw["0.5B auto"], raw["0.5B cuDNN"]
     same_p = {}
     for p in cud["points"]:
-        a = {pt["p"]: pt for pt in auto["points"]}[p["p"]]
-        same_p[f"{p['p']:g}"] = {"base_ms": _r2(a["base_ms"] - p["base_ms"]),
-                                 "replica_total_ms": _r2(a["replica_total_ms"] - p["replica_total_ms"]),
-                                 "attention_ms": _r2(a["attention_ms"] - p["attention_ms"])}
+        pv = p["p"]
+        a = {pt["p"]: pt for pt in auto["points"]}[pv]
+        d_base = ra["base_mean"][pv] - rc["base_mean"][pv]
+        se_base = math.sqrt(ra["base_se"][pv] ** 2 + rc["base_se"][pv] ** 2)
+        same_p[f"{pv:g}"] = {"base_ms": _r2(d_base), "base_se_ms": _r2(se_base),
+                             "base_t": _r2(d_base / se_base),
+                             "replica_total_ms": _r2(a["replica_total_ms"] - p["replica_total_ms"]),
+                             "attention_ms": _r2(a["attention_ms"] - p["attention_ms"])}
+    slope_diff = {}
+    for k in ("low", "high"):
+        d_ = ra["slopes"][k]["base"] - rc["slopes"][k]["base"]
+        se = math.sqrt(ra["slope_se"][k]["base"] ** 2 + rc["slope_se"][k]["base"] ** 2)
+        slope_diff[k] = {"diff": _r2(d_), "se": _r2(se), "t": _r2(d_ / se)}
+    d_ = ra["jumps"]["base"] - rc["jumps"]["base"]
+    se = math.sqrt(ra["jump_se"]["base"] ** 2 + rc["jump_se"]["base"] ** 2)
+    slope_diff["jump"] = {"diff": _r2(d_), "se": _r2(se), "t": _r2(d_ / se)}
     return {
         "tool": "bench/base_slope.py",
         "ranges": {"low": [0.02, 0.2], "high": [0.2, 0.5]},
         "series": series,
         "same_p_auto_minus_cudnn": same_p,
+        "auto_minus_cudnn_base": slope_diff,
     }
 
 

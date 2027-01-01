@@ -65,6 +65,13 @@ class TestBaseSlopeValidation(unittest.TestCase):
         self.assertEqual(res["series"]["3B cuDNN"]["mean_full_ms"], 668.86)
         self.assertIn("inferred", res["series"]["1.5B cuDNN"])
         self.assertNotIn("inferred", res["series"]["0.5B auto"])
+        self.assertEqual(res["same_p_auto_minus_cudnn"]["0.02"],
+                         {"base_ms": -0.07, "base_se_ms": 0.03, "base_t": -2.59, "replica_total_ms": -3.68,
+                          "attention_ms": -3.61})
+        self.assertEqual(res["auto_minus_cudnn_base"],
+                         {"low": {"diff": 0.08, "se": 0.38, "t": 0.22},
+                          "high": {"diff": 0.06, "se": 0.49, "t": 0.11},
+                          "jump": {"diff": -0.03, "se": 0.74, "t": -0.04}})
 
     def test_breakdown_metadata(self):
         fn = "stage2_breakdown_1.5b_example0_p0.2_cudnn_normal.json"
@@ -88,6 +95,21 @@ class TestBaseSlopeValidation(unittest.TestCase):
                           "19 replica_total samples != 20")
         self._value_error(fn, lambda d: d["samples_ms"].__setitem__("attention", d["samples_ms"]["attention"][:19]),
                           "stage attention does not carry 20 samples")
+        self._value_error(fn, lambda d: d.__setitem__("index", False), "unexpected metadata")
+        self._value_error(fn, lambda d: d.__setitem__("index", True), "unexpected metadata")
+        self._value_error(fn, lambda d: d.__setitem__("softmax_domain", "softmax"), "unexpected metadata")
+        self._value_error(fn, lambda d: d.__setitem__("replica_logits_equal", 1), "replica logits not equal")
+        self._value_error(fn, lambda d: d.__setitem__("replica_logits_equal", "yes"), "replica logits not equal")
+        self._value_error(fn, lambda d: d.__setitem__("replica_max_abs_diff", False), "replica logits not equal")
+        self._value_error(fn, lambda d: d.__setitem__("loadavg", []), "carries no timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("loadavg", ["x"]), "carries no timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("timestamp", 5), "carries no timestamp/loadavg")
+        self._value_error(fn, lambda d: d.__setitem__("replica_total_samples_ms", None),
+                          "None replica_total samples != 20")
+        self._value_error(fn, lambda d: d.__setitem__("samples_ms", None),
+                          "stage setup does not carry 20 samples")
+        self._value_error(fn, lambda d: d.__setitem__("samples_ms", {"attention": d["samples_ms"]["attention"]}),
+                          "stage setup does not carry 20 samples")
 
     def test_breakdown_dataset_and_order(self):
         fn = "stage2_breakdown_0.5b_example0_p0.2_cudnn_normal.json"
@@ -125,6 +147,10 @@ class TestBaseSlopeValidation(unittest.TestCase):
         self._value_error(fnc, lambda d: d.__setitem__("examples", []), "expected example 0 only")
         self._value_error(fnc, lambda d: d["examples"][0].__setitem__("Q", 46), "C/Q")
         self._value_error(fnc, lambda d: d.__setitem__("timestamp", None), "missing timestamp/loadavg")
+        self._value_error(fnc, lambda d: d.__setitem__("timestamp", 5), "missing timestamp/loadavg")
+        self._value_error(fnc, lambda d: d.__setitem__("loadavg", []), "missing timestamp/loadavg")
+        self._value_error(fnc, lambda d: d.__setitem__("loadavg", [1.0, "x"]), "missing timestamp/loadavg")
+        self._value_error(fnc, lambda d: d.__setitem__("examples", None), "expected example 0 only")
         self._value_error(fn0, lambda d: d.__setitem__("timestamp", "2027-01-01T05:00:00+07:00"),
                           "breakdown timestamps do not precede the timing timestamps")
 
