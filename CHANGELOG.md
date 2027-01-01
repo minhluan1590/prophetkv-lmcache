@@ -7,6 +7,9 @@ listed yet.
 
 ## 2027-01-01
 
+- `c0482aa` docs: test count 660; suite range 10–200 s (190.0 s at load 16.9; 60.8 s at load 8.7)
+- `044228a` tests: selection swaps — _partial_forward for arbitrary T sets against an independent float64 reference
+- `23921c4` docs: refresh CHANGELOG snapshot (554 commits, through d4facac)
 - `d4facac` docs: test count 656; suite 60.8 s at load 8.7 (182.4 s at load 26 in round 70)
 - `cd8ff5b` engine+docs: fold round-70 review nits — comment says 'may be' op-count bound; CONTRIBUTING suite range
 - `d739b00` bench: GQA-fold real-shape check — not bit-exact at C = 6,005 except the bf16 path
