@@ -3328,7 +3328,7 @@ cells.  The normal-speed same-session breakdowns now stored let the base be
 measured directly: per repeat, `replica_total` minus the `attention`
 segment, so its slopes, jumps and SEs come from the same 20 per-repeat
 samples as the stage slopes (subtracting the two stored 2-dp sample lists;
-their sum differs from the replica sample by at most 0.01 ms).  Four
+their sum differs from the replica sample by at most 0.02 ms).  Four
 series, one session each on 1 Jan 2027, Musique example 0, C = 6,005,
 Q = 45, 2 warm-ups, 20 repeats, forward p order: 0.5B cuDNN (03:57–03:58,
 full prefill 113.22–113.97 ms, load average 4.46–4.95), 0.5B `auto`
@@ -3421,7 +3421,7 @@ Reading:
 * Limits.  Four series from three sessions on one night (1 Jan 2027);
   base samples are the differences of two stored 2-dp sample lists
   (replica sample minus attention sample; the segment sum differs from the
-  replica sample by at most 0.01 ms per repeat); within-run SEs only; the
+  replica sample by at most 0.02 ms per repeat); within-run SEs only; the
   rows price uses the six-file normal-sweep mean full prefill that
   `slope_decomp.py` used (the `auto` session's own five full values average
   114.00 ms, 0.3 % below it); one example per series, one GPU, 20 repeats
