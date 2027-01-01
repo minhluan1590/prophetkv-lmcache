@@ -26,10 +26,10 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/scoring.py` | `alpha_l(t)`, Eq. 7 fusion, top-p selection; HKVD score for the baseline |
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`; full-attention and hybrid sliding-window layers via `layer_types` + `sliding_window`, per-layer window masks; Muse-Glimmer-style blocks — sandwich norms, weightless fp32 QK-norm, query pre-scale, output gate, embedding RMSNorm, per-layer `layer_rope_theta` (0 = NoPE) — on the `tests/glimmer_tiny.py` replica) |
-| `tests/` | CPU tests (745): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, hybrid sliding-window models and a tiny Muse-Glimmer-style replica, LMCache selector + simulation + patch, MP blend layout facts + connector call-sequence trace, bench tools |
+| `tests/` | CPU tests (767): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, hybrid sliding-window models and a tiny Muse-Glimmer-style replica, LMCache selector + simulation + patch, MP blend layout facts + connector call-sequence trace, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper, hybrid layout facts + connector call-sequence trace for the LMCache MP blend path, design note (no patched blender file is shipped) |
-| `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `CONTRIBUTING.md` (adding a model family / dataset) |
+| `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `PARITY.md` (the registered ProphetKV-vs-full test), `CONTRIBUTING.md` (adding a model family / dataset) |
 
 ## Quick start
 
@@ -78,7 +78,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 745 tests, 10–200 s depending on machine load
+python -m unittest discover -s tests                        # 767 tests, 10–200 s depending on machine load
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
