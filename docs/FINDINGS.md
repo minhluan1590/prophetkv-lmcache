@@ -5502,6 +5502,46 @@ from full recomputation" is not supported on this test: the registered claim
 was conditional on H1 holding, and it does not.  ProphetKV is better than no
 re-reading (0.179 F1 above naive) and better than CacheBlend (0.041 above),
 but at 30 % it gives up about a sixth of full re-reading's F1 (0.0585 of
-0.36–0.46).  These are these models, prompts and questions; the paper's
-p = 0.2 secondary test and the GPU latency runs were still in progress when
-this section was written and are added here when they finish.
+0.36–0.46).  These are these models, prompts and questions.
+
+**The paper's ratio, p = 0.2, is further below full**
+(`bench/results/parity_hotpot_p02_prophetkv.json`, 1,500 questions, `full`
+and `prophetkv` only): mean −0.0800, 90 % CI [−0.0907, −0.0694] — 1.5B raw
+−0.0748 [−0.0900, −0.0595], 1.5B chat −0.0784 [−0.0951, −0.0617], 3B raw
+−0.0932 [−0.1100, −0.0763], 3B chat −0.0739 [−0.0903, −0.0574]; exact text
+520 / 683 / 198 / 760 of 1,500, same first line 614 / 696 / 765 / 797.
+Re-reading less loses more: −0.0800 at p = 0.2 against −0.0585 at p = 0.3,
+in every setting.
+
+**Latency** (`bench/results/parity_timing_1.5B_p03.json`,
+`parity_timing_1.5B_p02.json`, `parity_timing_3B_p03.json`,
+`parity_timing_3B_p02.json`): the mode call only, CUDA events, mean of 60
+samples (the first 3 test questions × 20 repeats after 1 warmup, one process
+per model and ratio, RTX 5080 Laptop, load average ~20):
+
+| run | full ms | cacheblend ms | prophetkv ms | prophetkv vs full |
+|---|---:|---:|---:|---:|
+| 1.5B, p = 0.3 | 346.4 | 145.1 | 160.4 | 2.16× faster |
+| 1.5B, p = 0.2 | 358.2 | 111.7 | 125.3 | 2.86× faster |
+| 3B, p = 0.3 | 718.0 | 284.7 | 310.2 | 2.31× faster |
+| 3B, p = 0.2 | 722.8 | 214.0 | 236.9 | 3.05× faster |
+
+The document prefill (reading the chunks once: `chunk_kv` per chunk +
+`assemble_context`, mean of 60) took 412.4 / 422.8 / 803.6 / 810.7 ms in the
+same four runs.  ProphetKV is 2.2–3.1× faster than full re-reading on the
+mode call and 10–11 % slower than CacheBlend at the same ratio (160.4 vs
+145.1 and 310.2 vs 284.7 at p = 0.3; 125.3 vs 111.7 and 236.9 vs 214.0 at
+p = 0.2); CacheBlend is also further below full in F1 at p = 0.3 (−0.0994
+against −0.0585).  Mean peak memory allocated during the mode call: full
+3,698 MB (1.5B) / 6,947 MB (3B), prophetkv 3,477 / 6,669 MB at p = 0.3
+and 3,458 / 6,617 MB at p = 0.2.  These are the
+HuggingFace reference engine's numbers on one GPU, not a serving engine's.
+
+**Server smoke (real model).**  `prophetkv/serve.py` with
+Qwen2.5-0.5B-Instruct on the GPU: two documents read once (68 and 52 tokens,
+one chunk each), the question "How tall is the Eiffel Tower?" answered "The
+Eiffel Tower is 330 metres tall." by `prophetkv` at p = 0.3 (42 of 141
+context tokens recomputed), `full` (141) and `naive` (0); `/health` then
+reported 2 documents and 120 cached tokens.  One cold call per mode: its
+timings (first_token_ms 1,177 for prophetkv, 12.5 for full) include warmup
+and are not a benchmark.

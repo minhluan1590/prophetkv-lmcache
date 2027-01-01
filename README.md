@@ -27,7 +27,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`; full-attention and hybrid sliding-window layers via `layer_types` + `sliding_window`, per-layer window masks; Muse-Glimmer-style blocks — sandwich norms, weightless fp32 QK-norm, query pre-scale, output gate, embedding RMSNorm, per-layer `layer_rope_theta` (0 = NoPE) — on the `tests/glimmer_tiny.py` replica) |
 | `prophetkv/serve.py` | local RAG server over cached document KV: a document is read once into an LRU KV cache and questions are answered with ProphetKV (`POST /v1/documents`, `POST /v1/chat/completions`, `GET /health`; 127.0.0.1:8077); a single-machine tool, not a serving engine |
-| `tests/` | CPU tests (801): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, hybrid sliding-window models and a tiny Muse-Glimmer-style replica, LMCache selector + simulation + patch, MP blend layout facts + connector call-sequence trace, bench tools |
+| `tests/` | CPU tests (803): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, hybrid sliding-window models and a tiny Muse-Glimmer-style replica, LMCache selector + simulation + patch, MP blend layout facts + connector call-sequence trace, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper, hybrid layout facts + connector call-sequence trace for the LMCache MP blend path, design note (no patched blender file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `PARITY.md` (the registered ProphetKV-vs-full test), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -79,7 +79,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 801 tests, 10–200 s depending on machine load
+python -m unittest discover -s tests                        # 803 tests, 10–200 s depending on machine load
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -128,6 +128,15 @@ completion prompt.
 Results are stored in `bench/results/` (full per-example outputs, F1, EM and
 per-mode wall time). Musique, 150 examples, `p = 0.20`, `check_layer = 1`,
 greedy, 16 new tokens. Context lengths 5,354–7,426 tokens (median 5,954).
+
+**A registered test on 1,500 held-out HotpotQA questions padded with BM25
+matches does not support "no meaningful difference from full recomputation"**
+(`docs/PARITY.md`, `docs/FINDINGS.md` §8): at p = 0.3 ProphetKV is 0.0585 F1
+below full re-reading (90 % CI −0.0681 to −0.0488; naive reuse is 0.2373
+below), at p = 0.2 it is 0.0800 below; it is 2.2–3.1× faster than full
+re-reading on the mode call and 10–11 % slower than CacheBlend at the same
+ratio.  The n = 150 sweeps below are a different, easier context (the
+datasets' own retrieved passages).
 
 **What the measurements show at a glance** (n = 150 per setting; exact
 figures, confidence intervals and caveats are in `docs/FINDINGS.md` §4):

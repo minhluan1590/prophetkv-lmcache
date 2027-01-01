@@ -83,6 +83,45 @@ class TestStoredPrimary(unittest.TestCase):
             self.assertFalse(s[name]["h1"]["holds"])
             self.assertFalse(s[name]["primary"]["non_inferior"])
 
+    def test_secondary_p02_rebuilds_and_matches_findings(self):
+        d = json.loads((R / "parity_hotpot_p02_prophetkv.json").read_text())
+        p = d["primary"]
+        self.assertEqual(d["expect_p"], 0.2)
+        self.assertAlmostEqual(p["mean"], -0.0800, places=4)
+        self.assertFalse(p["equivalent"])
+        self.assertTrue(p["demonstrably_worse"])
+        settings = {n: parity.load_setting(files(s, l, "p02"), "prophetkv", "full")
+                    for n, (s, l) in SETTINGS.items()}
+        r = parity.analyze(settings, 0.02, 0.05, n_boot=10000, seed=0, expect_n=1500, expect_p=0.2,
+                           expect_settings=[(MODEL[s], l) for s, l in SETTINGS.values()])
+        for key in ("mean", "sd", "se"):
+            self.assertAlmostEqual(r["primary"][key], p[key], places=12)
+        for got, want in zip(r["primary"]["ci_t"], p["ci_t"]):
+            self.assertAlmostEqual(got, want, places=12)
+        self.assertEqual([d["settings"][n]["same_text"] for n in ("1.5b-raw", "1.5b-chat", "3b-raw", "3b-chat")],
+                         [520, 683, 198, 760])
+        self.assertEqual(sorted({s[:7] for s in d["environment"]["git_commit"]}), ["091ce17", "9447473"])
+
+    def test_timing_runs(self):
+        expect = {"parity_timing_1.5B_p03.json": (0.3, 346.4, 145.1, 160.4),
+                  "parity_timing_1.5B_p02.json": (0.2, 358.2, 111.7, 125.3),
+                  "parity_timing_3B_p03.json": (0.3, 718.0, 284.7, 310.2),
+                  "parity_timing_3B_p02.json": (0.2, 722.8, 214.0, 236.9)}
+        for name, (p, full, cb, pkv) in expect.items():
+            d = json.loads((R / name).read_text())
+            self.assertEqual((d["n"], d["start"], d["p"], d["warmups"], d["repeats"]), (3, 0, p, 1, 20))
+            s = d["summary"]
+            self.assertAlmostEqual(s["full"]["mean_ms"], full, places=1)
+            self.assertAlmostEqual(s["cacheblend"]["mean_ms"], cb, places=1)
+            self.assertAlmostEqual(s["prophetkv"]["mean_ms"], pkv, places=1)
+            self.assertEqual(s["prophetkv"]["n_samples"], 60)
+        mem = {"parity_timing_1.5B_p03.json": (3698.2, 3477.0), "parity_timing_1.5B_p02.json": (3698.2, 3458.1),
+               "parity_timing_3B_p03.json": (6947.3, 6668.5), "parity_timing_3B_p02.json": (6947.3, 6616.6)}
+        for name, (full, pkv) in mem.items():
+            s = json.loads((R / name).read_text())["summary"]
+            self.assertAlmostEqual(s["full"]["mean_peak_mb"], full, places=1)
+            self.assertAlmostEqual(s["prophetkv"]["mean_peak_mb"], pkv, places=1)
+
     def test_findings_quotes_the_stored_numbers(self):
         text = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
         for quote in (
@@ -93,8 +132,19 @@ class TestStoredPrimary(unittest.TestCase):
             "−0.0994, 90 % CI [−0.1107, −0.0880]", "ProphetKV is 0.0409 above CacheBlend",
             "−0.0688 [−0.0796, −0.0580]", "−0.0580 [−0.0680, −0.0480]",
             "H1 does not hold. ProphetKV at p = 0.3 is 0.0585 F1 below full re-reading",
+            "mean −0.0800, 90 % CI [−0.0907, −0.0694]",
+            "−0.0748 [−0.0900, −0.0595]", "−0.0784 [−0.0951, −0.0617]",
+            "−0.0932 [−0.1100, −0.0763]", "−0.0739 [−0.0903, −0.0574]",
+            "| 1.5B, p = 0.3 | 346.4 | 145.1 | 160.4 | 2.16× faster |",
+            "| 1.5B, p = 0.2 | 358.2 | 111.7 | 125.3 | 2.86× faster |",
+            "| 3B, p = 0.3 | 718.0 | 284.7 | 310.2 | 2.31× faster |",
+            "| 3B, p = 0.2 | 722.8 | 214.0 | 236.9 | 3.05× faster |",
+            "The Eiffel Tower is 330 metres tall.",
         ):
             self.assertIn(quote, text, quote)
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        self.assertIn("at p = 0.3 ProphetKV is 0.0585 F1 below full re-reading (90 % CI −0.0681 to −0.0488; "
+                      "naive reuse is 0.2373 below)", readme)
 
 
 if __name__ == "__main__":
