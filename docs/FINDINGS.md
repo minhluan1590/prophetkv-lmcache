@@ -5437,3 +5437,71 @@ hybrid KV manager exploits; they are the budget ProphetKV's cached context
 sits in, not a saving ProphetKV adds. Whether the sliding-window layers'
 75 % weight share on the newest tokens helps or hurts selection quality on
 the trained weights is unknown until P4.
+
+## 8. Registered test: does ProphetKV score like a full re-read? (2 Jan 2027)
+
+`docs/PARITY.md` fixed the question, the data and the decision rule before any
+model saw the questions (the commit was pushed before the first run; the
+amendment list is in that file).  What was run: 1,500 held-out HotpotQA
+distractor questions, each padded with its top Okapi BM25 matches from the
+other questions' paragraphs to 5,800 tokens and packed into chunks of at most
+512 tokens (median 5,871 tokens, 14 chunks;
+`bench/results/parity_dataset_description.json`); Qwen2.5-1.5B-Instruct and
+Qwen2.5-3B-Instruct, raw and chat layout (four settings); bf16 on the RTX
+5080 Laptop GPU; `full`, `naive`, `cacheblend` (check layer 1) and
+`prophetkv`, both reuse rules re-reading p = 30 % of the context; greedy, at
+most 16 new tokens; SQuAD token F1.  Analysis: `bench/parity.py`, margin
+±0.02, 90 % interval; H1 holds only if the interval of the per-question mean
+over the four settings lies inside ±0.02 **and** every setting's lower bound
+lies above −0.04, with the `naive` control demonstrably worse (upper bound
+below −0.02).
+
+**Result: H1 does not hold.  ProphetKV at p = 0.3 is 0.0585 F1 below full
+re-reading** (`bench/results/parity_hotpot_p03_prophetkv.json`): mean
+F1(prophetkv) − F1(full) = −0.0585, 90 % CI t [−0.0681, −0.0488] (bootstrap
+[−0.0680, −0.0492]), SD 0.2266 over 1,500 questions.  The whole interval is
+below −0.02 and below −0.04: every setting is below full.
+
+| setting | F1 full | F1 prophetkv | diff (90 % CI) | exact text | same first line |
+|---|---:|---:|---|---:|---:|
+| 1.5B raw | 0.3558 | 0.3026 | −0.0533 [−0.0674, −0.0392] | 629/1500 | 716/1500 |
+| 1.5B chat | 0.3893 | 0.3346 | −0.0546 [−0.0698, −0.0395] | 789/1500 | 803/1500 |
+| 3B raw | 0.4591 | 0.3876 | −0.0716 [−0.0876, −0.0555] | 297/1500 | 868/1500 |
+| 3B chat | 0.4303 | 0.3759 | −0.0544 [−0.0690, −0.0397] | 888/1500 | 929/1500 |
+
+**Control shows the test can see a difference.** `naive` reuse is 0.2373
+below full: −0.2373, 90 % CI [−0.2507, −0.2238] (SD 0.3154)
+(`bench/results/parity_hotpot_p03_naive.json`), demonstrably worse by the
+registered criterion.  ProphetKV recovers about three quarters of what
+re-reading buys over naive reuse: (prophetkv − naive)/(full − naive) = 0.754.
+So the test separates them: reusing everything stale loses 0.237 F1, and
+ProphetKV still loses 0.0585 of it (about a quarter of the naive gap).
+
+**CacheBlend at the same ratio is further below full**: −0.0994, 90 % CI
+[−0.1107, −0.0880] (`bench/results/parity_hotpot_p03_cacheblend.json`).
+ProphetKV is 0.0409 above CacheBlend on the same questions (difference of
+their means, not a separate test).
+
+**Subsets** (`bench/results/parity_hotpot_p03_subsets.json`): excluding the 97
+yes/no questions and the 123 whose answer appears in the question (n = 1,280):
+−0.0688 [−0.0796, −0.0580]; the 1,396 questions whose supporting paragraphs
+sit in different chunks: −0.0580 [−0.0680, −0.0480].  Neither subset changes
+the conclusion.
+
+**Why the earlier sweeps did not show this.** On the n = 150 Musique/WikiMQA
+sweeps (their 10 retrieved passages as context) the same p = 0.3 pooled
+difference was −0.0017 [−0.020, +0.017] over five settings.  This test's
+contexts are padded with BM25 matches that are on topic throughout, and all
+four settings point one way.  The exploratory interval was wide enough to
+miss −0.06, and the five sweeps pulled in opposite directions.  Random
+padding would have made the task easier for a question-guided selector; the
+pre-run review rejected it for that reason (see `docs/PARITY.md`).
+
+**What this settles.** "ProphetKV at p = 0.3 shows no meaningful difference
+from full recomputation" is not supported on this test: the registered claim
+was conditional on H1 holding, and it does not.  ProphetKV is better than no
+re-reading (0.179 F1 above naive) and better than CacheBlend (0.041 above),
+but at 30 % it gives up about a sixth of full re-reading's F1 (0.0585 of
+0.36–0.46).  These are these models, prompts and questions; the paper's
+p = 0.2 secondary test and the GPU latency runs were still in progress when
+this section was written and are added here when they finish.
