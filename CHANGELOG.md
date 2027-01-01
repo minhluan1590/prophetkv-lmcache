@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `9fc08d0` docs: suite time range 10–60 s (639 tests ran 39.8–55.4 s across loads 6–17)
+- `51bdbe8` docs: fold round-66 review — wording, provenance, unrounded note, pins
+- `b387d90` bench: rstar_auto/slope_auto/base_slope validation hardening + negatives
+- `f4098b3` docs: refresh CHANGELOG snapshot (538 commits, through fcb4c1e)
 - `fcb4c1e` docs: test count 639; suite time range 10–50 s (the op-count rebuild adds ~7 s)
 - `e3c37d9` docs: FINDINGS/README Stage I op-count section + stored-evidence pins
 - `c87d178` bench: Stage I aten op-count audit (dense/bf16, legacy vs current) — 96 -> 80 ops/layer
