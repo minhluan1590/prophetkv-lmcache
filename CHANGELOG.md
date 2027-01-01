@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `bbdc218` docs: test count 720 (review fold + hybrid selector tests); suite 172.6 s at load 17.3
+- `dc05df8` integration: hybrid-aware ProphetKVSelector — per-layer sliding window and query positions (P3, production track)
+- `1907dc3` fix: fold the round-76 fresh-eyes review — FINDINGS §6 claims, geometry probe hardening, §7 wording
+- `7a15385` docs: refresh CHANGELOG snapshot (576 commits, through 5889ae2)
 - `5889ae2` docs: test count 713 (per-layer RoPE tests); suite 90.3 s at load 9.8
 - `7923ae8` docs: per-layer RoPE (layer_rope_theta, NoPE) — DECISIONS row 26, CONTRIBUTING, README engine row, FINDINGS §7
 - `b90cd60` engine: per-layer RoPE (layer_rope_theta) — a zero entry is a NoPE layer (Glimmer iRoPE, P1c)
