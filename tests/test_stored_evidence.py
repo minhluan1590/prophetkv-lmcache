@@ -10737,9 +10737,9 @@ class TestStoredEvidence(unittest.TestCase):
                           "561 / 680 / 684"))
         self.assertIn(
             f"On the default dense path a bf16 model differs in {bf_out_n} of {bf_out_e} output "
-            f"elements (max |Δ| {bf_out_m} = one bf16 rounding step where the grouped GEMM rounds "
-            f"differently) and alpha in {bf_a_n} of 6,005 (max |Δ| {bf_a_m}, relative at most "
-            f"2.1e-7); float32 models differ in {f32_out_n} output elements (max |Δ| {f32_out_m}) "
+            f"elements (max |Δ| {bf_out_m} = one bf16 step at the output scale where the grouped "
+            f"GEMM rounds differently) and alpha in {bf_a_n} of 6,005 (max |Δ| {bf_a_m}); float32 "
+            f"models differ in {f32_out_n} output elements (max |Δ| {f32_out_m}) "
             f"and {f32_a_n} alpha entries (max |Δ| {f32_a_m}).", norm)
         self.assertIn("The top-p set taken from this single-layer alpha is unchanged at p = 0.2 "
                       "(1,201 tokens) and p = 0.02 (120) in all twelve cells.", norm)
@@ -10778,9 +10778,9 @@ class TestStoredEvidence(unittest.TestCase):
             f"{bc['per_layer_total']} ({bc['per_layer_kernel']}, {bc['per_layer_view']}), with the "
             f"dense `k_full` float32 cast 7x / 6x / 8x smaller at 0.5B / 1.5B / 3B; the fold is "
             f"bit-exact on CPU tiny models (48 dtype / domain / path / geometry rows) but at the "
-            f"real C = 6,005, Q = 45 shapes only the bf16 path stays `torch.equal` (dense path "
-            f"with a bf16 model: {bf_out_n} of {bf_out_e} output elements differ by one rounding "
-            f"step, alpha by ≤ {fmt(max(r['alpha']['max_abs_delta'] for r in bf_rows))}, top-p set "
+            f"real C = 6,005, Q = 45 shapes only a bf16 model on the bf16 path stays `torch.equal` "
+            f"(dense path with a bf16 model: {bf_out_n} of {bf_out_e} output elements differ by one "
+            f"bf16 step at the output scale, alpha by ≤ {fmt(max(r['alpha']['max_abs_delta'] for r in bf_rows))}, top-p set "
             f"unchanged); an MHA model (nothing to fold) costs 3 view ops more, and the fold is "
             f"not timed and not in the engine.", readme)
 

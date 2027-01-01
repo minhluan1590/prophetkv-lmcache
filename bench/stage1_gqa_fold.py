@@ -40,9 +40,10 @@ random tensors, the query in the engine's ``[Q, H, d]`` memory layout,
 float32 and bfloat16 models, both paths, the three GQA geometries) because
 the tiny-model exactness does not carry there: on CPU only the bf16 model
 on the bf16 path stays ``torch.equal``; a bf16 model on the default dense
-path differs in a few output elements by one rounding step and in alpha by
-up to ~4e-11, and float32 models differ in a few percent of the outputs by
-~5e-8 -- the top-p set taken from that layer's alpha is unchanged.  It
+path differs in a few output elements (max |Δ| = one bf16 step at the
+output scale) and in alpha by up to ~4e-11, and float32 models differ in
+7.8% / 91.9% / 91.9% of the outputs (0.5B / 1.5B / 3B, max |Δ| ~5e-8) --
+the top-p set taken from that layer's alpha is unchanged.  It
 does not time anything (the GPU is unavailable on this machine) and does
 not change the engine: GPU bit-exactness and timing of the fold are left to
 a later round.

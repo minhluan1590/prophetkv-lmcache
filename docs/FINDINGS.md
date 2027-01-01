@@ -2077,9 +2077,9 @@ Reading:
   path (3 of 12 rows `torch.equal` on out and alpha).  On the default
   dense path a bf16 model differs in 9 / 24 / 16 of 40,320 / 69,120 /
   92,160 output elements (max |Δ| 2.44e-4 / 1.22e-4 / 1.22e-4 = one bf16
-  rounding step where the grouped GEMM rounds differently) and alpha in
-  318 / 424 / 379 of 6,005 (max |Δ| 2.91e-11 / 2.91e-11 / 4.37e-11,
-  relative at most 2.1e-7); float32 models differ in 3,151 / 63,542 /
+  step at the output scale where the grouped GEMM rounds differently) and
+  alpha in 318 / 424 / 379 of 6,005 (max |Δ| 2.91e-11 / 2.91e-11 /
+  4.37e-11); float32 models differ in 3,151 / 63,542 /
   84,710 output elements (max |Δ| 5.22e-8 / 5.22e-8 / 5.59e-8) and
   561 / 680 / 684 alpha entries (max |Δ| 4.37e-11 / 2.91e-11 / 4.37e-11).
   The top-p set taken from this single-layer alpha is unchanged at
