@@ -9,6 +9,7 @@ listed yet.
 
 - `2f5c658` docs: test count 653; suite time range 10–180 s (182 s at load 26)
 - `db93715` bench: GQA-fold Stage I probe — op count and CPU bit-exactness
+- `b5a453b` docs: refresh CHANGELOG snapshot (546 commits, through d9dafe7)
 - `d9dafe7` docs: test count 640; suite time range 10–70 s (59.1 s at load 26)
 - `634c860` bench+docs: fold round-67 review — stage1_opcount provenance, geometry check, mirror positions, wording
 - `9cd7c5e` engine: comment — Stage I op-count wording cites the count and the LSE-split probe
