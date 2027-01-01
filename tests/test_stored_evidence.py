@@ -9887,6 +9887,14 @@ class TestStoredEvidence(unittest.TestCase):
                          ("113.49", "114.53", "140.70", "142.20"))
         ts = [_load(f"timing_0.5b_n1_p{p}_auto_normal.json")["timestamp"] for p in PS]
         self.assertEqual((ts[0], ts[-1]), ("2027-01-01T05:02:35+07:00", "2027-01-01T05:03:35+07:00"))
+        rts = [_load(f"timing_0.5b_n1_p{p}_cudnn_normal.json")["timestamp"] for p in P3]
+        self.assertEqual((rts[0], rts[-1]), ("2027-01-01T03:57:36+07:00", "2027-01-01T03:58:06+07:00"))
+        self.assertIn("Same-p differences against the same night's forced-cuDNN session (03:57\u201303:58;", norm)
+        self.assertIn("is from a separate session about an hour earlier (03:57\u201303:58)", norm)
+        # med < r in all ten (p, rule) cells
+        for p in PS:
+            for m in RULES:
+                self.assertLess(auto[p][m]["med"], auto[p][m]["r"], (p, m))
 
         # table 1: auto R* per p
         for i, p in enumerate(PS):
@@ -9924,7 +9932,10 @@ class TestStoredEvidence(unittest.TestCase):
             f"{pp_['se']:.3f} (t {tpp}) at p = 0.02", norm)
         agree = max(abs(c0["diff"] - pc_["diff"]), abs(p0["diff"] - pp_["diff"]))
         self.assertEqual(f"{agree:.3f}", "0.002")
-        self.assertIn(f"it agrees with the same-session pair to {agree:.3f} queries.", norm)
+        self.assertEqual(f"{agree:.4f}", "0.0016")
+        self.assertIn(
+            f"the difference agrees within {agree:.3f} queries (largest gap {agree:.4f}) with the round-43 "
+            f"pair's own same-session difference.", norm)
 
         d2, d5 = amc["0.2"], amc["0.5"]
         t2c, t2p, t5c, t5p = sgn(d2["cacheblend"]["t"]), sgn(d2["prophetkv"]["t"]), sgn(d5["cacheblend"]["t"]), sgn(d5["prophetkv"]["t"])
@@ -9951,8 +9962,25 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(
             f"Across p the auto R* is {cbr[0]} \u2192 {cbr[1]} \u2192 {cbr[2]} \u2192 {cbr[3]} \u2192 {cbr[4]} "
             f"(CacheBlend) and {pkr[0]} \u2192 {pkr[1]} \u2192 {pkr[2]} \u2192 {pkr[3]} \u2192 {pkr[4]} (ProphetKV): "
-            "one chunk prefill (about 141 ms) is paid back within two queries up to p = 0.2 and within 4\u20135 "
-            "queries at p = 0.5.", norm)
+            "one chunk prefill (about 141 ms) is paid back within about two queries up to p = 0.2 (the "
+            f"largest R* there is {pkr[3]}, ProphetKV at p = 0.2) and within about 4\u20135 queries at "
+            f"p = 0.5 ({cbr[4]} CacheBlend / {pkr[4]} ProphetKV).", norm)
+        # the "about two" / "about 4-5" bounds against the R* values themselves
+        self.assertEqual((cbr[3], pkr[3], cbr[4], pkr[4]), ("1.86", "2.07", "4.01", "5.10"))
+        self.assertLess(float(pkr[3]), 2.5)
+        self.assertLess(float(pkr[4]), 5.5)
+        # the unrounded-values note in the Limits bullet
+        r_a, r_c = auto["0.02"]["prophetkv"]["r"], ref["0.02"]["prophetkv"]["r"]
+        self.assertEqual((f"{r_a:.4f}", f"{r_c:.4f}"), ("1.5888", "1.6616"))
+        pct_exact = (r_a / r_c - 1) * 100
+        pct_disp = (1.59 / 1.66 - 1) * 100
+        self.assertEqual((f"{pct_exact:.2f}", f"{pct_disp:.1f}"), ("-4.38", "-4.2"))
+        self.assertIn(
+            f"R* values, differences, SEs and percentages are computed from the stored summary means and the "
+            f"per-sample standard errors (unrounded), so a quoted value can differ from the one the displayed "
+            f"2-dp operands give (e.g. the {sgn(pct_exact, 1)} % for ProphetKV at p = 0.02 is {r_a:.4f} / "
+            f"{r_c:.4f} \u2212 1, {sgn(pct_exact)} %, while the displayed 1.59 / 1.66 give {sgn(pct_disp, 1)} %).",
+            norm)
         m02, m05 = auto["0.02"], auto["0.5"]
         self.assertIn(
             f"is lower at every p: {m02['cacheblend']['med']:.2f} / {m02['prophetkv']['med']:.2f} at p = 0.02, rising "
@@ -9978,6 +10006,14 @@ class TestStoredEvidence(unittest.TestCase):
             self.assertIn(piece, norm, p)
         self.assertIn("all within one SE of zero.", norm)
         q05, q1 = prd["0.05"], prd["0.1"]
+        r36 = [d["summary"]["full"]["mean_ms"] for p in ("0.05", "0.1")
+               for d in (_load(f"timing_0.5b_n1_p{p}_auto.json"),
+                         _load(f"timing_0.5b_n1_p{p}_default_attn.json"))]
+        self.assertEqual((f"{min(r36):.2f}", f"{max(r36):.2f}"), ("155.62", "156.64"))
+        self.assertIn(
+            "Round-43 same-session pairs at the other two p (round 36, a loaded session: full prefill "
+            "155.62\u2013156.64 ms against the normal-speed 113.49\u2013114.53 ms here; the two runs of each "
+            "pair share that session):", norm)
         t05c, t05p = sgn(q05["cacheblend"]["t"]), sgn(q05["prophetkv"]["t"])
         self.assertIn(
             f"at p = 0.05 default \u2212 cuDNN is {sg(q05['cacheblend']['diff'], 3)} \u00b1 {q05['cacheblend']['se']:.3f} "
@@ -9991,7 +10027,7 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn(
             "Break-even query count R* of the 0.5B row-adaptive `auto` path at normal speed: the default kernel at "
             "p = 0.02 lowers R* by 0.06\u20130.07 queries against the same night's forced-cuDNN session, as the "
-            "round-43 interleaved pair said, and the cuDNN points agree with the stored pre-switch cuDNN rows", norm)
+            "round-43 same-session pair said, and the cuDNN points agree with the stored pre-switch cuDNN rows", norm)
 
         # README sentence
         self.assertIn(
@@ -9999,7 +10035,7 @@ class TestStoredEvidence(unittest.TestCase):
             "the summary means, SE by the delta method), the auto sweep's R* is 1.49 \u2192 1.57 \u2192 1.67 \u2192 "
             "1.86 \u2192 4.01 (CacheBlend) and 1.59 \u2192 1.68 \u2192 1.82 \u2192 2.07 \u2192 5.10 (ProphetKV) across "
             "p = 0.02 \u2192 0.5; at p = 0.02 the default kernel lowers R* by 0.06 \u00b1 0.02 / 0.07 \u00b1 0.02 "
-            "queries against the same night's forced-cuDNN session (the round-43 interleaved pair gave \u22120.061 / "
+            "queries against the same night's forced-cuDNN session (the round-43 same-session pair gave \u22120.061 / "
             "\u22120.074), while at the cuDNN points p = 0.2 and 0.5 the same-p differences (+0.02 / +0.01 and +0.19 / "
             "\u22120.02) are not resolved.", readme)
 
@@ -10176,7 +10212,7 @@ class TestStoredEvidence(unittest.TestCase):
         # heading, method sentence, bullet 3 and the 0.02 ms sample-sum bound
         self.assertIn(
             "The non-attention base of the Stage II slope at normal speed, measured directly from the "
-            "same-session breakdowns: 0.66\u20130.84 of the rows price in all sixteen cells, a rise of 7\u20139 % "
+            "same-session breakdowns: 0.66\u20130.84 of the rows price in all sixteen cells, a rise of 6.7\u20139.2 % "
             "across the ranges in three of the four series, and no base change resolved between the kernel-switch "
             "series except a 0.07 ms lower p = 0.02 point under `auto`", norm)
         from decimal import Decimal
@@ -10193,7 +10229,8 @@ class TestStoredEvidence(unittest.TestCase):
             "the base is `replica_total` minus the `attention` segment. The point values (per point, slopes, "
             "jumps) are differences of the stored summary means (`replica_total.mean_ms \u2212 attention.mean_ms`); "
             "the SEs come from the per-repeat differences of the two stored 2-dp sample lists (replica sample minus "
-            "attention sample; their sum differs from the replica sample by at most 0.02 ms).", norm)
+            "attention sample; the seven stage-segment samples sum to within 0.02 ms of the replica sample in "
+            "these files).", norm)
         order_t = ("0.5B cuDNN", "0.5B auto", "1.5B cuDNN", "3B cuDNN")
         def tt(name_):
             return um(f"{R[name_]['j'] / R[name_]['jse']:.2f}")
@@ -10315,18 +10352,21 @@ class TestStoredEvidence(unittest.TestCase):
                           math.sqrt(R["0.5B auto"]["jse"] ** 2 + R["0.5B cuDNN"]["jse"] ** 2)))
         att_share = pts[0.02][5] / pts[0.02][4] * 100
         self.assertEqual(f"{att_share:.0f}", "98")
+        base_pct = abs(pts[0.02][2]) / pts[0.02][1] * 100
+        self.assertEqual(f"{base_pct:.1f}", "1.2")
         self.assertIn(
             f"The kernel switch and the base: comparing the `auto` and cuDNN 0.5B series at the same p (different "
             f"sessions: 03:57 against 05:01), the base is {abs(pts[0.02][2]):.2f} ms lower under `auto` at p = 0.02 "
             f"({pts[0.02][0]:.2f} against {pts[0.02][1]:.2f} ms; {sg(pts[0.02][2])} \u00b1 {pts[0.02][3]:.2f} ms, "
-            f"t {um(f'{pts[0.02][2] / pts[0.02][3]:.2f}')}, about 1 % of the base) and differs by "
+            f"t {um(f'{pts[0.02][2] / pts[0.02][3]:.2f}')}, about {base_pct:.1f} % of the base) and differs by "
             f"{sg(pts[0.2][2])} \u00b1 {pts[0.2][3]:.2f} ms at p = 0.2 ({pts[0.2][0]:.2f} against {pts[0.2][1]:.2f}) "
             f"and {sg(pts[0.5][2])} \u00b1 {pts[0.5][3]:.2f} ms at p = 0.5 ({pts[0.5][0]:.2f} against "
             f"{pts[0.5][1]:.2f}), neither resolved. The base slopes differ by {sg(sl_d['low'][0], 3)} \u00b1 "
             f"{sl_d['low'][1]:.3f} ms/1k (low: {au['sl']['low']['base']:.3f} against {cu['sl']['low']['base']:.3f}, "
             f"unrounded) and {sg(sl_d['high'][0], 3)} \u00b1 {sl_d['high'][1]:.3f} (high: "
             f"{au['sl']['high']['base']:.3f} against {cu['sl']['high']['base']:.3f}) and the base jumps by "
-            f"{sg(vj, 3)} \u00b1 {sej:.3f} ms/1k: no base change is resolved there (\"no change is resolved\" is "
+            f"{sg(vj, 3)} \u00b1 {sej:.3f} ms/1k: no base-slope or base-jump change is resolved there "
+            f"(\"no change is resolved\" is "
             f"the claim, not equality). The replica totals differ by {sg(pts[0.02][4])} / {sg(pts[0.2][4])} / "
             f"{sg(pts[0.5][4])} ms at the same p, so the p = 0.02 replica-total difference is almost all attention "
             f"({sg(pts[0.02][5])} ms, {att_share:.0f} %); the whole-call timing pairs of the normal-speed low-p "
@@ -10388,10 +10428,10 @@ class TestStoredEvidence(unittest.TestCase):
             f"({sg(R['3B cuDNN']['j'])} \u00b1 {R['3B cuDNN']['jse']:.2f}) \u2014 is 81\u201385 % MLP; the kernel-switch "
             "comparison (0.5B `auto` against cuDNN, different sessions) gives base differences of "
             f"{sg(pts[0.02][2])} \u00b1 {pts[0.02][3]:.2f} ms at p = 0.02 (t {um(f'{pts[0.02][2] / pts[0.02][3]:.2f}')}, "
-            f"about 1 % of the base; the replica total differs by {sg(pts[0.02][4])} ms, almost all of it attention), "
+            f"about {base_pct:.1f} % of the base; the replica total differs by {sg(pts[0.02][4])} ms, almost all of it attention), "
             f"{sg(pts[0.2][2])} \u00b1 {pts[0.2][3]:.2f} at p = 0.2 and {sg(pts[0.5][2])} \u00b1 {pts[0.5][3]:.2f} at "
             f"p = 0.5, and base-slope differences of {sg(sl_d['low'][0])} \u00b1 {sl_d['low'][1]:.2f} (low) / "
-            f"{sg(sl_d['high'][0])} \u00b1 {sl_d['high'][1]:.2f} (high) ms/1k \u2014 no base change is resolved "
+            f"{sg(sl_d['high'][0])} \u00b1 {sl_d['high'][1]:.2f} (high) ms/1k \u2014 no base-slope change is resolved "
             "there.", readme)
 
 

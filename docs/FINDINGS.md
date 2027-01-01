@@ -3402,7 +3402,7 @@ Reading:
 
 **The non-attention base of the Stage II slope at normal speed, measured
 directly from the same-session breakdowns: 0.66–0.84 of the rows price in
-all sixteen cells, a rise of 7–9 % across the ranges in three of the four
+all sixteen cells, a rise of 6.7–9.2 % across the ranges in three of the four
 series, and no base change resolved between the kernel-switch series except
 a 0.07 ms lower p = 0.02 point under `auto`** (`bench/base_slope.py`; `bench/results/base_slope.json`;
 breakdown files
@@ -3420,8 +3420,8 @@ measured directly: the base is `replica_total` minus the `attention`
 segment.  The point values (per point, slopes, jumps) are differences of
 the stored summary means (`replica_total.mean_ms − attention.mean_ms`);
 the SEs come from the per-repeat differences of the two stored 2-dp sample
-lists (replica sample minus attention sample; their sum differs from the
-replica sample by at most 0.02 ms).  Four
+lists (replica sample minus attention sample; the seven stage-segment
+samples sum to within 0.02 ms of the replica sample in these files).  Four
 series, one session each on 1 Jan 2027, Musique example 0, C = 6,005,
 Q = 45, 2 warm-ups, 20 repeats, forward p order: 0.5B cuDNN (03:57–03:58,
 full prefill 113.22–113.97 ms, stored 1-minute load average 4.46–4.95 =
@@ -3497,13 +3497,14 @@ Reading:
 * The kernel switch and the base: comparing the `auto` and cuDNN 0.5B
   series at the same p (different sessions: 03:57 against 05:01), the base
   is 0.07 ms lower under `auto` at p = 0.02 (5.71 against 5.78 ms; −0.07 ±
-  0.03 ms, t −2.59, about 1 % of the base) and differs by +0.02 ± 0.41 ms
+  0.03 ms, t −2.59, about 1.2 % of the base) and differs by +0.02 ± 0.41 ms
   at p = 0.2 (19.25 against 19.23) and +0.12 ± 0.78 ms at p = 0.5 (43.81
   against 43.69), neither resolved.  The base slopes differ by +0.083 ±
   0.376 ms/1k (low: 12.525 against 12.442, unrounded) and +0.056 ± 0.489
   (high: 13.637 against 13.581) and the base jumps by −0.028 ± 0.741 ms/1k:
-  no base change is resolved there ("no change is resolved" is the
-  claim, not equality).  The replica totals differ by −3.68 / +0.05 /
+  no base-slope or base-jump change is resolved there ("no change is
+  resolved" is the claim, not equality).  The replica totals differ by
+  −3.68 / +0.05 /
   +0.18 ms at the same p, so the p = 0.02 replica-total difference is
   almost all attention (−3.61 ms, 98 %); the whole-call timing pairs of
   the normal-speed low-p kernel section above give the same sign and size
@@ -4259,7 +4260,7 @@ Reading:
 
 **Break-even query count R* of the 0.5B row-adaptive `auto` path at normal
 speed: the default kernel at p = 0.02 lowers R* by 0.06–0.07 queries against
-the same night's forced-cuDNN session, as the round-43 interleaved pair
+the same night's forced-cuDNN session, as the round-43 same-session pair
 said, and the cuDNN points agree with the stored pre-switch cuDNN rows**
 (`bench/rstar_auto.py`; `bench/results/rstar_auto_0.5b.json`; timing runs
 `bench/results/timing_0.5b_n1_p{0.02,0.05,0.1,0.2,0.5}_auto_normal.json`
@@ -4309,8 +4310,9 @@ Reading:
   gave −0.061 ± 0.023 (t −2.62) / −0.074 ± 0.025 (t −2.95) at p = 0.02:
   the switch's break-even gain replicates at normal speed on the current
   engine.  This comparison is between sessions (03:57 against 05:02), so
-  it carries the session drift; it agrees with the same-session pair to
-  0.002 queries.
+  it carries the session drift; the difference agrees within 0.002
+  queries (largest gap 0.0016) with the round-43 pair's own same-session
+  difference.
 * At p = 0.2 and p = 0.5 both sessions run cuDNN: the same-p differences
   are +0.023 ± 0.033 (t 0.68) / +0.006 ± 0.050 (t 0.12) and +0.194 ± 0.229
   (t 0.85) / −0.016 ± 0.401 (t −0.04) — not resolved.  At p = 0.5 the
@@ -4320,8 +4322,9 @@ Reading:
   auto session (79.18 against 76.95) moves the point estimate by +0.19.
 * Across p the auto R* is 1.49 → 1.57 → 1.67 → 1.86 → 4.01 (CacheBlend)
   and 1.59 → 1.68 → 1.82 → 2.07 → 5.10 (ProphetKV): one chunk prefill
-  (about 141 ms) is paid back within two queries up to p = 0.2 and within
-  4–5 queries at p = 0.5.
+  (about 141 ms) is paid back within about two queries up to p = 0.2 (the
+  largest R* there is 2.07, ProphetKV at p = 0.2) and within about 4–5
+  queries at p = 0.5 (4.01 CacheBlend / 5.10 ProphetKV).
 * Median-based R* (the medians of the three times instead of the means)
   is lower at every p: 1.46 / 1.56 at p = 0.02, rising to 3.67 / 4.45 at
   p = 0.5 (CacheBlend / ProphetKV).  The chunk-prefill samples have a right
@@ -4336,18 +4339,25 @@ Reading:
   −0.001 ± 0.025 (t −0.05) / −0.004 ± 0.027 (t −0.15), +0.029 ± 0.034
   (t 0.85) / +0.010 ± 0.051 (t 0.20) and +0.224 ± 0.228 (t 0.98) /
   −0.212 ± 0.419 (t −0.51) — all within one SE of zero.
-* Round-43 same-session pairs at the other two p: at p = 0.05 default −
-  cuDNN is −0.002 ± 0.051 (t −0.05) / −0.005 ± 0.057 (t −0.10), inside the
-  switch's region where the auto sweep also takes the default kernel (no
-  forced-cuDNN comparator at p = 0.05 in the 05:02 session); at p = 0.1
-  (cuDNN in auto) +0.056 ± 0.059 (t 0.96) / +0.055 ± 0.074 (t 0.74).
-  Neither is resolved.
+* Round-43 same-session pairs at the other two p (round 36, a loaded
+  session: full prefill 155.62–156.64 ms against the normal-speed
+  113.49–114.53 ms here; the two runs of each pair share that session):
+  at p = 0.05 default − cuDNN is −0.002 ± 0.051 (t −0.05) / −0.005 ± 0.057
+  (t −0.10), inside the switch's region where the auto sweep also takes
+  the default kernel (no forced-cuDNN comparator at p = 0.05 in the 05:02
+  session); at p = 0.1 (cuDNN in auto) +0.056 ± 0.059 (t 0.96) / +0.055 ±
+  0.074 (t 0.74).  Neither is resolved.
 * Limits: one session (05:02:35–05:03:35, forward p order, one example,
   n = 1, 20 repeats after 2 warm-ups, one run per p); the cuDNN comparator
   is from a separate session about an hour earlier (03:57–03:58); the SEs
   are within-run only (no run-to-run or drift term: the chunk-prefill mean
   moved 140.70–142.20 ms over the five runs); the median-based R* has no
-  SE; same HF reference engine, not a serving stack.
+  SE; same HF reference engine, not a serving stack.  R* values,
+  differences, SEs and percentages are computed from the stored summary
+  means and the per-sample standard errors (unrounded), so a quoted value
+  can differ from the one the displayed 2-dp operands give (e.g. the
+  −4.4 % for ProphetKV at p = 0.02 is 1.5888 / 1.6616 − 1, −4.38 %, while
+  the displayed 1.59 / 1.66 give −4.2 %).
 
 **Selection-set overlap, Qwen2.5-0.5B, Musique first 30 examples, p = 0.2**
 (`bench/results/musique_0.5b_n30_p02_indices.json`, run with
