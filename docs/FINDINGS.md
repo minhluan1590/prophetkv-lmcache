@@ -5529,7 +5529,7 @@ per model and ratio, RTX 5080 Laptop, load average ~20):
 The document prefill (reading the chunks once: `chunk_kv` per chunk +
 `assemble_context`, mean of 60) took 412.4 / 422.8 / 803.6 / 810.7 ms in the
 same four runs.  ProphetKV is 2.2–3.1× faster than full re-reading on the
-mode call and 10–11 % slower than CacheBlend at the same ratio (160.4 vs
+mode call and 9–12 % slower than CacheBlend at the same ratio (160.4 vs
 145.1 and 310.2 vs 284.7 at p = 0.3; 125.3 vs 111.7 and 236.9 vs 214.0 at
 p = 0.2); CacheBlend is also further below full in F1 at p = 0.3 (−0.0994
 against −0.0585).  Mean peak memory allocated during the mode call: full

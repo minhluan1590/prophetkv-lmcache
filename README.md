@@ -134,7 +134,7 @@ matches does not support "no meaningful difference from full recomputation"**
 (`docs/PARITY.md`, `docs/FINDINGS.md` §8): at p = 0.3 ProphetKV is 0.0585 F1
 below full re-reading (90 % CI −0.0681 to −0.0488; naive reuse is 0.2373
 below), at p = 0.2 it is 0.0800 below; it is 2.2–3.1× faster than full
-re-reading on the mode call and 10–11 % slower than CacheBlend at the same
+re-reading on the mode call and 9–12 % slower than CacheBlend at the same
 ratio.  The n = 150 sweeps below are a different, easier context (the
 datasets' own retrieved passages).
 
