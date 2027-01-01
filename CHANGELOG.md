@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `d9dafe7` docs: test count 640; suite time range 10–70 s (59.1 s at load 26)
+- `634c860` bench+docs: fold round-67 review — stage1_opcount provenance, geometry check, mirror positions, wording
+- `9cd7c5e` engine: comment — Stage I op-count wording cites the count and the LSE-split probe
+- `69bea1d` docs: refresh CHANGELOG snapshot (542 commits, through 9fc08d0)
 - `9fc08d0` docs: suite time range 10–60 s (639 tests ran 39.8–55.4 s across loads 6–17)
 - `51bdbe8` docs: fold round-66 review — wording, provenance, unrounded note, pins
 - `b387d90` bench: rstar_auto/slope_auto/base_slope validation hardening + negatives
