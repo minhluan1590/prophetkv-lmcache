@@ -9656,19 +9656,41 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertIn("(CacheBlend 27.17, 18.33, 14.41, 22.84; ProphetKV 28.83, 19.67, 16.36, 22.71)", norm)
         def loc_sl(a6, b6, key):
             return (mean(b6, key) - mean(a6, key)) / ((n[b6] - n[a6]) / 1000.0)
-        c1, c2, c3 = [((mean(b6, "attention") - mean(a6, "attention")) / dn["low"])
-                      for a6, b6 in (("0.02", "0.05"), ("0.05", "0.1"), ("0.1", "0.2"))]
-        self.assertEqual((f"{c1:.2f}", f"{c2:.2f}", f"{c3:.2f}", f"{c1 + c2:.2f}", f"{c1 + c2 + c3:.2f}"),
-                         ("2.77", "1.99", "0.63", "4.75", "5.38"))
+        steps3 = (("0.02", "0.05"), ("0.05", "0.1"), ("0.1", "0.2"))
+        la = [loc_sl(a6, b6, "attention") for a6, b6 in steps3]
+        dl = [(n[b6] - n[a6]) / 1000.0 for a6, b6 in steps3]
+        self.assertEqual([f"{x:.4f}" for x in la], ["16.6111", "7.1667", "1.1314"])
+        self.assertEqual([f"{x:.3f}" for x in dl], ["0.180", "0.300", "0.601"])
+        c1, c2, c3 = [v * d_ / dn["low"] for v, d_ in zip(la, dl)]
+        self.assertEqual((f"{c1:.4f}", f"{c2:.4f}", f"{c3:.4f}", f"{c1 + c2 + c3:.4f}", f"{c1 + c2:.4f}",
+                          f"{c1 + c2 + c3:.2f}", f"{c1 + c2:.2f}"),
+                         ("2.7660", "1.9889", "0.6290", "5.3839", "4.7549", "5.38", "4.75"))
         self.assertIn(
-            f"the low-range attention slope {c1 + c2 + c3:.2f} ms/1k is the sum of {c1:.2f} "
-            f"(0.02 \u2192 0.05) + {c2:.2f} (0.05 \u2192 0.1) + {c3:.2f} (0.1 \u2192 0.2), and the two steps "
-            f"with a default-kernel endpoint carry {c1 + c2:.2f} of it.", norm)
+            f"the low-range attention slope 5.38 ms/1k is the sum of gap-weighted adjacent-point contributions "
+            f"{c1:.4f} (0.02 \u2192 0.05) + {c2:.4f} (0.05 \u2192 0.1) + {c3:.4f} (0.1 \u2192 0.2) = "
+            f"{c1 + c2 + c3:.4f} (each unrounded local slope \u00d7 its share of the low-range gap: {la[0]:.4f} "
+            f"\u00d7 {dl[0]:.3f}/1.081, {la[1]:.4f} \u00d7 {dl[1]:.3f}/1.081, {la[2]:.4f} \u00d7 {dl[2]:.3f}/1.081), "
+            f"and the two steps with a default-kernel endpoint carry {c1 + c2:.4f} ({c1 + c2:.2f}) of it.", norm)
         ml = [loc_sl(a6, b6, "mlp") for a6, b6 in (("0.02", "0.05"), ("0.05", "0.1"), ("0.1", "0.2"),
                                                    ("0.2", "0.5"))]
         self.assertEqual((f"{min(ml):.2f}", f"{max(ml):.2f}"), ("9.63", "11.07"))
-        self.assertIn(f"MLP is linear across all four local ranges ({min(ml):.2f}\u2013{max(ml):.2f} ms/1k)", norm)
+        self.assertTrue(any(ml[i] < ml[i - 1] for i in range(1, len(ml))))
+        spread = (max(ml) / min(ml) - 1) * 100
+        self.assertEqual(f"{spread:.0f}", "15")
+        self.assertIn(
+            f"MLP has no attention-like kink across the four local ranges ({min(ml):.2f}\u2013{max(ml):.2f} ms/1k; "
+            f"a {spread:.0f} % spread, not monotonic)", norm)
         self.assertIn("the default kernel's attention cost rises steeply between 165 and 345 rows", norm)
+        rtp = jumps["replica_total"] / raw["jumps"]["replica_total"] * 100
+        attp = jumps["attention"] / raw["jumps"]["attention"] * 100
+        self.assertEqual((f"{rtp:.0f}", f"{attp:.0f}"), ("58", "52"))
+        self.assertIn(
+            f"The jump is {rtp:.0f} % of the forced-cuDNN replica-total jump (attention {attp:.0f} %): replica "
+            "total", norm)
+        self.assertIn(
+            "Quoted differences, t values and percentages are computed from unrounded values, so a quoted "
+            "difference can be 0.01 away from the difference of two displayed 2-dp operands (MLP high range 11.07 "
+            "against 11.02 gives +0.04 \u00b1 0.37; MLP jump +0.86 against +0.84 gives +0.03 \u00b1 0.54).", norm)
         amc = res["auto_minus_cudnn"]
         self.assertIn(
             "the row-adaptive switch still picks the faster kernel at the low-p shapes (default at 165 and 345 rows), "
@@ -10148,7 +10170,54 @@ class TestStoredEvidence(unittest.TestCase):
         self.assertEqual((f"{rmin:.2f}", f"{rmax:.2f}", f"{max(rest_shares.values()) * 100:.0f}"),
                          ("0.08", "0.26", "2"))
         self.assertIn(f"Setup, KV scatter and lm_head together are {rmin:.2f}\u2013{rmax:.2f} ms/1k "
-                      f"({max(rest_shares.values()) * 100:.0f} % or less).", norm)
+                      f"({max(rest_shares.values()) * 100:.0f} % or less; the sum of the unrounded stage slopes).",
+                      norm)
+        # heading, method sentence, bullet 3 and the 0.02 ms sample-sum bound
+        self.assertIn(
+            "The non-attention base of the Stage II slope at normal speed, measured directly from the "
+            "same-session breakdowns: 0.66\u20130.84 of the rows price in all sixteen cells, a rise of 7\u20139 % "
+            "across the ranges in three of the four series, and no base change resolved between the kernel-switch "
+            "series except a 0.07 ms lower p = 0.02 point under `auto`", norm)
+        from decimal import Decimal
+        worst = Decimal(0)
+        for name_, cfg_ in SERIES.items():
+            bd_ = R[name_]["bd"]
+            for p_ in cfg_["ps"]:
+                for i_ in range(20):
+                    tot = sum(Decimal(str(bd_[p_]["samples_ms"][st][i_])) for st in
+                              ("setup", "qkv_rope", "kv_scatter", "attention", "o_proj", "mlp", "lm_head"))
+                    worst = max(worst, abs(tot - Decimal(str(bd_[p_]["replica_total_samples_ms"][i_]))))
+        self.assertEqual(str(worst), "0.02")
+        self.assertIn(
+            "the base is `replica_total` minus the `attention` segment. The point values (per point, slopes, "
+            "jumps) are differences of the stored summary means (`replica_total.mean_ms \u2212 attention.mean_ms`); "
+            "the SEs come from the per-repeat differences of the two stored 2-dp sample lists (replica sample minus "
+            "attention sample; their sum differs from the replica sample by at most 0.02 ms).", norm)
+        order_t = ("0.5B cuDNN", "0.5B auto", "1.5B cuDNN", "3B cuDNN")
+        def tt(name_):
+            return um(f"{R[name_]['j'] / R[name_]['jse']:.2f}")
+        self.assertIn(
+            f"The base rises much less than attention. Its high-minus-low jump is {sg(R['0.5B cuDNN']['j'])} "
+            f"\u00b1 {R['0.5B cuDNN']['jse']:.2f} (t {tt('0.5B cuDNN')}) ms/1k at 0.5B cuDNN, "
+            f"{sg(R['0.5B auto']['j'])} \u00b1 {R['0.5B auto']['jse']:.2f} (t {tt('0.5B auto')}) at 0.5B `auto`, "
+            f"{sg(R['1.5B cuDNN']['j'])} \u00b1 {R['1.5B cuDNN']['jse']:.2f} (t {tt('1.5B cuDNN')}) at 1.5B and "
+            f"{sg(R['3B cuDNN']['j'])} \u00b1 {R['3B cuDNN']['jse']:.2f} (t {tt('3B cuDNN')}, not resolved) at 3B "
+            "\u2014 14 %, 23 % and 28 % of the replica-total jump at 0.5B cuDNN, 0.5B `auto` and 1.5B (the "
+            "attention jump is the rest: +6.97 \u00b1 0.42, +3.62 \u00b1 0.43, +7.07 \u00b1 0.46).", norm)
+        def lr(name_):
+            cfg_ = SERIES[name_]
+            bd_, tm_ = R[name_]["bd"], R[name_]["tm"]
+            v0 = [bd_[p_]["loadavg"][0] for p_ in cfg_["ps"]] + [tm_[p_]["loadavg"][0] for p_ in cfg_["ps"]]
+            vall = [v for p_ in cfg_["ps"] for v in bd_[p_]["loadavg"] + tm_[p_]["loadavg"]]
+            return f"{min(v0):.2f}\u2013{max(v0):.2f}", f"{max(vall):.2f}"
+        self.assertEqual([lr(n_) for n_ in order_t],
+                         [("4.46\u20134.95", "6.24"), ("5.11\u20136.23", "6.65"),
+                          ("4.95\u20136.11", "6.16"), ("5.26\u20136.11", "6.11")])
+        self.assertIn(
+            "full prefill 113.22\u2013113.97 ms, stored 1-minute load average 4.46\u20134.95 = loadavg[0], arrays "
+            "to 6.24), 0.5B `auto` (05:01\u201305:03, 113.49\u2013114.53 ms, 5.11\u20136.23, arrays to 6.65), 1.5B "
+            "cuDNN (03:58\u201303:59, 325.32\u2013327.14 ms, 4.95\u20136.11, arrays to 6.16) and 3B cuDNN "
+            "(03:16\u201303:19, 657.27\u2013664.22 ms, 5.26\u20136.11, arrays to 6.11).", norm)
         # adjacent-point base slopes of the 0.5B auto series
         wa = R["0.5B auto"]
         ps = SERIES["0.5B auto"]["ps"]
@@ -10210,25 +10279,58 @@ class TestStoredEvidence(unittest.TestCase):
             "1.5B / 3B).", norm)
         self.assertEqual(" / ".join(sg(R[n]["med_j"]) for n in order), "+1.70 / +1.32 / +2.67 / +2.92")
 
-        # reading bullet 4: kernel switch leaves the base unchanged
+        # reading bullet 4: the kernel switch and the base (with SEs)
         cu, au = R["0.5B cuDNN"], R["0.5B auto"]
         pts = {}
         for p in (0.02, 0.2, 0.5):
             b_c = cu["mean"](p, "base")
             b_a = au["mean"](p, "base")
-            self.assertEqual(f"{b_a:.2f} {b_c:.2f}", f"{res['same_p_auto_minus_cudnn'][f'{p:g}']['base_ms'] + b_c:.2f} {b_c:.2f}")
-            pts[p] = (b_a, b_c, b_a - b_c,
+            se_p = math.sqrt(sem(au["base"][p]) ** 2 + sem(cu["base"][p]) ** 2)
+            d_p = b_a - b_c
+            sp = res["same_p_auto_minus_cudnn"][f"{p:g}"]
+            self.assertEqual((f"{d_p:+.2f}", f"{se_p:.2f}", f"{d_p / se_p:+.2f}"),
+                             (f"{sp['base_ms']:+.2f}", f"{sp['base_se_ms']:.2f}", f"{sp['base_t']:+.2f}"), p)
+            pts[p] = (b_a, b_c, d_p, se_p,
                       au["mean"](p, "replica_total") - cu["mean"](p, "replica_total"),
                       au["mean"](p, "attention") - cu["mean"](p, "attention"))
+        sd_base = res["auto_minus_cudnn_base"]
+        sl_d = {}
+        for k_ in ("low", "high"):
+            v = au["sl"][k_]["base"] - cu["sl"][k_]["base"]
+            se_k = math.sqrt(au["se"][k_] ** 2 + cu["se"][k_] ** 2)
+            self.assertEqual((f"{sd_base[k_]['diff']:+.2f}", f"{sd_base[k_]['se']:.2f}",
+                              f"{sd_base[k_]['t']:+.2f}"), (f"{v:+.2f}", f"{se_k:.2f}", f"{v / se_k:+.2f}"), k_)
+            sl_d[k_] = (v, se_k)
+        vj = au["j"] - cu["j"]
+        sej = math.sqrt(au["jse"] ** 2 + cu["jse"] ** 2)
+        self.assertEqual((f"{sd_base['jump']['diff']:+.2f}", f"{sd_base['jump']['se']:.2f}",
+                          f"{sd_base['jump']['t']:+.2f}"), (f"{vj:+.2f}", f"{sej:.2f}", f"{vj / sej:+.2f}"))
+        self.assertEqual((sl_d["low"], sl_d["high"], vj, sej),
+                         ((R["0.5B auto"]["sl"]["low"]["base"] - R["0.5B cuDNN"]["sl"]["low"]["base"],
+                           math.sqrt(R["0.5B auto"]["se"]["low"] ** 2 + R["0.5B cuDNN"]["se"]["low"] ** 2)),
+                          (R["0.5B auto"]["sl"]["high"]["base"] - R["0.5B cuDNN"]["sl"]["high"]["base"],
+                           math.sqrt(R["0.5B auto"]["se"]["high"] ** 2 + R["0.5B cuDNN"]["se"]["high"] ** 2)),
+                          R["0.5B auto"]["j"] - R["0.5B cuDNN"]["j"],
+                          math.sqrt(R["0.5B auto"]["jse"] ** 2 + R["0.5B cuDNN"]["jse"] ** 2)))
+        att_share = pts[0.02][5] / pts[0.02][4] * 100
+        self.assertEqual(f"{att_share:.0f}", "98")
         self.assertIn(
-            f"At the same p the `auto` and cuDNN 0.5B series have the same base ({pts[0.02][0]:.2f} against "
-            f"{pts[0.02][1]:.2f} ms at p = 0.02, {pts[0.2][0]:.2f} against {pts[0.2][1]:.2f} at p = 0.2, "
-            f"{pts[0.5][0]:.2f} against {pts[0.5][1]:.2f} at p = 0.5; differences {sg(pts[0.02][2])} / "
-            f"{sg(pts[0.2][2])} / {sg(pts[0.5][2])} ms) and the same base slopes ({au['sl']['low']['base']:.2f} "
-            f"against {cu['sl']['low']['base']:.2f} low, {au['sl']['high']['base']:.2f} against "
-            f"{cu['sl']['high']['base']:.2f} high), while the replica totals differ by {sg(pts[0.02][3])} / "
-            f"{sg(pts[0.2][3])} / {sg(pts[0.5][3])} ms \u2014 the p = 0.02 difference is all in the attention "
-            f"segment ({sg(pts[0.02][4])} ms).", norm)
+            f"The kernel switch and the base: comparing the `auto` and cuDNN 0.5B series at the same p (different "
+            f"sessions: 03:57 against 05:01), the base is {abs(pts[0.02][2]):.2f} ms lower under `auto` at p = 0.02 "
+            f"({pts[0.02][0]:.2f} against {pts[0.02][1]:.2f} ms; {sg(pts[0.02][2])} \u00b1 {pts[0.02][3]:.2f} ms, "
+            f"t {um(f'{pts[0.02][2] / pts[0.02][3]:.2f}')}, about 1 % of the base) and differs by "
+            f"{sg(pts[0.2][2])} \u00b1 {pts[0.2][3]:.2f} ms at p = 0.2 ({pts[0.2][0]:.2f} against {pts[0.2][1]:.2f}) "
+            f"and {sg(pts[0.5][2])} \u00b1 {pts[0.5][3]:.2f} ms at p = 0.5 ({pts[0.5][0]:.2f} against "
+            f"{pts[0.5][1]:.2f}), neither resolved. The base slopes differ by {sg(sl_d['low'][0], 3)} \u00b1 "
+            f"{sl_d['low'][1]:.3f} ms/1k (low: {au['sl']['low']['base']:.3f} against {cu['sl']['low']['base']:.3f}, "
+            f"unrounded) and {sg(sl_d['high'][0], 3)} \u00b1 {sl_d['high'][1]:.3f} (high: "
+            f"{au['sl']['high']['base']:.3f} against {cu['sl']['high']['base']:.3f}) and the base jumps by "
+            f"{sg(vj, 3)} \u00b1 {sej:.3f} ms/1k: no base change is resolved there (\"no change is resolved\" is "
+            f"the claim, not equality). The replica totals differ by {sg(pts[0.02][4])} / {sg(pts[0.2][4])} / "
+            f"{sg(pts[0.5][4])} ms at the same p, so the p = 0.02 replica-total difference is almost all attention "
+            f"({sg(pts[0.02][5])} ms, {att_share:.0f} %); the whole-call timing pairs of the normal-speed low-p "
+            f"kernel section above give the same sign and size for the whole call at p = 0.02 (\u22123.46 / "
+            f"\u22123.70 ms default minus cuDNN): the whole call is not unchanged at the low shapes.", norm)
 
         # reading bullet 5: measured vs inferred, probe marginal and the worked example
         diffs = [R[n]["sl"][k]["base"] - decomp[lab]["base"][k][r] for n, lab in
@@ -10282,9 +10384,14 @@ class TestStoredEvidence(unittest.TestCase):
             f"{R['1.5B cuDNN']['sl']['low']['base']:.2f} \u2192 {R['1.5B cuDNN']['sl']['high']['base']:.2f} "
             f"({sg(R['1.5B cuDNN']['j'])} \u00b1 {R['1.5B cuDNN']['jse']:.2f}), 3B "
             f"{R['3B cuDNN']['sl']['low']['base']:.2f} \u2192 {R['3B cuDNN']['sl']['high']['base']:.2f} "
-            f"({sg(R['3B cuDNN']['j'])} \u00b1 {R['3B cuDNN']['jse']:.2f}) \u2014 is 81\u201385 % MLP, and is "
-            "unchanged by the kernel switch (same-p difference \u22120.07 / +0.02 / +0.12 ms against \u22123.68 / "
-            "+0.05 / +0.18 ms replica total).", readme)
+            f"({sg(R['3B cuDNN']['j'])} \u00b1 {R['3B cuDNN']['jse']:.2f}) \u2014 is 81\u201385 % MLP; the kernel-switch "
+            "comparison (0.5B `auto` against cuDNN, different sessions) gives base differences of "
+            f"{sg(pts[0.02][2])} \u00b1 {pts[0.02][3]:.2f} ms at p = 0.02 (t {um(f'{pts[0.02][2] / pts[0.02][3]:.2f}')}, "
+            f"about 1 % of the base; the replica total differs by {sg(pts[0.02][4])} ms, almost all of it attention), "
+            f"{sg(pts[0.2][2])} \u00b1 {pts[0.2][3]:.2f} at p = 0.2 and {sg(pts[0.5][2])} \u00b1 {pts[0.5][3]:.2f} at "
+            f"p = 0.5, and base-slope differences of {sg(sl_d['low'][0])} \u00b1 {sl_d['low'][1]:.2f} (low) / "
+            f"{sg(sl_d['high'][0])} \u00b1 {sl_d['high'][1]:.2f} (high) ms/1k \u2014 no base change is resolved "
+            "there.", readme)
 
 if __name__ == "__main__":
     unittest.main()

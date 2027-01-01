@@ -3304,14 +3304,17 @@ Reading:
   9.83 ± 0.02; p = 0.05 → 0.1 (crosses the switch, 345 → 645 rows):
   18.83 ± 0.51, 7.17 ± 0.36, 9.63 ± 0.10; p = 0.1 → 0.2 (cuDNN):
   14.28 ± 0.90, 1.13 ± 0.44, 10.60 ± 0.33; p = 0.2 → 0.5 (cuDNN):
-  22.64 ± 0.64, 9.01 ± 0.28, 11.07 ± 0.28.  MLP is linear across all four
-  local ranges (9.63–11.07 ms/1k); the whole-call timing local slopes
+  22.64 ± 0.64, 9.01 ± 0.28, 11.07 ± 0.28.  MLP has no attention-like
+  kink across the four local ranges (9.63–11.07 ms/1k; a 15 % spread, not
+  monotonic); the whole-call timing local slopes
   (CacheBlend 27.17, 18.33, 14.41, 22.84; ProphetKV 28.83, 19.67, 16.36,
   22.71) follow the same shape.  So the default kernel's attention cost
   rises steeply between 165 and 345 rows: the low-range attention slope
-  5.38 ms/1k is the sum of 2.77 (0.02 → 0.05) + 1.99 (0.05 → 0.1) + 0.63
-  (0.1 → 0.2), and the two steps with a default-kernel endpoint carry 4.75
-  of it.
+  5.38 ms/1k is the sum of gap-weighted adjacent-point contributions
+  2.7660 (0.02 → 0.05) + 1.9889 (0.05 → 0.1) + 0.6290 (0.1 → 0.2) =
+  5.3839 (each unrounded local slope × its share of the low-range gap:
+  16.6111 × 0.180/1.081, 7.1667 × 0.300/1.081, 1.1314 × 0.601/1.081), and
+  the two steps with a default-kernel endpoint carry 4.7549 (4.75) of it.
 * Reading with the kernel pairs: the row-adaptive switch still picks the
   faster kernel at the low-p shapes (default at 165 and 345 rows), and
   this section gives its effect on the slope fits: the high-minus-low
@@ -3327,12 +3330,17 @@ Reading:
   repeats after 2 warm-ups); one example; the same-p differences are
   against the forced-cuDNN session from 03:57 the same night, not
   interleaved; `auto` rule and head shape = 0.5B only; same HF reference
-  engine, not a serving stack.
+  engine, not a serving stack.  Quoted differences, t values and
+  percentages are computed from unrounded values, so a quoted difference
+  can be 0.01 away from the difference of two displayed 2-dp operands
+  (MLP high range 11.07 against 11.02 gives +0.04 ± 0.37; MLP jump +0.86
+  against +0.84 gives +0.03 ± 0.54).
 
 **The non-attention base of the Stage II slope at normal speed, measured
 directly from the same-session breakdowns: 0.66–0.84 of the rows price in
-all sixteen cells, nearly flat across the two ranges and unchanged by the
-kernel switch** (`bench/base_slope.py`; `bench/results/base_slope.json`;
+all sixteen cells, a rise of 7–9 % across the ranges in three of the four
+series, and no base change resolved between the kernel-switch series except
+a 0.07 ms lower p = 0.02 point under `auto`** (`bench/base_slope.py`; `bench/results/base_slope.json`;
 breakdown files
 `bench/results/stage2_breakdown_0.5b_example0_p{0.02,0.05,0.1,0.2,0.5}_auto_normal.json`,
 `bench/results/stage2_breakdown_{0.5b,1.5b,3b}_example0_p{0.02,0.2,0.5}_cudnn_normal.json`;
@@ -3344,16 +3352,19 @@ earlier base accounting (`bench/slope_decomp.py`, section above) inferred
 the base as the normal-speed whole-call slope minus the probe's bare-op
 attention marginal and put it at 0.72–0.90 of the rows price in all twelve
 cells.  The normal-speed same-session breakdowns now stored let the base be
-measured directly: per repeat, `replica_total` minus the `attention`
-segment, so its slopes, jumps and SEs come from the same 20 per-repeat
-samples as the stage slopes (subtracting the two stored 2-dp sample lists;
-their sum differs from the replica sample by at most 0.02 ms).  Four
+measured directly: the base is `replica_total` minus the `attention`
+segment.  The point values (per point, slopes, jumps) are differences of
+the stored summary means (`replica_total.mean_ms − attention.mean_ms`);
+the SEs come from the per-repeat differences of the two stored 2-dp sample
+lists (replica sample minus attention sample; their sum differs from the
+replica sample by at most 0.02 ms).  Four
 series, one session each on 1 Jan 2027, Musique example 0, C = 6,005,
 Q = 45, 2 warm-ups, 20 repeats, forward p order: 0.5B cuDNN (03:57–03:58,
-full prefill 113.22–113.97 ms, load average 4.46–4.95), 0.5B `auto`
-(05:01–05:03, 113.49–114.53 ms, 5.11–6.23), 1.5B cuDNN (03:58–03:59,
-325.32–327.14 ms, 4.95–6.11) and 3B cuDNN (03:16–03:19, 657.27–664.22 ms,
-5.26–6.11).  The rows price is the one of `slope_decomp.py`: the analytic
+full prefill 113.22–113.97 ms, stored 1-minute load average 4.46–4.95 =
+loadavg[0], arrays to 6.24), 0.5B `auto` (05:01–05:03, 113.49–114.53 ms,
+5.11–6.23, arrays to 6.65), 1.5B cuDNN (03:58–03:59, 325.32–327.14 ms,
+4.95–6.11, arrays to 6.16) and 3B cuDNN (03:16–03:19, 657.27–664.22 ms,
+5.26–6.11, arrays to 6.11).  The rows price is the one of `slope_decomp.py`: the analytic
 rows of 1,000 selected tokens ((L − 1) × 1000 for CacheBlend, L × 1000 for
 ProphetKV, over L × (C + Q) full rows: 24 / 28 / 36 × 6,050) priced at the
 model's six-file normal-sweep mean full prefill (114.35 / 328.79 /
@@ -3376,8 +3387,9 @@ high range): MLP 10.19 / 11.02 (82 % / 81 %), q/k/v + RoPE 1.53 / 1.77
 `auto`; 34.97 / 36.80 (85 % / 84 %), 4.06 / 4.68 (10 % / 11 %), 1.83 / 2.13
 (4 % / 5 %) at 1.5B; 74.42 / 74.50 (84 % / 85 %), 8.69 / 8.62 (10 % / 10 %),
 4.70 / 4.23 (5 % / 5 %) at 3B.  Setup, KV scatter and lm_head together are
-0.08–0.26 ms/1k (2 % or less).  The adjacent-point base slopes of the 0.5B
-`auto` series are 11.89 ± 0.14, 11.67 ± 0.16, 13.14 ± 0.47 and 13.64 ± 0.37
+0.08–0.26 ms/1k (2 % or less; the sum of the unrounded stage slopes).
+The adjacent-point base slopes of the 0.5B `auto` series are 11.89 ± 0.14,
+11.67 ± 0.16, 13.14 ± 0.47 and 13.64 ± 0.37
 ms/1k at p = 0.02 → 0.05, 0.05 → 0.1, 0.1 → 0.2 and 0.2 → 0.5.
 
 Measured base against the inferred base of `slope_decomp.json` (ms/1k;
@@ -3418,14 +3430,21 @@ Reading:
   in the same stages: MLP +0.84 ± 0.37, q/k/v +0.24 ± 0.09 and o_proj
   +0.13 ± 0.03 at 0.5B cuDNN (MLP +0.86 ± 0.39, q/k/v +0.21 ± 0.09, o_proj
   +0.13 ± 0.03 at 0.5B `auto`).
-* The kernel switch leaves the base unchanged.  At the same p the `auto`
-  and cuDNN 0.5B series have the same base (5.71 against 5.78 ms at
-  p = 0.02, 19.25 against 19.23 at p = 0.2, 43.81 against 43.69 at p = 0.5;
-  differences −0.07 / +0.02 / +0.12 ms) and the same base slopes (12.53
-  against 12.44 low, 13.64 against 13.58 high), while the replica totals
-  differ by −3.68 / +0.05 / +0.18 ms — the p = 0.02 difference is all in
-  the attention segment (−3.61 ms).  Sections above show the same for the
-  whole call (timing pairs at the low shapes).
+* The kernel switch and the base: comparing the `auto` and cuDNN 0.5B
+  series at the same p (different sessions: 03:57 against 05:01), the base
+  is 0.07 ms lower under `auto` at p = 0.02 (5.71 against 5.78 ms; −0.07 ±
+  0.03 ms, t −2.59, about 1 % of the base) and differs by +0.02 ± 0.41 ms
+  at p = 0.2 (19.25 against 19.23) and +0.12 ± 0.78 ms at p = 0.5 (43.81
+  against 43.69), neither resolved.  The base slopes differ by +0.083 ±
+  0.376 ms/1k (low: 12.525 against 12.442, unrounded) and +0.056 ± 0.489
+  (high: 13.637 against 13.581) and the base jumps by −0.028 ± 0.741 ms/1k:
+  no base change is resolved there ("no change is resolved" is the
+  claim, not equality).  The replica totals differ by −3.68 / +0.05 /
+  +0.18 ms at the same p, so the p = 0.02 replica-total difference is
+  almost all attention (−3.61 ms, 98 %); the whole-call timing pairs of
+  the normal-speed low-p kernel section above give the same sign and size
+  for the whole call at p = 0.02 (−3.46 / −3.70 ms default minus cuDNN):
+  the whole call is not unchanged at the low shapes.
 * Against the inferred base: the directly measured base is lower than the
   `slope_decomp.py` inferred base in all twelve cells, by −0.52 to
   −10.38 ms/1k.  The inferred base subtracts the probe's bare-op marginal
@@ -3445,6 +3464,10 @@ Reading:
   `slope_decomp.py` used (the `auto` session's own five full values average
   114.00 ms, 0.3 % below it); one example per series, one GPU, 20 repeats
   after 2 warm-ups; same HF reference engine, not a serving stack.
+  Differences, t values and percentages are computed from unrounded
+  summary values, so a quoted difference can differ by 0.01 from the
+  difference of two displayed 2-dp operands (the 2-dp slope columns round
+  12.525 to 12.53 and 12.442 to 12.44; their difference is +0.083).
 
 **0.5B low-p kernel pairs on a calmer session: the default kernel's win
 below the row-adaptive switch reproduces (p = 0.02 and 0.05 faster, p = 0.1
