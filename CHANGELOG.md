@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `5889ae2` docs: test count 713 (per-layer RoPE tests); suite 90.3 s at load 9.8
+- `7923ae8` docs: per-layer RoPE (layer_rope_theta, NoPE) — DECISIONS row 26, CONTRIBUTING, README engine row, FINDINGS §7
+- `b90cd60` engine: per-layer RoPE (layer_rope_theta) — a zero entry is a NoPE layer (Glimmer iRoPE, P1c)
+- `b570cd3` docs: refresh CHANGELOG snapshot (572 commits, through 37c7450)
 - `37c7450` docs: test count 700 (Glimmer geometry tests); suite 79.5 s at load 6.3
 - `21d84fc` bench: Glimmer-1.5 geometry and cost probe — KV per layer group, Stage I pairs, alpha composition (P2)
 - `64b026b` docs: production insertion path — FINDINGS §6 (LMCache MP blend RPCs, vLLM v1 connector), DESIGN §7
