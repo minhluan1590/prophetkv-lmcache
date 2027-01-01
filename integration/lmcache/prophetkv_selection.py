@@ -28,6 +28,18 @@ before the head split or already split) and ``old_k`` are the cached context
 keys this layer attends to (post-RoPE, the same tensor the blender would
 pass to attention).  The softmax runs over the context keys only, exactly as
 written in Algorithm 1.
+
+Hybrid sliding-window models (Muse-Glimmer-1.5-30B: 39 sliding-window layers
++ 13 global layers): pass the layer's ``window`` (``config.sliding_window``
+for a sliding layer, ``None`` for a full-attention layer; the caller's own
+per-layer window, as ``BlendEngine.layer_windows``) and, when the query rows
+are not at the default positions ``C..C+Q-1``, ``query_positions``.  A query
+row at position ``p`` attends context column ``t`` iff ``t <= p`` and, with
+a window, ``t > p - window`` (the same rule as the reference engine).  The
+softmax of each row runs over its allowed context columns; a row with none
+contributes 0 to the layer mean (no NaN).  A NoPE layer (``layer_rope_theta``
+0) needs nothing here: the caller passes that layer's q and k un-rotated, as
+the layer itself uses them.
 """
 
 from __future__ import annotations
@@ -74,16 +86,26 @@ class ProphetKVSelector:
         self._context_len: Optional[int] = None
 
     # ------------------------------------------------------------------ Stage I
-    def update(self, q_query: torch.Tensor, k_context: torch.Tensor) -> torch.Tensor:
+    def update(
+        self,
+        q_query: torch.Tensor,
+        k_context: torch.Tensor,
+        window: Optional[int] = None,
+        query_positions: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
         """Add one layer's ``alpha_l(t)`` and return it.
 
         ``q_query``  : ``[Q, num_heads * head_dim]`` or ``[Q, num_heads, head_dim]``
         ``k_context``: ``[C, num_kv_heads * head_dim]`` or ``[C, num_kv_heads, head_dim]``
 
         Both are post-RoPE (the same tensors the layer's attention uses).
-        Returns ``alpha_l`` as a float32 ``[C]`` tensor.  An empty query
-        raises ValueError (it would make the softmax mean NaN); an empty
-        context is allowed and gives an empty alpha.
+        ``window`` (optional): the layer's sliding window (a positive int) or
+        ``None`` for a full-attention layer; context columns are at positions
+        ``0..C-1``.  ``query_positions`` (optional): absolute positions of the
+        Q query rows, default ``C..C+Q-1``.  Returns ``alpha_l`` as a float32
+        ``[C]`` tensor.  An empty query raises ValueError (it would make the
+        softmax mean NaN); an empty context is allowed and gives an empty
+        alpha.  A query row with no allowed context column contributes 0.
         """
         h = self.num_heads
         d = self.head_dim
@@ -101,14 +123,46 @@ class ProphetKVSelector:
             raise ValueError("k_context last dim must be num_kv_heads * head_dim")
         if k_context.dim() == 3 and tuple(k_context.shape[1:]) != (self.num_kv_heads, d):
             raise ValueError("k_context must be [C, num_kv_heads, head_dim]")
+        if window is not None and (isinstance(window, bool) or not isinstance(window, int)
+                                   or window <= 0):
+            raise ValueError(f"window must be a positive integer or None, got {window!r}")
+        q_len = q_query.shape[0]
         c = k_context.shape[0]
-        q = q_query.reshape(q_query.shape[0], h, d).float()
+        if query_positions is not None:
+            pos = torch.as_tensor(query_positions)
+            if pos.ndim != 1 or pos.numel() != q_len:
+                raise ValueError(
+                    f"query_positions must be a 1-D tensor of {q_len} positions, got "
+                    f"shape {tuple(pos.shape)}"
+                )
+            if pos.is_floating_point() or pos.dtype == torch.bool:
+                raise ValueError(f"query_positions must be an integer tensor, got {pos.dtype}")
+            if bool((pos < 0).any()):
+                raise ValueError("query_positions must be non-negative")
+        q = q_query.reshape(q_len, h, d).float()
         k = k_context.reshape(c, self.num_kv_heads, d).float()
         if self.n_rep > 1:
             k = k.repeat_interleave(self.n_rep, dim=1)  # [C, H, d], GQA expansion
         # [H, Q, C] scores; softmax over the C context keys (Algorithm 1)
         scores = torch.einsum("qhd,chd->hqc", q, k) * self.scale
-        probs = torch.softmax(scores, dim=-1, dtype=torch.float32)
+        if window is None and query_positions is None:
+            # full attention at the default positions: every row sees every
+            # context column (t <= p holds for all of them)
+            probs = torch.softmax(scores, dim=-1, dtype=torch.float32)
+        else:
+            if query_positions is None:
+                pos = torch.arange(c, c + q_len, device=q.device)
+            else:
+                pos = pos.to(device=q.device)
+            col = torch.arange(c, device=q.device)
+            allow = col.unsqueeze(0) <= pos.unsqueeze(1)          # [Q, C]: t <= p
+            if window is not None:
+                allow = allow & (col.unsqueeze(0) > pos.unsqueeze(1) - window)
+            scores = scores.masked_fill(~allow.unsqueeze(0), float("-inf"))
+            probs = torch.softmax(scores, dim=-1, dtype=torch.float32)
+            # a query row with no allowed context column has zero context
+            # mass: 0/0 is 0, not NaN (it contributes 0 to the layer mean)
+            probs = torch.nan_to_num(probs, nan=0.0)
         alpha = probs.mean(dim=(0, 1))  # mean over heads and query tokens -> [C]
         if self._alpha_sum is None:
             self._alpha_sum = alpha.clone()

@@ -215,5 +215,159 @@ class TestProphetKVSelector(unittest.TestCase):
         self.assertGreater((a_engine - a_default).abs().max().item(), 1e-4)
         self.assertTrue(torch.allclose(a_engine, a_scaled, atol=1e-6))
 
+def _rowwise_alpha(q, k, window, query_positions, n_rep):
+    """alpha computed row by row the long way (independent reference).
+
+    Query row r at position p sees context column t iff t <= p and, with a
+    window, t > p - window; its softmax runs over those columns only.  A row
+    with no allowed column contributes zero.
+    """
+    q = q.float()
+    q_len, heads, d = q.shape
+    c = k.shape[0]
+    k = k.float()[:, torch.tensor([h // n_rep for h in range(heads)]), :]  # [C, H, d]
+    pos = (torch.arange(c, c + q_len) if query_positions is None
+           else torch.as_tensor(query_positions))
+    alpha = torch.zeros(c)
+    for r in range(q_len):
+        p = int(pos[r])
+        cols = [t for t in range(c) if t <= p and (window is None or t > p - window)]
+        if not cols:
+            continue
+        sel = torch.tensor(cols)
+        scores = torch.einsum("hd,chd->hc", q[r], k[sel]) * (d ** -0.5)
+        alpha[sel] += torch.softmax(scores, dim=-1).mean(dim=0)
+    return alpha / q_len
+
+
+class TestProphetKVSelectorHybrid(unittest.TestCase):
+    """Sliding-window layers and query positions (the Glimmer layout, P3)."""
+
+    def test_window_matches_rowwise_reference(self):
+        torch.manual_seed(3)
+        q_len, c, heads, hkv, d, w = 5, 16, 4, 2, 8, 4
+        q = torch.randn(q_len, heads, d)
+        k = torch.randn(c, hkv, d)
+        sel = ProphetKVSelector(0.2, heads, hkv, d)
+        alpha = sel.update(q, k, window=w)
+        ref = _rowwise_alpha(q, k, w, None, heads // hkv)
+        self.assertTrue(torch.allclose(alpha, ref, atol=1e-6))
+        first = c - (w - 1)                    # 13: outside every row's window
+        self.assertTrue(bool((alpha[:first] == 0).all()))
+        self.assertTrue(bool((alpha[first:] > 0).all()))
+
+    def test_rows_with_no_allowed_context_contribute_zero(self):
+        torch.manual_seed(4)
+        q, k = torch.randn(3, 2, 8), torch.randn(10, 2, 8)
+        far = torch.tensor([20, 21, 22])       # window 4: lowest allowed column 17
+        sel = ProphetKVSelector(0.2, 2, 2, 8)
+        alpha = sel.update(q, k, window=4, query_positions=far)
+        self.assertTrue(bool((alpha == 0).all()))
+        self.assertFalse(bool(torch.isnan(alpha).any()))
+        # one row far, one row inside the context: only the inside row votes
+        pos = torch.tensor([5, 20, 21])
+        alpha = sel.update(q, k, window=4, query_positions=pos)
+        ref = _rowwise_alpha(q, k, 4, pos, 1)
+        self.assertTrue(torch.allclose(alpha, ref, atol=1e-6))
+        self.assertTrue(bool((alpha[:2] == 0).all()))  # row at 5 sees columns 2..5 only
+
+    def test_custom_query_positions_match_rowwise_reference(self):
+        torch.manual_seed(5)
+        q, k = torch.randn(5, 4, 8), torch.randn(16, 2, 8)
+        sel = ProphetKVSelector(0.2, 4, 2, 8)
+        for window in (4, None):
+            for pos in ([10, 10, 12, 3, 15], [2, 1, 0, 5, 9]):
+                with self.subTest(window=window, pos=pos):
+                    pos_t = torch.tensor(pos)
+                    alpha = sel.update(q, k, window=window, query_positions=pos_t)
+                    ref = _rowwise_alpha(q, k, window, pos_t, 2)
+                    self.assertTrue(torch.allclose(alpha, ref, atol=1e-6))
+
+    def test_window_and_position_validation(self):
+        sel = ProphetKVSelector(0.2, 2, 2, 8)
+        q, k = torch.randn(3, 2, 8), torch.randn(10, 2, 8)
+        for bad in (0, -1, True, 2.5, 4.0):
+            with self.subTest(window=bad):
+                with self.assertRaisesRegex(ValueError, "window must be a positive integer"):
+                    sel.update(q, k, window=bad)
+        with self.assertRaisesRegex(ValueError, "1-D tensor of 3 positions"):
+            sel.update(q, k, window=4, query_positions=torch.tensor([1, 2]))
+        with self.assertRaisesRegex(ValueError, "integer tensor"):
+            sel.update(q, k, window=4, query_positions=torch.tensor([1.0, 2.0, 3.0]))
+        with self.assertRaisesRegex(ValueError, "non-negative"):
+            sel.update(q, k, window=4, query_positions=torch.tensor([1, 2, -1]))
+
+    def _connector_loop(self, engine, ctx_k, ctx_v, ctx_ids, query_ids, p):
+        """The production connector's Stage I loop on the reference engine.
+
+        Per layer: the layer's own forward for the query rows (its norms, QKV,
+        QK-norm, query scale, its RoPE or NoPE flag), the cached context K
+        (post-RoPE), the layer's window -> ``ProphetKVSelector.update``.  The
+        engine's own Stage I attention output feeds the next layer so the
+        hidden state follows ``BlendEngine.query_pass`` exactly.
+        """
+        c = int(ctx_ids.numel())
+        q_len = int(query_ids.numel())
+        qpos = torch.arange(c, c + q_len)
+        col_pos = torch.cat([torch.arange(c), qpos])
+        allow_by_window = {w: engine._window_allow(qpos, col_pos, w)
+                           for w in set(engine.layer_windows)}
+        sel = ProphetKVSelector(p, engine.num_heads, engine.num_kv_heads, engine.head_dim,
+                                scaling=engine.scaling)
+        h = engine.embed(query_ids)
+        cos, sin = engine.rope_tables(qpos)
+        alphas = []
+        for l, layer in enumerate(engine.layers):
+            x = layer.input_layernorm(h)
+            q, k, v = engine._qkv(layer, x)
+            q = engine._apply_layer_rope(l, q, cos[None], sin[None])
+            k = engine._apply_layer_rope(l, k, cos[None], sin[None])
+            w = engine.layer_windows[l]
+            k_full = torch.cat([ctx_k[l], k], dim=1)
+            v_full = torch.cat([ctx_v[l], v], dim=1)
+            allow = allow_by_window[w]
+            out, alpha_engine = engine._stage1_attention(
+                q, k_full, v_full, allow, c, neg_mask=~allow.unsqueeze(0))
+            alpha_sel = sel.update(q.transpose(0, 1), ctx_k[l].transpose(0, 1), window=w)
+            self.assertTrue(torch.allclose(alpha_sel, alpha_engine, atol=1e-6), l)
+            alphas.append(alpha_sel)
+            h = engine._block_update(layer, h, engine._o_proj(layer, out, x))
+        return sel, alphas
+
+    def test_matches_the_engine_on_the_glimmer_replica(self):
+        from prophetkv.hf_engine import BlendEngine
+        from tests.test_engine_glimmer import C, WINDOW, make_glimmer
+        model = make_glimmer(rope_theta=500000.0,
+                             layer_rope_theta=[500000.0, 500000.0, 500000.0, 0.0])
+        engine = BlendEngine(model)
+        ctx_ids = torch.arange(1, 17)
+        query_ids = torch.arange(20, 25)
+        states = [engine.chunk_kv(torch.arange(1, 9)), engine.chunk_kv(torch.arange(9, 17))]
+        ctx_k, ctx_v = engine.assemble_context(states)
+        p = 0.2
+        out = engine.prophetkv(ctx_k, ctx_v, ctx_ids, query_ids, p=p)
+        sel, alphas = self._connector_loop(engine, ctx_k, ctx_v, ctx_ids, query_ids, p)
+        self.assertEqual(len(alphas), 4)
+        # sliding layers: zero alpha outside the window; the NoPE full layer positive
+        first = C - (WINDOW - 1)
+        for l in (0, 1, 2):
+            self.assertTrue(bool((alphas[l][:first] == 0).all()), l)
+        self.assertTrue(bool((alphas[3] > 0).all()))
+        self.assertEqual(sel.finalize().tolist(), out["selected"].tolist())
+
+    def test_matches_the_engine_on_the_hybrid_qwen2_model(self):
+        from prophetkv.hf_engine import BlendEngine
+        from tests.test_engine_hybrid import make_hybrid_model
+        engine = BlendEngine(make_hybrid_model())
+        ctx_ids = torch.arange(1, 17)
+        query_ids = torch.arange(20, 25)
+        states = [engine.chunk_kv(torch.arange(1, 9)), engine.chunk_kv(torch.arange(9, 17))]
+        ctx_k, ctx_v = engine.assemble_context(states)
+        p = 0.2
+        out = engine.prophetkv(ctx_k, ctx_v, ctx_ids, query_ids, p=p)
+        sel, alphas = self._connector_loop(engine, ctx_k, ctx_v, ctx_ids, query_ids, p)
+        self.assertEqual(sel.finalize().tolist(), out["selected"].tolist())
+
+
 if __name__ == "__main__":
     unittest.main()

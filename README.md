@@ -565,9 +565,11 @@ MP-mode blend server has no scoring code and its check-layer selection lives
 in a private plugin (map in `docs/FINDINGS.md` §1).
 
 * `prophetkv_selection.py` — `ProphetKVSelector`: the Stage I accumulation
-  (`update(q_query, k_context)` per layer) + Eq. 7 fusion + top-p
+  (`update(q_query, k_context)` per layer, with an optional sliding `window`
+  and `query_positions` for hybrid models) + Eq. 7 fusion + top-p
   (`finalize()`), a standalone module with no LMCache import. Unit-tested in
-  `tests/test_lmcache_selection.py`.
+  `tests/test_lmcache_selection.py` (20 tests, incl. the hybrid Glimmer and
+  Qwen2 loops against the engine).
 * `DESIGN.md` — the diff sketch for `process_qkv` (drop the HKVD lines, use
   the selector at the check layer) and the one engine change it needs (a
   query-only Stage I pass through all layers), plus where the current MP path

@@ -146,10 +146,13 @@ the per-token selection happens in the worker.
 ## 5. Files
 
 * `prophetkv_selection.py` — `ProphetKVSelector` (Stage I accumulation +
-  Eq. 7 fusion + top-p). Pure torch, standalone (no `prophetkv` or LMCache
+  Eq. 7 fusion + top-p, with an optional per-layer sliding window and query
+  positions, §8). Pure torch, standalone (no `prophetkv` or LMCache
   import; `finalize()` inlines the top-p rule). One instance per request;
-  `reset()` clears the accumulation to reuse the object. Tested (11 tests:
-  GQA/MQA head mapping, layer mean, top-p edges, empty context, reset).
+  `reset()` clears the accumulation to reuse the object. Tested
+  (`tests/test_lmcache_selection.py`, 20 tests: GQA/MQA head mapping, layer
+  mean, top-p edges, empty context, reset, sliding windows and query
+  positions against a row-by-row reference and against the engine).
 * `../../tests/test_lmcache_selection.py` — unit tests, incl. equivalence of
   the context-only softmax with the renormalised full attention and the
   subprocess import check from `/`.
@@ -202,3 +205,44 @@ connector API offer for a hybrid sliding-window model:
   (`T_p ∪ query` rows) therefore need an attention / model patch on top of the
   connector;
 * the LMCache SGLang integration has no blend path.
+
+## 8. P3 (round 78): Stage I scoring for the hybrid Glimmer layout
+
+`ProphetKVSelector.update(q_query, k_context, window=None,
+query_positions=None)` takes a sliding-window layer's window and the query
+rows' positions (default `C..C+Q-1`, context columns at `0..C-1`):
+
+* a query row at position `p` attends context column `t` iff `t <= p` and,
+  with a window, `t > p - window` — the reference engine's rule
+  (`BlendEngine._window_allow`).  The row's softmax runs over its allowed
+  context columns only, and a row with none contributes 0 (no NaN);
+* a NoPE layer (`layer_rope_theta` 0) needs nothing in the selector: the
+  caller passes that layer's q and k as the layer uses them (un-rotated);
+* the fused score stays the uniform mean over layers, so on Muse-Glimmer the
+  39 sliding layers vote only inside the last `W - 1` = 2,047 context
+  columns and the 13 global layers alone vote on the old ones (FINDINGS §7).
+
+What the connector-side loop does, and what the attention/model patch has to
+expose (`tests/test_lmcache_selection.py::TestProphetKVSelectorHybrid` runs it
+on the reference engine as the oracle):
+
+1. per layer `l`: from the query rows' hidden state (the layer's own norms,
+   QKV, QK-norm, query scale and RoPE-or-NoPE as the model's forward does)
+   take this layer's query projection `q`; the cached context K is the
+   post-RoPE `old_k` the layer attends to (re-positioned by the server's
+   retrieve, K-only re-RoPE);
+2. `selector.update(q, old_k, window=layer_window)` — one call per layer;
+3. the Stage I attention output of the same pass feeds the next layer
+   (`h = block_update(layer, h, o_proj(attn))`), exactly `query_pass`;
+4. `T = selector.finalize()` — sorted context indices, `|T| = floor(p*C)`;
+5. Stage II: rows `T ∪ query` from layer 0, the cached KV elsewhere.
+
+On the tiny Glimmer replica (`[sliding, sliding, sliding, full]` with the full
+layer NoPE, window 4, C = 16, Q = 5) and on the tiny Qwen2 hybrid model the
+loop's per-layer alpha equals `BlendEngine.query_pass`'s alpha to 1e-6 and
+`finalize()` returns exactly the engine's `prophetkv(p=0.2)["selected"]`.
+
+Still ahead (needs the GPU host / the private client): the vLLM connector
+(RPC call order, `SupportsHMA` groups for the two windows, largest-prefix-only
+contract) and the attention patch that emits the per-layer `q` / `old_k`
+above; FINDINGS §6.2 records why a connector alone cannot express Stage II.
