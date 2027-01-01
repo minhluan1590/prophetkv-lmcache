@@ -237,7 +237,7 @@ class TestStoredResult(unittest.TestCase):
                  "3b_head": (16, 128, 92160)}
         seen = set()
         for r in rows:
-            h, d, out_elems = geoms[r["geometry"]]
+            _, _, out_elems = geoms[r["geometry"]]
             seen.add((r["geometry"], r["dtype"], r["stage1_attention"]))
             self.assertEqual(r["out"]["elements"], out_elems)
             self.assertEqual(r["alpha"]["elements"], 6005)
