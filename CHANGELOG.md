@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-02
 
+- `77d6e44` docs: test count 803 (parity secondary + timing tests)
+- `e21eaa1` docs: registered test secondary results (p=0.2, latency, server smoke); tests pin them
+- `1e0645d` bench: registered secondary results — p=0.2 segments (1,500 questions, 4 settings) and mode-call latency JSONs
+- `091ce17` docs: refresh CHANGELOG snapshot (605 commits, through 9fd4d53)
 - `9fd4d53` docs: test count 801 (parity result tests)
 - `831615d` docs: FINDINGS §8 — the registered test result (H1 does not hold); tests pin it
 - `a01bbdd` bench: registered p=0.3 runs and analysis — ProphetKV is 0.0585 F1 below full re-read (H1 fails)
