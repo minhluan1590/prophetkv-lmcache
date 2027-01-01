@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `37c7450` docs: test count 700 (Glimmer geometry tests); suite 79.5 s at load 6.3
+- `21d84fc` bench: Glimmer-1.5 geometry and cost probe — KV per layer group, Stage I pairs, alpha composition (P2)
+- `64b026b` docs: production insertion path — FINDINGS §6 (LMCache MP blend RPCs, vLLM v1 connector), DESIGN §7
+- `e565702` docs: refresh CHANGELOG snapshot (568 commits, through 6f3b5f4)
 - `6f3b5f4` docs: test count 682 (Glimmer-block tests); suite 82.5 s at load 11.3
 - `f122d4a` docs: Muse-Glimmer-style block — README engine row, CONTRIBUTING block notes, DECISIONS row 25
 - `1e78ce8` engine: Muse-Glimmer-style block — sandwich norms, weightless QK-norm, output gate, embed norm
