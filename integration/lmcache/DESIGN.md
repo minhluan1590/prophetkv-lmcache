@@ -175,6 +175,10 @@ the per-token selection happens in the worker.
   chunk range), blend prefetch windows, segmented-prefix gate, scatter
   bound.  Pure Python (no torch / LMCache import).  Tested in
   `tests/test_lmcache_blend_layout.py` (10 tests).
+* `prophetkv_connector_trace.py` — the connector call sequence over a fake
+  MP blend server built on those facts (§10): `FakeBlendServer`,
+  `ConnectorTrace`, `stage2_rows`.  Pure Python.  Tested in
+  `tests/test_lmcache_connector_trace.py` (14 tests).
 
 ## 6. What is *not* done here
 
@@ -291,3 +295,48 @@ not settle is whether vLLM's scheduler allocates a request that needs a
 non-prefix blend over this layout at all (the largest-prefix contract,
 FINDINGS §6.2), or whether the blend retrieve plan builds on the real engine
 group registration — GPU / live-engine questions (P4).
+
+## 10. P3c (round 80): the connector call sequence over a fake MP blend server
+
+`prophetkv_connector_trace.py` (pure Python: no torch, no vLLM / LMCache
+import; 14 tests in `tests/test_lmcache_connector_trace.py`) writes down, as
+executable code, what a vLLM connector sends to the LMCache MP blend server
+and in what order, on top of the layout facts of §9 (`FakeBlendServer` +
+`ConnectorTrace`, named after the vLLM v1 hooks they stand for):
+
+1. **Engine start, once** — `REGISTER_KV_CACHE`, then `CB_REGISTER_ROPE`
+   (a rope registration for an unregistered instance is refused,
+   `registration.py:104-107`; idempotent, `registration.py:72`;
+   `group_to_cache` must cover every engine group, `registration.py:118-123`).
+   Glimmer: `group_to_cache=[0, -1]` — the sliding engine group uses the one
+   cache, the full-attention group is NoPE (`layer_rope_theta` 0).
+2. **`get_num_new_matched_tokens`** — `CB_UNIFIED_LOOKUP` is polled until it
+   returns a result (the RPC returns `None` while the legs load,
+   `lookup.py:532-548`); the connector returns the largest prompt prefix
+   beyond `num_computed_tokens` as external tokens, `(0, False)` when none
+   (vLLM `base.py:662-695`).  Non-prefix matches never count: with prefix 0
+   and a non-prefix match the scheduler sees `(0, False)` — the trace's
+   executable form of FINDINGS §6.2.
+3. **Per block-alloc round** — `update_state_after_alloc` stores the
+   request's block tables (one per engine group), `start_load_kv` sends
+   `CB_RETRIEVE_PRE_COMPUTED` with the non-prefix matches while any is
+   unapplied.  All-or-nothing against the smallest table
+   (`retrieve.py:747-777, 996-1009`): every match starting beyond the bound
+   -> deferred (`matches_beyond_alloc`, `scatter_ran` True, nothing
+   applied), call again after the next allocation; the allocation covering
+   part of the match set -> `matches_straddle_alloc`, `scatter_ran` False ->
+   the connector degrades the request itself; every match fits -> `ok`.  A
+   repeated call with the same destination blocks is `already_applied`; a
+   reassigned block inside a matched range re-scatters that range
+   (`retrieve.py:707-737`).  The Glimmer trace: C = 5,120 (20 chunks x 256),
+   Q = 45, prefix 3,840, two non-prefix matches (4,096-4,608; 4,864-5,120);
+   allocations giving a 960- or 1,280-token sliding-table bound defer, a
+   320 x 16 = 5,120-token bound scatters.
+4. **Apply step** — `stage2_rows(T_p, C, Q)` gives the Stage II row set
+   `T_p ∪ query` from layer 0 (the other C − |T_p| context rows keep the
+   cached KV; `prophetkv/hf_engine.py::_partial_forward`): |T_p| = 1,024 at
+   p = 0.2, C = 5,120 gives 1,069 recomputed rows.
+
+Not in the trace (still ahead): the Stage I capture / Stage II attention
+patch in the model, the GPU scatter, the KV-cache registration payloads, the
+prefix-leg load and the live scheduler — GPU / live-engine work (P4).
