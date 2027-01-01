@@ -7,6 +7,11 @@ listed yet.
 
 ## 2027-01-01
 
+- `fcb4c1e` docs: test count 639; suite time range 10–50 s (the op-count rebuild adds ~7 s)
+- `e3c37d9` docs: FINDINGS/README Stage I op-count section + stored-evidence pins
+- `c87d178` bench: Stage I aten op-count audit (dense/bf16, legacy vs current) — 96 -> 80 ops/layer
+- `5223a55` engine: cut Stage I aten ops — bmm on 3-D operands, mask and RoPE broadcasts once per call
+- `b230df5` docs: refresh CHANGELOG snapshot (533 commits, through f58464d)
 - `f58464d` docs: fold round-65 review — base SEs and wording, local decomposition, pins
 - `d97e984` bench: slope_auto raw cuDNN reference — dataset/timestamp/loadavg/order checks
 - `c538a1d` bench: base_slope — validation hardening, same-p base SEs and base-slope differences
