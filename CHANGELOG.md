@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-01
 
+- `121fe51` docs: test count 673 (hybrid attention tests); suite 80.7 s at load 12.7
+- `d5a1955` docs: sliding-window support — README engine row, CONTRIBUTING limits, DECISIONS row 24
+- `9228ac8` engine: hybrid sliding-window attention — per-layer window masks in every procedure
+- `61f3cc9` docs: refresh CHANGELOG snapshot (560 commits, through 68c7c45)
 - `68c7c45` test: drop the unused geometry unpack in the GQA-fold real-shape test
 - `553c3df` fix: fold the round-71 review — real-shape wording in FINDINGS, README and the probe docstring
 - `261c316` docs: refresh CHANGELOG snapshot (557 commits, through c0482aa)
