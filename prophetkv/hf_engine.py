@@ -17,17 +17,26 @@ Optional per-head projection norms ``self_attn.q_norm`` / ``k_norm``
 the model's own attention does; ``tests/test_engine_qwen3.py`` covers that
 family on a tiny Qwen3 model.
 
-Only full-attention models with this block layout are supported, and
-anything else is refused at construction with ``ValueError``: a config
-whose ``layer_types`` list is malformed or names a sliding-window layer
-(Gemma2 / Gemma3, a Qwen2 config with ``use_sliding_window=True``), a config
-that sets ``sliding_window`` without a ``layer_types`` list (Mistral, unless
-``sliding_window=None``), and a block whose norm placement differs from the
-Llama/Qwen layout (Gemma2 / Gemma3 have ``pre_feedforward_layernorm`` /
-``post_feedforward_layernorm`` around the MLP and apply
-``post_attention_layernorm`` to the attention output before the residual;
-``full`` would match a plain forward there, but the reuse procedures would
-compute a different function).
+Only Llama / Qwen2 / Mistral-style blocks with this layout are supported,
+and anything else is refused at construction with ``ValueError``: a config
+whose ``layer_types`` list is malformed or names a layer type other than
+``full_attention`` / ``sliding_attention``, a ``sliding_attention`` layer
+without a positive integer ``config.sliding_window``, and a block whose norm
+placement differs from the Llama/Qwen layout (Gemma2 / Gemma3 have
+``pre_feedforward_layernorm`` / ``post_feedforward_layernorm`` around the MLP
+and apply ``post_attention_layernorm`` to the attention output before the
+residual; ``full`` would match a plain forward there, but the reuse
+procedures would compute a different function).
+
+Hybrid sliding-window models are supported: a ``sliding_attention`` layer
+attends only keys at positions ``> row_position - window`` (transformers'
+``sliding_window_overlay``: the row itself plus the ``window - 1`` previous
+positions).  A ``layer_types`` list of ``full_attention`` /
+``sliding_attention`` entries sets the pattern per layer (a Qwen2 config with
+``use_sliding_window=True``, Gemma3-type lists); a config with
+``sliding_window`` and no list (Mistral) applies the window to every layer.
+Stage I, Stage II and the baselines use the per-layer mask; a query row that
+sees no context token in a sliding layer contributes 0 to ``alpha``.
 
 Four procedures run on the same prompt:
 
@@ -116,33 +125,58 @@ class BlendEngine:
             raise ValueError("stage1_attention must be 'dense' or 'bf16'")
         self.model = model
         self.config = model.config
-        # The engine implements full causal attention only.  A sliding-window
-        # layer would silently get full attention in the reuse procedures
-        # (and chunk_kv would return the model's window-truncated cache), so
-        # refuse the model up front rather than compute numbers for a
-        # different attention pattern.  Models with a per-layer mask list
-        # (Qwen2 / Qwen3 / Gemma2 / Gemma3) name their layer types there; a
+        self.layers = model.model.layers
+        # Attention pattern per layer.  ``layer_types`` (Qwen2 / Qwen3 /
+        # Gemma3 style) names each layer ``full_attention`` or
+        # ``sliding_attention``; the window is ``config.sliding_window``.  A
         # config without the list uses its sliding_window on every layer when
-        # it is set (Mistral, unless sliding_window=None).
+        # it is set (Mistral, unless sliding_window=None).  A sliding layer
+        # attends keys at positions ``> row_position - window`` --
+        # transformers' ``sliding_window_overlay`` (the row itself plus the
+        # ``window - 1`` previous positions); ``_window_allow`` builds the
+        # mask and every procedure uses the layer's window.
         layer_types = getattr(self.config, "layer_types", None)
+        sliding_window = getattr(self.config, "sliding_window", None)
+        windows: list[Optional[int]] = []
         if layer_types is not None:
             if (not isinstance(layer_types, list) or not layer_types
                     or not all(isinstance(t, str) for t in layer_types)):
                 raise ValueError(
                     f"layer_types must be a non-empty list of strings, got {layer_types!r}"
                 )
-            other = sorted({t for t in layer_types if t != "full_attention"})
-            if other:
+            if len(layer_types) != len(self.layers):
                 raise ValueError(
-                    "BlendEngine implements full causal attention only; the model's "
-                    f"layer_types include {', '.join(other)}"
+                    f"layer_types lists {len(layer_types)} layers, the model has "
+                    f"{len(self.layers)}"
                 )
-        elif getattr(self.config, "sliding_window", None) is not None:
-            raise ValueError(
-                "BlendEngine implements full causal attention only; the model's config "
-                f"sets sliding_window={self.config.sliding_window} with no layer_types list"
-            )
-        self.layers = model.model.layers
+            for i, t in enumerate(layer_types):
+                if t == "full_attention":
+                    windows.append(None)
+                elif t == "sliding_attention":
+                    if (not isinstance(sliding_window, int)
+                            or isinstance(sliding_window, bool) or sliding_window <= 0):
+                        raise ValueError(
+                            f"layer {i} is sliding_attention but config.sliding_window is "
+                            f"{sliding_window!r}; a positive integer window is required"
+                        )
+                    windows.append(sliding_window)
+                else:
+                    raise ValueError(
+                        "BlendEngine supports full_attention and sliding_attention "
+                        f"layers only; layer_types[{i}] is {t!r}"
+                    )
+        elif sliding_window is not None:
+            if (not isinstance(sliding_window, int) or isinstance(sliding_window, bool)
+                    or sliding_window <= 0):
+                raise ValueError(
+                    "config.sliding_window must be a positive integer, got "
+                    f"{sliding_window!r}"
+                )
+            windows = [sliding_window] * len(self.layers)
+        else:
+            windows = [None] * len(self.layers)
+        self.layer_windows: list[Optional[int]] = windows
+        self.has_sliding = any(w is not None for w in windows)
         # The reuse procedures run a block as the Llama / Qwen2 / Qwen3 /
         # Mistral block does: h += o_proj(attn(input_layernorm(h)));
         # h += mlp(post_attention_layernorm(h)).  A Gemma2 / Gemma3 block
@@ -340,6 +374,20 @@ class BlendEngine:
             return x
         return x.repeat_interleave(self.n_rep, dim=0)
 
+    @staticmethod
+    def _window_allow(row_pos: Tensor, col_pos: Tensor, window: Optional[int]) -> Tensor:
+        """``[R, S]`` boolean mask: which key columns each row may attend.
+
+        Causal (``col_pos <= row_pos``) and, when ``window`` is not None, inside
+        the sliding window: ``col_pos > row_pos - window`` -- the transformers
+        convention (``sliding_window_overlay``: the row itself plus the
+        ``window - 1`` previous positions).  ``window=None`` is full causal.
+        """
+        allow = col_pos.unsqueeze(0) <= row_pos.unsqueeze(1)
+        if window is not None:
+            allow = allow & (col_pos.unsqueeze(0) > row_pos.unsqueeze(1) - window)
+        return allow
+
     def _attend(
         self,
         q: Tensor,
@@ -450,16 +498,58 @@ class BlendEngine:
 
     # ------------------------------------------------------- chunk KV cache
     @torch.no_grad()
+    def _causal_forward(self, ids: Tensor) -> tuple[list[Tensor], list[Tensor], Tensor]:
+        """Run the model's own layers over ``ids`` at positions ``0..L-1``
+        (all rows, the default causal prefill) with this engine's per-layer
+        window masks.
+
+        Returns ``(ks, vs, logits)``: post-RoPE K and V per layer
+        ``[Hkv, L, d]`` and the next-token logits of the last row ``[1, vocab]``.
+        Used where the model's own cache cannot give the full-length state: a
+        sliding layer's transformers cache keeps only the last ``window - 1``
+        tokens (``SlidingWindowLayer``), so ``to_legacy_cache`` there returns a
+        truncated tensor.
+        """
+        device = ids.device
+        pos = torch.arange(ids.numel(), device=device)
+        h = self.embed(ids)
+        cos, sin = self.rope_tables(pos)
+        ks, vs = [], []
+        for l, layer in enumerate(self.layers):
+            w = self.layer_windows[l]
+            x = layer.input_layernorm(h)
+            q, k, v = self._qkv(layer, x)
+            q = apply_rope(q, cos[None], sin[None])
+            k = apply_rope(k, cos[None], sin[None])
+            allow = self._window_allow(pos, pos, w)
+            out, _ = self._attend(q, k, v, allow, is_causal=(w is None))
+            h = h + layer.self_attn.o_proj(out)
+            h = h + layer.mlp(layer.post_attention_layernorm(h))
+            ks.append(k)
+            vs.append(v)
+        logits = self.model.lm_head(self.model.model.norm(h[-1:]))
+        return ks, vs, logits
+
+    @torch.no_grad()
     def chunk_kv(self, ids: Tensor) -> tuple[list[Tensor], list[Tensor]]:
         """Prefill ONE isolated chunk at positions ``0..len-1``.
 
-        Returns per-layer ``(K, V)`` where ``K`` is stored **without** RoPE
+        Returns per-layer ``(K, V)`` where ``K`` is stored **without RoPE**
         (inverse-rotated back) and ``V`` as computed; shapes ``[Hkv, L, d]``.
+
+        A hybrid sliding-window model runs through ``_causal_forward``: the
+        model's own cache keeps only the last ``window - 1`` tokens of a
+        sliding layer, so reading its legacy cache would truncate those
+        layers; the engine's layer loop gives the full-length KV with the
+        same per-layer masks as the other procedures.
         """
         self._validate_ids(ids, "ids", self._model_device())
+        cos, sin = self.rope_tables(torch.arange(ids.numel(), device=ids.device))
+        if self.has_sliding:
+            ks_post, vs, _ = self._causal_forward(ids)
+            return [apply_inverse_rope(k, cos, sin) for k in ks_post], vs
         out = self.model(input_ids=ids.unsqueeze(0), use_cache=True)
         legacy = out.past_key_values.to_legacy_cache()
-        cos, sin = self.rope_tables(torch.arange(ids.numel(), device=ids.device))
         ks, vs = [], []
         for k, v in legacy:
             ks.append(apply_inverse_rope(k[0], cos, sin))
@@ -517,14 +607,21 @@ class BlendEngine:
         # for custom positions (duplicates, overlap with the context, a
         # decreasing order) it keeps prophetkv(p=0) == naive.
         col_pos = torch.cat([torch.arange(c, device=device), query_positions])
-        allow = col_pos.unsqueeze(0) <= query_positions.unsqueeze(1)  # [Q, C+Q]
+        # One mask per distinct window value (None = full causal; a hybrid
+        # model has at most two, the sliding window and full attention).  The
+        # query columns are at their own absolute positions, so the same
+        # causal + window rule covers the query-to-query block.
+        allow_by_window = {
+            w: self._window_allow(query_positions, col_pos, w)
+            for w in set(self.layer_windows)
+        }
         # Stage I issues many small aten ops per layer (bench/stage1_opcount.py
         # counts them; the LSE-split probe's extra small ops cost time at
         # 0.5B) and its time may be partly op-count / launch bound, so the
         # per-call work that does not change from layer to layer is done
         # once here: the disallowed-key mask for ``masked_fill_`` and the
         # ``[1, Q, d]`` RoPE broadcasts.
-        neg_mask = ~allow.unsqueeze(0)  # [1, Q, C+Q] boolean
+        neg_by_window = {w: ~allow.unsqueeze(0) for w, allow in allow_by_window.items()}
         cos1, sin1 = cos[None], sin[None]
         alphas, k_q, v_q = [], [], []
         for l, layer in enumerate(self.layers):
@@ -536,8 +633,10 @@ class BlendEngine:
             v_q.append(v)
             k_full = torch.cat([ctx_k[l], k], dim=1)  # [Hkv, C+Q, d]
             v_full = torch.cat([ctx_v[l], v], dim=1)
-            out, alpha = self._stage1_attention(q, k_full, v_full, allow, c,
-                                                neg_mask=neg_mask)
+            w = self.layer_windows[l]
+            out, alpha = self._stage1_attention(
+                q, k_full, v_full, allow_by_window[w], c, neg_mask=neg_by_window[w]
+            )
             alphas.append(alpha)  # [C]
             h = h + layer.self_attn.o_proj(out)
             h = h + layer.mlp(layer.post_attention_layernorm(h))
@@ -572,6 +671,12 @@ class BlendEngine:
             # [H, Q, C] context columns of the full causal softmax
             if self.softmax_domain == "context":
                 w_ctx = context_attention(probs, c)
+                if self.has_sliding:
+                    # a query row that sees no context column (sliding layer,
+                    # row more than window - 1 positions past the context) has
+                    # zero context mass: 0/0 there is 0, not NaN (its alpha
+                    # contribution is 0; alpha still divides by all Q rows)
+                    w_ctx = torch.nan_to_num(w_ctx, nan=0.0)
             else:
                 w_ctx = probs[:, :, :c]
             return out, alpha_from_attention(w_ctx)
@@ -588,6 +693,8 @@ class BlendEngine:
         pf = probs.to(acc)
         if self.softmax_domain == "context":
             w_ctx = context_attention(pf, c)
+            if self.has_sliding:
+                w_ctx = torch.nan_to_num(w_ctx, nan=0.0)
         else:
             w_ctx = pf[:, :, :c]
         return out, alpha_from_attention(w_ctx)
@@ -636,9 +743,16 @@ class BlendEngine:
         row_pos = torch.cat([T, query_positions])  # context positions == indices
         # absolute position of every key column: context 0..C-1, query at query_positions
         col_pos = torch.cat([torch.arange(c, device=device), query_positions])
-        allow = col_pos.unsqueeze(0) <= row_pos.unsqueeze(1)  # [R, C+Q]
+        # Per-layer mask: full causal, or causal + the layer's sliding window
+        # (one tensor per distinct window value).  The SDPA is_causal fast
+        # path is only valid for a full-attention layer with the rows equal to
+        # all columns in order; a sliding layer always takes its window mask.
+        allow_by_window = {
+            w: self._window_allow(row_pos, col_pos, w)
+            for w in set(self.layer_windows)
+        }
         default_q_pos = torch.arange(c, c + q_len, device=device)
-        is_causal = n_t == c and bool(torch.equal(T, col_pos[:c])) and bool(
+        is_all_causal = n_t == c and bool(torch.equal(T, col_pos[:c])) and bool(
             torch.equal(query_positions, default_q_pos)
         )
         cos, sin = self.rope_tables(row_pos)
@@ -661,7 +775,9 @@ class BlendEngine:
                 full_v[:, T, :] = v[:, :n_t, :]
             full_k = torch.cat([full_k, k[:, n_t:, :]], dim=1)
             full_v = torch.cat([full_v, v[:, n_t:, :]], dim=1)
-            out, _ = self._attend(q, full_k, full_v, allow, is_causal=is_causal)
+            w = self.layer_windows[l]
+            out, _ = self._attend(q, full_k, full_v, allow_by_window[w],
+                                  is_causal=is_all_causal and w is None)
             h = h + layer.self_attn.o_proj(out)
             h = h + layer.mlp(layer.post_attention_layernorm(h))
             k_final[l] = full_k
@@ -679,14 +795,20 @@ class BlendEngine:
     def full(self, ctx_ids: Tensor, query_ids: Tensor) -> dict:
         """Ordinary prefill of the whole prompt (HF forward, reference).
 
-        On an sdpa model whose config carries a ``layer_types`` list (Qwen2 /
-        Qwen3; the constructor already refused any sliding-window layer), an
-        all-None ``attention_mask`` mapping is passed so transformers takes
-        SDPA's causal fast path (``is_causal=True``, GQA kernel) instead of
-        building a 4-D mask that falls back to the math kernel and
-        materialises an N x N matrix.  A config without the list (Llama, or
-        Mistral with sliding_window=None) takes the plain forward: its
-        forward rejects a mapping.  The logits equal a plain HF forward.
+        On an sdpa model whose config carries a ``layer_types`` list of
+        full-attention layers only (Qwen2 / Qwen3), an all-None
+        ``attention_mask`` mapping is passed so transformers takes SDPA's
+        causal fast path (``is_causal=True``, GQA kernel) instead of building
+        a 4-D mask that falls back to the math kernel and materialises an
+        N x N matrix.  A config without the list (Llama, or Mistral with
+        sliding_window=None) takes the plain forward: its forward rejects a
+        mapping.  A hybrid sliding-window model (``has_sliding``) also takes
+        the plain forward -- transformers builds the per-layer masks itself,
+        and the mapping would need an entry per layer type (the all-None
+        mapping raises ``KeyError: 'sliding_attention'``).  Its per-layer KV
+        comes from ``_causal_forward``: the model's own sliding-layer cache
+        keeps only the last ``window - 1`` tokens, and ``full`` returns the
+        full-length state for every layer (equal to that cache's tail).
         """
         device = self._model_device()
         self._validate_ids(ctx_ids, "ctx_ids", device)
@@ -699,7 +821,7 @@ class BlendEngine:
             # (Under eager attention a None mask would drop the causal mask
             # entirely, so only use it for sdpa.)
             layer_types = getattr(self.config, "layer_types", None)
-            if layer_types is not None:
+            if layer_types is not None and not self.has_sliding:
                 kwargs["attention_mask"] = {"full_attention": None}
         out = self.model(
             input_ids=ids.unsqueeze(0),
@@ -707,10 +829,14 @@ class BlendEngine:
             logits_to_keep=1,
             **kwargs,
         )
+        logits = out.logits[0, -1]
+        if self.has_sliding:
+            ks, vs, _ = self._causal_forward(ids)
+            return {"logits": logits, "k": ks, "v": vs, "selected": None}
         legacy = out.past_key_values.to_legacy_cache()
         k = [kk[0] for kk, _ in legacy]
         v = [vv[0] for _, vv in legacy]
-        return {"logits": out.logits[0, -1], "k": k, "v": v, "selected": None}
+        return {"logits": logits, "k": k, "v": v, "selected": None}
 
     @torch.no_grad()
     def naive(
@@ -798,18 +924,19 @@ class BlendEngine:
         all_pos = torch.arange(n, device=device)
         h = self.embed(all_ids)
         cos, sin = self.rope_tables(all_pos)
-        full_allow = torch.ones(n, n, dtype=torch.bool, device=device).tril_()
         fresh_k: list[Tensor] = [None] * self.num_layers  # type: ignore[list-item]
         fresh_v: list[Tensor] = [None] * self.num_layers  # type: ignore[list-item]
         for l in range(check_layer):
             layer = self.layers[l]
+            w = self.layer_windows[l]
             x = layer.input_layernorm(h)
             q, k, v = self._qkv(layer, x)
             q = apply_rope(q, cos[None], sin[None])
             k = apply_rope(k, cos[None], sin[None])
             fresh_k[l] = k
             fresh_v[l] = v
-            out, _ = self._attend(q, k, v, full_allow, is_causal=True)
+            allow_l = self._window_allow(all_pos, all_pos, w)
+            out, _ = self._attend(q, k, v, allow_l, is_causal=(w is None))
             h = h + layer.self_attn.o_proj(out)
             h = h + layer.mlp(layer.post_attention_layernorm(h))
         cl = check_layer
@@ -826,7 +953,7 @@ class BlendEngine:
         q_idx = torch.arange(c, n, device=device)
         rows = torch.cat([T, q_idx])
         row_pos = all_pos[rows]
-        allow_rows = all_pos.unsqueeze(0) <= row_pos.unsqueeze(1)
+        allow_rows = self._window_allow(row_pos, all_pos, self.layer_windows[cl])
         out, _ = self._attend(q[:, rows, :], k, v, allow_rows)
         h_rows = h[rows] + layer.self_attn.o_proj(out)
         h_rows = h_rows + layer.mlp(layer.post_attention_layernorm(h_rows))
