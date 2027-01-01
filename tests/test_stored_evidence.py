@@ -3298,9 +3298,10 @@ class TestStoredEvidence(unittest.TestCase):
                         "stage1_alt_attention", "stage1_lse_split", "masked_attn_scaling",
                         "mask_position", "engine_invariants"}
         # offline analysis CLIs (pure Python, no --model / --dataset flags;
-        # normal_kernel_pairs reads stored JSONs, stage1_opcount counts aten
-        # ops on a CPU tiny model): parsed, but they take no model flags
-        offline_cmds = {"normal_kernel_pairs", "stage1_opcount"}
+        # normal_kernel_pairs reads stored JSONs, stage1_opcount and
+        # stage1_gqa_fold count aten ops on a CPU tiny model): parsed, but
+        # they take no model flags
+        offline_cmds = {"normal_kernel_pairs", "stage1_opcount", "stage1_gqa_fold"}
         cmds = [seg for seg in re.findall(r"`([^`]+)`", text)
                 if re.match(r"^bench/[A-Za-z0-9_]+\.py \S", seg)]
         self.assertGreaterEqual(len(cmds), 16)
@@ -10593,6 +10594,123 @@ class TestStoredEvidence(unittest.TestCase):
             f"the 3-D operands replaces `torch.matmul`'s five view ops per product and the mask and RoPE "
             f"broadcasts are built once per call, bit-exact (`torch.equal`); the cut is not timed "
             f"(op count only).", readme)
+
+
+    def test_stage1_gqa_fold_match_findings(self):
+        """Stage I GQA-fold probe (bench/stage1_gqa_fold.py): the FINDINGS
+        table, op difference, cast and geometry sentences and the README
+        sentence rebuilt from stage1_gqa_fold_0.5b_head.json."""
+        d = _load("stage1_gqa_fold_0.5b_head.json")
+        self.assertEqual(d["tool"], "stage1_gqa_fold")
+        self.assertEqual(d["dtype"], "bfloat16")
+        norm = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+        P = d["paths"]
+        cols = (("dense", "current"), ("dense", "fold"), ("bf16", "current"), ("bf16", "fold"))
+
+        # header, geometry, context
+        self.assertIn("**Stage I GQA fold: aten op count and bit-exactness (CPU probe, "
+                      "Qwen2.5-0.5B head geometry)**", norm)
+        self.assertIn("C = 16, Q = 5", norm)
+        g = d["geometry"]
+        self.assertEqual((g["hidden_size"], g["num_attention_heads"], g["num_key_value_heads"],
+                          g["head_dim"]), (896, 14, 2, 64))
+        g15, g3 = d["geometry_1p5b"], d["geometry_3b"]
+        self.assertEqual((g15["hidden_size"], g15["num_attention_heads"],
+                          g15["num_key_value_heads"], g15["head_dim"]), (1536, 12, 2, 128))
+        self.assertIn("hidden 1536, 12 heads, 2 KV heads, head_dim 128", norm)
+        self.assertEqual((g3["hidden_size"], g3["num_attention_heads"],
+                          g3["num_key_value_heads"], g3["head_dim"]), (2048, 16, 2, 128))
+        self.assertIn("hidden 2048, 16 heads, 2 KV heads, head_dim 128", norm)
+
+        # the table, from the JSON
+        self.assertIn("| per Stage I layer | dense current | dense fold | bf16 current | bf16 fold |", norm)
+        for label, key in (("aten ops", "per_layer_total"), ("kernel ops", "per_layer_kernel"),
+                           ("view ops", "per_layer_view"),
+                           ("fixed ops per `query_pass` call", "fixed_total")):
+            cells = " | ".join(str(P[m][v][key]) for m, v in cols)
+            self.assertIn(f"| {label} | {cells} |", norm)
+        dc, df, bc, bf = P["dense"]["current"], P["dense"]["fold"], P["bf16"]["current"], P["bf16"]["fold"]
+        self.assertEqual((dc["per_layer_total"], df["per_layer_total"],
+                          bc["per_layer_total"], bf["per_layer_total"]), (80, 76, 78, 74))
+        self.assertEqual((dc["per_layer_kernel"], df["per_layer_kernel"],
+                          bc["per_layer_kernel"], bf["per_layer_kernel"]), (53, 52, 51, 50))
+        self.assertEqual((dc["per_layer_view"], df["per_layer_view"],
+                          bc["per_layer_view"], bf["per_layer_view"]), (27, 24, 27, 24))
+        self.assertEqual((dc["fixed_total"], df["fixed_total"], bc["fixed_total"], bf["fixed_total"]),
+                         (46, 49, 46, 49))
+
+        # the op difference and the arithmetic sentence
+        for mode in ("dense", "bf16"):
+            self.assertEqual(P[mode]["saved"], {"total": 4, "kernel": 1, "view": 3, "fixed": -3}, mode)
+            self.assertEqual(d["saved_ops_per_layer"][mode],
+                             {"aten._unsafe_view.default": -1, "aten.clone.default": 1,
+                              "aten.expand.default": 2, "aten.unsqueeze.default": 2}, mode)
+        saved = dc["per_layer_total"] - df["per_layer_total"]
+        saved_k = dc["per_layer_kernel"] - df["per_layer_kernel"]
+        saved_v = dc["per_layer_view"] - df["per_layer_view"]
+        fixed_delta = df["fixed_total"] - dc["fixed_total"]
+        self.assertEqual((saved, saved_k, saved_v, fixed_delta), (4, 1, 3, 3))
+        nets = [saved * L - fixed_delta for L in (24, 28, 36)]
+        self.assertEqual(nets, [93, 109, 141])
+        self.assertIn(f"The fold removes {saved} aten ops per layer in both paths", norm)
+        self.assertIn("(`saved_ops_per_layer`: `clone` +1, `expand` +2, `unsqueeze` +2, "
+                      "`_unsafe_view` −1; all other ops unchanged)", norm)
+        self.assertIn(f"Net: {saved_k} kernel op (a clone) and {saved_v} view ops per layer; "
+                      f"{saved}L − {fixed_delta} fewer aten ops per `query_pass` call — "
+                      f"{' / '.join(map(str, nets))} at 24 / 28 / 36 layers (0.5B / 1.5B / 3B)", norm)
+
+        # dense KV cast sentence
+        c = d["dense_kv_cast_elements"]
+        self.assertEqual(c["S_real"], 6050)
+        cast = [c[k] for k in ("0.5b_head", "1.5b_head", "3b_head")]
+        self.assertEqual([(x["fold_elements"], x["current_elements"], x["ratio"]) for x in cast],
+                         [(774400, 5420800, 7), (1548800, 9292800, 6), (1548800, 12390400, 8)])
+        self.assertIn(
+            f"{cast[0]['fold_elements']:,} against {cast[0]['current_elements']:,} elements per layer "
+            f"at C = 6,005, Q = 45 on the 0.5B head shape ({cast[0]['ratio']}x), "
+            f"{cast[1]['fold_elements']:,} against {cast[1]['current_elements']:,} at 1.5B "
+            f"({cast[1]['ratio']}x) and {cast[2]['fold_elements']:,} against "
+            f"{cast[2]['current_elements']:,} at 3B ({cast[2]['ratio']}x)", norm)
+
+        # exactness, geometry, MHA, scope
+        mat = d["bit_exact_matrix"]
+        self.assertEqual(mat["n_rows"], 48)
+        self.assertTrue(mat["all_equal"])
+        self.assertTrue(all(r["equal"] for r in mat["rows"]))
+        for mode in ("dense", "bf16"):
+            self.assertEqual(d["bit_exact"][mode],
+                             {"alpha": True, "logits": True, "k_q": True, "v_q": True})
+        self.assertTrue(all(d["bit_exact_custom_positions"].values()))
+        self.assertIn("in all 48 rows of the bit-exact matrix", norm)
+        self.assertIn("and with custom query positions (duplicated, overlapping, decreasing)", norm)
+        for geom in ("1.5b_head", "3b_head"):
+            for mode in ("dense", "bf16"):
+                for variant in ("current", "fold"):
+                    self.assertTrue(d["geometry_checks"][geom][mode][variant]["equal_to_0.5b_head"])
+        mh = d["mha_check"]
+        self.assertEqual([mh[m][v]["per_layer_total"] for m in ("dense", "bf16") for v in ("current", "fold")],
+                         [72, 75, 70, 73])
+        for m in ("dense", "bf16"):
+            self.assertEqual(mh[m]["current"]["per_layer_kernel"], mh[m]["fold"]["per_layer_kernel"])
+            self.assertEqual(mh[m]["fold"]["per_layer_view"] - mh[m]["current"]["per_layer_view"], 3)
+        self.assertIn(f"(75 against 72 dense, 73 against 70 bf16, kernel counts equal; `mha_check`): "
+                      f"the fold only pays when n_rep > 1", norm)
+        self.assertIn("Not a timing and not in the engine: the GPU is unavailable on this machine "
+                      "(NVML driver/library mismatch, 1 Jan 2027)", norm)
+
+        # README sentence
+        self.assertIn(
+            f"A GQA-fold probe (`bench/stage1_gqa_fold.py`, `stage1_gqa_fold_0.5b_head.json`) "
+            f"attends without `repeat_interleave` — query heads grouped per KV head, the mask "
+            f"folded once per call — and counts {df['per_layer_total']} aten ops per layer dense "
+            f"({df['per_layer_kernel']} kernel, {df['per_layer_view']} view) against "
+            f"{dc['per_layer_total']} ({dc['per_layer_kernel']}, {dc['per_layer_view']}), bf16 "
+            f"{bf['per_layer_total']} ({bf['per_layer_kernel']}, {bf['per_layer_view']}) against "
+            f"{bc['per_layer_total']} ({bc['per_layer_kernel']}, {bc['per_layer_view']}), bit-exact "
+            f"on CPU tiny models (48 dtype / domain / path / geometry rows) with the dense `k_full` "
+            f"float32 cast 7x / 6x / 8x smaller at 0.5B / 1.5B / 3B; an MHA model (nothing to fold) "
+            f"costs 3 view ops more, and the fold is not timed and not in the engine.", readme)
 
 if __name__ == "__main__":
     unittest.main()

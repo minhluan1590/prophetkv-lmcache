@@ -2014,12 +2014,75 @@ Reading:
   time is unmeasured — a GPU backlog item.  Of the 16 ops, only one is a
   kernel launch; the other 15 are view ops (dispatcher calls without a
   kernel).  The block-internal RMSNorms, projections and MLP belong to
-  the Hugging Face layer and are not touched; the next candidate cut is
-  the GQA fold (attend without `repeat_interleave` on the KV:
-  `repeat_interleave` emits 4 ops per KV tensor — unsqueeze, expand,
-  clone, view — 8 ops per layer, and the dense path casts the repeated
-  `k_full` (context + query columns) to float32 at 14 / 12 / 16 heads
-  instead of the 2 KV heads) — not implemented or counted here.
+  the Hugging Face layer and are not touched.  The next candidate cut, the
+  GQA fold (attend without `repeat_interleave` on the KV), is counted in
+  the next section (`bench/stage1_gqa_fold.py`).
+
+**Stage I GQA fold: aten op count and bit-exactness (CPU probe,
+Qwen2.5-0.5B head geometry)** (`bench/stage1_gqa_fold.py --out
+bench/results/stage1_gqa_fold_0.5b_head.json`; CPU, the same bfloat16 tiny
+Qwen2 model and C = 16, Q = 5 as `bench/stage1_opcount.py`; a
+`TorchDispatchMode` records every aten op of `BlendEngine.query_pass`
+("current") and of a local mirror that attends without `repeat_interleave`
+("fold"); per-layer counts are `(count with 3 layers - count with 1 layer)
+/ 2`).  `_repeat_kv` calls `repeat_interleave(n_rep, dim=0)` on `k_full`
+and `v_full`, which dispatches four aten ops per tensor (unsqueeze,
+expand, clone, view; the clone is a copy kernel) — 8 ops per layer — and
+the dense path casts the repeated `k_full` to float32 at all H heads.  The
+fold keeps the batch at the KV groups: the query heads are grouped as
+`[Hkv, n_rep*Q, d]` (head `g*n_rep + r` belongs to KV head `g`), the
+scores are `bmm(qg, k_full^T)` `[Hkv, n_rep*Q, S]` against the unrepeated
+KV, the `~allow` mask is folded once per call to `[1, n_rep*Q, S]`
+(expand + reshape: 3 fixed ops), and the probabilities and the output are
+viewed back to `[H, Q, S]` / `[H, Q, d]` before the same alpha code.
+After `_qkv`'s transpose and `apply_rope` the query keeps the `[Q, H, d]`
+memory layout (strides `(d, H*d, 1)`), so grouping its heads needs one
+copy (`reshape` = clone + `_unsafe_view`): part of the saving goes back
+into that copy.
+
+| per Stage I layer | dense current | dense fold | bf16 current | bf16 fold |
+|---|---:|---:|---:|---:|
+| aten ops | 80 | 76 | 78 | 74 |
+| kernel ops | 53 | 52 | 51 | 50 |
+| view ops | 27 | 24 | 27 | 24 |
+| fixed ops per `query_pass` call | 46 | 49 | 46 | 49 |
+
+Reading:
+
+* The fold removes 4 aten ops per layer in both paths: the two
+  `repeat_interleave` blocks (2 clone kernels, 2 unsqueeze views, 2 expand
+  views, 2 views) go, and one clone kernel (`reshape` of q), one
+  `_unsafe_view` and two views (`probs` back to `[H, Q, S]`, the output
+  back to `[H, Q, d]`) come in (`saved_ops_per_layer`: `clone` +1,
+  `expand` +2, `unsqueeze` +2, `_unsafe_view` −1; all other ops
+  unchanged).  Net: 1 kernel op (a clone) and 3 view ops per layer; 4L − 3
+  fewer aten ops per `query_pass` call — 93 / 109 / 141 at 24 / 28 / 36
+  layers (0.5B / 1.5B / 3B) — arithmetic, not a timing.
+* Dense KV cast: `k_full.to(float32)` now casts the Hkv KV heads instead
+  of the H repeated heads — 774,400 against 5,420,800 elements per layer
+  at C = 6,005, Q = 45 on the 0.5B head shape (7x), 1,548,800 against
+  9,292,800 at 1.5B (6x) and 1,548,800 against 12,390,400 at 3B (8x).
+* Exact on CPU: the fold is `torch.equal` to the engine on alpha, logits,
+  `k_q` and `v_q` for both paths, in all 48 rows of the bit-exact matrix
+  (the 0.5B, 1.5B and 3B GQA geometries and an ungrouped MHA model x
+  float32 / bfloat16 / float64 x both softmax domains x dense / bf16),
+  and with custom query positions (duplicated, overlapping, decreasing).
+* Geometry: the 1.5B head shape (hidden 1536, 12 heads, 2 KV heads,
+  head_dim 128) and the 3B head shape (hidden 2048, 16 heads, 2 KV heads,
+  head_dim 128) give the same per-layer counts as the 0.5B head shape for
+  both formulations (`geometry_checks`).  An ungrouped MHA model (14 query
+  heads, 14 KV heads: the engine skips `_repeat_kv`, n_rep = 1) costs the
+  fold 3 view ops more per layer (75 against 72 dense, 73 against 70 bf16,
+  kernel counts equal; `mha_check`): the fold only pays when n_rep > 1.
+* Not a timing and not in the engine: the GPU is unavailable on this
+  machine (NVML driver/library mismatch, 1 Jan 2027); the fold is a probe
+  and the engine default is unchanged.  Whether 1 kernel + 3 view ops per
+  layer and the smaller cast move Stage I time is unmeasured — GPU timing
+  is a backlog item.  Nor does the CPU check cover CUDA numerics: the fold
+  runs `bmm` at `[Hkv, n_rep*Q, d] x [Hkv, d, S]` (2 large GEMMs) where
+  the engine runs `[H, Q, d] x [H, d, S]` (H = 14 small ones at 0.5B),
+  which may round differently on the GPU; a GPU bit-exactness check (and
+  the timing) would have to come before any default switch.
 
 **Micro-optimisation — last-row `lm_head` in Stage II, Qwen2.5-0.5B, Musique
 examples 0–2** (`bench/timing.py`, `torch.cuda.Event`; before =
