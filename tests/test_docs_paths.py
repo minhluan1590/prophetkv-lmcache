@@ -12,6 +12,15 @@ PAT = re.compile(
 )
 # example output names printed in the walkthrough commands, not files in git
 EXAMPLE_OUTPUTS = {"bench/results/smoke.json"}
+# result files registered in docs/PARITY.md; they exist only once the
+# confirmatory runs of that plan are done
+REGISTERED_OUTPUTS = {
+    f"bench/results/parity_hotpot_{s}_{l}_p03_s{st}.json"
+    for s in ("1.5B", "3B") for l in ("raw", "chat") for st in (0, 500, 1000)
+} | {
+    "bench/results/parity_hotpot_p03_prophetkv.json", "bench/results/parity_hotpot_p03_naive.json",
+    "bench/results/parity_hotpot_p03_cacheblend.json", "bench/results/parity_hotpot_p02_prophetkv.json",
+}
 
 
 class TestDocsPaths(unittest.TestCase):
@@ -20,7 +29,7 @@ class TestDocsPaths(unittest.TestCase):
         for f in DOC_FILES:
             for m in PAT.finditer(f.read_text()):
                 path = m.group(1)
-                if path in EXAMPLE_OUTPUTS:
+                if path in EXAMPLE_OUTPUTS or path in REGISTERED_OUTPUTS:
                     continue
                 if not (ROOT / path).exists():
                     missing.append(f"{f.name}: {path}")

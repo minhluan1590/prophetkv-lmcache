@@ -50,6 +50,10 @@ class TestRunEvalCli(unittest.TestCase):
         a = self._parse("--start", "50", "--n", "30")
         self.assertEqual((a.start, a.n), (50, 30))
 
+    def test_require_cuda_flag(self):
+        self.assertFalse(self._parse().require_cuda)
+        self.assertTrue(self._parse("--require-cuda").require_cuda)
+
     def test_layout_option(self):
         self.assertEqual(self._parse().layout, "raw")
         self.assertEqual(self._parse("--layout", "chat").layout, "chat")
@@ -106,6 +110,27 @@ class TestRunEvalEmptyWindow(unittest.TestCase):
                     re_mod.main()
         self.assertIn("--start 5 is past the end of the dataset (1 examples)",
                       str(cm.exception))
+
+
+class TestRequireCuda(unittest.TestCase):
+    def test_refuses_cpu_before_loading_a_model(self):
+        import json
+        import pathlib
+        import tempfile
+        from unittest import mock
+
+        import bench.run_eval as re_mod
+        with tempfile.TemporaryDirectory() as td:
+            ds = pathlib.Path(td) / "d.json"
+            ds.write_text(json.dumps([{"question": "q", "answers": ["a"], "ctxs": []}]))
+            boom = mock.Mock(side_effect=AssertionError("model must not be loaded"))
+            with patch.object(sys, "argv", ["run_eval.py", "--dataset", str(ds), "--n", "1", "--require-cuda"]), \
+                    patch.object(re_mod.torch.cuda, "is_available", return_value=False), \
+                    patch.object(re_mod, "AutoTokenizer", boom), \
+                    patch.object(re_mod, "AutoModelForCausalLM", boom):
+                with self.assertRaises(SystemExit) as cm:
+                    re_mod.main()
+        self.assertIn("--require-cuda", str(cm.exception))
 
 
 class TestFirstTokenId(unittest.TestCase):

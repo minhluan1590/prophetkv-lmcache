@@ -14,12 +14,16 @@ query pass -> alpha -> fuse -> top-p -> Stage II).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import pathlib
+import subprocess
 import sys
 import time
+import warnings
 
 import torch
+import transformers
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -63,6 +67,10 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument(
         "--layout", default="raw", choices=["raw", "chat"],
         help="prompt layout: CacheBlend raw completion prompt, or the model's chat template",
+    )
+    ap.add_argument(
+        "--require-cuda", action="store_true",
+        help="refuse to run unless CUDA is available (instead of silently using the CPU)",
     )
     ap.add_argument(
         "--stage1-attention", default="dense", choices=["dense", "bf16"],
@@ -153,13 +161,24 @@ def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids,
     return {"C": int(c), "Q": int(q), "chunks_sec": round(t_chunks, 4), "modes": out}
 
 
+def _git_commit() -> str | None:
+    try:
+        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else None
+
+
 def main() -> None:
     args = parse_args()
     modes = parse_modes(args.modes, MODES)
+    if args.require_cuda and not torch.cuda.is_available():
+        raise SystemExit("--require-cuda: CUDA is not available; refusing to run on the CPU")
     # Read and slice the dataset before loading the model, so a bad window
     # (--start past the end) fails fast instead of running an empty eval.
-    with open(args.dataset) as f:
-        data = json.load(f)
+    raw = pathlib.Path(args.dataset).read_bytes()
+    dataset_sha256 = hashlib.sha256(raw).hexdigest()
+    data = json.loads(raw)
     try:
         data = select_examples(data, args.start, args.n)
     except ValueError as e:
@@ -181,16 +200,23 @@ def main() -> None:
             eos_ids.add(int(src))
 
     records = []
-    for i, ex in enumerate(data):
-        rec = run_example(
-            engine, tok, ex, modes, args.p, args.check_layer,
-            args.max_new_tokens, eos_ids, device, store_indices=args.store_indices,
-            layout=args.layout,
-        )
-        rec["index"] = args.start + i
-        records.append(rec)
-        f1s = " ".join(f"{m}={rec['modes'][m]['f1']:.2f}" for m in modes)
-        print(f"[{args.start + i}] C={rec['C']} Q={rec['Q']} {f1s} | q={ex['question'][:70]!r}", flush=True)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        for i, ex in enumerate(data):
+            rec = run_example(
+                engine, tok, ex, modes, args.p, args.check_layer,
+                args.max_new_tokens, eos_ids, device, store_indices=args.store_indices,
+                layout=args.layout,
+            )
+            rec["index"] = args.start + i
+            records.append(rec)
+            f1s = " ".join(f"{m}={rec['modes'][m]['f1']:.2f}" for m in modes)
+            print(f"[{args.start + i}] C={rec['C']} Q={rec['Q']} {f1s} | q={ex['question'][:70]!r}", flush=True)
+    # A cuDNN error (including out-of-memory) makes PyTorch disable cuDNN for the
+    # rest of the process, so later examples would run a different kernel silently.
+    cudnn_warnings = sorted({str(w.message)[:300] for w in caught if "cudnn" in str(w.message).lower()})
+    if cudnn_warnings:
+        print("cuDNN warnings:", cudnn_warnings)
 
     summary = {}
     for m in modes:
@@ -209,6 +235,13 @@ def main() -> None:
     result = {
         "model": args.model,
         "dataset": str(args.dataset),
+        "dataset_sha256": dataset_sha256,
+        "device": str(device),
+        "cuda_device_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+        "torch": torch.__version__,
+        "transformers": transformers.__version__,
+        "git_commit": _git_commit(),
+        "cudnn_warnings": cudnn_warnings,
         "n": len(records),
         "start": args.start,
         "p": args.p,

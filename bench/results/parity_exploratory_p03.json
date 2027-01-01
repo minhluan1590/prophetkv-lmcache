@@ -1,0 +1,222 @@
+{
+ "mode": "prophetkv",
+ "reference": "full",
+ "inputs": {
+  "mu15": {
+   "files": [
+    "bench/results/musique_1.5b_n150_sweep_p0.3.json"
+   ],
+   "reference_files": [
+    "bench/results/musique_1.5b_n150_p02_cudnn.json"
+   ]
+  },
+  "mu3": {
+   "files": [
+    "bench/results/musique_3b_n150_sweep_p0.3.json"
+   ],
+   "reference_files": [
+    "bench/results/musique_3b_n150_p02_cudnn.json"
+   ]
+  },
+  "mu15c": {
+   "files": [
+    "bench/results/musique_1.5b_n150_sweep_chat_p0.3.json"
+   ],
+   "reference_files": [
+    "bench/results/musique_1.5b_n150_p02_chat.json"
+   ]
+  },
+  "wk15": {
+   "files": [
+    "bench/results/wikimqa_1.5b_n150_sweep_p0.3.json"
+   ],
+   "reference_files": [
+    "bench/results/wikimqa_1.5b_n150_p02.json"
+   ]
+  },
+  "wk15c": {
+   "files": [
+    "bench/results/wikimqa_1.5b_n150_sweep_chat_p0.3.json"
+   ],
+   "reference_files": [
+    "bench/results/wikimqa_1.5b_n150_p02_chat.json"
+   ]
+  }
+ },
+ "expect_n": null,
+ "expect_p": null,
+ "expect_dataset_sha256": null,
+ "margin": 0.02,
+ "alpha": 0.05,
+ "ci_level": 0.9,
+ "n_boot": 10000,
+ "seed": 0,
+ "n_questions": 300,
+ "primary": {
+  "n": 300,
+  "mean": -0.0016642493671905447,
+  "sd": 0.19423498958603808,
+  "se": 0.011214162352354323,
+  "ci_t": [
+   -0.02016723335832729,
+   0.0168387346239462
+  ],
+  "ci_boot": [
+   -0.019912502929169597,
+   0.01637143227143227
+  ],
+  "equivalent": false,
+  "demonstrably_worse": false,
+  "p_tost_normal": 0.05101896100189718
+ },
+ "h1": {
+  "primary_within_margin": false,
+  "per_setting_floor": -0.04,
+  "worst_setting": "wk15",
+  "worst_setting_ci_low": -0.08671992491265709,
+  "settings_ok": false,
+  "holds": false
+ },
+ "settings": {
+  "mu15": {
+   "n": 150,
+   "mean": 0.04559909698144993,
+   "sd": 0.2369463365323606,
+   "se": 0.019346587364202278,
+   "ci_t": [
+    0.013577698675027741,
+    0.07762049528787211
+   ],
+   "ci_boot": [
+    0.014978569360922298,
+    0.07714335229041111
+   ],
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "layout": "raw",
+   "p": 0.3,
+   "max_new_tokens": 16,
+   "check_layer": 1,
+   "softmax_domain": "context",
+   "stage1_attention": null,
+   "dataset_sha256": null,
+   "f1_mode": 0.24034181722417017,
+   "f1_ref": 0.19474272024272024,
+   "em_mode": 12,
+   "em_ref": 9,
+   "same_text": 48,
+   "same_first_line": 61
+  },
+  "mu3": {
+   "n": 150,
+   "mean": 0.025763125763125762,
+   "sd": 0.2723941839726636,
+   "se": 0.02224089198782778,
+   "ci_t": [
+    -0.011048765017680831,
+    0.06257501654393235
+   ],
+   "ci_boot": [
+    -0.010320568320568322,
+    0.0617056277056277
+   ],
+   "model": "Qwen/Qwen2.5-3B-Instruct",
+   "layout": "raw",
+   "p": 0.3,
+   "max_new_tokens": 16,
+   "check_layer": 1,
+   "softmax_domain": "context",
+   "stage1_attention": null,
+   "dataset_sha256": null,
+   "f1_mode": 0.2766635586635587,
+   "f1_ref": 0.2509004329004329,
+   "em_mode": 22,
+   "em_ref": 20,
+   "same_text": 25,
+   "same_first_line": 82
+  },
+  "mu15c": {
+   "n": 150,
+   "mean": -0.008215007215007217,
+   "sd": 0.2510032229660474,
+   "se": 0.020494327335361738,
+   "ci_t": [
+    -0.04213608105990202,
+    0.025706066629887586
+   ],
+   "ci_boot": [
+    -0.042747474747474756,
+    0.025206349206349205
+   ],
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "layout": "chat",
+   "p": 0.3,
+   "max_new_tokens": 16,
+   "check_layer": 1,
+   "softmax_domain": "context",
+   "stage1_attention": null,
+   "dataset_sha256": null,
+   "f1_mode": 0.23183261183261186,
+   "f1_ref": 0.24004761904761907,
+   "em_mode": 15,
+   "em_ref": 19,
+   "same_text": 67,
+   "same_first_line": 75
+  },
+  "wk15": {
+   "n": 150,
+   "mean": -0.041902231102231104,
+   "sd": 0.3316341234879701,
+   "se": 0.02707781279468909,
+   "ci_t": [
+    -0.08671992491265709,
+    0.0029154627081948853
+   ],
+   "ci_boot": [
+    -0.08702238502238502,
+    0.0013171347171347144
+   ],
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "layout": "raw",
+   "p": 0.3,
+   "max_new_tokens": 16,
+   "check_layer": 1,
+   "softmax_domain": "context",
+   "stage1_attention": null,
+   "dataset_sha256": null,
+   "f1_mode": 0.26406774880892525,
+   "f1_ref": 0.3059699799111564,
+   "em_mode": 32,
+   "em_ref": 39,
+   "same_text": 69,
+   "same_first_line": 86
+  },
+  "wk15c": {
+   "n": 150,
+   "mean": -0.006852910052910054,
+   "sd": 0.29694938915232183,
+   "se": 0.024245816095144757,
+   "ci_t": [
+    -0.046983240008851866,
+    0.033277419903031756
+   ],
+   "ci_boot": [
+    -0.04576296296296297,
+    0.032353439153439155
+   ],
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "layout": "chat",
+   "p": 0.3,
+   "max_new_tokens": 16,
+   "check_layer": 1,
+   "softmax_domain": "context",
+   "stage1_attention": null,
+   "dataset_sha256": null,
+   "f1_mode": 0.26898835978835983,
+   "f1_ref": 0.27584126984126983,
+   "em_mode": 35,
+   "em_ref": 36,
+   "same_text": 88,
+   "same_first_line": 89
+  }
+ }
+}
