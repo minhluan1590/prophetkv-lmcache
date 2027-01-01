@@ -9620,5 +9620,311 @@ class TestStoredEvidence(unittest.TestCase):
             f"{sg(tj['prophetkv'])} \u00b1 {tj_se['prophetkv']:.2f} ProphetKV.", readme)
 
 
+    def test_base_slope_match_findings(self):
+        """The non-attention base at normal speed measured from the
+        same-session breakdowns: base_slope.json recomputed from the stored
+        breakdown, timing and sweep files; the FINDINGS tables, composition,
+        measured-vs-inferred and README sentence."""
+        import statistics
+        from bench.base_slope import SERIES, build, top_p_count
+        res = _load("base_slope.json")
+        self.assertEqual(build(RES), res)
+        self.assertEqual(res["tool"], "bench/base_slope.py")
+        self.assertEqual(res["ranges"], {"low": [0.02, 0.2], "high": [0.2, 0.5]})
+        text = (ROOT / "docs" / "FINDINGS.md").read_text()
+        norm = " ".join(text.split())
+        readme = " ".join((ROOT / "README.md").read_text().split())
+
+        def um(x):
+            return x.replace("-", "\u2212")
+
+        def sg(x, nd=2):
+            return um(f"{x:+.{nd}f}")
+
+        def sem(xs):
+            return statistics.stdev(xs) / math.sqrt(len(xs))
+
+        ranges = {"low": (0.02, 0.2), "high": (0.2, 0.5)}
+        rules = ("cacheblend", "prophetkv")
+        labels = {"0.5B cuDNN": "0.5B cuDNN", "0.5B auto": "0.5B `auto`",
+                  "1.5B cuDNN": "1.5B cuDNN", "3B cuDNN": "3B cuDNN"}
+        decomp = _load("slope_decomp.json")["models"]
+        R = {}
+        for name, cfg in SERIES.items():
+            bd = {p: _load(f"stage2_breakdown_{cfg['tag']}_example0_p{p:g}_{cfg['suffix']}.json")
+                  for p in cfg["ps"]}
+            for p in cfg["ps"]:
+                d = bd[p]
+                self.assertEqual((d["model"], d["masked_attention"], d["warmups"], d["repeats"],
+                                  d["index"], d["n_layers"]),
+                                 (cfg["model"], cfg["masked_attention"], 2, 20, 0, cfg["layers"]))
+                self.assertTrue(d["replica_logits_equal"])
+                self.assertEqual(d["replica_max_abs_diff"], 0.0)
+                self.assertEqual(d["n_selected"], top_p_count(6005, p))
+            tm = {p: _load(f"timing_{cfg['tag']}_n1_p{p:g}_{cfg['suffix']}.json") for p in cfg["ps"]}
+            sweep = [_load(f"timing_{cfg['tag']}_n1_p{p:g}.json")["summary"]["full"]["mean_ms"]
+                     for p in (0.02, 0.05, 0.1, 0.2, 0.3, 0.5)]
+            mean_full = sum(sweep) / 6
+            L = cfg["layers"]
+            rows_price = {"cacheblend": (L - 1) * 1000.0 / (L * 6050) * mean_full,
+                          "prophetkv": L * 1000.0 / (L * 6050) * mean_full}
+            n = {p: top_p_count(6005, p) for p in cfg["ps"]}
+            dn = {k: (n[b] - n[a]) / 1000.0 for k, (a, b) in ranges.items()}
+            base = {p: [r_ - a_ for r_, a_ in zip(bd[p]["replica_total_samples_ms"],
+                                                 bd[p]["samples_ms"]["attention"])] for p in cfg["ps"]}
+
+            def mean(p, k, bd=bd):
+                if k == "base":
+                    return bd[p]["replica_total"]["mean_ms"] - bd[p]["summary"]["attention"]["mean_ms"]
+                if k == "replica_total":
+                    return bd[p]["replica_total"]["mean_ms"]
+                return bd[p]["summary"][k]["mean_ms"]
+
+            def median(p, k, bd=bd):
+                if k == "base":
+                    return bd[p]["replica_total"]["median_ms"] - bd[p]["summary"]["attention"]["median_ms"]
+                return bd[p]["replica_total"]["median_ms"]
+
+            def samp(p, k, bd=bd, base=base):
+                if k == "base":
+                    return base[p]
+                if k == "replica_total":
+                    return bd[p]["replica_total_samples_ms"]
+                return bd[p]["samples_ms"][k]
+
+            sl = {k: {key: (mean(b_, key) - mean(a_, key)) / dn[k]
+                      for key in ("base", "replica_total", "attention", "mlp", "qkv_rope", "o_proj")}
+                  for k, (a_, b_) in ranges.items()}
+            sl["low"]["base"] = (mean(0.2, "base") - mean(0.02, "base")) / dn["low"]
+            sl["high"]["base"] = (mean(0.5, "base") - mean(0.2, "base")) / dn["high"]
+            se = {k: math.sqrt(sem(base[a_]) ** 2 + sem(base[b_]) ** 2) / dn[k]
+                  for k, (a_, b_) in ranges.items()}
+            j = sl["high"]["base"] - sl["low"]["base"]
+            jse = math.sqrt((sem(base[0.02]) / dn["low"]) ** 2
+                            + (sem(base[0.2]) * (1 / dn["low"] + 1 / dn["high"])) ** 2
+                            + (sem(base[0.5]) / dn["high"]) ** 2)
+            rsl = {k: (mean(b_, "replica_total") - mean(a_, "replica_total")) / dn[k]
+                   for k, (a_, b_) in ranges.items()}
+            rj = rsl["high"] - rsl["low"]
+            rjse = math.sqrt((sem(bd[0.02]["replica_total_samples_ms"]) / dn["low"]) ** 2
+                             + (sem(bd[0.2]["replica_total_samples_ms"]) * (1 / dn["low"] + 1 / dn["high"])) ** 2
+                             + (sem(bd[0.5]["replica_total_samples_ms"]) / dn["high"]) ** 2)
+            asl = {k: (mean(b_, "attention") - mean(a_, "attention")) / dn[k]
+                   for k, (a_, b_) in ranges.items()}
+            aj = asl["high"] - asl["low"]
+            ajse = math.sqrt((sem(bd[0.02]["samples_ms"]["attention"]) / dn["low"]) ** 2
+                             + (sem(bd[0.2]["samples_ms"]["attention"]) * (1 / dn["low"] + 1 / dn["high"])) ** 2
+                             + (sem(bd[0.5]["samples_ms"]["attention"]) / dn["high"]) ** 2)
+            med_j = ((median(0.5, "base") - median(0.2, "base")) / dn["high"]
+                     - (median(0.2, "base") - median(0.02, "base")) / dn["low"])
+            s = res["series"][name]
+            self.assertEqual((f"{s['mean_full_ms']:.2f}", f"{s['timing_full_ms_range'][0]:.2f}",
+                              f"{s['timing_full_ms_range'][1]:.2f}"),
+                             (f"{mean_full:.2f}", f"{min(tm[p]['summary']['full']['mean_ms'] for p in cfg['ps']):.2f}",
+                              f"{max(tm[p]['summary']['full']['mean_ms'] for p in cfg['ps']):.2f}"))
+            self.assertEqual(s["rows_price_ms_per_1000"],
+                             {r: round(rows_price[r], 2) for r in rules})
+            for k in ("low", "high"):
+                for key in ("base", "replica_total", "attention", "mlp", "qkv_rope", "o_proj"):
+                    self.assertEqual(f"{s['slopes'][k][key]:.2f}", f"{sl[k][key]:.2f}", (name, k, key))
+            self.assertEqual(f"{s['slope_se']['low']['base']:.2f}", f"{se['low']:.2f}")
+            self.assertEqual(f"{s['slope_se']['high']['base']:.2f}", f"{se['high']:.2f}")
+            self.assertEqual(f"{s['jumps_high_minus_low']['base']:.2f}", f"{j:.2f}")
+            self.assertEqual(f"{s['jump_se']['base']:.2f}", f"{jse:.2f}")
+            self.assertEqual(f"{s['median_jumps_high_minus_low']['base']:.2f}", f"{med_j:.2f}")
+            R[name] = dict(sl=sl, se=se, j=j, jse=jse, rj=rj, rjse=rjse, aj=aj, ajse=ajse, med_j=med_j,
+                           rows_price=rows_price, mean_full=mean_full, bd=bd, tm=tm, base=base,
+                           dn=dn, mean=mean)
+
+        # table 1: base slopes, jumps, shares and ratios
+        for name, w in R.items():
+            sl, se = w["sl"], w["se"]
+            bor = {k: sl[k]["base"] / sl[k]["replica_total"] for k in ("low", "high")}
+            br = {k: {r: sl[k]["base"] / w["rows_price"][r] for r in rules} for k in ("low", "high")}
+            row = (f"| {labels[name]} | {sl['low']['base']:.2f} \u00b1 {se['low']:.2f} | "
+                   f"{sl['high']['base']:.2f} \u00b1 {se['high']:.2f} | {sg(w['j'])} \u00b1 {w['jse']:.2f} | "
+                   f"{sg(w['rj'])} \u00b1 {w['rjse']:.2f} | {bor['low']:.2f} / {bor['high']:.2f} | "
+                   f"{br['low']['cacheblend']:.3f} / {br['low']['prophetkv']:.3f} | "
+                   f"{br['high']['cacheblend']:.3f} / {br['high']['prophetkv']:.3f} |")
+            self.assertEqual(text.count(row), 1, row)
+            self.assertEqual(f"{sl['low']['base']:.2f}", f"{res['series'][name]['slopes']['low']['base']:.2f}")
+        self.assertEqual(text.count("| 0.5B `auto` | 12.53 \u00b1 0.26 | 13.64 \u00b1 0.37 | +1.11 \u00b1 0.53 | "
+                                    "+4.73 \u00b1 0.96 | 0.70 / 0.60 | 0.692 / 0.663 | 0.753 / 0.721 |"), 1)
+
+        # table 2: measured against the inferred base of slope_decomp.json
+        for name, label in (("0.5B cuDNN", "0.5B"), ("1.5B cuDNN", "1.5B"), ("3B cuDNN", "3B")):
+            w = R[name]
+            inf = decomp[label]["base"]
+            mi = {k: {r: w["sl"][k]["base"] - inf[k][r] for r in rules} for k in ("low", "high")}
+            row = (f"| {label} cuDNN | {inf['low']['cacheblend']:.2f} / {inf['low']['prophetkv']:.2f} | "
+                   f"{sg(mi['low']['cacheblend'])} / {sg(mi['low']['prophetkv'])} | "
+                   f"{inf['high']['cacheblend']:.2f} / {inf['high']['prophetkv']:.2f} | "
+                   f"{sg(mi['high']['cacheblend'])} / {sg(mi['high']['prophetkv'])} |")
+            self.assertEqual(text.count(row), 1, row)
+            self.assertEqual(res["series"][name]["inferred"]["base"], inf)
+
+        # composition paragraph
+        def pair(name, key):
+            return f"{R[name]['sl']['low'][key]:.2f} / {R[name]['sl']['high'][key]:.2f} " \
+                   f"({R[name]['sl']['low'][key] / R[name]['sl']['low']['base'] * 100:.0f} % / " \
+                   f"{R[name]['sl']['high'][key] / R[name]['sl']['high']['base'] * 100:.0f} %)"
+
+        self.assertIn(
+            f"MLP {pair('0.5B cuDNN', 'mlp')}, q/k/v + RoPE {pair('0.5B cuDNN', 'qkv_rope')}, o_proj "
+            f"{pair('0.5B cuDNN', 'o_proj')} at 0.5B cuDNN; {pair('0.5B auto', 'mlp')}, {pair('0.5B auto', 'qkv_rope')}, "
+            f"{pair('0.5B auto', 'o_proj')} at 0.5B `auto`; {pair('1.5B cuDNN', 'mlp')}, "
+            f"{pair('1.5B cuDNN', 'qkv_rope')}, {pair('1.5B cuDNN', 'o_proj')} at 1.5B; {pair('3B cuDNN', 'mlp')}, "
+            f"{pair('3B cuDNN', 'qkv_rope')}, {pair('3B cuDNN', 'o_proj')} at 3B.", norm)
+        rest_vals = {}
+        rest_shares = {}
+        for name, cfg in SERIES.items():
+            w = R[name]
+            for k, (a_, b_) in ranges.items():
+                d_ = w["dn"][k]
+                rr = sum((w["mean"](b_, st) - w["mean"](a_, st)) / d_ for st in ("setup", "kv_scatter", "lm_head"))
+                rest_vals[name, k] = rr
+                rest_shares[name, k] = rr / w["sl"][k]["base"]
+        rmin, rmax = min(rest_vals.values()), max(rest_vals.values())
+        self.assertEqual((f"{rmin:.2f}", f"{rmax:.2f}", f"{max(rest_shares.values()) * 100:.0f}"),
+                         ("0.08", "0.26", "2"))
+        self.assertIn(f"Setup, KV scatter and lm_head together are {rmin:.2f}\u2013{rmax:.2f} ms/1k "
+                      f"({max(rest_shares.values()) * 100:.0f} % or less).", norm)
+        # adjacent-point base slopes of the 0.5B auto series
+        wa = R["0.5B auto"]
+        ps = SERIES["0.5B auto"]["ps"]
+        loc = []
+        for a_, b_ in zip(ps, ps[1:]):
+            dloc = (top_p_count(6005, b_) - top_p_count(6005, a_)) / 1000.0
+            v = (wa["mean"](b_, "base") - wa["mean"](a_, "base")) / dloc
+            vse = math.sqrt(sem(wa["base"][a_]) ** 2 + sem(wa["base"][b_]) ** 2) / dloc
+            loc.append((v, vse))
+        self.assertEqual([f"{v:.2f}" for v, _ in loc], ["11.89", "11.67", "13.14", "13.64"])
+        self.assertIn(
+            "The adjacent-point base slopes of the 0.5B `auto` series are " + ", ".join(
+                f"{v:.2f} \u00b1 {s_:.2f}" for v, s_ in loc[:3]) + f" and {loc[3][0]:.2f} \u00b1 {loc[3][1]:.2f} "
+            "ms/1k at p = 0.02 \u2192 0.05, 0.05 \u2192 0.1, 0.1 \u2192 0.2 and 0.2 \u2192 0.5.", norm)
+
+        # reading bullet 1: ranges of base / rows price and rows price / base
+        allv = [R[n]["sl"][k]["base"] / R[n]["rows_price"][r] for n in R for k in ("low", "high") for r in rules]
+        cud = [R[n]["sl"][k]["base"] / R[n]["rows_price"][r] for n in R if "cuDNN" in n
+               for k in ("low", "high") for r in rules]
+        aut = [R[n]["sl"][k]["base"] / R[n]["rows_price"][r] for n in R if "auto" in n
+               for k in ("low", "high") for r in rules]
+        rob = [R[n]["rows_price"][r] / R[n]["sl"][k]["base"] for n in R for k in ("low", "high") for r in rules]
+        self.assertEqual((f"{min(allv):.3f}", f"{max(allv):.3f}", f"{min(cud):.3f}", f"{max(cud):.3f}",
+                          f"{min(aut):.3f}", f"{max(aut):.3f}", f"{min(rob):.2f}", f"{max(rob):.2f}"),
+                         ("0.658", "0.835", "0.658", "0.835", "0.663", "0.753", "1.20", "1.52"))
+        def rob_of(prefix):
+            v = [R[n]["rows_price"][r] / R[n]["sl"][k]["base"] for n in R if n.startswith(prefix)
+                 for k in ("low", "high") for r in rules]
+            return f"{min(v):.2f}\u2013{max(v):.2f}\u00d7"
+        self.assertEqual((rob_of("0.5B"), rob_of("1.5B"), rob_of("3B")),
+                         ("1.33\u20131.52\u00d7", "1.20\u20131.32\u00d7", "1.22\u20131.26\u00d7"))
+        self.assertIn(
+            f"Measured directly, the non-attention base is {min(allv):.3f}\u2013{max(allv):.3f} of the rows price "
+            f"in all sixteen cells (four series \u00d7 two ranges \u00d7 two rows-price rules; the 12 forced-cuDNN "
+            f"cells {min(cud):.3f}\u2013{max(cud):.3f}, the four `auto` cells {min(aut):.3f}\u2013{max(aut):.3f}): "
+            f"the rows price overstates the measured base by {min(rob):.2f}\u2013{max(rob):.2f}\u00d7 (0.5B "
+            f"{rob_of('0.5B')}, 1.5B {rob_of('1.5B')}, 3B {rob_of('3B')}).", norm)
+
+        # reading bullet 2: jumps, t values, shares, medians
+        order = ("0.5B cuDNN", "0.5B auto", "1.5B cuDNN", "3B cuDNN")
+        ts = {n: R[n]["j"] / R[n]["jse"] for n in order}
+        self.assertEqual([f"{ts[n]:.2f}" for n in order], ["2.21", "2.08", "2.84", "-0.25"])
+        self.assertIn(
+            f"Its high-minus-low jump is {sg(R['0.5B cuDNN']['j'])} \u00b1 {R['0.5B cuDNN']['jse']:.2f} (t 2.21) "
+            f"ms/1k at 0.5B cuDNN, {sg(R['0.5B auto']['j'])} \u00b1 {R['0.5B auto']['jse']:.2f} (t 2.08) at 0.5B "
+            f"`auto`, {sg(R['1.5B cuDNN']['j'])} \u00b1 {R['1.5B cuDNN']['jse']:.2f} (t 2.84) at 1.5B and "
+            f"{sg(R['3B cuDNN']['j'])} \u00b1 {R['3B cuDNN']['jse']:.2f} (t \u22120.25, not resolved) at 3B \u2014 "
+            f"{R['0.5B cuDNN']['j'] / R['0.5B cuDNN']['rj'] * 100:.0f} %, {R['0.5B auto']['j'] / R['0.5B auto']['rj'] * 100:.0f} % "
+            f"and {R['1.5B cuDNN']['j'] / R['1.5B cuDNN']['rj'] * 100:.0f} % of the replica-total jump at 0.5B cuDNN, "
+            f"0.5B `auto` and 1.5B (the attention jump is the rest: {sg(R['0.5B cuDNN']['aj'])} \u00b1 "
+            f"{R['0.5B cuDNN']['ajse']:.2f}, {sg(R['0.5B auto']['aj'])} \u00b1 {R['0.5B auto']['ajse']:.2f}, "
+            f"{sg(R['1.5B cuDNN']['aj'])} \u00b1 {R['1.5B cuDNN']['ajse']:.2f}).", norm)
+        rel = {n: R[n]["j"] / R[n]["sl"]["low"]["base"] * 100 for n in order}
+        self.assertEqual([f"{rel[n]:.1f}" for n in order[:3]], ["9.2", "8.9", "6.7"])
+        self.assertIn(
+            f"In relative terms the base rises {rel['0.5B cuDNN']:.1f} % (0.5B cuDNN), {rel['0.5B auto']:.1f} % "
+            f"(0.5B `auto`) and {rel['1.5B cuDNN']:.1f} % (1.5B) from its low-range slope; the per-repeat median "
+            f"jumps are " + " / ".join(sg(R[n]["med_j"]) for n in order) + " ms/1k (0.5B cuDNN / 0.5B `auto` / "
+            "1.5B / 3B).", norm)
+        self.assertEqual(" / ".join(sg(R[n]["med_j"]) for n in order), "+1.70 / +1.32 / +2.67 / +2.92")
+
+        # reading bullet 4: kernel switch leaves the base unchanged
+        cu, au = R["0.5B cuDNN"], R["0.5B auto"]
+        pts = {}
+        for p in (0.02, 0.2, 0.5):
+            b_c = cu["mean"](p, "base")
+            b_a = au["mean"](p, "base")
+            self.assertEqual(f"{b_a:.2f} {b_c:.2f}", f"{res['same_p_auto_minus_cudnn'][f'{p:g}']['base_ms'] + b_c:.2f} {b_c:.2f}")
+            pts[p] = (b_a, b_c, b_a - b_c,
+                      au["mean"](p, "replica_total") - cu["mean"](p, "replica_total"),
+                      au["mean"](p, "attention") - cu["mean"](p, "attention"))
+        self.assertIn(
+            f"At the same p the `auto` and cuDNN 0.5B series have the same base ({pts[0.02][0]:.2f} against "
+            f"{pts[0.02][1]:.2f} ms at p = 0.02, {pts[0.2][0]:.2f} against {pts[0.2][1]:.2f} at p = 0.2, "
+            f"{pts[0.5][0]:.2f} against {pts[0.5][1]:.2f} at p = 0.5; differences {sg(pts[0.02][2])} / "
+            f"{sg(pts[0.2][2])} / {sg(pts[0.5][2])} ms) and the same base slopes ({au['sl']['low']['base']:.2f} "
+            f"against {cu['sl']['low']['base']:.2f} low, {au['sl']['high']['base']:.2f} against "
+            f"{cu['sl']['high']['base']:.2f} high), while the replica totals differ by {sg(pts[0.02][3])} / "
+            f"{sg(pts[0.2][3])} / {sg(pts[0.5][3])} ms \u2014 the p = 0.02 difference is all in the attention "
+            f"segment ({sg(pts[0.02][4])} ms).", norm)
+
+        # reading bullet 5: measured vs inferred, probe marginal and the worked example
+        diffs = [R[n]["sl"][k]["base"] - decomp[lab]["base"][k][r] for n, lab in
+                 (("0.5B cuDNN", "0.5B"), ("1.5B cuDNN", "1.5B"), ("3B cuDNN", "3B"))
+                 for k in ("low", "high") for r in rules]
+        self.assertEqual((f"{min(diffs):.2f}", f"{max(diffs):.2f}"), ("-10.38", "-0.52"))
+        marg = [decomp[lab]["probe_attention"]["marginal_ms_per_1000"][k][r] for lab in ("0.5B", "1.5B", "3B")
+                for k in ("low", "high") for r in rules]
+        self.assertEqual((f"{min(marg):.2f}", f"{max(marg):.2f}"), ("0.64", "29.78"))
+        att_minus = [R[n]["sl"][k]["attention"] - decomp[lab]["probe_attention"]["marginal_ms_per_1000"][k][r]
+                     for n, lab in (("0.5B cuDNN", "0.5B"), ("1.5B cuDNN", "1.5B"), ("3B cuDNN", "3B"))
+                     for k in ("low", "high") for r in rules]
+        self.assertEqual((f"{min(att_minus):.2f}", f"{max(att_minus):.2f}"), ("1.26", "5.65"))
+        self.assertIn(
+            f"Against the inferred base: the directly measured base is lower than the `slope_decomp.py` inferred "
+            f"base in all twelve cells, by {sg(max(diffs))} to {sg(min(diffs))} ms/1k. The inferred base subtracts "
+            f"the probe's bare-op marginal ({min(marg):.2f}\u2013{max(marg):.2f} ms/1k) from the whole-call "
+            f"normal-sweep slope; the breakdown attention segment it should remove is larger than that marginal in "
+            f"every cell (by {min(att_minus):.2f}\u2013{max(att_minus):.2f} ms/1k), less the small "
+            "timing-minus-breakdown slope difference.", norm)
+        ex = decomp["0.5B"]
+        ts_cb = ex["timing"]["slopes"]["low"]["cacheblend"]
+        pm_cb = ex["probe_attention"]["marginal_ms_per_1000"]["low"]["cacheblend"]
+        inf_cb = ex["base"]["low"]["cacheblend"]
+        rep_cb = cu["sl"]["low"]["replica_total"]
+        att_cb = cu["sl"]["low"]["attention"]
+        base_cb = cu["sl"]["low"]["base"]
+        self.assertEqual((f"{ts_cb:.2f}", f"{pm_cb:.2f}", f"{inf_cb:.2f}", f"{rep_cb:.2f}", f"{att_cb:.2f}",
+                          f"{base_cb:.2f}", f"{inf_cb - base_cb:.2f}"), ("13.60", "0.64", "12.96", "14.46", "2.02",
+                                                                        "12.44", "0.52"))
+        self.assertIn(
+            f"For example at 0.5B CacheBlend low: inferred {inf_cb:.2f} = timing slope {ts_cb:.2f} \u2212 probe "
+            f"marginal {pm_cb:.2f}; measured {base_cb:.2f} = replica slope {rep_cb:.2f} \u2212 attention segment "
+            f"{att_cb:.2f}; the {inf_cb - base_cb:.2f} gap is ({att_cb:.2f} \u2212 {pm_cb:.2f}) + ({ts_cb:.2f} "
+            f"\u2212 {rep_cb:.2f}).", norm)
+        inf_ratio = [v for lab in ("0.5B", "1.5B", "3B") for k in ("low", "high") for v in
+                     decomp[lab]["base_over_rows_price"][k].values()]
+        self.assertEqual((f"{min(inf_ratio):.2f}", f"{max(inf_ratio):.2f}", f"{min(allv):.2f}", f"{max(allv):.2f}"),
+                         ("0.72", "0.90", "0.66", "0.84"))
+        self.assertIn(
+            "The 0.72\u20130.90 figures of that accounting are therefore an upper bound on the base; the measured "
+            "range is 0.66\u20130.84.", norm)
+
+        # README sentence
+        self.assertIn(
+            "Measured directly in the same-session breakdowns (`bench/base_slope.py`, `base_slope.json`: replica "
+            "total minus the attention segment), the non-attention base is 0.66\u20130.84 of the rows price in all "
+            f"sixteen cells \u2014 0.5B cuDNN {cu['sl']['low']['base']:.2f} \u2192 {cu['sl']['high']['base']:.2f} "
+            f"ms/1k (jump {sg(cu['j'])} \u00b1 {cu['jse']:.2f}), 0.5B auto {au['sl']['low']['base']:.2f} \u2192 "
+            f"{au['sl']['high']['base']:.2f} ({sg(au['j'])} \u00b1 {au['jse']:.2f}), 1.5B "
+            f"{R['1.5B cuDNN']['sl']['low']['base']:.2f} \u2192 {R['1.5B cuDNN']['sl']['high']['base']:.2f} "
+            f"({sg(R['1.5B cuDNN']['j'])} \u00b1 {R['1.5B cuDNN']['jse']:.2f}), 3B "
+            f"{R['3B cuDNN']['sl']['low']['base']:.2f} \u2192 {R['3B cuDNN']['sl']['high']['base']:.2f} "
+            f"({sg(R['3B cuDNN']['j'])} \u00b1 {R['3B cuDNN']['jse']:.2f}) \u2014 is 81\u201385 % MLP, and is "
+            "unchanged by the kernel switch (same-p difference \u22120.07 / +0.02 / +0.12 ms against \u22123.68 / "
+            "+0.05 / +0.18 ms replica total).", readme)
+
 if __name__ == "__main__":
     unittest.main()

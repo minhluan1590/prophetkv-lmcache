@@ -1,0 +1,1011 @@
+{
+ "tool": "bench/base_slope.py",
+ "ranges": {
+  "low": [
+   0.02,
+   0.2
+  ],
+  "high": [
+   0.2,
+   0.5
+  ]
+ },
+ "series": {
+  "0.5B cuDNN": {
+   "tag": "0.5b",
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "layers": 24,
+   "suffix": "cudnn_normal",
+   "masked_attention": "cudnn",
+   "C": 6005,
+   "Q": 45,
+   "breakdown_files": [
+    "bench/results/stage2_breakdown_0.5b_example0_p0.02_cudnn_normal.json",
+    "bench/results/stage2_breakdown_0.5b_example0_p0.2_cudnn_normal.json",
+    "bench/results/stage2_breakdown_0.5b_example0_p0.5_cudnn_normal.json"
+   ],
+   "timing_files": [
+    "bench/results/timing_0.5b_n1_p0.02_cudnn_normal.json",
+    "bench/results/timing_0.5b_n1_p0.2_cudnn_normal.json",
+    "bench/results/timing_0.5b_n1_p0.5_cudnn_normal.json"
+   ],
+   "points": [
+    {
+     "p": 0.02,
+     "selected": 120,
+     "replica_total_ms": 18.83,
+     "attention_ms": 13.05,
+     "base_ms": 5.78
+    },
+    {
+     "p": 0.2,
+     "selected": 1201,
+     "replica_total_ms": 34.46,
+     "attention_ms": 15.23,
+     "base_ms": 19.23
+    },
+    {
+     "p": 0.5,
+     "selected": 3002,
+     "replica_total_ms": 75.11,
+     "attention_ms": 31.42,
+     "base_ms": 43.69
+    }
+   ],
+   "mean_full_ms": 114.35,
+   "full_rows": 145200,
+   "rows_price_ms_per_1000": {
+    "cacheblend": 18.11,
+    "prophetkv": 18.9
+   },
+   "timing_full_ms_range": [
+    113.22,
+    113.97
+   ],
+   "loadavg_range": [
+    4.46,
+    4.95
+   ],
+   "slopes": {
+    "low": {
+     "replica_total": 14.46,
+     "attention": 2.02,
+     "base": 12.44,
+     "mlp": 10.19,
+     "qkv_rope": 1.53,
+     "o_proj": 0.57
+    },
+    "high": {
+     "replica_total": 22.57,
+     "attention": 8.99,
+     "base": 13.58,
+     "mlp": 11.02,
+     "qkv_rope": 1.77,
+     "o_proj": 0.7
+    }
+   },
+   "slope_se": {
+    "low": {
+     "replica_total": 0.5,
+     "attention": 0.23,
+     "base": 0.27,
+     "mlp": 0.19,
+     "qkv_rope": 0.05,
+     "o_proj": 0.02
+    },
+    "high": {
+     "replica_total": 0.57,
+     "attention": 0.25,
+     "base": 0.32,
+     "mlp": 0.24,
+     "qkv_rope": 0.05,
+     "o_proj": 0.02
+    }
+   },
+   "jumps_high_minus_low": {
+    "replica_total": 8.11,
+    "attention": 6.97,
+    "base": 1.14,
+    "mlp": 0.84,
+    "qkv_rope": 0.24,
+    "o_proj": 0.13
+   },
+   "jump_se": {
+    "replica_total": 0.94,
+    "attention": 0.42,
+    "base": 0.51,
+    "mlp": 0.37,
+    "qkv_rope": 0.09,
+    "o_proj": 0.03
+   },
+   "median_jumps_high_minus_low": {
+    "replica_total": 9.25,
+    "attention": 7.55,
+    "base": 1.7,
+    "mlp": 1.23,
+    "qkv_rope": 0.34,
+    "o_proj": 0.17
+   },
+   "local_slopes": {
+    "0.02->0.2": {
+     "dn": 1.081,
+     "slopes": {
+      "base": 12.44,
+      "replica_total": 14.46,
+      "attention": 2.02,
+      "mlp": 10.19
+     },
+     "slope_se": {
+      "base": 0.27,
+      "replica_total": 0.5,
+      "attention": 0.23,
+      "mlp": 0.19
+     }
+    },
+    "0.2->0.5": {
+     "dn": 1.801,
+     "slopes": {
+      "base": 13.58,
+      "replica_total": 22.57,
+      "attention": 8.99,
+      "mlp": 11.02
+     },
+     "slope_se": {
+      "base": 0.32,
+      "replica_total": 0.57,
+      "attention": 0.25,
+      "mlp": 0.24
+     }
+    }
+   },
+   "base_over_replica": {
+    "low": 0.8605,
+    "high": 0.6017
+   },
+   "base_over_rows_price": {
+    "low": {
+     "cacheblend": 0.6869,
+     "prophetkv": 0.6583
+    },
+    "high": {
+     "cacheblend": 0.7498,
+     "prophetkv": 0.7186
+    }
+   },
+   "rows_price_over_base": {
+    "low": {
+     "cacheblend": 1.4558,
+     "prophetkv": 1.5191
+    },
+    "high": {
+     "cacheblend": 1.3337,
+     "prophetkv": 1.3917
+    }
+   },
+   "base_stage_slopes": {
+    "low": {
+     "setup": 0.07,
+     "qkv_rope": 1.53,
+     "kv_scatter": 0.07,
+     "o_proj": 0.57,
+     "mlp": 10.19,
+     "lm_head": 0.01
+    },
+    "high": {
+     "setup": 0.03,
+     "qkv_rope": 1.77,
+     "kv_scatter": 0.07,
+     "o_proj": 0.7,
+     "mlp": 11.02,
+     "lm_head": 0.01
+    }
+   },
+   "base_stage_share": {
+    "low": {
+     "setup": 0.0059,
+     "qkv_rope": 0.1227,
+     "kv_scatter": 0.0059,
+     "o_proj": 0.0461,
+     "mlp": 0.8186,
+     "lm_head": 0.0007
+    },
+    "high": {
+     "setup": 0.002,
+     "qkv_rope": 0.13,
+     "kv_scatter": 0.0049,
+     "o_proj": 0.0515,
+     "mlp": 0.8115,
+     "lm_head": 0.0004
+    }
+   },
+   "inferred": {
+    "source": "bench/results/slope_decomp.json",
+    "base": {
+     "low": {
+      "cacheblend": 12.96,
+      "prophetkv": 15.12
+     },
+     "high": {
+      "cacheblend": 15.0,
+      "prophetkv": 15.89
+     }
+    },
+    "base_over_rows_price": {
+     "low": {
+      "cacheblend": 0.7155,
+      "prophetkv": 0.7997
+     },
+     "high": {
+      "cacheblend": 0.828,
+      "prophetkv": 0.8408
+     }
+    }
+   },
+   "measured_minus_inferred_base": {
+    "low": {
+     "cacheblend": -0.52,
+     "prophetkv": -2.68
+    },
+    "high": {
+     "cacheblend": -1.42,
+     "prophetkv": -2.31
+    }
+   }
+  },
+  "0.5B auto": {
+   "tag": "0.5b",
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "layers": 24,
+   "suffix": "auto_normal",
+   "masked_attention": "auto",
+   "C": 6005,
+   "Q": 45,
+   "breakdown_files": [
+    "bench/results/stage2_breakdown_0.5b_example0_p0.02_auto_normal.json",
+    "bench/results/stage2_breakdown_0.5b_example0_p0.05_auto_normal.json",
+    "bench/results/stage2_breakdown_0.5b_example0_p0.1_auto_normal.json",
+    "bench/results/stage2_breakdown_0.5b_example0_p0.2_auto_normal.json",
+    "bench/results/stage2_breakdown_0.5b_example0_p0.5_auto_normal.json"
+   ],
+   "timing_files": [
+    "bench/results/timing_0.5b_n1_p0.02_auto_normal.json",
+    "bench/results/timing_0.5b_n1_p0.05_auto_normal.json",
+    "bench/results/timing_0.5b_n1_p0.1_auto_normal.json",
+    "bench/results/timing_0.5b_n1_p0.2_auto_normal.json",
+    "bench/results/timing_0.5b_n1_p0.5_auto_normal.json"
+   ],
+   "points": [
+    {
+     "p": 0.02,
+     "selected": 120,
+     "replica_total_ms": 15.15,
+     "attention_ms": 9.44,
+     "base_ms": 5.71
+    },
+    {
+     "p": 0.05,
+     "selected": 300,
+     "replica_total_ms": 20.28,
+     "attention_ms": 12.43,
+     "base_ms": 7.85
+    },
+    {
+     "p": 0.1,
+     "selected": 600,
+     "replica_total_ms": 25.93,
+     "attention_ms": 14.58,
+     "base_ms": 11.35
+    },
+    {
+     "p": 0.2,
+     "selected": 1201,
+     "replica_total_ms": 34.51,
+     "attention_ms": 15.26,
+     "base_ms": 19.25
+    },
+    {
+     "p": 0.5,
+     "selected": 3002,
+     "replica_total_ms": 75.29,
+     "attention_ms": 31.48,
+     "base_ms": 43.81
+    }
+   ],
+   "mean_full_ms": 114.35,
+   "full_rows": 145200,
+   "rows_price_ms_per_1000": {
+    "cacheblend": 18.11,
+    "prophetkv": 18.9
+   },
+   "timing_full_ms_range": [
+    113.49,
+    114.53
+   ],
+   "loadavg_range": [
+    5.11,
+    6.23
+   ],
+   "slopes": {
+    "low": {
+     "replica_total": 17.91,
+     "attention": 5.38,
+     "base": 12.53,
+     "mlp": 10.2,
+     "qkv_rope": 1.56,
+     "o_proj": 0.57
+    },
+    "high": {
+     "replica_total": 22.64,
+     "attention": 9.01,
+     "base": 13.64,
+     "mlp": 11.07,
+     "qkv_rope": 1.77,
+     "o_proj": 0.7
+    }
+   },
+   "slope_se": {
+    "low": {
+     "replica_total": 0.48,
+     "attention": 0.22,
+     "base": 0.26,
+     "mlp": 0.18,
+     "qkv_rope": 0.05,
+     "o_proj": 0.01
+    },
+    "high": {
+     "replica_total": 0.64,
+     "attention": 0.28,
+     "base": 0.37,
+     "mlp": 0.28,
+     "qkv_rope": 0.06,
+     "o_proj": 0.02
+    }
+   },
+   "jumps_high_minus_low": {
+    "replica_total": 4.73,
+    "attention": 3.62,
+    "base": 1.11,
+    "mlp": 0.86,
+    "qkv_rope": 0.21,
+    "o_proj": 0.13
+   },
+   "jump_se": {
+    "replica_total": 0.96,
+    "attention": 0.43,
+    "base": 0.53,
+    "mlp": 0.39,
+    "qkv_rope": 0.09,
+    "o_proj": 0.03
+   },
+   "median_jumps_high_minus_low": {
+    "replica_total": 5.29,
+    "attention": 3.97,
+    "base": 1.32,
+    "mlp": 1.01,
+    "qkv_rope": 0.28,
+    "o_proj": 0.15
+   },
+   "local_slopes": {
+    "0.02->0.05": {
+     "dn": 0.18,
+     "slopes": {
+      "base": 11.89,
+      "replica_total": 28.5,
+      "attention": 16.61,
+      "mlp": 9.83
+     },
+     "slope_se": {
+      "base": 0.14,
+      "replica_total": 0.16,
+      "attention": 0.04,
+      "mlp": 0.02
+     }
+    },
+    "0.05->0.1": {
+     "dn": 0.3,
+     "slopes": {
+      "base": 11.67,
+      "replica_total": 18.83,
+      "attention": 7.17,
+      "mlp": 9.63
+     },
+     "slope_se": {
+      "base": 0.16,
+      "replica_total": 0.51,
+      "attention": 0.36,
+      "mlp": 0.1
+     }
+    },
+    "0.1->0.2": {
+     "dn": 0.601,
+     "slopes": {
+      "base": 13.14,
+      "replica_total": 14.28,
+      "attention": 1.13,
+      "mlp": 10.6
+     },
+     "slope_se": {
+      "base": 0.47,
+      "replica_total": 0.9,
+      "attention": 0.44,
+      "mlp": 0.33
+     }
+    },
+    "0.2->0.5": {
+     "dn": 1.801,
+     "slopes": {
+      "base": 13.64,
+      "replica_total": 22.64,
+      "attention": 9.01,
+      "mlp": 11.07
+     },
+     "slope_se": {
+      "base": 0.37,
+      "replica_total": 0.64,
+      "attention": 0.28,
+      "mlp": 0.28
+     }
+    }
+   },
+   "base_over_replica": {
+    "low": 0.6994,
+    "high": 0.6023
+   },
+   "base_over_rows_price": {
+    "low": {
+     "cacheblend": 0.6915,
+     "prophetkv": 0.6627
+    },
+    "high": {
+     "cacheblend": 0.7529,
+     "prophetkv": 0.7215
+    }
+   },
+   "rows_price_over_base": {
+    "low": {
+     "cacheblend": 1.4461,
+     "prophetkv": 1.509
+    },
+    "high": {
+     "cacheblend": 1.3283,
+     "prophetkv": 1.386
+    }
+   },
+   "base_stage_slopes": {
+    "low": {
+     "setup": 0.13,
+     "qkv_rope": 1.56,
+     "kv_scatter": 0.07,
+     "o_proj": 0.57,
+     "mlp": 10.2,
+     "lm_head": 0.01
+    },
+    "high": {
+     "setup": 0.01,
+     "qkv_rope": 1.77,
+     "kv_scatter": 0.07,
+     "o_proj": 0.7,
+     "mlp": 11.07,
+     "lm_head": 0.01
+    }
+   },
+   "base_stage_share": {
+    "low": {
+     "setup": 0.0103,
+     "qkv_rope": 0.1248,
+     "kv_scatter": 0.0059,
+     "o_proj": 0.0458,
+     "mlp": 0.8146,
+     "lm_head": 0.0007
+    },
+    "high": {
+     "setup": 0.0008,
+     "qkv_rope": 0.1299,
+     "kv_scatter": 0.0049,
+     "o_proj": 0.0513,
+     "mlp": 0.8115,
+     "lm_head": 0.0004
+    }
+   }
+  },
+  "1.5B cuDNN": {
+   "tag": "1.5b",
+   "model": "Qwen/Qwen2.5-1.5B-Instruct",
+   "layers": 28,
+   "suffix": "cudnn_normal",
+   "masked_attention": "cudnn",
+   "C": 6005,
+   "Q": 45,
+   "breakdown_files": [
+    "bench/results/stage2_breakdown_1.5b_example0_p0.02_cudnn_normal.json",
+    "bench/results/stage2_breakdown_1.5b_example0_p0.2_cudnn_normal.json",
+    "bench/results/stage2_breakdown_1.5b_example0_p0.5_cudnn_normal.json"
+   ],
+   "timing_files": [
+    "bench/results/timing_1.5b_n1_p0.02_cudnn_normal.json",
+    "bench/results/timing_1.5b_n1_p0.2_cudnn_normal.json",
+    "bench/results/timing_1.5b_n1_p0.5_cudnn_normal.json"
+   ],
+   "points": [
+    {
+     "p": 0.02,
+     "selected": 120,
+     "replica_total_ms": 23.85,
+     "attention_ms": 11.34,
+     "base_ms": 12.51
+    },
+    {
+     "p": 0.2,
+     "selected": 1201,
+     "replica_total_ms": 81.57,
+     "attention_ms": 24.72,
+     "base_ms": 56.85
+    },
+    {
+     "p": 0.5,
+     "selected": 3002,
+     "replica_total_ms": 195.42,
+     "attention_ms": 59.74,
+     "base_ms": 135.68
+    }
+   ],
+   "mean_full_ms": 328.79,
+   "full_rows": 169400,
+   "rows_price_ms_per_1000": {
+    "cacheblend": 52.4,
+    "prophetkv": 54.35
+   },
+   "timing_full_ms_range": [
+    325.32,
+    327.14
+   ],
+   "loadavg_range": [
+    4.95,
+    6.11
+   ],
+   "slopes": {
+    "low": {
+     "replica_total": 53.4,
+     "attention": 12.38,
+     "base": 41.02,
+     "mlp": 34.97,
+     "qkv_rope": 4.06,
+     "o_proj": 1.83
+    },
+    "high": {
+     "replica_total": 63.21,
+     "attention": 19.44,
+     "base": 43.77,
+     "mlp": 36.8,
+     "qkv_rope": 4.68,
+     "o_proj": 2.13
+    }
+   },
+   "slope_se": {
+    "low": {
+     "replica_total": 0.78,
+     "attention": 0.26,
+     "base": 0.52,
+     "mlp": 0.4,
+     "qkv_rope": 0.07,
+     "o_proj": 0.03
+    },
+    "high": {
+     "replica_total": 0.91,
+     "attention": 0.29,
+     "base": 0.62,
+     "mlp": 0.52,
+     "qkv_rope": 0.07,
+     "o_proj": 0.03
+    }
+   },
+   "jumps_high_minus_low": {
+    "replica_total": 9.82,
+    "attention": 7.07,
+    "base": 2.75,
+    "mlp": 1.83,
+    "qkv_rope": 0.61,
+    "o_proj": 0.29
+   },
+   "jump_se": {
+    "replica_total": 1.43,
+    "attention": 0.46,
+    "base": 0.97,
+    "mlp": 0.78,
+    "qkv_rope": 0.12,
+    "o_proj": 0.05
+   },
+   "median_jumps_high_minus_low": {
+    "replica_total": 9.61,
+    "attention": 6.94,
+    "base": 2.67,
+    "mlp": 1.88,
+    "qkv_rope": 0.56,
+    "o_proj": 0.29
+   },
+   "local_slopes": {
+    "0.02->0.2": {
+     "dn": 1.081,
+     "slopes": {
+      "base": 41.02,
+      "replica_total": 53.4,
+      "attention": 12.38,
+      "mlp": 34.97
+     },
+     "slope_se": {
+      "base": 0.52,
+      "replica_total": 0.78,
+      "attention": 0.26,
+      "mlp": 0.4
+     }
+    },
+    "0.2->0.5": {
+     "dn": 1.801,
+     "slopes": {
+      "base": 43.77,
+      "replica_total": 63.21,
+      "attention": 19.44,
+      "mlp": 36.8
+     },
+     "slope_se": {
+      "base": 0.62,
+      "replica_total": 0.91,
+      "attention": 0.29,
+      "mlp": 0.52
+     }
+    }
+   },
+   "base_over_replica": {
+    "low": 0.7682,
+    "high": 0.6924
+   },
+   "base_over_rows_price": {
+    "low": {
+     "cacheblend": 0.7827,
+     "prophetkv": 0.7548
+    },
+    "high": {
+     "cacheblend": 0.8352,
+     "prophetkv": 0.8054
+    }
+   },
+   "rows_price_over_base": {
+    "low": {
+     "cacheblend": 1.2776,
+     "prophetkv": 1.3249
+    },
+    "high": {
+     "cacheblend": 1.1973,
+     "prophetkv": 1.2416
+    }
+   },
+   "base_stage_slopes": {
+    "low": {
+     "setup": 0.1,
+     "qkv_rope": 4.06,
+     "kv_scatter": 0.09,
+     "o_proj": 1.83,
+     "mlp": 34.97,
+     "lm_head": -0.03
+    },
+    "high": {
+     "setup": 0.0,
+     "qkv_rope": 4.68,
+     "kv_scatter": 0.16,
+     "o_proj": 2.13,
+     "mlp": 36.8,
+     "lm_head": 0.0
+    }
+   },
+   "base_stage_share": {
+    "low": {
+     "setup": 0.0025,
+     "qkv_rope": 0.099,
+     "kv_scatter": 0.0023,
+     "o_proj": 0.0447,
+     "mlp": 0.8525,
+     "lm_head": -0.0007
+    },
+    "high": {
+     "setup": 0.0,
+     "qkv_rope": 0.1068,
+     "kv_scatter": 0.0036,
+     "o_proj": 0.0486,
+     "mlp": 0.8407,
+     "lm_head": 0.0
+    }
+   },
+   "inferred": {
+    "source": "bench/results/slope_decomp.json",
+    "base": {
+     "low": {
+      "cacheblend": 44.62,
+      "prophetkv": 45.49
+     },
+     "high": {
+      "cacheblend": 46.54,
+      "prophetkv": 48.79
+     }
+    },
+    "base_over_rows_price": {
+     "low": {
+      "cacheblend": 0.8514,
+      "prophetkv": 0.8371
+     },
+     "high": {
+      "cacheblend": 0.888,
+      "prophetkv": 0.8978
+     }
+    }
+   },
+   "measured_minus_inferred_base": {
+    "low": {
+     "cacheblend": -3.6,
+     "prophetkv": -4.47
+    },
+    "high": {
+     "cacheblend": -2.77,
+     "prophetkv": -5.02
+    }
+   }
+  },
+  "3B cuDNN": {
+   "tag": "3b",
+   "model": "Qwen/Qwen2.5-3B-Instruct",
+   "layers": 36,
+   "suffix": "cudnn_normal",
+   "masked_attention": "cudnn",
+   "C": 6005,
+   "Q": 45,
+   "breakdown_files": [
+    "bench/results/stage2_breakdown_3b_example0_p0.02_cudnn_normal.json",
+    "bench/results/stage2_breakdown_3b_example0_p0.2_cudnn_normal.json",
+    "bench/results/stage2_breakdown_3b_example0_p0.5_cudnn_normal.json"
+   ],
+   "timing_files": [
+    "bench/results/timing_3b_n1_p0.02_cudnn_normal.json",
+    "bench/results/timing_3b_n1_p0.2_cudnn_normal.json",
+    "bench/results/timing_3b_n1_p0.5_cudnn_normal.json"
+   ],
+   "points": [
+    {
+     "p": 0.02,
+     "selected": 120,
+     "replica_total_ms": 38.72,
+     "attention_ms": 16.27,
+     "base_ms": 22.45
+    },
+    {
+     "p": 0.2,
+     "selected": 1201,
+     "replica_total_ms": 166.29,
+     "attention_ms": 48.62,
+     "base_ms": 117.67
+    },
+    {
+     "p": 0.5,
+     "selected": 3002,
+     "replica_total_ms": 380.16,
+     "attention_ms": 104.94,
+     "base_ms": 275.22
+    }
+   ],
+   "mean_full_ms": 668.86,
+   "full_rows": 217800,
+   "rows_price_ms_per_1000": {
+    "cacheblend": 107.48,
+    "prophetkv": 110.56
+   },
+   "timing_full_ms_range": [
+    657.27,
+    664.22
+   ],
+   "loadavg_range": [
+    5.26,
+    6.11
+   ],
+   "slopes": {
+    "low": {
+     "replica_total": 118.01,
+     "attention": 29.93,
+     "base": 88.09,
+     "mlp": 74.42,
+     "qkv_rope": 8.69,
+     "o_proj": 4.7
+    },
+    "high": {
+     "replica_total": 118.75,
+     "attention": 31.27,
+     "base": 87.48,
+     "mlp": 74.5,
+     "qkv_rope": 8.62,
+     "o_proj": 4.23
+    }
+   },
+   "slope_se": {
+    "low": {
+     "replica_total": 2.13,
+     "attention": 0.66,
+     "base": 1.47,
+     "mlp": 1.2,
+     "qkv_rope": 0.16,
+     "o_proj": 0.07
+    },
+    "high": {
+     "replica_total": 1.51,
+     "attention": 0.45,
+     "base": 1.05,
+     "mlp": 0.88,
+     "qkv_rope": 0.11,
+     "o_proj": 0.05
+    }
+   },
+   "jumps_high_minus_low": {
+    "replica_total": 0.74,
+    "attention": 1.35,
+    "base": -0.61,
+    "mlp": 0.08,
+    "qkv_rope": -0.06,
+    "o_proj": -0.47
+   },
+   "jump_se": {
+    "replica_total": 3.47,
+    "attention": 1.06,
+    "base": 2.41,
+    "mlp": 1.98,
+    "qkv_rope": 0.26,
+    "o_proj": 0.11
+   },
+   "median_jumps_high_minus_low": {
+    "replica_total": 5.62,
+    "attention": 2.7,
+    "base": 2.92,
+    "mlp": 3.04,
+    "qkv_rope": 0.32,
+    "o_proj": -0.31
+   },
+   "local_slopes": {
+    "0.02->0.2": {
+     "dn": 1.081,
+     "slopes": {
+      "base": 88.09,
+      "replica_total": 118.01,
+      "attention": 29.93,
+      "mlp": 74.42
+     },
+     "slope_se": {
+      "base": 1.47,
+      "replica_total": 2.13,
+      "attention": 0.66,
+      "mlp": 1.2
+     }
+    },
+    "0.2->0.5": {
+     "dn": 1.801,
+     "slopes": {
+      "base": 87.48,
+      "replica_total": 118.75,
+      "attention": 31.27,
+      "mlp": 74.5
+     },
+     "slope_se": {
+      "base": 1.05,
+      "replica_total": 1.51,
+      "attention": 0.45,
+      "mlp": 0.88
+     }
+    }
+   },
+   "base_over_replica": {
+    "low": 0.7464,
+    "high": 0.7367
+   },
+   "base_over_rows_price": {
+    "low": {
+     "cacheblend": 0.8195,
+     "prophetkv": 0.7968
+    },
+    "high": {
+     "cacheblend": 0.8139,
+     "prophetkv": 0.7913
+    }
+   },
+   "rows_price_over_base": {
+    "low": {
+     "cacheblend": 1.2202,
+     "prophetkv": 1.2551
+    },
+    "high": {
+     "cacheblend": 1.2287,
+     "prophetkv": 1.2638
+    }
+   },
+   "base_stage_slopes": {
+    "low": {
+     "setup": 0.06,
+     "qkv_rope": 8.69,
+     "kv_scatter": 0.17,
+     "o_proj": 4.7,
+     "mlp": 74.42,
+     "lm_head": 0.03
+    },
+    "high": {
+     "setup": 0.0,
+     "qkv_rope": 8.62,
+     "kv_scatter": 0.15,
+     "o_proj": 4.23,
+     "mlp": 74.5,
+     "lm_head": -0.02
+    }
+   },
+   "base_stage_share": {
+    "low": {
+     "setup": 0.0007,
+     "qkv_rope": 0.0986,
+     "kv_scatter": 0.0019,
+     "o_proj": 0.0534,
+     "mlp": 0.8449,
+     "lm_head": 0.0003
+    },
+    "high": {
+     "setup": 0.0,
+     "qkv_rope": 0.0986,
+     "kv_scatter": 0.0017,
+     "o_proj": 0.0484,
+     "mlp": 0.8516,
+     "lm_head": -0.0002
+    }
+   },
+   "inferred": {
+    "source": "bench/results/slope_decomp.json",
+    "base": {
+     "low": {
+      "cacheblend": 95.48,
+      "prophetkv": 98.47
+     },
+     "high": {
+      "cacheblend": 92.51,
+      "prophetkv": 95.6
+     }
+    },
+    "base_over_rows_price": {
+     "low": {
+      "cacheblend": 0.8883,
+      "prophetkv": 0.8907
+     },
+     "high": {
+      "cacheblend": 0.8607,
+      "prophetkv": 0.8647
+     }
+    }
+   },
+   "measured_minus_inferred_base": {
+    "low": {
+     "cacheblend": -7.39,
+     "prophetkv": -10.38
+    },
+    "high": {
+     "cacheblend": -5.03,
+     "prophetkv": -8.12
+    }
+   }
+  }
+ },
+ "same_p_auto_minus_cudnn": {
+  "0.02": {
+   "base_ms": -0.07,
+   "replica_total_ms": -3.68,
+   "attention_ms": -3.61
+  },
+  "0.2": {
+   "base_ms": 0.02,
+   "replica_total_ms": 0.05,
+   "attention_ms": 0.03
+  },
+  "0.5": {
+   "base_ms": 0.12,
+   "replica_total_ms": 0.18,
+   "attention_ms": 0.06
+  }
+ }
+}
