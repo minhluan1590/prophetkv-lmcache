@@ -520,7 +520,7 @@ class BlendEngine:
         allow = col_pos.unsqueeze(0) <= query_positions.unsqueeze(1)  # [Q, C+Q]
         # Stage I issues many small aten ops per layer (bench/stage1_opcount.py
         # counts them; the LSE-split probe's extra small ops cost time at
-        # 0.5B) and its time is partly op-count / launch bound, so the
+        # 0.5B) and its time may be partly op-count / launch bound, so the
         # per-call work that does not change from layer to layer is done
         # once here: the disallowed-key mask for ``masked_fill_`` and the
         # ``[1, Q, d]`` RoPE broadcasts.
