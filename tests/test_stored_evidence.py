@@ -3299,7 +3299,8 @@ class TestStoredEvidence(unittest.TestCase):
                         "mask_position", "engine_invariants"}
         # offline analysis CLIs (pure Python, no --model / --dataset flags;
         # normal_kernel_pairs reads stored JSONs, stage1_opcount and
-        # stage1_gqa_fold count aten ops on a CPU tiny model): parsed, but
+        # stage1_gqa_fold count aten ops on a CPU tiny model, glimmer_geometry
+        # reads the stored config and runs a tiny-replica check): parsed, but
         # they take no model flags
         offline_cmds = {"normal_kernel_pairs", "stage1_opcount", "stage1_gqa_fold",
                         "glimmer_geometry"}

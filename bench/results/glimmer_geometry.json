@@ -21,7 +21,7 @@
   "heads_per_kv_head": 16,
   "n_full": 13,
   "n_sliding": 39,
-  "pattern": "sliding, sliding, sliding, full (x13)",
+  "pattern": "S,S,S,F x13",
   "full_layer_indices": [
    3,
    7,
@@ -52,7 +52,9 @@
    47,
    51
   ],
-  "rope_theta_sliding": 500000.0,
+  "rope_theta_values": [
+   500000.0
+  ],
   "kv_values_per_token_per_layer": 512,
   "kv_bf16_bytes_per_token_per_layer": 1024,
   "kv_fp8_bytes_per_token_per_layer": 512
@@ -254,6 +256,9 @@
     "all_full_total_pairs": 2453721660,
     "fraction_of_all_full": 0.251465
    }
+  ],
+  "query_end_beyond_max_pos": [
+   1048576
   ]
  },
  "alpha_composition": {
@@ -374,10 +379,10 @@
   "old_columns": 13,
   "in_window_columns": 3,
   "sliding_alpha_old_abs_max": 0.0,
-  "full_alpha_old_min": 0.024090541526675224,
-  "sliding_alpha_in_window_min": 0.03018938936293125,
+  "full_alpha_old_min": 0.024091,
+  "sliding_alpha_in_window_min": 0.030189,
   "fused_old_equals_full_over_4": true,
   "fused_old_equals_zeroed_sliding": true,
-  "in_window_hybrid_excess_min": 0.06039586663246155
+  "in_window_hybrid_excess_min": 0.060396
  }
 }

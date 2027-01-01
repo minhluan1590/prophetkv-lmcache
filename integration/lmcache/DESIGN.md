@@ -196,7 +196,9 @@ connector API offer for a hybrid sliding-window model:
 * the vLLM v1 connector contract (`get_num_new_matched_tokens`) accepts only a
   contiguous prompt prefix as externally loaded tokens: a connector can
   express "context `0..C-1` is cached, run the rest", not a partial
-  recomputation of rows `T_p ∪ query`.  Stage I (query-only pass) and Stage II
+  recomputation of rows `T_p ∪ query` (vLLM's only related hook is the opt-in
+  SWA bounded replay, which recomputes a fixed trailing window of a prefix
+  hit; FINDINGS §6.2).  Stage I (query-only pass) and Stage II
   (`T_p ∪ query` rows) therefore need an attention / model patch on top of the
   connector;
 * the LMCache SGLang integration has no blend path.

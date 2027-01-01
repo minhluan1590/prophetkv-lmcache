@@ -5244,8 +5244,8 @@ citations below were spot-checked against the files (1 Jan 2027).
   group_to_cache[], group_rot[][], group_head_size[], kv_quant)` registers the
   RoPE tables per engine group (`blend/registration.py:56`); `CB_REORDER_PLAN`
   and the store side live in `blend/module.py` / `blend/store.py`.  The module
-  is built only for `lmcache server --engine-type blend` (`blend/module.py:86-92`)
-  and has no in-tree caller outside tests (§1).
+  is built only for `lmcache server --engine-type blend` (`blend/module.py:86-92`);
+  its blend RPCs have no in-tree caller outside tests (§1).
 * **Sliding-window groups.** `GroupKind = attention | recurrent | aux`
   (`v1/common/attn_window.py`); `KernelGroupInfo.sw_size_tokens` is the window
   in tokens, -1 = not sliding-window (`v1/common/kv_layer_groups.py:209-211`);
@@ -5255,7 +5255,7 @@ citations below were spot-checked against the files (1 Jan 2027).
   the prefix leg and the blend leg read every attention group; the blend leg
   reads attention + the connector-private aux group and never recurrent state,
   the prefix leg reads attention + recurrent state (`blend/read_set.py`;
-  `lmcache/tests/v1/multiprocess/test_blend_store.py:614-624`).
+  `ref/lmcache/tests/v1/multiprocess/test_blend_store.py:614-635`).
 * **Window handling in the blend leg.** The sparse prefetch keys over the
   blend groups with every row forced to `FULL_ATTENTION_WINDOW_CHUNKS = -1`
   (`blend/lookup.py:222-232`): whole matched chunks of a sliding-window group
@@ -5266,11 +5266,17 @@ citations below were spot-checked against the files (1 Jan 2027).
 * **The connector-private aux group** is a page pool declared by registering
   a KV tensor named `cb.aux_pool.<tokens_per_block>`
   (`lmcache/integration/vllm/kv_cache_groups.py:426-479`); its kind is derived
-  server-side (`aux`), never sent on the wire, and only the blend retrieve
-  reads it.  Nothing in-tree says what bytes it stores.
+  server-side (`aux`; the group's `extra_object_group_tag` itself is an
+  `EngineGroupInfo` wire field, `transport/grpc/protos/common.proto:64`).
+  The blend leg reads it — the lookup's sparse prefetch and lock and the
+  retrieve's scatter key over `read.blend_gids` = attention + aux
+  (`blend/read_set.py:22-32,87`; `blend/lookup.py:222-232`;
+  `blend/store.py:109`) — while the prefix leg and the stock transfer retrieve
+  skip it.  Nothing in-tree says what bytes it stores.
 * **Tests.** Hybrid / sliding-window blend is covered only as read-set
-  classification (`test_blend_store.py:614-624`) and layer-group bucketing
-  (`lmcache/tests/v1/test_kv_layer_groups_manager.py`); no test runs
+  classification (`ref/lmcache/tests/v1/multiprocess/test_blend_store.py:614-635`)
+  and layer-group bucketing
+  (`ref/lmcache/tests/v1/test_kv_layer_groups_manager.py`); no test runs
   lookup/retrieve/scatter of the blend leg over a sliding-window layout.
 
 ### 6.2 The vLLM v1 connector API (`vllm/distributed/kv_transfer/kv_connector/v1/base.py`)
@@ -5287,12 +5293,25 @@ citations below were spot-checked against the files (1 Jan 2027).
   tokens whose KV is available (base.py:662-695); the scheduler sets
   `num_computed_tokens = local + external` and schedules the rest.  So a
   connector can express "context `0..C-1` came from cache, compute the rest"
-  (prefix reuse) but not a non-prefix match, a recomputation of a subset of
-  loaded tokens (ProphetKV Stage II rows `T_p ∪ query`) or a second pass --
-  those need an attention-backend / model-layer change.  vLLM main has no
-  CacheBlend code (grep: 0 hits).
-* `LMCacheConnectorV1` dispatches to a module that is in neither LMCache 0.5.8
-  nor main (§1); the in-tree `LMCacheMPConnector` is prefix only, its
+  (prefix reuse) but has no generic hook to skip rows or recompute an arbitrary
+  subset of loaded tokens (ProphetKV Stage II rows `T_p ∪ query`) or to run a
+  second pass -- those need an attention-backend / model-layer change.  vLLM's
+  only related existing mechanism is the opt-in SWA bounded replay
+  (`requests_sliding_window_replay`, base.py:295-305; the scheduler's bounded
+  replay, scheduler.py:1330-1345 and 1401-1429; `LMCacheMPConnector` overrides
+  it, `lmcache_mp_connector.py:2089-2106`): after a prefix hit the
+  model/backend recomputes the hit's fixed trailing window, not an arbitrary
+  row subset.  vLLM main has no attention-backend CacheBlend implementation
+  (literal `cacheblend` grep: 0 hits), but its bundled LMCache adapter
+  (`vllm/distributed/kv_transfer/kv_connector/v1/lmcache_integration/vllm_v1_adapter.py:17,509-510,620-628,869-877`)
+  still imports the legacy `LMCBlenderBuilder` and calls `self.blender.blend`
+  when `enable_blending` is set; that is the `use_native=True` branch of
+  `LMCacheConnectorV1` (`lmcache_connector.py:94-112`), whose legacy
+  `lmcache.v1.compute.blend` package is in neither LMCache 0.5.8 nor main (§1).
+* The default branch of `LMCacheConnectorV1` dispatches to a module that is in
+  neither LMCache 0.5.8 nor main (§1; the `use_native=True` branch is the
+  bundled legacy adapter above); the in-tree `LMCacheMPConnector` does prefix
+  reuse with SWA window / bounded-replay support and has no blend path, its
   `wait_for_layer_load` is `return`
   (`lmcache/integration/vllm/lmcache_mp_connector.py:1251-1262`).
 * LMCache's SGLang integration (`lmcache/integration/sglang/`) has no blend
@@ -5306,9 +5325,10 @@ citations below were spot-checked against the files (1 Jan 2027).
 * A vLLM connector (`KVConnectorBase_V1` + `SupportsHMA`) that sends
   `CB_REGISTER_ROPE`, `CB_UNIFIED_LOOKUP`, `CB_RETRIEVE_PRE_COMPUTED` and
   drives lookup/retrieve per block-alloc round.
-* An attention / model patch (not expressible in a connector): per-layer
-  capture of the Stage I query-only attention `q_query · k_ctx^T`, and the
-  Stage II row-subset attention for `T_p ∪ query`.
+* An attention / model patch (no generic connector hook; the SWA bounded
+  replay is a fixed trailing window only): per-layer capture of the Stage I
+  query-only attention `q_query · k_ctx^T`, and the Stage II row-subset
+  attention for `T_p ∪ query`.
 * Unknowns that need a GPU run: whether a hybrid sliding-window + global
   request with non-prefix blended KV can be scheduled at all under the
   prefix-only `get_num_new_matched_tokens`; whether the blend retrieve plan
@@ -5324,8 +5344,9 @@ public `config.json` of `meta-models/Muse-Glimmer-1.5-30B` (fetched 1 Jan
 2027, 5,179 bytes, sha256
 `31b40c168a3f00c9ad4c4c480733b3329a11223fdd50b95d286350b3098cb30e`), stored
 as `bench/results/glimmer_1_5_config.json`; `bench/glimmer_geometry.py --out bench/results/glimmer_geometry.json`
-computes the tables below with integer arithmetic on that config and runs one
-tiny-replica check — no weights, no GPU. The text model is a hybrid: 52
+computes the tables below with integer counts and rounded float ratios on that
+config and runs one tiny-replica check — no pretrained weights, no GPU. The
+text model is a hybrid: 52
 layers with `layer_types` repeating [sliding, sliding, sliding, full] — 39
 sliding-window layers (window `W = 2048`, the engine's mask `col > row - W`)
 and 13 global layers (indices 3, 7, 11, …, 51); 32 query heads, 2 KV heads,
@@ -5364,7 +5385,10 @@ The Stage I totals at C = 6,005 are 271,260 pairs in a full layer and
 the 52 layers (mean 136,935 per layer) against 14,105,520 all-full. Both
 hybrid shares fall toward 25 % as C grows: the sliding layers' cache is
 bounded by the window and their Stage I pair count is constant, while the
-13 global layers keep every token and every query row.
+13 global layers keep every token and every query row. The Stage I row at
+C = 1,048,576 places the 45 query rows at positions up to 1,048,620, past
+the config's max_position_embeddings (1,048,576); the context-only KV row is
+unaffected.
 
 **Alpha layer composition** (C = 6,005, Q = 45). The fused score is the
 uniform mean over the 52 layers. A sliding layer's alpha is exactly 0 on

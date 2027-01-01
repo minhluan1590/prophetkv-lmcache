@@ -61,7 +61,11 @@ class TestGlimmerConfig(unittest.TestCase):
         self.assertEqual((g["n_full"], g["n_sliding"]), (13, 39))
         self.assertEqual(g["full_layer_indices"], FULL_LAYERS)
         self.assertEqual(g["nope_layer_indices"], FULL_LAYERS)
-        self.assertEqual(g["rope_theta_sliding"], 500000.0)
+        theta = load_config()["text_config"]["layer_rope_theta"]
+        self.assertEqual(sum(1 for x in theta if x == 0), 13)
+        self.assertEqual(sum(1 for x in theta if x == 500000.0), 39)
+        self.assertEqual(g["rope_theta_values"], [500000.0])
+        self.assertEqual(g["pattern"], "S,S,S,F x13")
         self.assertEqual((g["hidden_size"], g["num_attention_heads"],
                           g["num_key_value_heads"], g["head_dim"]), (6656, 32, 2, 128))
         self.assertEqual((g["q_dim"], g["heads_per_kv_head"]), (4096, 16))
@@ -97,7 +101,8 @@ class TestGlimmerCosts(unittest.TestCase):
                              self.geom["n_sliding"] * 512 * min(c, 2048), c)
 
     def test_stage1_pairs_match_the_engine_mask(self):
-        for c_len, q_len, window in [(10, 3, 4), (16, 5, 4), (6, 4, 8), (5, 2, 1), (7, 3, 3)]:
+        for c_len, q_len, window in [(10, 3, 4), (16, 5, 4), (6, 4, 8), (5, 2, 1),
+                                     (7, 3, 3), (2047, 45, 2048), (6, 7, 4), (10, 7, 4)]:
             row = torch.arange(c_len, c_len + q_len)
             col = torch.arange(c_len + q_len)
             full_allow = BlendEngine._window_allow(row, col, None)
@@ -127,6 +132,33 @@ class TestGlimmerCosts(unittest.TestCase):
         self.assertEqual(s["fraction_of_all_full"], 0.504811)
         self.assertEqual(r[2048]["fraction_of_all_full"], 0.991671)
         self.assertEqual(r[512]["sliding_layer_pairs"], r[512]["full_layer_pairs"])
+
+    def test_geometry_validation_and_guards(self):
+        import copy
+        cfg = load_config()
+        cases = [
+            (lambda t: t.__setitem__("layer_types", t["layer_types"][:-1]),
+             "layer_types does not match"),
+            (lambda t: t.__setitem__("layer_types", []), "non-empty list"),
+            (lambda t: t["layer_types"].__setitem__(0, "window_attention"),
+             "layer_types does not match"),
+            (lambda t: t.__setitem__("layer_rope_theta", t["layer_rope_theta"][:-1]),
+             "layer_rope_theta does not match"),
+            (lambda t: t["layer_rope_theta"].__setitem__(0, -1), "non-negative"),
+            (lambda t: t["layer_rope_theta"].__setitem__(0, True), "non-negative"),
+        ]
+        for mutate, msg in cases:
+            with self.subTest(msg=msg):
+                bad = copy.deepcopy(cfg)
+                mutate(bad["text_config"])
+                with self.assertRaisesRegex(ValueError, msg):
+                    geometry(bad)
+        with self.assertRaisesRegex(ValueError, "C must be positive"):
+            kv_cache_row(0, self.geom)
+        with self.assertRaisesRegex(ValueError, "must be positive"):
+            alpha_composition(0, self.geom)
+        with self.assertRaisesRegex(ValueError, "must be positive"):
+            alpha_composition(10, self.geom, q_len=0)
 
     def test_alpha_composition(self):
         a = alpha_composition(ALPHA_CONTEXT, self.geom)
@@ -182,7 +214,30 @@ class TestStoredResult(unittest.TestCase):
         self.assertEqual(d["kv_cache"]["sliding_cache_tokens"], "min(C, W)")
 
     def test_rebuild_equals_stored(self):
-        self.assertEqual(json.loads(json.dumps(build(), indent=1)), self.data)
+        # exact rebuild; the tiny_check float statistics are rounded to 6
+        # decimals and compared with a tolerance (they come from a
+        # random-weight CPU forward that may differ in the last bits across
+        # torch builds); the torch.equal booleans must be exact
+        def same(a, b, path=""):
+            if isinstance(a, dict):
+                self.assertEqual(sorted(a), sorted(b), path)
+                for k in a:
+                    same(a[k], b[k], f"{path}.{k}")
+            elif isinstance(a, list):
+                self.assertEqual(len(a), len(b), path)
+                for i, (x, y) in enumerate(zip(a, b)):
+                    same(x, y, f"{path}[{i}]")
+            elif isinstance(a, float) or isinstance(b, float):
+                self.assertAlmostEqual(a, b, delta=1e-6, msg=path)
+            else:
+                self.assertEqual(a, b, path)
+
+        same(json.loads(json.dumps(build(), indent=1)), self.data)
+        tc = self.data["tiny_check"]
+        for k in ("sliding_alpha_old_abs_max", "full_alpha_old_min",
+                  "sliding_alpha_in_window_min", "in_window_hybrid_excess_min"):
+            self.assertEqual(tc[k], round(tc[k], 6), k)
+        self.assertEqual(self.data["stage1_pairs"]["query_end_beyond_max_pos"], [1048576])
 
 
 class TestFindingsSection(unittest.TestCase):
@@ -240,6 +295,14 @@ class TestFindingsSection(unittest.TestCase):
             f"({k2048['all_full_bf16_bytes_per_token']:,} bytes) per token", text)
         s6 = d["stage1_pairs"]["rows"][3]
         self.assertIn(f"`Q*W` = {s6['sliding_layer_pairs']:,} pairs", text)
+        s1 = d["stage1_pairs"]
+        c = s1["query_end_beyond_max_pos"][0]
+        self.assertIn(
+            f"The Stage I row at C = {c:,} places the {s1['query_len']} query rows at positions "
+            f"up to {c + s1['query_len'] - 1:,}, past the config's max_position_embeddings "
+            f"({g['max_position_embeddings']:,}); the context-only KV row is unaffected.", text)
+        self.assertIn("integer counts and rounded float ratios", text)
+        self.assertIn("no pretrained weights, no GPU", text)
 
     def test_table_rebuilt_from_json(self):
         self.assertIn("| C | hybrid KV values per token | bfloat16 bytes per token | "
@@ -286,9 +349,17 @@ class TestFindingsSection(unittest.TestCase):
         self.assertIn(f"{sizes} at p = {ps}.", self.text)
         by_p = {t["p"]: t for t in a["top_p"]}
         self.assertIn(
-            f"at p = 0.5 at least {by_p[0.5]['min_old_columns']:,} of the "
-            f"{by_p[0.5]['size']:,} tokens are old columns whatever alpha is "
-            f"({by_p[1.0]['min_old_columns']:,} at p = 1.0).", self.text)
+            f"Only the {a['in_window_columns']:,} in-window columns can receive sliding-layer "
+            f"votes, so for p <= 0.2 the set can fit inside the window "
+            f"({by_p[0.2]['min_old_columns']} old columns required), whereas at p = 0.5 at "
+            f"least {by_p[0.5]['min_old_columns']:,} of the {by_p[0.5]['size']:,} tokens are old "
+            f"columns whatever alpha is ({by_p[1.0]['min_old_columns']:,} at p = 1.0).", self.text)
+        g = self.d["config"]
+        self.assertIn(
+            f"With the {g['n_sliding']} sliding layers zeroed the fused alpha equals the hybrid "
+            f"one on the {a['old_columns']:,} old columns and is smaller on the "
+            f"{a['in_window_columns']:,} in-window columns: adding the sliding layers back can "
+            f"only raise in-window columns.", self.text)
 
     def test_tiny_and_meaning_sentences(self):
         t = self.d["tiny_check"]

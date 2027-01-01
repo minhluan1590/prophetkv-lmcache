@@ -10,7 +10,8 @@ Production track P2 (``plan/PRODUCTION.md``).  The target model is
 1 Jan 2027, 5,179 bytes, sha256
 ``31b40c168a3f00c9ad4c4c480733b3329a11223fdd50b95d286350b3098cb30e``) is
 stored as ``bench/results/glimmer_1_5_config.json`` and is the only input.
-The script checks the sha256, then computes with integer arithmetic:
+The script checks the sha256, then computes with integer counts and rounded
+float ratios:
 
 * **KV cache per context length C.**  Per layer per token a KV head holds K
   and V of ``head_dim`` values: ``2 * num_key_value_heads * head_dim`` = 512
@@ -51,8 +52,9 @@ The script checks the sha256, then computes with integer arithmetic:
   sliding layers' contribution on the 3 in-window columns is positive.
 
 ``--out`` writes the JSON (config facts, the three tables and the tiny
-check).  No model weights, no GPU: the numbers are properties of the stored
-config and of the engine's masks.
+check).  No pretrained weights, no GPU: the numbers are properties of the
+stored config and of the engine's masks (``tiny_check`` builds a small
+random-weight replica).
 """
 
 from __future__ import annotations
@@ -95,16 +97,35 @@ def load_config(config_path=CONFIG_PATH):
     return json.loads(raw)
 
 
+def _pattern(layer_types):
+    """Short form of the layer pattern: its smallest repeating cycle, e.g.
+    ``S,S,S,F x13`` (S = sliding_attention, F = full_attention)."""
+    short = {"sliding_attention": "S", "full_attention": "F"}
+    n = len(layer_types)
+    for period in range(1, n + 1):
+        if n % period == 0 and all(layer_types[i] == layer_types[i % period] for i in range(n)):
+            block = ",".join(short[t] for t in layer_types[:period])
+            return block if period == n else f"{block} x{n // period}"
+    return ",".join(layer_types)
+
+
 def geometry(cfg):
     """The text-model facts the probe reads, from the stored config."""
     t = cfg["text_config"]
     layer_types = t["layer_types"]
+    if (not isinstance(layer_types, list) or not layer_types
+            or not all(isinstance(x, str) for x in layer_types)):
+        raise ValueError("layer_types must be a non-empty list of strings")
     n_full = sum(1 for x in layer_types if x == "full_attention")
     n_sliding = sum(1 for x in layer_types if x == "sliding_attention")
     if n_full + n_sliding != len(layer_types) or n_full + n_sliding != t["num_hidden_layers"]:
         raise ValueError("layer_types does not match num_hidden_layers")
     kv = 2 * t["num_key_value_heads"] * t["head_dim"]
     thetas = t["layer_rope_theta"]
+    if not isinstance(thetas, list) or len(thetas) != t["num_hidden_layers"]:
+        raise ValueError("layer_rope_theta does not match num_hidden_layers")
+    if not all(not isinstance(x, bool) and isinstance(x, (int, float)) and x >= 0 for x in thetas):
+        raise ValueError("layer_rope_theta entries must be non-negative numbers")
     return {
         "dtype": cfg["dtype"],
         "hidden_size": t["hidden_size"],
@@ -120,10 +141,10 @@ def geometry(cfg):
         "heads_per_kv_head": t["num_attention_heads"] // t["num_key_value_heads"],
         "n_full": n_full,
         "n_sliding": n_sliding,
-        "pattern": "sliding, sliding, sliding, full (x13)",
+        "pattern": _pattern(layer_types),
         "full_layer_indices": [i for i, x in enumerate(layer_types) if x == "full_attention"],
         "nope_layer_indices": [i for i, x in enumerate(thetas) if x == 0],
-        "rope_theta_sliding": thetas[0],
+        "rope_theta_values": sorted({float(x) for x in thetas if x}),  # the RoPE layers' theta
         "kv_values_per_token_per_layer": kv,
         "kv_bf16_bytes_per_token_per_layer": kv * BYTES_PER_VALUE["bf16"],
         "kv_fp8_bytes_per_token_per_layer": kv * BYTES_PER_VALUE["fp8"],
@@ -132,6 +153,8 @@ def geometry(cfg):
 
 def kv_cache_row(c_len, geom):
     """KV values held for a C-token context: 13 layers full, 39 capped at W."""
+    if c_len <= 0:
+        raise ValueError(f"C must be positive, got {c_len}")
     kv = geom["kv_values_per_token_per_layer"]
     w = geom["sliding_window"]
     n_full, n_sliding, n_layers = geom["n_full"], geom["n_sliding"], geom["num_hidden_layers"]
@@ -192,6 +215,8 @@ def stage1_row(c_len, geom, q_len=QUERY_LEN):
 
 def alpha_composition(c_len, geom, q_len=QUERY_LEN, top_ps=TOP_P):
     """Which layers can vote on which columns, and the top-p size bounds."""
+    if c_len <= 0 or q_len <= 0:
+        raise ValueError(f"C and Q must be positive, got C={c_len}, Q={q_len}")
     w = geom["sliding_window"]
     n_full, n_layers = geom["n_full"], geom["num_hidden_layers"]
     in_window = min(c_len, w - 1)  # columns inside the earliest row's window
@@ -215,7 +240,7 @@ def alpha_composition(c_len, geom, q_len=QUERY_LEN, top_ps=TOP_P):
         "in_window_fraction_of_context": round(in_window / c_len, 6),
         "per_row_old_columns": {
             "row0": min(c_len, max(0, c_len + 0 - w + 1)),
-            "row44": min(c_len, max(0, c_len + (q_len - 1) - w + 1)),
+            f"row{q_len - 1}": min(c_len, max(0, c_len + (q_len - 1) - w + 1)),
         },
         "layer_votes": {"old_columns": n_full, "in_window_columns": n_layers},
         "weight_fraction_on_old_columns": round(n_full / n_layers, 6),
@@ -279,12 +304,15 @@ def tiny_check(seed=0):
         "Q": q_len,
         "old_columns": old,
         "in_window_columns": c_len - old,
-        "sliding_alpha_old_abs_max": float(alpha[:3, :old].abs().max()),
-        "full_alpha_old_min": float(alpha[3, :old].min()),
-        "sliding_alpha_in_window_min": float(alpha[:3, old:].min()),
+        # the float statistics are rounded (6 decimals): they come from a
+        # random-weight CPU forward and may differ in the last bits across
+        # torch builds; the torch.equal booleans below are exact
+        "sliding_alpha_old_abs_max": round(float(alpha[:3, :old].abs().max()), 6),
+        "full_alpha_old_min": round(float(alpha[3, :old].min()), 6),
+        "sliding_alpha_in_window_min": round(float(alpha[:3, old:].min()), 6),
         "fused_old_equals_full_over_4": bool(torch.equal(fused[:old], alpha[3, :old] / n_layers)),
         "fused_old_equals_zeroed_sliding": bool(torch.equal(fused[:old], zeroed[:old])),
-        "in_window_hybrid_excess_min": float((fused[old:] - zeroed[old:]).min()),
+        "in_window_hybrid_excess_min": round(float((fused[old:] - zeroed[old:]).min()), 6),
     }
 
 
@@ -310,6 +338,12 @@ def build(config_path=CONFIG_PATH):
             "query_len": QUERY_LEN,
             "window": geom["sliding_window"],
             "rows": [stage1_row(c, geom) for c in CONTEXTS],
+            # C where the last query row (position C + Q - 1) is past the
+            # config's max_position_embeddings
+            "query_end_beyond_max_pos": [
+                c for c in CONTEXTS
+                if c + QUERY_LEN - 1 >= geom["max_position_embeddings"]
+            ],
         },
         "alpha_composition": alpha_composition(ALPHA_CONTEXT, geom),
         "tiny_check": tiny_check(),
@@ -335,7 +369,8 @@ def main(args):
               f"stage1 pairs {100 * s['fraction_of_all_full']:5.1f}% of all-full")
     a = result["alpha_composition"]
     print(f"alpha at C={a['C']}: {a['old_columns']} old columns "
-          f"(13/52 = {a['weight_fraction_on_old_columns']} weight), "
+          f"({a['layer_votes']['old_columns']}/{result['config']['num_hidden_layers']} = "
+          f"{a['weight_fraction_on_old_columns']} weight), "
           f"{a['in_window_columns']} in-window columns")
     t = result["tiny_check"]
     print(f"tiny check: sliding alpha on old columns max "
