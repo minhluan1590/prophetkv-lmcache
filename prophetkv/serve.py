@@ -15,6 +15,11 @@ Endpoints: ``POST /v1/documents``, ``GET /v1/documents``,
 ``POST /v1/chat/completions`` (extra fields: ``documents``, ``p``, ``mode`` --
 ``prophetkv`` (default), ``full``, ``cacheblend``, ``naive``), ``GET /health``.
 
+Only the text of the last ``user`` message is the question (system and earlier
+messages are ignored); ``stream: true`` is refused.  ``/health`` reads
+integers kept under the server lock, so it never iterates the cache while a
+request is running.
+
 It binds to 127.0.0.1 by default and serves one request at a time on one model
 (no batching): a tool for one machine, not a serving engine.
 """
@@ -39,6 +44,7 @@ __all__ = ["Prompter", "ProphetRAG", "RequestError", "make_server", "main"]
 INSTRUCTION = "Please answer the question based on the given passages."
 MODES = ("prophetkv", "full", "cacheblend", "naive")
 MAX_BODY = 2_000_000
+MAX_DRAIN = 8 * MAX_BODY
 
 
 class RequestError(ValueError):
@@ -79,33 +85,63 @@ class Prompter:
             raise ValueError("the chat template does not keep the message text")
         return self.encode(head), self.encode(tail)
 
+    def _split_word(self, word: str, limit: int) -> list[str]:
+        """Pieces of one word (text without spaces, e.g. Chinese) each at most
+        ``limit`` tokens: the longest character prefix that fits, repeatedly."""
+        out, i = [], 0
+        while i < len(word):
+            lo, hi, best = i + 1, len(word), i + 1
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                if len(self.encode(word[i:mid])) <= limit:
+                    best, lo = mid, mid + 1
+                else:
+                    hi = mid - 1
+            out.append(word[i:best])
+            i = best
+        return out
+
+    def _split_paragraph(self, para: str, limit: int) -> list[str]:
+        """Pieces of a paragraph each at most ``limit`` tokens: the paragraph
+        itself if it fits, else split on whitespace, and a word that is still
+        over the limit split by characters."""
+        if len(self.encode(para)) <= limit:
+            return [para]
+        out, current, cur = [], [], 0
+        for w in para.split():
+            pieces = [w] if len(self.encode(w)) <= limit else self._split_word(w, limit)
+            for piece in pieces:
+                n = len(self.encode(piece))
+                if current and cur + 1 + n > limit:
+                    out.append(" ".join(current))
+                    current, cur = [], 0
+                cur = n if not current else cur + 1 + n
+                current.append(piece)
+        if current:
+            out.append(" ".join(current))
+        return out
+
     def chunks(self, title: str, text: str, chunk_tokens: int) -> list[str]:
         """Chunk strings ``title\\n\\nparagraphs\\n\\n`` of at most about
-        ``chunk_tokens`` tokens, split on blank lines (long paragraphs by words)."""
+        ``chunk_tokens`` tokens: split on blank lines, a longer paragraph on
+        words and a word longer than the budget by characters (text without
+        spaces).  The title counts toward each chunk's budget."""
+        head = f"{title}\n\n" if title else ""
+        limit = max(1, chunk_tokens - len(self.encode(head)) - 4)
         units: list[str] = []
         for para in (p.strip() for p in text.split("\n\n")):
-            if not para:
-                continue
-            if len(self.encode(para)) <= chunk_tokens:
-                units.append(para)
-                continue
-            words, piece = para.split(), []
-            for w in words:
-                if piece and len(self.encode(" ".join(piece + [w]))) > chunk_tokens:
-                    units.append(" ".join(piece))
-                    piece = []
-                piece.append(w)
-            units.append(" ".join(piece))
+            if para:
+                units.extend(self._split_paragraph(para, limit))
         groups: list[list[str]] = []
         size = 0
+        start = len(self.encode(head)) + 2
         for u in units:
-            n = len(self.encode(u))
+            n = len(self.encode(u)) + 2
             if not groups or size + n > chunk_tokens:
                 groups.append([])
-                size = 0
+                size = start
             groups[-1].append(u)
             size += n
-        head = f"{title}\n\n" if title else ""
         return [head + "\n\n".join(g) + "\n\n" for g in groups]
 
 
@@ -129,19 +165,24 @@ class ProphetRAG:
         self.device = next(engine.model.parameters()).device
         self.docs: OrderedDict[str, dict] = OrderedDict()
         self._head_cache: dict[tuple, tuple] = {}
+        self._cached_tokens = 0
 
     # ------------------------------------------------------------ documents
     def _ids(self, ids: list[int]) -> torch.Tensor:
         return torch.tensor(ids, dtype=torch.long, device=self.device)
 
     def cached_tokens(self) -> int:
-        return sum(d["tokens"] for d in self.docs.values())
+        """Tokens of KV held now (an integer kept under the server lock)."""
+        return self._cached_tokens
+
+    def doc_count(self) -> int:
+        return len(self.docs)
 
     def add_document(self, title: str, text: str) -> dict:
-        if not isinstance(text, str) or not text.strip():
+        _clean_text(title, "title")
+        _clean_text(text, "text")
+        if not text.strip():
             raise RequestError("text must be a non-empty string")
-        if not isinstance(title, str):
-            raise RequestError("title must be a string")
         digest = hashlib.sha256(f"{self.model_name}\x00{title}\x00{text}".encode()).hexdigest()[:16]
         doc_id = f"doc-{digest}"
         if doc_id in self.docs:
@@ -152,13 +193,16 @@ class ProphetRAG:
         tokens = sum(map(len, ids))
         if tokens > self.max_cached_tokens:
             raise RequestError(f"document has {tokens} tokens; the cache holds {self.max_cached_tokens}", 413)
+        # evict first, so the cache never holds more than max_cached_tokens (even briefly)
+        while self._cached_tokens + tokens > self.max_cached_tokens and self.docs:
+            _, old = self.docs.popitem(last=False)
+            self._cached_tokens -= old["tokens"]
         t0 = time.perf_counter()
         tensors = [self._ids(c) for c in ids]
         states = [self.engine.chunk_kv(t) for t in tensors]
         self._sync()
         self.docs[doc_id] = {"title": title, "ids": tensors, "states": states, "tokens": tokens}
-        while self.cached_tokens() > self.max_cached_tokens:
-            self.docs.popitem(last=False)
+        self._cached_tokens += tokens
         return {"id": doc_id, "tokens": tokens, "chunks": len(ids), "cached": False,
                 "read_ms": round(1000 * (time.perf_counter() - t0), 1)}
 
@@ -169,7 +213,13 @@ class ProphetRAG:
     # ------------------------------------------------------------ questions
     def ask(self, question: str, doc_ids: list[str], mode: str = "prophetkv", p: float = 0.3,
             max_new_tokens: int = 128) -> dict:
-        if not isinstance(question, str) or not question.strip():
+        """Answer one question over the cached documents.  ``recomputed_context_tokens``
+        is the context rows recomputed in the final state: the whole context for
+        ``full``, none for ``naive``, the selected set for ``prophetkv`` / ``cacheblend``
+        (for ``cacheblend`` the full prefill of the layers up to the check layer is
+        not counted)."""
+        _clean_text(question, "question")
+        if not question.strip():
             raise RequestError("the question is empty")
         if mode not in MODES:
             raise RequestError(f"mode must be one of {', '.join(MODES)}")
@@ -230,15 +280,28 @@ class ProphetRAG:
         }
 
 
+def _clean_text(value, what: str) -> str:
+    """A str that can be encoded as UTF-8 (no lone surrogates)."""
+    if not isinstance(value, str):
+        raise RequestError(f"{what} must be a string")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise RequestError(f"{what} contains an invalid character")
+    return value
+
+
 def _completion(rag: ProphetRAG, body: dict) -> dict:
+    if body.get("stream") not in (None, False):
+        raise RequestError("stream is not supported")
     messages = body.get("messages")
     if not isinstance(messages, list) or not messages:
         raise RequestError("messages must be a non-empty list")
     users = [m for m in messages if isinstance(m, dict) and m.get("role") == "user"]
     if not users or not isinstance(users[-1].get("content"), str):
         raise RequestError("the last user message needs a text content")
-    r = rag.ask(users[-1]["content"], body.get("documents"), body.get("mode", "prophetkv"),
-                body.get("p", 0.3), body.get("max_tokens", 128))
+    r = rag.ask(_clean_text(users[-1]["content"], "the question"), body.get("documents"),
+                body.get("mode", "prophetkv"), body.get("p", 0.3), body.get("max_tokens", 128))
     usage = {"prompt_tokens": r["prompt_tokens"], "completion_tokens": r["completion_tokens"]}
     usage["total_tokens"] = usage["prompt_tokens"] + usage["completion_tokens"]
     extra = {k: r[k] for k in ("mode", "p", "context_tokens", "recomputed_context_tokens",
@@ -264,14 +327,34 @@ def make_server(rag: ProphetRAG, host: str = "127.0.0.1", port: int = 8077) -> T
             self.end_headers()
             self.wfile.write(data)
 
+        def _drain(self, length: int) -> None:
+            """Read and discard (a bounded part of) an oversized body so the client
+            receives the 413 reply instead of a reset connection."""
+            remaining = min(length, MAX_DRAIN)
+            while remaining > 0:
+                chunk = self.rfile.read(min(65536, remaining))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+            if length > MAX_DRAIN:
+                self.close_connection = True
+
         def _body(self) -> dict:
-            length = int(self.headers.get("Content-Length") or 0)
+            raw_len = self.headers.get("Content-Length")
+            if raw_len is None:
+                raise RequestError("a JSON body is required")
+            try:
+                length = int(raw_len)
+            except ValueError:
+                raise RequestError("Content-Length must be an integer")
             if length <= 0:
                 raise RequestError("a JSON body is required")
             if length > MAX_BODY:
+                self._drain(length)
                 raise RequestError("the request is too large", 413)
+            data = self.rfile.read(length)
             try:
-                body = json.loads(self.rfile.read(length))
+                body = json.loads(data)
             except ValueError:
                 raise RequestError("the body is not valid JSON")
             if not isinstance(body, dict):
@@ -279,15 +362,18 @@ def make_server(rag: ProphetRAG, host: str = "127.0.0.1", port: int = 8077) -> T
             return body
 
         def do_GET(self):
-            if self.path == "/health":
-                self._send(200, {"ok": True, "model": rag.model_name, "documents": len(rag.docs),
-                                 "cached_tokens": rag.cached_tokens()})
-            elif self.path == "/v1/documents":
-                with lock:
-                    docs = [{"id": k, "title": d["title"], "tokens": d["tokens"]} for k, d in rag.docs.items()]
-                self._send(200, {"documents": docs})
-            else:
-                self._send(404, {"error": {"message": "not found"}})
+            try:
+                if self.path == "/health":
+                    self._send(200, {"ok": True, "model": rag.model_name, "documents": rag.doc_count(),
+                                     "cached_tokens": rag.cached_tokens()})
+                elif self.path == "/v1/documents":
+                    with lock:
+                        docs = [{"id": k, "title": d["title"], "tokens": d["tokens"]} for k, d in rag.docs.items()]
+                    self._send(200, {"documents": docs})
+                else:
+                    self._send(404, {"error": {"message": "not found"}})
+            except Exception as e:  # noqa: BLE001 - report, keep serving
+                self._send(500, {"error": {"message": f"{type(e).__name__}: {e}"}})
 
         def do_POST(self):
             try:

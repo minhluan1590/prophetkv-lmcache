@@ -5,11 +5,15 @@ ids below the tiny model's 256-token vocabulary); no pretrained weights.
 """
 
 import json
+import socket
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
+from unittest.mock import patch
 
+import prophetkv.serve as serve_mod
 from prophetkv.hf_engine import BlendEngine
 from prophetkv.serve import INSTRUCTION, Prompter, ProphetRAG, RequestError, make_server, parse_args
 from tests.test_engine_small import make_model
@@ -88,6 +92,21 @@ class TestPrompter(unittest.TestCase):
         self.assertGreaterEqual(len(chunks), 2)
         joined = " ".join(c[len("T\n\n"):].strip() for c in chunks).split()
         self.assertEqual(joined, text.split())
+        for c in chunks:
+            self.assertLessEqual(len(c), 20)
+
+    def test_text_without_spaces_is_split_by_characters(self):
+        p = Prompter(StubTokenizer(chat=False), "auto")
+        text = "x" * 100  # one "word": the tokenizer sees characters
+        chunks = p.chunks("T", text, chunk_tokens=30)
+        self.assertGreaterEqual(len(chunks), 4)
+        self.assertEqual("".join(c[len("T\n\n"):].strip() for c in chunks), text)
+        for c in chunks:
+            self.assertLessEqual(len(p.encode(c)), 30)
+        # the title counts toward the chunk budget
+        with_title = p.chunks("A much longer title here", "y" * 100, chunk_tokens=30)
+        for c in with_title:
+            self.assertLessEqual(len(p.encode(c)), 30)
 
 
 class TestProphetRAG(unittest.TestCase):
@@ -153,6 +172,62 @@ class TestProphetRAG(unittest.TestCase):
             rag.ask("alpha?", [ids[0]], max_new_tokens=2)
         self.assertEqual(cm.exception.status, 404)
 
+    def test_asking_again_does_not_reread_documents(self):
+        rag = make_rag()
+        calls = {"n": 0}
+        orig = rag.engine.chunk_kv
+
+        def counting(ids):
+            calls["n"] += 1
+            return orig(ids)
+
+        rag.engine.chunk_kv = counting
+        d = rag.add_document("Doc", DOC_TEXT)["id"]
+        after_add = calls["n"]
+        rag.ask("alpha?", [d], max_new_tokens=2)
+        rag.ask("alpha?", [d], max_new_tokens=2)
+        self.assertEqual(calls["n"], after_add + 1)  # the instruction head, once; never a chunk
+
+    def test_asking_refreshes_recency(self):
+        # A 74 tokens, B 94, C 74: with 230 A (refreshed by the question) survives, B is evicted
+        rag = make_rag(max_cached_tokens=230)
+        a = rag.add_document("A", DOC_TEXT)["id"]
+        b = rag.add_document("B", DOC_TEXT + " more words here")["id"]
+        self.assertIn(a, rag.docs)
+        self.assertIn(b, rag.docs)
+        rag.ask("alpha?", [a], max_new_tokens=2)
+        c = rag.add_document("C", DOC_TEXT)["id"]
+        self.assertIn(a, rag.docs)
+        self.assertIn(c, rag.docs)
+        self.assertNotIn(b, rag.docs)
+        self.assertLessEqual(rag.cached_tokens(), 230)
+        self.assertEqual(rag.cached_tokens(), sum(d["tokens"] for d in rag.docs.values()))
+
+    def test_health_counters_survive_concurrent_writes(self):
+        rag = make_rag(max_cached_tokens=500)
+        errors = []
+        stop = threading.Event()
+
+        def reader():
+            try:
+                while not stop.is_set():
+                    rag.cached_tokens()
+                    rag.doc_count()
+            except Exception as e:  # noqa: BLE001
+                errors.append(e)
+
+        t = threading.Thread(target=reader)
+        t.start()
+        try:
+            for i in range(8):
+                rag.add_document(f"T{i}", DOC_TEXT)
+        finally:
+            stop.set()
+            t.join(timeout=10)
+        self.assertEqual(errors, [])
+        self.assertLessEqual(rag.cached_tokens(), 500)
+        self.assertEqual(rag.cached_tokens(), sum(d["tokens"] for d in rag.docs.values()))
+
     def test_validation(self):
         rag = make_rag(max_context_tokens=60)
         d = rag.add_document("Doc", DOC_TEXT)["id"]
@@ -180,6 +255,15 @@ class TestProphetRAG(unittest.TestCase):
         with self.assertRaises(RequestError) as cm:
             rag.add_document("T", "x" * 500)
         self.assertEqual(cm.exception.status, 413)
+        with self.assertRaises(RequestError) as cm:
+            rag.add_document("T", "bad \ud800 text")
+        self.assertEqual(cm.exception.status, 400)
+        with self.assertRaises(RequestError) as cm:
+            rag.ask("bad \ud800 question", [d], max_new_tokens=2)
+        self.assertEqual(cm.exception.status, 400)
+        with self.assertRaises(RequestError) as cm:
+            rag.add_document("bad \ud800 title", "text")
+        self.assertEqual(cm.exception.status, 400)
 
 
 class TestServer(unittest.TestCase):
@@ -252,6 +336,41 @@ class TestServer(unittest.TestCase):
         status, e = self._req("POST", "/v1/chat/completions", {
             "documents": [], "messages": [{"role": "user", "content": "q"}]})
         self.assertEqual(status, 400)
+
+
+    def test_stream_is_refused(self):
+        status, doc = self._req("POST", "/v1/documents", {"title": "Doc", "text": DOC_TEXT})
+        status, r = self._req("POST", "/v1/chat/completions", {
+            "documents": [doc["id"]], "stream": True, "max_tokens": 2,
+            "messages": [{"role": "user", "content": "alpha?"}]})
+        self.assertEqual(status, 400)
+        self.assertIn("stream", r["error"]["message"])
+
+    def test_oversized_body_gets_413(self):
+        with patch.object(serve_mod, "MAX_BODY", 100):
+            status, r = self._req("POST", "/v1/documents", {"title": "Doc", "text": "x" * 500})
+        self.assertEqual(status, 413)
+        self.assertIn("too large", r["error"]["message"])
+
+    def test_bad_content_length_is_400(self):
+        with socket.create_connection(("127.0.0.1", self.port), timeout=10) as sock:
+            sock.sendall(b"POST /v1/documents HTTP/1.1\r\nHost: x\r\nContent-Length: abc\r\n"
+                         b"Connection: close\r\n\r\n{}")
+            data = b""
+            while True:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                data += chunk
+        self.assertTrue(data.startswith(b"HTTP/1.0 400") or data.startswith(b"HTTP/1.1 400"), data[:80])
+        self.assertIn(b"Content-Length", data)
+
+    def test_health_reflects_documents(self):
+        status, doc = self._req("POST", "/v1/documents", {"title": "Doc", "text": DOC_TEXT + " unique one"})
+        status, h = self._req("GET", "/health")
+        self.assertEqual(status, 200)
+        self.assertGreaterEqual(h["documents"], 1)
+        self.assertEqual(h["cached_tokens"], self.rag.cached_tokens())
 
 
 class TestCli(unittest.TestCase):
