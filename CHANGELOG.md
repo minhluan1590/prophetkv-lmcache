@@ -7,6 +7,8 @@ listed yet.
 
 ## 2027-01-02
 
+- `d2a3bff` docs: correct the registered-timing CacheBlend slowdown to 9–12 %
+- `2ace9d2` docs: refresh CHANGELOG snapshot (608 commits, through 77d6e44)
 - `77d6e44` docs: test count 803 (parity secondary + timing tests)
 - `e21eaa1` docs: registered test secondary results (p=0.2, latency, server smoke); tests pin them
 - `1e0645d` bench: registered secondary results — p=0.2 segments (1,500 questions, 4 settings) and mode-call latency JSONs
