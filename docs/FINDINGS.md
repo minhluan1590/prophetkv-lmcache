@@ -5262,17 +5262,19 @@ citations below were spot-checked against the files (1 Jan 2027).
   are fetched and locked without a window trim.  The segmented-prefix path is
   forced off when any prefix group is windowed (`blend/lookup.py:569-579`).
   Retrieve bounds the scatter slots by the smallest group (under HMA the
-  sliding group has fewer blocks; `blend/retrieve.py:993-998`).
+  sliding group has fewer blocks; `blend/retrieve.py:993-999`).
 * **The connector-private aux group** is a page pool declared by registering
   a KV tensor named `cb.aux_pool.<tokens_per_block>`
-  (`lmcache/integration/vllm/kv_cache_groups.py:426-479`); its kind is derived
+  (`lmcache/integration/vllm/kv_cache_groups.py:425-467`); its kind is derived
   server-side (`aux`; the group's `extra_object_group_tag` itself is an
   `EngineGroupInfo` wire field, `transport/grpc/protos/common.proto:64`).
   The blend leg reads it — the lookup's sparse prefetch and lock and the
   retrieve's scatter key over `read.blend_gids` = attention + aux
-  (`blend/read_set.py:22-32,87`; `blend/lookup.py:222-232`;
-  `blend/store.py:109`) — while the prefix leg and the stock transfer retrieve
-  skip it.  Nothing in-tree says what bytes it stores.
+  (`blend/read_set.py:22-32,87`; `blend/lookup.py:220-232`;
+  `blend/retrieve.py:139-147,196-219,651-654,802-807`; the store-side chunk
+  mask at `blend/store.py:106-113` also uses `blend_gids`) — while the prefix
+  leg and the stock transfer retrieve skip it.  Nothing in-tree says what
+  bytes it stores.
 * **Tests.** Hybrid / sliding-window blend is covered only as read-set
   classification (`ref/lmcache/tests/v1/multiprocess/test_blend_store.py:614-635`)
   and layer-group bucketing
@@ -5295,17 +5297,26 @@ citations below were spot-checked against the files (1 Jan 2027).
   connector can express "context `0..C-1` came from cache, compute the rest"
   (prefix reuse) but has no generic hook to skip rows or recompute an arbitrary
   subset of loaded tokens (ProphetKV Stage II rows `T_p ∪ query`) or to run a
-  second pass -- those need an attention-backend / model-layer change.  vLLM's
-  only related existing mechanism is the opt-in SWA bounded replay
-  (`requests_sliding_window_replay`, base.py:295-305; the scheduler's bounded
-  replay, scheduler.py:1330-1345 and 1401-1429; `LMCacheMPConnector` overrides
-  it, `lmcache_mp_connector.py:2089-2106`): after a prefix hit the
-  model/backend recomputes the hit's fixed trailing window, not an arbitrary
-  row subset.  vLLM main has no attention-backend CacheBlend implementation
+  second pass -- those need an attention-backend / model-layer change.  Two
+  related vLLM mechanisms exist and neither is a row-subset recompute: the
+  range-load / window-group API (`KVLoadRange`, base.py:88-103;
+  `get_loadable_window_group_ids`, base.py:649-660; `supports_load_range` /
+  `load_range_alignment` / `update_state_after_alloc_for_range`,
+  base.py:742-780) assigns absolute token ranges and restores whole SWA
+  windows, and the opt-in SWA bounded replay (`requests_sliding_window_replay`,
+  base.py:295-305; the scheduler's block-floor and small-hit-cancel paths,
+  scheduler.py:1330-1345 and 1401-1430; the replay itself,
+  scheduler.py:1474-1511, and `_mark_prefix_replay`, scheduler.py:4131-4149:
+  "the replayed tokens are the hit's last window"; the LMCache connector's
+  override is `lmcache/integration/vllm/lmcache_mp_connector.py:2089-2106`,
+  opt-in via `lmcache.mp.rebuild_sliding_window`) reconstructs a fixed
+  trailing window after a prefix hit, not an arbitrary row subset.  vLLM
+  main has no attention-backend CacheBlend implementation
   (literal `cacheblend` grep: 0 hits), but its bundled LMCache adapter
   (`vllm/distributed/kv_transfer/kv_connector/v1/lmcache_integration/vllm_v1_adapter.py:17,509-510,620-628,869-877`)
   still imports the legacy `LMCBlenderBuilder` and calls `self.blender.blend`
-  when `enable_blending` is set; that is the `use_native=True` branch of
+  inside the `use_layerwise` branch when `enable_blending` is set; that is
+  the `use_native=True` branch of
   `LMCacheConnectorV1` (`lmcache_connector.py:94-112`), whose legacy
   `lmcache.v1.compute.blend` package is in neither LMCache 0.5.8 nor main (§1).
 * The default branch of `LMCacheConnectorV1` dispatches to a module that is in

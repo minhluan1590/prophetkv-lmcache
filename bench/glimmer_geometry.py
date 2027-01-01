@@ -106,7 +106,7 @@ def _pattern(layer_types):
         if n % period == 0 and all(layer_types[i] == layer_types[i % period] for i in range(n)):
             block = ",".join(short[t] for t in layer_types[:period])
             return block if period == n else f"{block} x{n // period}"
-    return ",".join(layer_types)
+    return ",".join(short.get(t, t) for t in layer_types)
 
 
 def geometry(cfg):
@@ -186,6 +186,8 @@ def stage1_pair_counts(c_len, q_len, window):
     query block capped at the window (``min(i + 1, window)`` allowed query
     columns: positions ``c_len + j``, ``j <= i``, with ``i - j < window``).
     """
+    if c_len <= 0 or q_len <= 0 or window <= 0:
+        raise ValueError(f"C, Q and window must be positive, got {c_len}, {q_len}, {window}")
     full = 0
     sliding = 0
     for i in range(q_len):

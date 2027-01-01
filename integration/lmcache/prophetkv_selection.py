@@ -135,7 +135,7 @@ class ProphetKVSelector:
                     f"query_positions must be a 1-D tensor of {q_len} positions, got "
                     f"shape {tuple(pos.shape)}"
                 )
-            if pos.is_floating_point() or pos.dtype == torch.bool:
+            if pos.is_floating_point() or pos.is_complex() or pos.dtype == torch.bool:
                 raise ValueError(f"query_positions must be an integer tensor, got {pos.dtype}")
             if bool((pos < 0).any()):
                 raise ValueError("query_positions must be non-negative")

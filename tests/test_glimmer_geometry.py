@@ -140,6 +140,9 @@ class TestGlimmerCosts(unittest.TestCase):
             (lambda t: t.__setitem__("layer_types", t["layer_types"][:-1]),
              "layer_types does not match"),
             (lambda t: t.__setitem__("layer_types", []), "non-empty list"),
+            (lambda t: t.__setitem__("layer_types", "sliding_attention"), "non-empty list"),
+            (lambda t: t.__setitem__("layer_rope_theta", 500000.0),
+             "layer_rope_theta does not match"),
             (lambda t: t["layer_types"].__setitem__(0, "window_attention"),
              "layer_types does not match"),
             (lambda t: t.__setitem__("layer_rope_theta", t["layer_rope_theta"][:-1]),
@@ -159,6 +162,10 @@ class TestGlimmerCosts(unittest.TestCase):
             alpha_composition(0, self.geom)
         with self.assertRaisesRegex(ValueError, "must be positive"):
             alpha_composition(10, self.geom, q_len=0)
+        with self.assertRaisesRegex(ValueError, "must be positive"):
+            stage1_pair_counts(0, 45, 2048)
+        with self.assertRaisesRegex(ValueError, "must be positive"):
+            stage1_row(-5, self.geom)
 
     def test_alpha_composition(self):
         a = alpha_composition(ALPHA_CONTEXT, self.geom)
@@ -227,9 +234,11 @@ class TestStoredResult(unittest.TestCase):
                 self.assertEqual(len(a), len(b), path)
                 for i, (x, y) in enumerate(zip(a, b)):
                     same(x, y, f"{path}[{i}]")
-            elif isinstance(a, float) or isinstance(b, float):
+            elif path.startswith(".tiny_check.") and isinstance(a, float) and isinstance(b, float):
                 self.assertAlmostEqual(a, b, delta=1e-6, msg=path)
             else:
+                # every other value is pinned exactly, type included
+                self.assertEqual(type(a), type(b), path)
                 self.assertEqual(a, b, path)
 
         same(json.loads(json.dumps(build(), indent=1)), self.data)

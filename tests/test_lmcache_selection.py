@@ -100,6 +100,8 @@ class TestProphetKVSelector(unittest.TestCase):
             "m = u.module_from_spec(s); s.loader.exec_module(m)\n"
             "sel = m.ProphetKVSelector(0.2, 2, 2, 4)\n"
             "sel.update(torch.randn(2, 8), torch.randn(5, 8))\n"
+            "sel.update(torch.randn(2, 8), torch.randn(5, 8), window=2,\n"
+            "           query_positions=torch.tensor([5, 6]))\n"
             "print(sel.finalize().tolist())\n"
         )
         r = subprocess.run([sys.executable, "-c", code], cwd="/", capture_output=True, text=True)
@@ -292,10 +294,26 @@ class TestProphetKVSelectorHybrid(unittest.TestCase):
                     sel.update(q, k, window=bad)
         with self.assertRaisesRegex(ValueError, "1-D tensor of 3 positions"):
             sel.update(q, k, window=4, query_positions=torch.tensor([1, 2]))
-        with self.assertRaisesRegex(ValueError, "integer tensor"):
-            sel.update(q, k, window=4, query_positions=torch.tensor([1.0, 2.0, 3.0]))
+        with self.assertRaisesRegex(ValueError, "1-D tensor of 3 positions"):
+            sel.update(q, k, window=4, query_positions=torch.tensor([[1, 2, 3]]))
+        for bad in (torch.tensor([1.0, 2.0, 3.0]), torch.tensor([True, False, True]),
+                    torch.tensor([1 + 0j, 2 + 0j, 3 + 0j])):
+            with self.subTest(dtype=bad.dtype):
+                with self.assertRaisesRegex(ValueError, "integer tensor"):
+                    sel.update(q, k, window=4, query_positions=bad)
         with self.assertRaisesRegex(ValueError, "non-negative"):
             sel.update(q, k, window=4, query_positions=torch.tensor([1, 2, -1]))
+
+    def test_fast_path_equals_masked_path(self):
+        torch.manual_seed(6)
+        q, k = torch.randn(5, 4, 8), torch.randn(16, 2, 8)
+        sel = ProphetKVSelector(0.2, 4, 2, 8)
+        fast = sel.update(q, k)
+        huge = sel.update(q, k, window=10 ** 6)
+        explicit = sel.update(q, k, query_positions=torch.arange(16, 21))
+        both = sel.update(q, k, window=10 ** 6, query_positions=torch.arange(16, 21))
+        for other in (huge, explicit, both):
+            self.assertTrue(torch.equal(fast, other))
 
     def _connector_loop(self, engine, ctx_k, ctx_v, ctx_ids, query_ids, p):
         """The production connector's Stage I loop on the reference engine.
@@ -332,6 +350,11 @@ class TestProphetKVSelectorHybrid(unittest.TestCase):
             self.assertTrue(torch.allclose(alpha_sel, alpha_engine, atol=1e-6), l)
             alphas.append(alpha_sel)
             h = engine._block_update(layer, h, engine._o_proj(layer, out, x))
+        # the loop's alpha must equal the engine's own query_pass alpha (not
+        # only the loop's own _stage1_attention output): this catches a loop
+        # that feeds the selector a wrong q (e.g. rotating a NoPE layer)
+        qp = engine.query_pass(ctx_k, ctx_v, query_ids)
+        self.assertTrue(torch.allclose(torch.stack(alphas), qp["alpha"], atol=1e-6))
         return sel, alphas
 
     def test_matches_the_engine_on_the_glimmer_replica(self):
