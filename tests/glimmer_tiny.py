@@ -13,6 +13,11 @@ Mirrors the block of ``ref/vllm/vllm/models/muse_glimmer/common/model.py``
   QK-norm over head_dim for q and k (computed in fp32), the query pre-scaled
   by ``scale_query_by = qk_scale_factor`` before RoPE, half-split RoPE, and an
   attention output gate ``sigmoid(output_gate_proj(x)) * attn``;
+* per-layer RoPE (iRoPE): ``layer_rope_theta`` lists one theta per layer; a
+  zero entry is a NoPE layer that skips RoPE, as vLLM Muse-Glimmer does
+  (``use_rope = bool(config.layer_rope_theta[layer_idx])``).  Every nonzero
+  entry is the shared table's ``rope_theta``.  With the default (no list)
+  every layer uses RoPE;
 * gated-SiLU MLP (``gate_proj`` / ``up_proj`` / ``down_proj``);
 * ``layer_types`` ``sliding_attention`` (window ``sliding_window``, a row
   attends keys at positions ``> row - window``) or ``full_attention``;
@@ -60,6 +65,7 @@ class GlimmerTinyConfig:
         post_norm_eps=1e-6,
         qk_scale_factor=2.0,
         rope_theta=10000.0,
+        layer_rope_theta=None,
     ):
         self.vocab_size = vocab_size
         self.hidden_size = hidden_size
@@ -76,6 +82,9 @@ class GlimmerTinyConfig:
         self.post_norm_eps = post_norm_eps
         self.qk_scale_factor = qk_scale_factor
         self.rope_theta = rope_theta
+        # one theta per layer; 0 marks a NoPE layer (vLLM Muse-Glimmer iRoPE)
+        self.layer_rope_theta = (list(layer_rope_theta) if layer_rope_theta is not None
+                                 else [rope_theta] * num_hidden_layers)
 
 
 class WeightlessRMSNorm(nn.Module):
@@ -183,6 +192,8 @@ class _GlimmerAttention(nn.Module):
         self.layer_type = cfg.layer_types[layer_idx]
         self.sliding_window = (cfg.sliding_window
                                if self.layer_type == "sliding_attention" else None)
+        # iRoPE: a zero layer_rope_theta is a NoPE layer (no RoPE applied)
+        self.use_rope = bool(cfg.layer_rope_theta[layer_idx])
 
     def forward(self, x, cos, sin, allow):
         r = x.shape[0]
@@ -195,8 +206,9 @@ class _GlimmerAttention(nn.Module):
         q = q.transpose(0, 1)
         k = k.transpose(0, 1)
         v = v.transpose(0, 1)
-        q = q * cos[None] + _rotate_half(q) * sin[None]
-        k = k * cos[None] + _rotate_half(k) * sin[None]
+        if self.use_rope:
+            q = q * cos[None] + _rotate_half(q) * sin[None]
+            k = k * cos[None] + _rotate_half(k) * sin[None]
         k_full = k.repeat_interleave(self.n_rep, dim=0)
         v_full = v.repeat_interleave(self.n_rep, dim=0)
         scores = torch.einsum("hrd,hsd->hrs", q, k_full) * self.scaling

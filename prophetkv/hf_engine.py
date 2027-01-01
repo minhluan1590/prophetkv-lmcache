@@ -25,11 +25,16 @@ common/model.py``): Gemma-style sandwich norms (``pre_feedforward_layernorm``
 attention output), a weightless fp32 QK-norm per head (``self_attn.qk_norm``),
 the query pre-scaled by ``self_attn.scale_query_by`` before RoPE, an
 attention output gate (``sigmoid(output_gate_proj(x)) * attn``), and a
-weightless RMSNorm on the token embeddings (``model.embed_norm``).  A block
-with the sandwich norms but without those Glimmer attention modules (Gemma2 /
-Gemma3, whose attention soft-capping is not implemented) is refused at
-construction with ``ValueError``, as is a config whose ``layer_types`` list
-is malformed or names a layer type other than ``full_attention`` /
+weightless RMSNorm on the token embeddings (``model.embed_norm``).
+Per-layer RoPE (iRoPE, ``config.layer_rope_theta``): a zero entry is a NoPE
+layer -- no RoPE is applied to its q or k in any procedure; a nonzero entry
+must equal the shared rotary table's theta (``config.rope_theta`` or
+``config.rope_parameters["rope_theta"]``), because the engine reads one table
+from ``model.model.rotary_emb``; a different per-layer theta is refused.  A
+block with the sandwich norms but without those Glimmer attention modules
+(Gemma2 / Gemma3, whose attention soft-capping is not implemented) is refused
+at construction with ``ValueError``, as is a config whose ``layer_types``
+list is malformed or names a layer type other than ``full_attention`` /
 ``sliding_attention``, or a ``sliding_attention`` layer without a positive
 integer ``config.sliding_window``.
 
@@ -112,6 +117,54 @@ def prefer_default_kernel(num_heads: int, num_kv_heads: int, head_dim: int, rows
             and rows <= DEFAULT_KERNEL_ROWS_MAX)
 
 
+def _layer_rope_flags(config, num_layers: int) -> list[bool]:
+    """Per-layer RoPE flags from ``config.layer_rope_theta`` (iRoPE).
+
+    Muse-Glimmer (``ref/vllm/vllm/models/muse_glimmer/common/model.py``) marks
+    a layer NoPE with a zero entry: ``use_rope =
+    bool(config.layer_rope_theta[layer_idx])``.  A nonzero entry must equal
+    the model's rotary-table theta (``config.rope_theta`` or
+    ``config.rope_parameters["rope_theta"]``): the engine reads one table
+    from ``model.model.rotary_emb`` and applies it to every RoPE layer, so a
+    model whose layers need different tables is refused instead of being
+    silently rotated with the shared one.  A config without the attribute
+    uses the table on every layer.
+    """
+    thetas = getattr(config, "layer_rope_theta", None)
+    if thetas is None:
+        return [True] * num_layers
+    if not isinstance(thetas, (list, tuple)) or len(thetas) != num_layers:
+        raise ValueError(
+            f"config.layer_rope_theta must be a list of {num_layers} numbers, "
+            f"got {thetas!r}"
+        )
+    for i, th in enumerate(thetas):
+        if isinstance(th, bool) or not isinstance(th, (int, float)) or th < 0:
+            raise ValueError(
+                f"config.layer_rope_theta[{i}] must be a non-negative number, got {th!r}"
+            )
+    if any(th != 0 for th in thetas):
+        ref = getattr(config, "rope_theta", None)
+        if ref is None:
+            rp = getattr(config, "rope_parameters", None)
+            if isinstance(rp, dict):
+                ref = rp.get("rope_theta")
+        if ref is None:
+            raise ValueError(
+                "config.layer_rope_theta has nonzero entries but the config has no "
+                "rope_theta / rope_parameters['rope_theta'] to check them against"
+            )
+        for i, th in enumerate(thetas):
+            if th != 0 and th != ref:
+                raise ValueError(
+                    f"layer {i} has layer_rope_theta {th} but the rotary table theta "
+                    f"is {ref}; BlendEngine applies the one table from "
+                    "model.model.rotary_emb to every RoPE layer, so only 0 (NoPE) or "
+                    "the table's own theta is supported"
+                )
+    return [bool(th) for th in thetas]
+
+
 class BlendEngine:
     """Runs the KV-reuse procedures above on a HuggingFace causal LM."""
 
@@ -182,6 +235,12 @@ class BlendEngine:
             windows = [None] * len(self.layers)
         self.layer_windows: list[Optional[int]] = windows
         self.has_sliding = any(w is not None for w in windows)
+        # Per-layer RoPE: a zero ``config.layer_rope_theta`` entry is a NoPE
+        # layer (Muse-Glimmer's 13 full-attention layers have theta 0; the 39
+        # sliding layers use the model's table).  Every RoPE call in the
+        # procedures goes through ``_apply_layer_rope`` /
+        # ``_unrope_layer`` so a NoPE layer is left unrotated everywhere.
+        self.layer_rope: list[bool] = _layer_rope_flags(self.config, len(self.layers))
         # Block styles.  Plain (Llama / Qwen2 / Qwen3 / Mistral):
         #   h += o_proj(attn(input_layernorm(h))); h += mlp(post_attention_layernorm(h)).
         # Muse-Glimmer (ref/vllm/vllm/models/muse_glimmer/common/model.py):
@@ -376,6 +435,19 @@ class BlendEngine:
         )
         cos, sin = self.model.model.rotary_emb(x, positions.unsqueeze(0))
         return cos[0], sin[0]
+
+    def _apply_layer_rope(self, l: int, x: Tensor, cos: Tensor, sin: Tensor) -> Tensor:
+        """RoPE of layer ``l`` on a q or k tensor: identity on a NoPE layer."""
+        if not self.layer_rope[l]:
+            return x
+        return apply_rope(x, cos, sin)
+
+    def _unrope_layer(self, l: int, k: Tensor, cos: Tensor, sin: Tensor) -> Tensor:
+        """Inverse of ``_apply_layer_rope`` for a cached chunk key: a NoPE
+        layer's key was never rotated."""
+        if not self.layer_rope[l]:
+            return k
+        return apply_inverse_rope(k, cos, sin)
 
     def _qkv(self, layer, x: Tensor) -> tuple[Tensor, Tensor, Tensor]:
         """Project hidden states ``[R, hidden]`` to ``q`` ``[H, R, d]``,
@@ -581,8 +653,8 @@ class BlendEngine:
             w = self.layer_windows[l]
             x = layer.input_layernorm(h)
             q, k, v = self._qkv(layer, x)
-            q = apply_rope(q, cos[None], sin[None])
-            k = apply_rope(k, cos[None], sin[None])
+            q = self._apply_layer_rope(l, q, cos[None], sin[None])
+            k = self._apply_layer_rope(l, k, cos[None], sin[None])
             allow = self._window_allow(pos, pos, w)
             out, _ = self._attend(q, k, v, allow, is_causal=(w is None))
             h = self._block_update(layer, h, self._o_proj(layer, out, x))
@@ -608,12 +680,13 @@ class BlendEngine:
         cos, sin = self.rope_tables(torch.arange(ids.numel(), device=ids.device))
         if self.has_sliding:
             ks_post, vs, _ = self._causal_forward(ids)
-            return [apply_inverse_rope(k, cos, sin) for k in ks_post], vs
+            return [self._unrope_layer(l, k, cos, sin)
+                    for l, k in enumerate(ks_post)], vs
         out = self.model(input_ids=ids.unsqueeze(0), use_cache=True)
         legacy = out.past_key_values.to_legacy_cache()
         ks, vs = [], []
-        for k, v in legacy:
-            ks.append(apply_inverse_rope(k[0], cos, sin))
+        for l, (k, v) in enumerate(legacy):
+            ks.append(self._unrope_layer(l, k[0], cos, sin))
             vs.append(v[0])
         return ks, vs
 
@@ -633,7 +706,7 @@ class BlendEngine:
         for l in range(self.num_layers):
             k_pre = torch.cat([cs[0][l] for cs in chunk_states], dim=1)
             v = torch.cat([cs[1][l] for cs in chunk_states], dim=1)
-            ks.append(apply_rope(k_pre, cos, sin))
+            ks.append(self._apply_layer_rope(l, k_pre, cos, sin))
             vs.append(v)
         return ks, vs
 
@@ -688,8 +761,8 @@ class BlendEngine:
         for l, layer in enumerate(self.layers):
             x = layer.input_layernorm(h)
             q, k, v = self._qkv(layer, x)
-            q = apply_rope(q, cos1, sin1)
-            k = apply_rope(k, cos1, sin1)
+            q = self._apply_layer_rope(l, q, cos1, sin1)
+            k = self._apply_layer_rope(l, k, cos1, sin1)
             k_q.append(k)
             v_q.append(v)
             k_full = torch.cat([ctx_k[l], k], dim=1)  # [Hkv, C+Q, d]
@@ -826,8 +899,8 @@ class BlendEngine:
             layer = self.layers[l]
             x = layer.input_layernorm(h)
             q, k, v = self._qkv(layer, x)
-            q = apply_rope(q, cos[None], sin[None])
-            k = apply_rope(k, cos[None], sin[None])
+            q = self._apply_layer_rope(l, q, cos[None], sin[None])
+            k = self._apply_layer_rope(l, k, cos[None], sin[None])
             full_k = ctx_k[l].clone()
             full_v = ctx_v[l].clone()
             if n_t:
@@ -990,8 +1063,8 @@ class BlendEngine:
             w = self.layer_windows[l]
             x = layer.input_layernorm(h)
             q, k, v = self._qkv(layer, x)
-            q = apply_rope(q, cos[None], sin[None])
-            k = apply_rope(k, cos[None], sin[None])
+            q = self._apply_layer_rope(l, q, cos[None], sin[None])
+            k = self._apply_layer_rope(l, k, cos[None], sin[None])
             fresh_k[l] = k
             fresh_v[l] = v
             allow_l = self._window_allow(all_pos, all_pos, w)
@@ -1001,8 +1074,8 @@ class BlendEngine:
         layer = self.layers[cl]
         x = layer.input_layernorm(h)
         q, k, v = self._qkv(layer, x)
-        q = apply_rope(q, cos[None], sin[None])
-        k = apply_rope(k, cos[None], sin[None])
+        q = self._apply_layer_rope(cl, q, cos[None], sin[None])
+        k = self._apply_layer_rope(cl, k, cos[None], sin[None])
         fresh_k[cl] = k
         fresh_v[cl] = v
         # HKVD scores over the context tokens only (cached V at this layer).
