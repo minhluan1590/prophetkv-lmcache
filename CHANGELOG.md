@@ -7,6 +7,8 @@ listed yet.
 
 ## 2027-01-02
 
+- `075db2a` P3i: the engine's four kv_cache_groups in the connector trace (892 tests)
+- `da635ec` docs: refresh CHANGELOG snapshot (644 commits, through 68a7359)
 - `68a7359` Fold the round-107 review: four engine groups, num_computed_tokens timing, count 887
 - `8316625` docs: refresh CHANGELOG snapshot (642 commits, through b4fb13b)
 - `b4fb13b` P3h: two requests through the trace and one Stage I step (886 tests)
