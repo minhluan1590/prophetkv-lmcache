@@ -161,17 +161,43 @@ def run_example(engine, tok, ex, modes, p, check_layer, max_new_tokens, eos_ids,
     return {"C": int(c), "Q": int(q), "chunks_sec": round(t_chunks, 4), "modes": out}
 
 
-def _git_commit() -> str | None:
+def _git_state() -> tuple[str | None, bool | None]:
+    """(HEAD commit, whether tracked files differ from HEAD), asked when called.
+
+    Read once at the start of a run so the result says which code ran, not
+    which code happened to be checked out when the JSON was written.  None when
+    git cannot be asked (no repository, no git binary); the dirty flag is also
+    None if only the status call fails.
+    """
+    def git(*args: str):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=5)
     try:
-        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=5)
+        head = git("rev-parse", "HEAD")
+        if head.returncode != 0 or not head.stdout.strip():
+            return None, None
+        status = git("status", "--porcelain", "--untracked-files=no")
     except (OSError, subprocess.SubprocessError):
-        return None
-    return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else None
+        return None, None
+    dirty = bool(status.stdout.strip()) if status.returncode == 0 else None
+    return head.stdout.strip(), dirty
+
+
+def _run_fields(engine, dtype) -> dict:
+    """Run-level fields recorded with the result: the dtype the model was loaded
+    in, the engine's masked-attention option, and whether the cuDNN masked kernel
+    was actually used (``engine._cudnn_masked``: None = not tried, True = in use,
+    False = rejected and the default kernel used)."""
+    return {
+        "dtype": str(dtype).replace("torch.", ""),
+        "masked_attention": engine.masked_attention,
+        "cudnn_masked": engine._cudnn_masked,
+    }
 
 
 def main() -> None:
     args = parse_args()
     modes = parse_modes(args.modes, MODES)
+    git_commit, git_dirty = _git_state()  # at the start, before the model is loaded
     if args.require_cuda and not torch.cuda.is_available():
         raise SystemExit("--require-cuda: CUDA is not available; refusing to run on the CPU")
     # Read and slice the dataset before loading the model, so a bad window
@@ -240,8 +266,10 @@ def main() -> None:
         "cuda_device_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
         "torch": torch.__version__,
         "transformers": transformers.__version__,
-        "git_commit": _git_commit(),
+        "git_commit": git_commit,
+        "git_dirty": git_dirty,
         "cudnn_warnings": cudnn_warnings,
+        **_run_fields(engine, model.dtype),
         "n": len(records),
         "start": args.start,
         "p": args.p,
