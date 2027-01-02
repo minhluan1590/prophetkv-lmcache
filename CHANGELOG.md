@@ -7,6 +7,9 @@ listed yet.
 
 ## 2027-01-02
 
+- `fed0dde` P3f: covered_context_len and the end-to-end join on the tiny Glimmer replica
+- `f1f47c6` Fold the round-105 review: stage2_step_fields keeps every stage2_metadata key and lists block_table once; FULL-branch pre_forward wording; anchor count and strict order tests; bool row validation
+- `3a291a3` docs: refresh CHANGELOG snapshot (633 commits, through e6b7239)
 - `e6b7239` docs: README bullet for prophetkv_runner_step.py, test count 863
 - `78f6b42` docs: DESIGN §12 — the runner-side Stage II step (P3e)
 - `292fccb` P3e: the runner-side Stage II row-subset step sketch (anchors, slot rule, sampler-row replacement)
