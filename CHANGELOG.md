@@ -7,6 +7,8 @@ listed yet.
 
 ## 2027-01-02
 
+- `c795161` P3g: the Stage II row-subset batch per KV-cache group (hybrid block tables)
+- `e9f6970` docs: refresh CHANGELOG snapshot (636 commits, through fed0dde)
 - `fed0dde` P3f: covered_context_len and the end-to-end join on the tiny Glimmer replica
 - `f1f47c6` Fold the round-105 review: stage2_step_fields keeps every stage2_metadata key and lists block_table once; FULL-branch pre_forward wording; anchor count and strict order tests; bool row validation
 - `3a291a3` docs: refresh CHANGELOG snapshot (633 commits, through e6b7239)
