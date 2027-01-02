@@ -1,0 +1,138 @@
+{
+ "what": "real-model smoke of prophetkv/serve.py; one cold call per mode, first_token_ms includes warmup, not a benchmark",
+ "timestamp": "2027-01-02T07:28:55+07:00",
+ "git_commit": "4586b64860819baebd8aae4796ecfda658f98217",
+ "git_dirty": false,
+ "model": "Qwen/Qwen2.5-0.5B-Instruct",
+ "device": "cuda",
+ "cuda_device_name": "NVIDIA GeForce RTX 5080 Laptop GPU",
+ "torch": "2.12.1+cu130",
+ "loadavg": [
+  11.72,
+  15.36,
+  14.53
+ ],
+ "server_args": {
+  "port": 8077,
+  "chunk_tokens": 128,
+  "max_cached_tokens": 8000
+ },
+ "health_before": {
+  "ok": true,
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "documents": 0,
+  "cached_tokens": 0
+ },
+ "documents_added": [
+  {
+   "id": "doc-3c4a6ea912da4574",
+   "tokens": 68,
+   "chunks": 1,
+   "cached": false,
+   "read_ms": 1325.0
+  },
+  {
+   "id": "doc-03787c58e72f02f1",
+   "tokens": 52,
+   "chunks": 1,
+   "cached": false,
+   "read_ms": 90.5
+  }
+ ],
+ "question": "How tall is the Eiffel Tower?",
+ "answers": {
+  "prophetkv": {
+   "id": "chatcmpl-520f75e3942a473d8dd4fd183dd1d43d",
+   "object": "chat.completion",
+   "created": 1798849742,
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "usage": {
+    "prompt_tokens": 158,
+    "completion_tokens": 13,
+    "total_tokens": 171
+   },
+   "prophetkv": {
+    "mode": "prophetkv",
+    "p": 0.3,
+    "context_tokens": 141,
+    "recomputed_context_tokens": 42,
+    "first_token_ms": 1067.4,
+    "generate_ms": 121.5
+   },
+   "choices": [
+    {
+     "index": 0,
+     "finish_reason": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "The Eiffel Tower is 330 metres tall."
+     }
+    }
+   ]
+  },
+  "full": {
+   "id": "chatcmpl-8f4435f79b9c461a95f4a504844a2a77",
+   "object": "chat.completion",
+   "created": 1798849742,
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "usage": {
+    "prompt_tokens": 158,
+    "completion_tokens": 13,
+    "total_tokens": 171
+   },
+   "prophetkv": {
+    "mode": "full",
+    "p": null,
+    "context_tokens": 141,
+    "recomputed_context_tokens": 141,
+    "first_token_ms": 11.5,
+    "generate_ms": 93.2
+   },
+   "choices": [
+    {
+     "index": 0,
+     "finish_reason": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "The Eiffel Tower is 330 metres tall."
+     }
+    }
+   ]
+  },
+  "naive": {
+   "id": "chatcmpl-b4e606de4a214b25acc1c92f680df080",
+   "object": "chat.completion",
+   "created": 1798849742,
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "usage": {
+    "prompt_tokens": 158,
+    "completion_tokens": 13,
+    "total_tokens": 171
+   },
+   "prophetkv": {
+    "mode": "naive",
+    "p": null,
+    "context_tokens": 141,
+    "recomputed_context_tokens": 0,
+    "first_token_ms": 14.0,
+    "generate_ms": 98.2
+   },
+   "choices": [
+    {
+     "index": 0,
+     "finish_reason": "stop",
+     "message": {
+      "role": "assistant",
+      "content": "The Eiffel Tower is 330 metres tall."
+     }
+    }
+   ]
+  }
+ },
+ "health_after": {
+  "ok": true,
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "documents": 2,
+  "cached_tokens": 120
+ }
+}
