@@ -767,3 +767,48 @@ of `gather_block_tables`) and the entries beyond it are not modelled; the
 sliding-window retention (blocks the SlidingWindowManager already evicted
 before the Stage II batch — §11.2, `CONNECTOR_NEEDS` "sliding-window KV
 retention") is still open; nothing here runs on a GPU.
+
+## 15. P3h (round 108): two requests — the interleaved connector trace and two concurrent requests in one Stage I step
+
+`tests/test_lmcache_multirequest.py` (3 tests) is the two-request counterpart
+of the single-request trace (§10) and join (§13).
+
+**Interleaved connector trace** (`test_two_requests_interleave`; the §10
+Glimmer layout: C = 5,120, Q = 45, prefix 3,840, chunk 256, block 16).  One
+fake server seeded with r1 (prefix 3,840 + two non-prefix matches
+4,096–4,608 and 4,864–5,120) and r2 (prefix 0 + one non-prefix match
+256–512).  The calls interleave: `get_num_new_matched_tokens` returns
+(3,840, True) for r1 and (0, False) for r2 — the non-prefix match is
+invisible to the scheduler (FINDINGS §6.2); r1's first allocation (60 / 100
+blocks) is too small, so its retrieve is deferred (`matches_beyond_alloc`);
+r2's 40-block tables (640 tokens) cover its match and scatter it (`ok`,
+applied 256–512) while r1 still waits; r1's larger allocation (320 / 330
+blocks) scatters its two matches.  Per-request state stays apart (applied
+ranges, done / degraded flags, `external_tokens` 3,840 vs 0); the call list
+is REGISTER_KV_CACHE, CB_REGISTER_ROPE, two CB_UNIFIED_LOOKUP, three
+CB_RETRIEVE_PRE_COMPUTED (r1 deferred, r2 ok, r1 ok); finished requests send
+nothing more.  `covered_context_len(3840, r1.applied)` = 3,840 (the
+scenario leaves a gap at 3,840..4,096); for r2 it is 0 (a match at 256
+after an uncovered prefix is no covered run).
+
+**Two concurrent requests in one Stage I step** (`TestTwoRequestsInOneStep`;
+the tiny Glimmer replica of §13).  r1 is the join's request (context ids
+1..16, query ids 20..24, Q = 5, T_p = [3, 13, 14, 15]); r2 is a second
+request on the same engine (context ids 33..48, query ids 50..52, Q2 = 3,
+T_p = [7, 13, 14, 15]) — each T_p from the connector's Stage I selector
+loop equals the engine's `prophetkv(...)["selected"]`.  One trace: both
+requests take prefix 8 with their own matched ranges ([8, 12), [12, 16) and
+[8, 16)); `covered_context_len(8, applied)` = 16 for both.  In one Stage I
+step (`query_start_loc` [0, 3, 8]; r2 at batch 0, r1 at batch 1):
+
+* r2's plan: rows [7, 13, 14, 15, 16, 17, 18] (7 rows), runs [7] and
+  [13..18], `num_scheduled_tokens` [1, 6], `seq_lens` [8, 19], slots
+  [7, 1, 2, 3, 20, 21, 22], Stage II row 6, replacement (2, 6);
+* r1's plan: its own batch (9 rows), replacement (7, 8) — row 7 is its last
+  query row in this step;
+* applying both replacements to the step's hidden rows changes exactly rows
+  2 and 7; `select_sample_hidden_states` at the two logits rows [2, 7]
+  returns each request's own Stage II row.
+
+Not covered: the connector trace is the §10 fake server, not LMCache;
+nothing runs on a GPU.
