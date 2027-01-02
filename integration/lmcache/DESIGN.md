@@ -308,8 +308,10 @@ and in what order, on top of the layout facts of §9 (`FakeBlendServer` +
    (a rope registration for an unregistered instance is refused,
    `registration.py:104-107`; idempotent, `registration.py:72`;
    `group_to_cache` must cover every engine group, `registration.py:118-123`).
-   Glimmer: `group_to_cache=[0, -1]` — the sliding engine group uses the one
-   cache, the full-attention group is NoPE (`layer_rope_theta` 0).
+   In this trace's two-group view of Glimmer (one sliding table, one full
+   table; see the group note below): `group_to_cache=[0, -1]` — the sliding
+   group uses the one cache, the full-attention group is NoPE
+   (`layer_rope_theta` 0).
 2. **`get_num_new_matched_tokens`** — `CB_UNIFIED_LOOKUP` is polled until it
    returns a result (the RPC returns `None` while the legs load,
    `lookup.py:532-548`); the connector returns the largest prompt prefix
@@ -336,6 +338,17 @@ and in what order, on top of the layout facts of §9 (`FakeBlendServer` +
    `T_p ∪ query` from layer 0 (the other C − |T_p| context rows keep the
    cached KV; `prophetkv/hf_engine.py::_partial_forward`): |T_p| = 1,024 at
    p = 0.2, C = 5,120 gives 1,069 recomputed rows.
+
+**Group note.** The trace treats each attention object group of
+`attention_object_groups` (§9) as one engine group — two for Glimmer
+(sliding, full).  That is a simplification: in vLLM main's default grouping
+the engine's `kv_cache_groups` for Muse-Glimmer are four — three sliding
+groups of 13 layers (reach 2,047) and one full group of 13 layers (reach 0;
+`_get_kv_cache_groups_uniform_page_size`, kv_cache_planning.py:392-426) —
+and LMCache's `engine_group_idx` is that vLLM index (kv_cache_groups.py:673)
+while its object groups stay two (by window in chunks).  The trace's two
+tables stand for the two attention kinds; a real connector passes one table
+per vLLM `kv_cache_groups` entry (§14).
 
 Not in the trace (still ahead): the Stage I capture / Stage II attention
 patch in the model (sketched in §11), the GPU scatter, the KV-cache
@@ -553,8 +566,9 @@ and 1,246 rows.
 
 Whether torch.compile traces the capture hook or it has to be a custom op
 or an eager forward; the per-layer `old_k` layout the connector actually
-sees; whether the hybrid block-table groups (two engine groups, §9; under
-HMA one block table per kv-cache group) build for a row-subset batch with
+sees; whether the hybrid block-table groups (vLLM main's default grouping
+gives Muse-Glimmer four `kv_cache_groups` — three sliding, one full, §14;
+LMCache's object groups are two, §9) build for a row-subset batch with
 a repeated block-table row; whether the runs fit the runner's per-request
 buffers (`max_num_seqs` = 128) or must be chunked; whether and how
 sliding-layer window KV is retained or restored for Stage II rows
@@ -663,7 +677,8 @@ sliding, sliding, full], window 4, a NoPE full layer, C = 16, Q = 5, two
 1. **Connector** (`prophetkv_connector_trace.py`): `register` →
    `get_num_new_matched_tokens` (polls `CB_UNIFIED_LOOKUP`; returns the
    prefix 8 — the largest prompt prefix only) → `update_state_after_alloc`
-   with one block table per engine group (sliding, full) → `start_load_kv`
+   with one block table per engine group (sliding, full — the trace's
+   two-group view, §10) → `start_load_kv`
    sends `CB_RETRIEVE_PRE_COMPUTED` and scatters the two non-prefix matched
    ranges [8, 12) and [12, 16).  Prefix [0, 8) plus the applied ranges cover
    [0, 16): `covered_context_len(prefix, applied)` — the run from 0 with no
@@ -697,8 +712,10 @@ sliding, sliding, full], window 4, a NoPE full layer, C = 16, Q = 5, two
 What the join checks and what it does not: the stages are checked one test
 each on the same constants, and the interfaces of the modules agree on that
 request (C from the trace = the engine's context length; T_p from the
-selector = the engine's `prophetkv(...)["selected"]`; the plan's rows and
-logits row match the engine's Stage II row set; the plan's masks equal the
+selector = the engine's `prophetkv(...)["selected"]`; the plan's rows follow
+the engine's Stage II row order (`T_p` then the query rows, the last row
+sampled — `prophetkv/hf_engine.py:876, 917-922`; the join does not call
+`_partial_forward`); the plan's masks equal the
 `_window_allow` masks `_partial_forward` builds).  It does not compare
 logits or KV with the engine's Stage II, and it is still a CPU replica with
 random weights: not the attention patch inside vLLM, not the LMCache
@@ -706,37 +723,63 @@ connector, not the 30B model (§11.4, P4).
 
 ## 14. P3g (round 107): the Stage II row-subset batch under a hybrid KV cache (one block table per group)
 
-`prophetkv_hybrid_blocks.py` (pure Python: no torch, no vLLM import; 11
+`prophetkv_hybrid_blocks.py` (pure Python: no torch, no vLLM import; 12
 tests in `tests/test_lmcache_hybrid_blocks.py`) is the row-subset batch of
 §12–§13 seen per KV-cache group.  vLLM main's vendored `BlockTables` keeps
 one block table per KV-cache group (`block_sizes=[g.block_size for g in
 kv_cache_groups]`, `sliding_window_reach=[g.sliding_window_reach for g in
 kv_cache_groups]`, model_runner.py:835-850), and `build_attn_metadata`
 hands each group its own `block_table` and `slot_mapping` row
-(attn_utils.py:545-546).  Muse-Glimmer has two groups: gid 0 sliding
-(`sliding_window_reach` = window − 1 = 2,047, from
+(attn_utils.py:545-546).
+
+**How many groups.** The engine's `kv_cache_groups` list, not the model's
+attention types: for Muse-Glimmer (39 sliding-window layers + 13
+full-attention layers, `[S, S, S, F] x 13`) vLLM main's default grouping
+makes **four** groups — the sliding bucket (39 layers) splits into
+`cdiv(39, 13) = 3` groups of 13 layers (`group_size = min_num_layers = 13`;
+`num_groups = cdiv(len(layers), group_size)`; `layers[i::num_groups]`,
+kv_cache_planning.py:392-426) and the full bucket is one group of 13
+layers: gid 0–2 sliding (`sliding_window_reach` = window − 1 = 2,047, from
 `SlidingWindowManager.sliding_window_reach`, single_type_kv_cache_manager.py:
-1136-1139) and gid 1 full (reach 0).
+1136-1139), gid 3 full (reach 0), all with the engine's block size (default
+path, kv_cache_planning.py:329).  With `--disable-hybrid-kv-cache-manager`
+every layer is promoted to full attention: one group, reach 0
+(`unify_hybrid_kv_cache_specs`, kv_cache_planning.py:695-719, 938).
+LMCache's attention object groups (`prophetkv_blend_layout.
+attention_object_groups`: two for Glimmer — sliding, full) are a different
+view; the two-group form in the tests below is that object view / a
+unit-test example, and `stage2_group_fields` is generic over any number of
+groups (the 4-group engine case is the same call with four tables and
+reaches `[2047, 2047, 2047, 0]`).
 
 **`num_null_blocks(first_pos, reach, block_size)`** — the
 `gather_block_tables` null-below rule (block_table.py:329-334):
-`max(first_pos − reach, 0) // block_size` when `reach > 0`, else 0.
-`first_pos` is the run's first position (`pos_start`); the kernel reads
-`num_computed_tokens[req_state_idx]` — one value per request state — so a
-row-subset batch whose runs share one request state would take one first
-position for every run.  After Stage I the request state's
-`num_computed_tokens` is C+Q: on the tiny replica (reach 3, block 4)
-`num_null_blocks(21, 3, 4)` = 4 would null block 3, which the query run's
-row 16 attends (columns 13..16); the per-run value for that run (`pos_start`
-13) is 2 and nulls only blocks 0–1.  Glimmer scale: shared 194 against
-per-run 192 (block 192 = columns 3072..3087, attended from row 5120:
-columns 3073..5120).
+`max(first_pos − reach, 0) // block_size` when `reach > 0`, else 0.  The
+kernel stores 0 below `num_null` and copies entries `[num_null, num_blocks)`
+(block_table.py:336-343; entries ≥ `num_blocks` are not written — only
+padded rows are zeroed, 311-316).  `first_pos` is the run's first position
+(`pos_start`); the kernel reads `num_computed_tokens[req_state_idx]` — one
+value per request state — so a row-subset batch whose runs share one
+request state would take one first position for every run.  At the Stage II
+trigger point that value is still C (set when the request is added,
+model_runner.py:1409; it becomes C+Q only after sampling,
+model_runner.py:1940-1943, 2570-2578, input_batch.py:672-678).  On the tiny
+replica (reach 3, block 4) either shared value over-nulls: C = 16 gives
+`num_null_blocks(16, 3, 4)` = 3 and nulls block 2 (columns 8..11), attended
+by row 13 of the merged run (window columns 10..13); C+Q = 21 gives 4 and
+also nulls block 3 (columns 12..15), attended by row 16 (columns 13..16).
+The per-run values are 0 (`pos_start` 3) and 2 (`pos_start` 13).  Glimmer
+scale: shared C = 5,120 gives 192 for every run and nulls block 0 for a
+single-row run at position 0 (it attends column 0); shared C+Q = 5,165
+gives 194 and also nulls block 192 (columns 3072..3087), attended from row
+5120 (columns 3073..5120); the per-run query value is 192.
 
 **`stage2_group_fields(selected, context_len, query_len, block_tables,
 block_sizes, sliding_window_reaches=None)`** returns the batch-level fields
 every group shares (`rows` = `positions`, `num_tokens`, `num_reqs`, `runs`,
-`query_start_loc`, `seq_lens`, `num_scheduled_tokens`, `logits_indices`) and
-`groups`: one dict per KV-cache group, in `kv_cache_groups` order:
+`query_start_loc`, `seq_lens`, `num_computed_tokens` (one `pos_start` per
+run), `num_scheduled_tokens`, `logits_indices`) and `groups`: one dict per
+KV-cache group, in `kv_cache_groups` order:
 
 * `block_size` — the group's block size (`g.block_size`; the groups' block
   sizes may differ);
@@ -745,13 +788,22 @@ every group shares (`rows` = `positions`, `num_tokens`, `num_reqs`, `runs`,
   the request state, so each run reads the request's row);
 * `slot_mapping` — `[stock_slot(p, block_table, block_size) for p in rows]`,
   the group's row of the `[num_groups, num_tokens]` slot-mapping buffer
-  (`_compute_slot_mappings_kernel`, block_table.py:415-422);
+  (`_compute_slot_mappings_kernel` for a slot-mapped attention group at
+  CP = 1, block_table.py:415-422; a group without slot mapping emits
+  `PAD_SLOT_ID`, 426);
 * `sliding_window_reach` — the reach given for the group;
 * `null_below` — one int per run, `num_null_blocks(run.pos_start, reach,
   block_size)`.
 
-**What the tests check** (11): a single group equals `stage2_step_fields`
-(25 random cases); the tiny Glimmer join (`T_p` = [3, 13, 14, 15]: sliding
+**What the tests check** (12): a single group matches `stage2_step_fields`
+on the shared batch keys (rows, positions, num_tokens, num_reqs, runs,
+query_start_loc, seq_lens, num_computed_tokens, num_scheduled_tokens,
+logits_indices — 25 random cases) and on the group's table, slot and
+null-below fields (the other `stage2_step_fields` keys — `max_query_len`,
+`max_seq_len`, `logits_row`, `query_start_loc_np` — are not returned here);
+a four-group call like vLLM's default Glimmer grouping (three sliding
+tables with reach 3 and one full table with reach 0); the tiny Glimmer join
+(`T_p` = [3, 13, 14, 15]: sliding
 slots [15, 1, 2, 3, 20, 21, 22, 23, 8], full slots [39, 29, 30, 31, 44, 45,
 46, 47, 24], `null_below` [0, 2] and [0, 0]); a different block size for the
 full group (block 8: [35, 13, 14, 15, 24, 25, 26, 27, 28]); the nulled
@@ -759,8 +811,8 @@ blocks are never attended (by the `chunked_prefill_keys` sets for each run
 and window); Glimmer scale (C = 5,120, Q = 45, 1,024 isolated selected
 rows: 1,069 rows, 1,025 runs, sliding `null_below` 0 × 1024 + [192], slots
 16000 / 21120 / 21164, query run attends blocks 192..322); the
-shared-first-position demonstration above; generators and validation;
-standalone import.
+shared-first-position demonstration above (both shared values); generators
+and validation; standalone import.
 
 **Not covered**: the request's block *count* per group (`num_blocks[g, req]`
 of `gather_block_tables`) and the entries beyond it are not modelled; the

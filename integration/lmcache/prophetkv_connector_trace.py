@@ -45,11 +45,17 @@ model, the GPU scatter itself, the REGISTER_KV_CACHE payloads, and the
 prefix-leg load (prefix coverage is loaded by the prefix path, not by
 ``CB_RETRIEVE_PRE_COMPUTED``).
 
-Engine groups: every attention object group of ``attention_object_groups``
-is treated as one engine group (its ``gid`` is the ``engine_group_idx`` of
-its block table).  For the Muse-Glimmer layout (two attention object groups:
-sliding, full) that is the HMA reading behind the server's min-slot bound
+Engine groups (a simplification): the trace treats every attention object
+group of ``attention_object_groups`` as one engine group (its ``gid`` is the
+``engine_group_idx`` of its block table) -- two for Muse-Glimmer (sliding,
+full), the HMA reading behind the server's min-slot bound
 (``retrieve.py:993-995``: "under HMA the sliding group has fewer blocks").
+In vLLM main's default grouping the engine's ``kv_cache_groups`` for
+Muse-Glimmer are four -- three sliding groups of 13 layers (reach 2,047)
+and one full group of 13 layers (reach 0; kv_cache_planning.py:392-426) --
+and LMCache's ``engine_group_idx`` is that vLLM index
+(kv_cache_groups.py:673) while its object groups stay two; a real connector
+passes one block table per ``kv_cache_groups`` entry (DESIGN §10, §14).
 """
 
 from __future__ import annotations

@@ -38,7 +38,10 @@ class TestNumNullBlocks(unittest.TestCase):
         # tiny replica: first positions 3 and 13, reach 3, block 4
         self.assertEqual(num_null_blocks(3, REACH, BLOCK), 0)
         self.assertEqual(num_null_blocks(13, REACH, BLOCK), 2)
-        # after Stage I the request state's num_computed_tokens is C + Q = 21
+        # the runner's request state holds C = 16 at the Stage II trigger
+        # point (set when the request is added) and C + Q = 21 only after
+        # sampling; either shared value nulls more than the per-run row does
+        self.assertEqual(num_null_blocks(C, REACH, BLOCK), 3)
         self.assertEqual(num_null_blocks(C + Q, REACH, BLOCK), 4)
         # Glimmer scale: reach 2047 (window 2048), block 16
         self.assertEqual(num_null_blocks(2046, 2047, 16), 0)
@@ -80,8 +83,8 @@ class TestStage2GroupFields(unittest.TestCase):
             f = stage2_step_fields(sel, c, q, tbl, bs)
             g = stage2_group_fields(sel, c, q, [tbl], [bs])
             for k in ("rows", "positions", "num_tokens", "num_reqs", "runs",
-                      "query_start_loc", "seq_lens", "num_scheduled_tokens",
-                      "logits_indices"):
+                      "query_start_loc", "seq_lens", "num_computed_tokens",
+                      "num_scheduled_tokens", "logits_indices"):
                 self.assertEqual(g[k], f[k], k)
             grp = g["groups"][0]
             self.assertEqual(grp["block_size"], bs)
@@ -97,6 +100,7 @@ class TestStage2GroupFields(unittest.TestCase):
         self.assertEqual(g["rows"], [3, 13, 14, 15, 16, 17, 18, 19, 20])
         self.assertEqual((g["num_tokens"], g["num_reqs"]), (9, 2))
         self.assertEqual(g["query_start_loc"], [0, 1, 9])
+        self.assertEqual(g["num_computed_tokens"], [3, 13])
         self.assertEqual(g["logits_indices"], [8])
         sliding, full = g["groups"]
         self.assertEqual(sliding["block_table_rows"], [tuple(SLIDING_TABLE)] * 2)
@@ -107,6 +111,29 @@ class TestStage2GroupFields(unittest.TestCase):
         self.assertEqual(full["slot_mapping"], [39, 29, 30, 31, 44, 45, 46, 47, 24])
         self.assertEqual(full["sliding_window_reach"], 0)
         self.assertEqual(full["null_below"], [0, 0])
+
+    def test_four_groups_default_tiny_grouping(self):
+        # the tiny replica's [S, S, S, F] layers under vLLM's default
+        # grouping: the sliding bucket (3 layers) splits at group_size =
+        # min_num_layers = 1 into three one-layer sliding groups (reach 3),
+        # plus one full group (reach 0) -- stage2_group_fields is generic
+        # over the four tables
+        g = stage2_group_fields(T, C, Q,
+                                [SLIDING_TABLE, SLIDING_TABLE, SLIDING_TABLE,
+                                 FULL_TABLE],
+                                [BLOCK] * 4, [REACH, REACH, REACH, 0])
+        self.assertEqual(len(g["groups"]), 4)
+        sliding_slots = [15, 1, 2, 3, 20, 21, 22, 23, 8]
+        for grp in g["groups"][:3]:
+            self.assertEqual(grp["slot_mapping"], sliding_slots)
+            self.assertEqual(grp["sliding_window_reach"], REACH)
+            self.assertEqual(grp["null_below"], [0, 2])
+        full = g["groups"][3]
+        self.assertEqual(full["slot_mapping"],
+                         [39, 29, 30, 31, 44, 45, 46, 47, 24])
+        self.assertEqual(full["sliding_window_reach"], 0)
+        self.assertEqual(full["null_below"], [0, 0])
+        self.assertEqual(g["num_computed_tokens"], [3, 13])
 
     def test_different_block_sizes(self):
         # the full group with its own block size: 3 blocks x 8 = 24 slots
@@ -168,25 +195,46 @@ class TestStage2GroupFields(unittest.TestCase):
         self.assertTrue(set(range(sl["null_below"][-1])).isdisjoint(attended))
 
     def test_shared_request_state_first_pos_would_null_attended_blocks(self):
-        # the request state's num_computed_tokens after Stage I is C + Q (the
-        # scheduler advanced it): one first position for every run would null
-        # blocks that the runs do attend -- the per-run pos_start never does.
+        # The runner's request state carries one num_computed_tokens value for
+        # every run of the row-subset batch: C = 16 at the Stage II trigger
+        # point (set when the request is added) and C + Q = 21 only after
+        # sampling.  Either shared value nulls blocks that the runs do attend;
+        # the per-run pos_start never does.
         g = stage2_group_fields(T, C, Q, [SLIDING_TABLE, FULL_TABLE],
                                 [BLOCK, BLOCK], [REACH, 0])
         sliding = g["groups"][0]
-        shared = num_null_blocks(C + Q, REACH, BLOCK)
-        self.assertEqual(shared, 4)
+        merged, query_run = g["runs"][1], g["runs"][-1]
+        # shared C = 16 -> 3 nulls blocks 0-2; block 2 (columns 8..11) is
+        # attended by row 13 of the merged run (window columns 10..13)
+        shared_c = num_null_blocks(C, REACH, BLOCK)
+        self.assertEqual(shared_c, 3)
+        self.assertTrue(attended_blocks(merged, WINDOW, BLOCK)
+                        & set(range(shared_c)))
+        # shared C + Q = 21 -> 4 also nulls block 3 (columns 12..15),
+        # attended by row 16 (window columns 13..16)
+        shared_cq = num_null_blocks(C + Q, REACH, BLOCK)
+        self.assertEqual(shared_cq, 4)
+        self.assertTrue(attended_blocks(query_run, WINDOW, BLOCK)
+                        & set(range(shared_cq)))
+        # each shared value over-nulls at least one run; the per-run value
+        # never does
+        for shared in (shared_c, shared_cq):
+            over = [run for run in g["runs"]
+                    if attended_blocks(run, WINDOW, BLOCK) & set(range(shared))]
+            self.assertTrue(over, shared)
         for run, per_run in zip(g["runs"], sliding["null_below"]):
             attended = attended_blocks(run, WINDOW, BLOCK)
             self.assertTrue(set(range(per_run)).isdisjoint(attended))
-            self.assertTrue(attended & set(range(shared)),
-                            (run, attended, shared))
-        # Glimmer scale: the shared value 194 vs the query run's 192; block 192
-        # is attended by the query run (row 5120: columns 3073..5120)
-        self.assertEqual(num_null_blocks(5120 + 45, 2047, 16), 194)
+        # Glimmer scale: shared C = 5,120 -> 192 also nulls block 0 for a
+        # single-row run at position 0 (it attends column 0); shared C + Q =
+        # 5,165 -> 194 also nulls block 192 (columns 3072..3087), attended by
+        # the query run (row 5120: columns 3073..5120)
         self.assertEqual(num_null_blocks(5120, 2047, 16), 192)
-        self.assertIn(192, attended_blocks(
-            g_runs_at_glimmer_scale()[0], 2048, 16))
+        self.assertEqual(num_null_blocks(5120 + 45, 2047, 16), 194)
+        runs = g_runs_at_glimmer_scale()
+        self.assertEqual((runs[0].pos_start, runs[0].q_len), (0, 1))
+        self.assertIn(0, attended_blocks(runs[0], 2048, 16))
+        self.assertIn(192, attended_blocks(runs[-1], 2048, 16))
 
     def test_generators_and_validation(self):
         g = stage2_group_fields((x for x in T), C, Q,
@@ -222,7 +270,7 @@ def g_runs_at_glimmer_scale():
     """The Glimmer-scale runs used by the shared-first-position check."""
     return list(stage2_group_fields(list(range(0, 2048, 2)), 5120, 45,
                                     [list(range(1000, 1323))], [16],
-                                    [2047])["runs"][-1:])
+                                    [2047])["runs"])
 
 
 class TestStandalone(unittest.TestCase):

@@ -5,19 +5,38 @@ vLLM import).
 vLLM main's vendored GPU runner keeps one block table per KV-cache group:
 ``BlockTables(block_sizes=[g.block_size for g in kv_cache_groups], ...,
 sliding_window_reach=[g.sliding_window_reach for g in kv_cache_groups], ...)``
-(model_runner.py:835-850).  A hybrid model such as Muse-Glimmer has two
-groups -- the sliding-window layers and the full-attention layers -- and
-``build_attn_metadata`` hands each group its own ``block_table`` and
-``slot_mapping`` row (attn_utils.py:545-546: ``block_table =
-block_tables[i]``, ``slot_mapping = slot_mappings[i]``).  P3e
-(``prophetkv_runner_step.py``) wrote the Stage II row-subset batch with one
-block table; this module is the same batch seen per group:
+(model_runner.py:835-850), and ``build_attn_metadata`` hands each group its
+own ``block_table`` and ``slot_mapping`` row (attn_utils.py:545-546:
+``block_table = block_tables[i]``, ``slot_mapping = slot_mappings[i]``).
+P3e (``prophetkv_runner_step.py``) wrote the Stage II row-subset batch with
+one block table; this module is the same batch seen per group.
+
+How many groups a hybrid model gets is the engine's ``kv_cache_groups``
+list, not its attention types.  For the Muse-Glimmer layout (39
+sliding-window layers + 13 full-attention layers, ``[S, S, S, F] x 13``) the
+default grouping gives FOUR groups: the layers are bucketed by type
+(``_bucket_layers``), ``group_size = min_num_layers = 13``, the sliding
+bucket splits into ``cdiv(39, 13) = 3`` groups of 13 layers (reach 2,047)
+and the full bucket is one group of 13 layers (reach 0) -- gid 0-2 sliding,
+gid 3 full (``_get_kv_cache_groups_uniform_page_size``,
+kv_cache_planning.py:392-426); all use the engine's block size (default
+path, kv_cache_planning.py:329).  With ``--disable-hybrid-kv-cache-manager``
+every layer is promoted to full attention: one group, reach 0
+(``unify_hybrid_kv_cache_specs``, kv_cache_planning.py:695-719, 938).
+LMCache's attention object groups (``prophetkv_blend_layout.
+attention_object_groups``: two for Glimmer, sliding and full) are a
+different view of the same layers; the two-group form in the tests below is
+that object view / a unit-test example, and this module is generic over any
+number of groups.
 
 * **Slot mapping per group** -- the ``_compute_slot_mappings_kernel`` rule
-  with that group's block size: ``block_indices = positions //
-  kv_block_size``, ``slot_ids = block_numbers * kv_block_size +
-  block_offsets`` (block_table.py:415-422), i.e. ``stock_slot`` of
-  ``prophetkv_runner_step`` run over the group's block-table row.
+  for a slot-mapped attention group at CP = 1, with that group's block
+  size: ``block_indices = positions // kv_block_size``, ``slot_ids =
+  block_numbers * kv_block_size + block_offsets`` (block_table.py:415-422),
+  i.e. ``stock_slot`` of ``prophetkv_runner_step`` run over the group's
+  block-table row.  (Groups without slot mapping emit ``PAD_SLOT_ID``,
+  block_table.py:426; the null-below masking is disabled at CP > 1,
+  block_table.py:75-76.)
 * **Block-table rows per run** -- ``gather_block_tables`` (block_table.py:173)
   gathers a row per batch "request" by ``idx_mapping`` -> the request state,
   so every run of the row-subset batch reads the same request's row of each
@@ -26,21 +45,24 @@ block table; this module is the same batch seen per group:
   > 0 (``SlidingWindowManager.sliding_window_reach`` = sliding_window - 1 +
   extra retained tokens, single_type_kv_cache_manager.py:1136-1139; 0 for a
   full-attention group) ``gather_block_tables`` nulls the leading block-table
-  entries wholly below the window of the request's first scheduled token:
+  entries below the window of the request's first scheduled token:
   ``num_null = max(first_pos - reach, 0) // block_size`` when ``reach > 0``,
-  else 0 (block_table.py:329-334), loading entries ``[num_null, num_blocks)``
-  and 0 for the rest (block_table.py:336-343).  The kernel reads ``first_pos
-  = num_computed_tokens[req_state_idx]`` -- one value per request state -- so
-  a row-subset batch whose runs share one request state would take one first
-  position for every run; :func:`num_null_blocks` takes the per-run first
+  else 0 (block_table.py:329-334); it stores 0 below ``num_null`` and copies
+  entries ``[num_null, num_blocks)`` (block_table.py:336-343; entries >=
+  ``num_blocks`` are not written -- only padded rows are zeroed, 311-316).
+  The kernel reads ``first_pos = num_computed_tokens[req_state_idx]`` -- one
+  value per request state -- so a row-subset batch whose runs share one
+  request state would take one first position for every run.  At the Stage
+  II trigger point that value is still C (set when the request is added,
+  model_runner.py:1409; advanced to C+Q only after sampling,
+  model_runner.py:1940-1943, 2570-2578, input_batch.py:672-678): either
+  shared value over-nulls.  :func:`num_null_blocks` takes the per-run first
   position instead, the run's ``pos_start`` (the value the batch already
   carries as ``num_computed_tokens`` in ``stage2_metadata``).
 
-The engine group order is the model's ``kv_cache_groups`` order (for the
-Muse-Glimmer layout: gid 0 sliding, gid 1 full, from
-``prophetkv_blend_layout.attention_object_groups``).  Nothing here is a new
-vLLM patch: it is the arithmetic a row-subset batch needs under several
-KV-cache groups.
+The engine group order is the model's ``kv_cache_groups`` order; nothing
+here is a new vLLM patch: it is the arithmetic a row-subset batch needs
+under several KV-cache groups.
 """
 
 from __future__ import annotations
@@ -143,7 +165,8 @@ def stage2_group_fields(
 
     * the batch-level fields every group shares: ``rows`` (= ``positions``),
       ``num_tokens``, ``num_reqs`` (the runs), ``runs``, ``query_start_loc``,
-      ``seq_lens``, ``num_scheduled_tokens``, ``logits_indices``;
+      ``seq_lens``, ``num_computed_tokens`` (one ``pos_start`` per run, the
+      ``stage2_metadata`` list), ``num_scheduled_tokens``, ``logits_indices``;
     * ``groups``: one dict per KV-cache group, in group order:
       - ``block_size``: the group's block size;
       - ``block_table_row``: ``tuple(block_table)`` -- the request's row;
@@ -192,6 +215,7 @@ def stage2_group_fields(
         "runs": runs,
         "query_start_loc": qsl,
         "seq_lens": [r.seq_len for r in runs],
+        "num_computed_tokens": [r.pos_start for r in runs],
         "num_scheduled_tokens": [r.q_len for r in runs],
         "logits_indices": [len(rows) - 1],
         "groups": groups,
