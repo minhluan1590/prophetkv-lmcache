@@ -27,7 +27,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`; full-attention and hybrid sliding-window layers via `layer_types` + `sliding_window`, per-layer window masks; Muse-Glimmer-style blocks — sandwich norms, weightless fp32 QK-norm, query pre-scale, output gate, embedding RMSNorm, per-layer `layer_rope_theta` (0 = NoPE) — on the `tests/glimmer_tiny.py` replica) |
 | `prophetkv/serve.py` | local RAG server over cached document KV: a document is read once into an LRU KV cache and questions are answered with ProphetKV (`POST /v1/documents`, `POST /v1/chat/completions`, `GET /health`; 127.0.0.1:8077); a single-machine tool, not a serving engine |
-| `tests/` | CPU tests (863): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, hybrid sliding-window models and a tiny Muse-Glimmer-style replica, LMCache selector + simulation + patch, MP blend layout facts + connector call-sequence trace, vLLM Muse-Glimmer attention/model patch anchors + Stage II row-subset runs + runner-step sketch anchors, bench tools |
+| `tests/` | CPU tests (872): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, hybrid sliding-window models and a tiny Muse-Glimmer-style replica, LMCache selector + simulation + patch, MP blend layout facts + connector call-sequence trace, vLLM Muse-Glimmer attention/model patch anchors + Stage II row-subset runs + runner-step sketch anchors + the end-to-end join, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper, hybrid layout facts + connector call-sequence trace for the LMCache MP blend path, the vLLM Muse-Glimmer attention/model patch sketch (anchors + Stage II row-subset runs), design note (no patched blender or vLLM file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `PARITY.md` (the registered ProphetKV-vs-full test), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -79,7 +79,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 863 tests, 10–200 s depending on machine load
+python -m unittest discover -s tests                        # 872 tests, 10–200 s depending on machine load
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -587,8 +587,9 @@ in a private plugin (map in `docs/FINDINGS.md` §1).
 * `prophetkv_connector_trace.py` — the connector call sequence over a fake
   MP blend server built on those facts: registration, lookup polling, the
   largest-prefix-only contract, per-block-alloc retrieve rounds with the
-  all-or-nothing defer / fail rules, Stage II row set `T_p ∪ query`
-  (`tests/test_lmcache_connector_trace.py`, 14 tests).
+  all-or-nothing defer / fail rules, the cached context length after a
+  round (`covered_context_len`), Stage II row set `T_p ∪ query`
+  (`tests/test_lmcache_connector_trace.py`, 16 tests).
 * `prophetkv_vllm_patch.py` — the attention / model patch sketch for the
   vendored vLLM Muse-Glimmer forward (`ref/vllm`, vLLM main `145e89d`): 31
   anchored source lines in 8 files (one insertion point — the Stage I
@@ -611,13 +612,19 @@ in a private plugin (map in `docs/FINDINGS.md` §1).
   `block_table[pos // bs] * bs + pos % bs`), the row-subset batch in the
   runner's field names (`stage2_step_fields`), and the sampler-row
   replacement (`stage1_logits_row`, `stage2_step_plan`,
-  `apply_replacement`; `tests/test_lmcache_runner_step.py`, 20 tests, the
+  `apply_replacement`; `tests/test_lmcache_runner_step.py`, 21 tests, the
   two anchor checks skip when `ref/` is absent).
+* `tests/test_lmcache_e2e_join.py` (P3f) — the end-to-end join on the tiny
+  Muse-Glimmer replica: connector trace → `covered_context_len` → Stage I
+  selector → `stage2_rows` → `stage2_step_plan` → sampler-row replacement,
+  the plan's masks checked against the engine's `_partial_forward` masks
+  (6 tests).
 * `DESIGN.md` — the diff sketch for `process_qkv` (drop the HKVD lines, use
   the selector at the check layer) and the one engine change it needs (a
   query-only Stage I pass through all layers), plus where the current MP path
   would take the same scorer; §11 is the vLLM Muse-Glimmer attention/model
-  patch sketch (P3d), §12 the runner-side Stage II step (P3e).
+  patch sketch (P3d), §12 the runner-side Stage II step (P3e), §13 the
+  end-to-end join on the tiny Glimmer replica (P3f).
 
 **Not done**: no patched blender file is shipped and nothing here has been run
 inside a live vLLM/LMCache process — there is no runnable vLLM + LMCache blend

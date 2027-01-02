@@ -33,9 +33,12 @@ closely enough to pin the order and the bounds:
      degrades the request itself (full recompute), never raises;
    * every match fits -> scattered (``ok``); a repeated call for the same
      destination blocks -> ``already_applied``.
-4. the retrieved rows are cached context KV ``0..C-1``; Stage I's selector
-   loop (``prophetkv_selection.py``, DESIGN §8) then picks ``T_p`` and Stage
-   II recomputes rows ``T_p ∪ query`` from layer 0 (:func:`stage2_rows`).
+4. the cached context is the prefix coverage plus the applied match ranges
+   (at the request's own positions); :func:`covered_context_len` gives the
+   context length ``C`` a retrieve round has made usable -- the run from 0
+   with no gap.  Stage I's selector loop (``prophetkv_selection.py``,
+   DESIGN §8) then picks ``T_p`` and Stage II recomputes rows
+   ``T_p ∪ query`` from layer 0 (:func:`stage2_rows`).
 
 Not in the trace: the Stage I capture / Stage II attention patch in the
 model, the GPU scatter itself, the REGISTER_KV_CACHE payloads, and the
@@ -51,6 +54,7 @@ sliding, full) that is the HMA reading behind the server's min-slot bound
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
@@ -72,6 +76,7 @@ __all__ = [
     "FakeBlendServer",
     "RequestState",
     "ConnectorTrace",
+    "covered_context_len",
     "stage2_rows",
 ]
 
@@ -545,6 +550,44 @@ class ConnectorTrace:
             st.degraded = True
         # MATCHES_BEYOND_ALLOC: nothing applied; wait for the next allocation
         return reply
+
+
+def covered_context_len(prefix_tokens: int,
+                        applied: Sequence[tuple[int, int]] = ()) -> int:
+    """The cached context length ``C`` after a retrieve round.
+
+    The context the connector can treat as cached is the loaded prefix
+    ``[0, prefix_tokens)`` plus the ranges the last ``ok`` retrieve applied
+    (``RetrieveReply.applied``: match ranges at the request's own positions).
+    Stage I's selector runs over every context column ``0..C-1``, so the
+    usable context is the run from 0: the largest ``C`` such that every
+    position in ``[0, C)`` is covered by the prefix or by an applied range.
+    A range that starts beyond the covered run does not extend it (the gap
+    ends the context); overlapping or touching ranges do.
+    """
+    if not _is_int(prefix_tokens) or prefix_tokens < 0:
+        raise ValueError(
+            f"prefix_tokens must be a non-negative integer, got {prefix_tokens!r}"
+        )
+    if isinstance(applied, (str, bytes)) or not isinstance(applied, Iterable):
+        raise ValueError("applied must be an iterable of (start, end) ranges")
+    ranges = []
+    for r in applied:
+        if not isinstance(r, (tuple, list)) or len(r) != 2:
+            raise ValueError(f"applied ranges must be (start, end) pairs, got {r!r}")
+        a, b = r
+        if not (_is_int(a) and _is_int(b)) or not (0 <= a < b):
+            raise ValueError(
+                f"applied range must have integers 0 <= start < end, got {r!r}"
+            )
+        ranges.append((a, b))
+    c = prefix_tokens
+    for a, b in sorted(ranges):
+        if a > c:
+            break
+        if b > c:
+            c = b
+    return c
 
 
 def stage2_rows(selected: Sequence[int], context_len: int, query_len: int) -> dict:

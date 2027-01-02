@@ -651,3 +651,50 @@ whether the extra forward runs inside `execute_model` or in `sample_tokens`
 before `sample`; the runner's request-state buffers per run and the
 CUDA-graph dispatch for the extra batch; the sliding-window retention;
 GPU timings.
+
+## 13. P3f (round 106): the end-to-end join on the tiny Muse-Glimmer replica
+
+`tests/test_lmcache_e2e_join.py` (6 tests) walks one request through the
+whole P3 chain on `tests/glimmer_tiny.py` — the tiny Muse-Glimmer replica
+([sliding, sliding, sliding, full], window 4, a NoPE full layer, C = 16,
+Q = 5, two 8-token chunks, 4-token blocks):
+
+1. **Connector** (`prophetkv_connector_trace.py`): `register` →
+   `get_num_new_matched_tokens` (polls `CB_UNIFIED_LOOKUP`; returns the
+   prefix 8 — the largest prompt prefix only) → `update_state_after_alloc`
+   with one block table per engine group (sliding, full) → `start_load_kv`
+   sends `CB_RETRIEVE_PRE_COMPUTED` and scatters the two non-prefix matched
+   ranges [8, 12) and [12, 16).  Prefix [0, 8) plus the applied ranges cover
+   [0, 16): `covered_context_len(prefix, applied)` — the run from 0 with no
+   gap — gives C = 16.
+2. **Stage I** (`prophetkv_selection.py` against `BlendEngine`): the
+   connector loop over the replica's 4 layers (window 4 for layers 0–2,
+   None for the NoPE full layer 3) feeds `ProphetKVSelector`; `finalize()`
+   at p = 0.3 gives T_p = [3, 13, 14, 15], the engine's own
+   `prophetkv(...)["selected"]` (the fused alpha equals the engine's).
+3. **Stage II rows** (`stage2_rows`, `stage2_step_plan`): R = T_p + the
+   query rows 16..20 = 9 rows; the request sits at batch index 1 of a
+   two-request Stage I step (`query_start_loc` [0, 2, 7]): runs [3] and
+   [13..20] (`stage2_runs`), `num_scheduled_tokens` [1, 8], `seq_lens`
+   [4, 21], `num_computed_tokens` [3, 13], `logits_indices` [8],
+   `slot_mapping` [15, 1, 2, 3, 20, 21, 22, 23, 8] on the sliding group's
+   block table under `stock_slot`.  The plan's allow sets (the
+   `chunked_prefill_keys` of each run, window 4 and None) equal the
+   engine's `_partial_forward` masks `_window_allow(row_pos, col_pos, w)`
+   for the same rows.
+4. **Replacement** (`apply_replacement`, `select_sample_hidden_states`):
+   Stage II hidden row 8 is copied over the step's row 6 (the request's
+   logits row); the step's logits indices [1, 6] then select the untouched
+   row of the other request and the Stage II row.
+5. **Degraded allocation** (a 3-block sliding table, 12 slots, straddles
+   the match set): the server scatters nothing (`matches_straddle_alloc`,
+   `scatter_ran` False), the connector degrades the request, and the
+   fallback — selected = every context row, the p = 1 plan — is one run
+   over positions 0..C+Q-1 (num_reqs 1, logits row C+Q-1).
+
+What the join checks and what it does not: it pins that the interfaces of
+the modules agree on one request (C from the trace = the engine's context
+length; T_p from the selector = the engine's; the plan's rows, runs, slots,
+logits rows and masks = the engine's partial-forward masks).  It is still a
+CPU replica with random weights: not the attention patch inside vLLM, not
+the LMCache connector, not the 30B model (§11.4, P4).

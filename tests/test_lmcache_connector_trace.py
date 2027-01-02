@@ -21,6 +21,7 @@ from integration.lmcache.prophetkv_connector_trace import (
     LookupResult,
     Match,
     RetrieveReply,
+    covered_context_len,
     stage2_rows,
 )
 
@@ -307,6 +308,30 @@ class TestStage2Rows(unittest.TestCase):
             stage2_rows([], 10, 0)
         with self.assertRaises(ValueError):
             stage2_rows([], 10, True)
+
+
+class TestCoveredContextLen(unittest.TestCase):
+    def test_contiguous_coverage(self):
+        self.assertEqual(covered_context_len(0), 0)
+        self.assertEqual(covered_context_len(8), 8)
+        self.assertEqual(covered_context_len(0, ((0, 16),)), 16)
+        # the tiny join scenario: prefix 8 + matches [8, 12) and [12, 16)
+        self.assertEqual(covered_context_len(8, ((8, 12), (12, 16))), 16)
+        # unsorted, overlapping ranges are fine
+        self.assertEqual(covered_context_len(8, ((10, 14), (8, 12))), 14)
+        # a gap ends the context: the big trace scenario keeps its prefix
+        self.assertEqual(covered_context_len(PREFIX, ((4096, 4608), (4864, 5120))),
+                         PREFIX)
+        self.assertEqual(covered_context_len(8, ((12, 16),)), 8)
+
+    def test_validation(self):
+        for bad in (-1, True, 1.0, "8", None):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                covered_context_len(bad)
+        for bad in (((5, 5),), ((6, 4),), ((-1, 3),), ((0, True),), ((1, 2, 3),),
+                    (5, 8), "ab", 7):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                covered_context_len(0, bad)
 
 
 class TestStandalone(unittest.TestCase):
