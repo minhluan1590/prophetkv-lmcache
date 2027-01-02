@@ -3,6 +3,7 @@
 
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -58,8 +59,8 @@ class TestGitState(unittest.TestCase):
         self.assertEqual((commit, dirty), (None, None))
 
     def test_real_repository(self):
-        if not (ROOT / ".git").exists():
-            self.skipTest("not a git checkout")
+        if not (ROOT / ".git").exists() or shutil.which("git") is None:
+            self.skipTest("not a git checkout or git not installed")
         commit, dirty = _git_state()
         self.assertRegex(commit or "", r"^[0-9a-f]{40}$")
         self.assertIsInstance(dirty, bool)
