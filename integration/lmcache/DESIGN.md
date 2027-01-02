@@ -698,3 +698,67 @@ length; T_p from the selector = the engine's; the plan's rows, runs, slots,
 logits rows and masks = the engine's partial-forward masks).  It is still a
 CPU replica with random weights: not the attention patch inside vLLM, not
 the LMCache connector, not the 30B model (§11.4, P4).
+
+## 14. P3g (round 107): the Stage II row-subset batch under a hybrid KV cache (one block table per group)
+
+`prophetkv_hybrid_blocks.py` (pure Python: no torch, no vLLM import; 11
+tests in `tests/test_lmcache_hybrid_blocks.py`) is the row-subset batch of
+§12–§13 seen per KV-cache group.  vLLM main's vendored `BlockTables` keeps
+one block table per KV-cache group (`block_sizes=[g.block_size for g in
+kv_cache_groups]`, `sliding_window_reach=[g.sliding_window_reach for g in
+kv_cache_groups]`, model_runner.py:835-850), and `build_attn_metadata`
+hands each group its own `block_table` and `slot_mapping` row
+(attn_utils.py:545-546).  Muse-Glimmer has two groups: gid 0 sliding
+(`sliding_window_reach` = window − 1 = 2,047, from
+`SlidingWindowManager.sliding_window_reach`, single_type_kv_cache_manager.py:
+1136-1139) and gid 1 full (reach 0).
+
+**`num_null_blocks(first_pos, reach, block_size)`** — the
+`gather_block_tables` null-below rule (block_table.py:329-334):
+`max(first_pos − reach, 0) // block_size` when `reach > 0`, else 0.
+`first_pos` is the run's first position (`pos_start`); the kernel reads
+`num_computed_tokens[req_state_idx]` — one value per request state — so a
+row-subset batch whose runs share one request state would take one first
+position for every run.  After Stage I the request state's
+`num_computed_tokens` is C+Q: on the tiny replica (reach 3, block 4)
+`num_null_blocks(21, 3, 4)` = 4 would null block 3, which the query run's
+row 16 attends (columns 13..16); the per-run value for that run (`pos_start`
+13) is 2 and nulls only blocks 0–1.  Glimmer scale: shared 194 against
+per-run 192 (block 192 = columns 3072..3087, attended from row 5120:
+columns 3073..5120).
+
+**`stage2_group_fields(selected, context_len, query_len, block_tables,
+block_sizes, sliding_window_reaches=None)`** returns the batch-level fields
+every group shares (`rows` = `positions`, `num_tokens`, `num_reqs`, `runs`,
+`query_start_loc`, `seq_lens`, `num_scheduled_tokens`, `logits_indices`) and
+`groups`: one dict per KV-cache group, in `kv_cache_groups` order:
+
+* `block_size` — the group's block size (`g.block_size`; the groups' block
+  sizes may differ);
+* `block_table_row` / `block_table_rows` — the request's row and that row
+  repeated once per run (`gather_block_tables` gathers by `idx_mapping` →
+  the request state, so each run reads the request's row);
+* `slot_mapping` — `[stock_slot(p, block_table, block_size) for p in rows]`,
+  the group's row of the `[num_groups, num_tokens]` slot-mapping buffer
+  (`_compute_slot_mappings_kernel`, block_table.py:415-422);
+* `sliding_window_reach` — the reach given for the group;
+* `null_below` — one int per run, `num_null_blocks(run.pos_start, reach,
+  block_size)`.
+
+**What the tests check** (11): a single group equals `stage2_step_fields`
+(25 random cases); the tiny Glimmer join (`T_p` = [3, 13, 14, 15]: sliding
+slots [15, 1, 2, 3, 20, 21, 22, 23, 8], full slots [39, 29, 30, 31, 44, 45,
+46, 47, 24], `null_below` [0, 2] and [0, 0]); a different block size for the
+full group (block 8: [35, 13, 14, 15, 24, 25, 26, 27, 28]); the nulled
+blocks are never attended (by the `chunked_prefill_keys` sets for each run
+and window); Glimmer scale (C = 5,120, Q = 45, 1,024 isolated selected
+rows: 1,069 rows, 1,025 runs, sliding `null_below` 0 × 1024 + [192], slots
+16000 / 21120 / 21164, query run attends blocks 192..322); the
+shared-first-position demonstration above; generators and validation;
+standalone import.
+
+**Not covered**: the request's block *count* per group (`num_blocks[g, req]`
+of `gather_block_tables`) and the entries beyond it are not modelled; the
+sliding-window retention (blocks the SlidingWindowManager already evicted
+before the Stage II batch — §11.2, `CONNECTOR_NEEDS` "sliding-window KV
+retention") is still open; nothing here runs on a GPU.
