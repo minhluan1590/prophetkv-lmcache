@@ -67,6 +67,11 @@ class TestStoredPrimary(unittest.TestCase):
         for n, s in r["settings"].items():
             self.assertAlmostEqual(s["mean"], self.pkv["settings"][n]["mean"], places=12)
             self.assertEqual(s["same_first_line"], self.pkv["settings"][n]["same_first_line"])
+            self.assertEqual(s["same_text"], self.pkv["settings"][n]["same_text"])
+            for key in ("f1_mode", "f1_ref"):
+                self.assertAlmostEqual(s[key], self.pkv["settings"][n][key], places=12)
+        self.assertEqual([self.pkv["settings"][n]["same_text"] for n in ("1.5b-raw", "1.5b-chat", "3b-raw", "3b-chat")],
+                         [629, 789, 297, 888])
         # the control rebuilds too
         naive = {n: parity.load_setting(files(s, l, "p03"), "naive", "full") for n, (s, l) in SETTINGS.items()}
         rn = parity.analyze(naive, 0.02, 0.05, n_boot=10000, seed=0, expect_n=1500, expect_p=0.3,
@@ -100,21 +105,44 @@ class TestStoredPrimary(unittest.TestCase):
             self.assertAlmostEqual(got, want, places=12)
         self.assertEqual([d["settings"][n]["same_text"] for n in ("1.5b-raw", "1.5b-chat", "3b-raw", "3b-chat")],
                          [520, 683, 198, 760])
+        self.assertEqual([d["settings"][n]["same_first_line"] for n in ("1.5b-raw", "1.5b-chat", "3b-raw", "3b-chat")],
+                         [614, 696, 765, 797])
+        for n, s in r["settings"].items():
+            self.assertAlmostEqual(s["mean"], d["settings"][n]["mean"], places=12)
+            for got, want in zip(s["ci_t"], d["settings"][n]["ci_t"]):
+                self.assertAlmostEqual(got, want, places=12)
+        for got, want in zip(r["primary"]["ci_boot"], p["ci_boot"]):
+            self.assertAlmostEqual(got, want, places=12)
         self.assertEqual(sorted({s[:7] for s in d["environment"]["git_commit"]}), ["091ce17", "9447473"])
 
     def test_timing_runs(self):
-        expect = {"parity_timing_1.5B_p03.json": (0.3, 346.4, 145.1, 160.4),
-                  "parity_timing_1.5B_p02.json": (0.2, 358.2, 111.7, 125.3),
-                  "parity_timing_3B_p03.json": (0.3, 718.0, 284.7, 310.2),
-                  "parity_timing_3B_p02.json": (0.2, 722.8, 214.0, 236.9)}
-        for name, (p, full, cb, pkv) in expect.items():
+        expect = {"parity_timing_1.5B_p03.json": (0.3, 346.4, 145.1, 160.4, 412.4),
+                  "parity_timing_1.5B_p02.json": (0.2, 358.2, 111.7, 125.3, 422.8),
+                  "parity_timing_3B_p03.json": (0.3, 718.0, 284.7, 310.2, 803.6),
+                  "parity_timing_3B_p02.json": (0.2, 722.8, 214.0, 236.9, 810.7)}
+        slows = []
+        for name, (p, full, cb, pkv, chunks) in expect.items():
             d = json.loads((R / name).read_text())
             self.assertEqual((d["n"], d["start"], d["p"], d["warmups"], d["repeats"]), (3, 0, p, 1, 20))
             s = d["summary"]
             self.assertAlmostEqual(s["full"]["mean_ms"], full, places=1)
             self.assertAlmostEqual(s["cacheblend"]["mean_ms"], cb, places=1)
             self.assertAlmostEqual(s["prophetkv"]["mean_ms"], pkv, places=1)
+            self.assertAlmostEqual(s["chunks"]["mean_ms"], chunks, places=1)
             self.assertEqual(s["prophetkv"]["n_samples"], 60)
+            # the summary means are the means of the stored raw samples (3 examples x 20)
+            for mode in ("full", "cacheblend", "prophetkv"):
+                samples = [x for ex in d["examples"] for x in ex["modes"][mode]["samples_ms"]]
+                self.assertEqual(len(samples), 60, (name, mode))
+                self.assertAlmostEqual(sum(samples) / len(samples), s[mode]["mean_ms"], places=2)
+            cs = [x for ex in d["examples"] for x in ex["chunks_samples_ms"]]
+            self.assertEqual(len(cs), 60, name)
+            self.assertAlmostEqual(sum(cs) / len(cs), s["chunks"]["mean_ms"], places=2)
+            slows.append((s["prophetkv"]["mean_ms"] / s["cacheblend"]["mean_ms"] - 1) * 100)
+        self.assertEqual(f"{round(min(slows))}–{round(max(slows))} % slower than CacheBlend",
+                         "9–12 % slower than CacheBlend")
+        text = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+        self.assertIn("9–12 % slower than CacheBlend", text)
         mem = {"parity_timing_1.5B_p03.json": (3698.2, 3477.0), "parity_timing_1.5B_p02.json": (3698.2, 3458.1),
                "parity_timing_3B_p03.json": (6947.3, 6668.5), "parity_timing_3B_p02.json": (6947.3, 6616.6)}
         for name, (full, pkv) in mem.items():
@@ -145,6 +173,46 @@ class TestStoredPrimary(unittest.TestCase):
         readme = " ".join((ROOT / "README.md").read_text().split())
         self.assertIn("at p = 0.3 ProphetKV is 0.0585 F1 below full re-reading (90 % CI −0.0681 to −0.0488; "
                       "naive reuse is 0.2373 below)", readme)
+
+    def test_findings_numbers_are_derived_from_the_json(self):
+        """The quotes must match values formatted from the stored JSON, not only a literal list."""
+        text = " ".join((ROOT / "docs" / "FINDINGS.md").read_text().split())
+
+        def m(x, nd=4):
+            return f"{x:.{nd}f}".replace("-", "−")
+
+        p = self.pkv["primary"]
+        self.assertIn(f"mean F1(prophetkv) − F1(full) = {m(p['mean'])}, 90 % CI t [{m(p['ci_t'][0])}, {m(p['ci_t'][1])}]", text)
+        for s in self.pkv["settings"].values():
+            self.assertIn(f"{m(s['mean'])} [{m(s['ci_t'][0])}, {m(s['ci_t'][1])}]", text)
+        pcts = [abs(s["mean"]) / s["f1_ref"] * 100 for s in self.pkv["settings"].values()]
+        self.assertIn(f"{min(pcts):.1f}–{max(pcts):.1f} %", text)
+        n = self.naive["primary"]
+        self.assertIn(f"{m(n['mean'])}, 90 % CI [{m(n['ci_t'][0])}, {m(n['ci_t'][1])}]", text)
+        self.assertIn(f"(prophetkv − naive)/(full − naive) = {self.pkv['control']['benefit_kept']:.3f}", text)
+        c = self.cb["primary"]
+        self.assertIn(f"{m(c['mean'])}, 90 % CI [{m(c['ci_t'][0])}, {m(c['ci_t'][1])}]", text)
+        self.assertIn(f"ProphetKV is {p['mean'] - c['mean']:.4f} above CacheBlend", text)
+        for name in ("exclude_yesno_in_question", "cross_chunk"):
+            s = self.sub["subsets"][name]["primary"]
+            self.assertIn(f"{m(s['mean'])} [{m(s['ci_t'][0])}, {m(s['ci_t'][1])}]", text)
+        d2 = json.loads((R / "parity_hotpot_p02_prophetkv.json").read_text())
+        q = d2["primary"]
+        self.assertIn(f"mean {m(q['mean'])}, 90 % CI [{m(q['ci_t'][0])}, {m(q['ci_t'][1])}]", text)
+        for size, ptag, label in (("1.5B", "p03", "0.3"), ("1.5B", "p02", "0.2"), ("3B", "p03", "0.3"), ("3B", "p02", "0.2")):
+            s = json.loads((R / f"parity_timing_{size}_{ptag}.json").read_text())["summary"]
+            row = (f"| {size}, p = {label} | {s['full']['mean_ms']:.1f} | {s['cacheblend']['mean_ms']:.1f} | "
+                   f"{s['prophetkv']['mean_ms']:.1f} | {s['full']['mean_ms'] / s['prophetkv']['mean_ms']:.2f}× faster |")
+            self.assertIn(row, text, row)
+        sm = json.loads((R / "serve_smoke_0.5b.json").read_text())
+        a = sm["answers"]["prophetkv"]
+        self.assertEqual([x["tokens"] for x in sm["documents_added"]], [68, 52])
+        self.assertEqual(sm["health_after"]["documents"], 2)
+        self.assertEqual(sm["health_after"]["cached_tokens"], 120)
+        self.assertIn(a["choices"][0]["message"]["content"], text)
+        self.assertIn(f"{a['prophetkv']['recomputed_context_tokens']} of {a['prophetkv']['context_tokens']} "
+                      "context tokens recomputed", text)
+        self.assertIn("reported 2 documents and 120 cached tokens", text)
 
 
 if __name__ == "__main__":
