@@ -263,7 +263,10 @@ above; FINDINGS §6.2 records why a connector alone cannot express Stage II.
 groups and the rules that bound a blend request, following `ref/lmcache`
 (`kv_layer_groups.py`, `modules/lookup.py:208-209, 217-231`,
 `blend/lookup.py:222-232` and `569-579`, `blend/retrieve.py:996-999` and
-`1002-1009`; 10 tests in `tests/test_lmcache_blend_layout.py`):
+`1002-1009`; 14 tests in `tests/test_lmcache_blend_layout.py`).  It also
+computes the engine's `kv_cache_groups` under vLLM main's default grouping
+(`engine_kv_cache_groups`: four groups for Muse-Glimmer — three sliding,
+one full; §14):
 
 * **Groups.** Muse-Glimmer-1.5-30B ([sliding, sliding, sliding, full] x 13,
   window 2048): two attention object groups in object-group order — gid 0
@@ -299,7 +302,7 @@ group registration — GPU / live-engine questions (P4).
 ## 10. P3c (round 80): the connector call sequence over a fake MP blend server
 
 `prophetkv_connector_trace.py` (pure Python: no torch, no vLLM / LMCache
-import; 16 tests in `tests/test_lmcache_connector_trace.py`) writes down, as
+import; 17 tests in `tests/test_lmcache_connector_trace.py`) writes down, as
 executable code, what a vLLM connector sends to the LMCache MP blend server
 and in what order, on top of the layout facts of §9 (`FakeBlendServer` +
 `ConnectorTrace`, named after the vLLM v1 hooks they stand for):
@@ -308,8 +311,10 @@ and in what order, on top of the layout facts of §9 (`FakeBlendServer` +
    (a rope registration for an unregistered instance is refused,
    `registration.py:104-107`; idempotent, `registration.py:72`;
    `group_to_cache` must cover every engine group, `registration.py:118-123`).
-   In this trace's two-group view of Glimmer (one sliding table, one full
-   table; see the group note below): `group_to_cache=[0, -1]` — the sliding
+   Glimmer's four engine groups (`engine_kv_cache_groups(GLIMMER, 2048)`,
+   `ENGINE_GROUPS` in the tests): `group_to_cache=[0, 0, 0, -1]` — the three
+   sliding groups use the one cache, the full-attention group is NoPE
+   (`layer_rope_theta` 0). — the sliding
    group uses the one cache, the full-attention group is NoPE
    (`layer_rope_theta` 0).
 2. **`get_num_new_matched_tokens`** — `CB_UNIFIED_LOOKUP` is polled until it
@@ -339,16 +344,19 @@ and in what order, on top of the layout facts of §9 (`FakeBlendServer` +
    cached KV; `prophetkv/hf_engine.py::_partial_forward`): |T_p| = 1,024 at
    p = 0.2, C = 5,120 gives 1,069 recomputed rows.
 
-**Group note.** The trace treats each attention object group of
-`attention_object_groups` (§9) as one engine group — two for Glimmer
-(sliding, full).  That is a simplification: in vLLM main's default grouping
-the engine's `kv_cache_groups` for Muse-Glimmer are four — three sliding
-groups of 13 layers (reach 2,047) and one full group of 13 layers (reach 0;
-`_get_kv_cache_groups_uniform_page_size`, kv_cache_planning.py:392-426) —
-and LMCache's `engine_group_idx` is that vLLM index (kv_cache_groups.py:673)
-while its object groups stay two (by window in chunks).  The trace's two
-tables stand for the two attention kinds; a real connector passes one table
-per vLLM `kv_cache_groups` entry (§14).
+**Engine groups.** `FakeBlendServer(..., engine_groups=ENGINE_GROUPS)` takes
+the engine's `kv_cache_groups` from `engine_kv_cache_groups` (§9): four for
+Glimmer — three sliding groups of 13 layers (reach 2,047) and one full group
+of 13 layers (reach 0; `_get_kv_cache_groups_uniform_page_size`,
+kv_cache_planning.py:392-426).  The trace passes one block table per engine
+group to `CB_RETRIEVE_PRE_COMPUTED` (`gpu_block_ids` indexed by the engine
+group; LMCache's `engine_group_idx` is that vLLM index, kv_cache_groups.py:673)
+and the scatter's slot bound is the smallest of the four tables.  The
+attention object groups of `attention_object_groups` (§9: two for Glimmer —
+sliding, full — by window in chunks) stay the input of the window rules
+(`segmented_prefix_allowed`).  Without `engine_groups` the object groups
+stand in for the engine groups — the earlier two-group simplification, kept
+for small examples.
 
 Not in the trace (still ahead): the Stage I capture / Stage II attention
 patch in the model (sketched in §11), the GPU scatter, the KV-cache
@@ -677,8 +685,8 @@ sliding, sliding, full], window 4, a NoPE full layer, C = 16, Q = 5, two
 1. **Connector** (`prophetkv_connector_trace.py`): `register` →
    `get_num_new_matched_tokens` (polls `CB_UNIFIED_LOOKUP`; returns the
    prefix 8 — the largest prompt prefix only) → `update_state_after_alloc`
-   with one block table per engine group (sliding, full — the trace's
-   two-group view, §10) → `start_load_kv`
+   with one block table per engine group (the tiny replica's four engine
+   groups: three sliding, one full — §10) → `start_load_kv`
    sends `CB_RETRIEVE_PRE_COMPUTED` and scatters the two non-prefix matched
    ranges [8, 12) and [12, 16).  Prefix [0, 8) plus the applied ranges cover
    [0, 16): `covered_context_len(prefix, applied)` — the run from 0 with no
@@ -747,10 +755,13 @@ every layer is promoted to full attention: one group, reach 0
 (`unify_hybrid_kv_cache_specs`, kv_cache_planning.py:695-719, 938).
 LMCache's attention object groups (`prophetkv_blend_layout.
 attention_object_groups`: two for Glimmer — sliding, full) are a different
-view; the two-group form in the tests below is that object view / a
-unit-test example, and `stage2_group_fields` is generic over any number of
-groups (the 4-group engine case is the same call with four tables and
-reaches `[2047, 2047, 2047, 0]`).
+view.  `prophetkv_blend_layout.engine_kv_cache_groups` computes the engine
+list (four groups for Glimmer, reaches `[2047, 2047, 2047, 0]`, block size
+16; its 4 new tests in `tests/test_lmcache_blend_layout.py`); the connector
+trace now passes four tables (`ENGINE_GROUPS`, §10); `stage2_group_fields`
+is generic over any number of groups — the two-group form in the tests
+below is the object view / a unit-test example, and the 4-group engine case
+is the same call with four tables and reaches `[2047, 2047, 2047, 0]`.
 
 **`num_null_blocks(first_pos, reach, block_size)`** — the
 `gather_block_tables` null-below rule (block_table.py:329-334):

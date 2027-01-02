@@ -45,17 +45,17 @@ model, the GPU scatter itself, the REGISTER_KV_CACHE payloads, and the
 prefix-leg load (prefix coverage is loaded by the prefix path, not by
 ``CB_RETRIEVE_PRE_COMPUTED``).
 
-Engine groups (a simplification): the trace treats every attention object
-group of ``attention_object_groups`` as one engine group (its ``gid`` is the
-``engine_group_idx`` of its block table) -- two for Muse-Glimmer (sliding,
-full), the HMA reading behind the server's min-slot bound
-(``retrieve.py:993-995``: "under HMA the sliding group has fewer blocks").
-In vLLM main's default grouping the engine's ``kv_cache_groups`` for
-Muse-Glimmer are four -- three sliding groups of 13 layers (reach 2,047)
-and one full group of 13 layers (reach 0; kv_cache_planning.py:392-426) --
-and LMCache's ``engine_group_idx`` is that vLLM index
-(kv_cache_groups.py:673) while its object groups stay two; a real connector
-passes one block table per ``kv_cache_groups`` entry (DESIGN §10, §14).
+Engine groups: the trace takes the engine's ``kv_cache_groups`` from
+``prophetkv_blend_layout.engine_kv_cache_groups`` (vLLM main's default
+grouping: four for Muse-Glimmer -- three sliding groups of 13 layers, reach
+2,047, and one full group of 13 layers, reach 0; kv_cache_planning.py:392-426)
+-- ``FakeBlendServer(..., engine_groups=ENGINE_GROUPS)`` -- and passes one
+block table per engine group (``gpu_block_ids`` indexed by the engine group;
+LMCache's ``engine_group_idx`` is that vLLM index, kv_cache_groups.py:673).
+The attention object groups of ``attention_object_groups`` (two for Glimmer:
+sliding, full) stay the input of the window rules (``segmented_prefix_allowed``).
+Without ``engine_groups`` the object groups stand in for the engine groups
+(the earlier two-group simplification, kept for small examples).
 """
 
 from __future__ import annotations
@@ -101,7 +101,8 @@ def _is_int(x) -> bool:
 
 def _table_list(block_ids, num_groups: int) -> tuple:
     """Validate ``gpu_block_ids``: one list of block ids per engine group
-    (extra tables after the model's engine groups are kept but not staged)."""
+    (the engine's ``kv_cache_groups``: ``num_groups`` = the engine groups; extra
+    tables after the model's engine groups are kept but not staged)."""
     if not isinstance(block_ids, (list, tuple)) or len(block_ids) < num_groups:
         raise ValueError(
             f"CB retrieve: kernel group {num_groups - 1} maps to engine group "
@@ -228,17 +229,43 @@ class FakeBlendServer:
       (``retrieve.py:638-640``) and scatters all-or-nothing against the
       smallest block table (``retrieve.py:747-777, 996-1009``).
 
+    ``groups`` are the attention object groups (the window rules);
+    ``engine_groups`` are the engine's ``kv_cache_groups`` (one block table
+    and one ``group_to_cache`` entry each; default: the object groups).
     Every RPC call is appended to ``calls`` as ``(name, payload)``.
     """
 
     def __init__(self, groups, chunk_tokens: int, tokens_per_block: int = 16,
-                 polls_before_result: int = 1):
+                 polls_before_result: int = 1, engine_groups=None):
         if not isinstance(groups, (list, tuple)) or not groups:
             raise ValueError("groups must be a non-empty list from attention_object_groups")
         for i, g in enumerate(groups):
             if not isinstance(g, dict) or g.get("gid") != i or "num_chunks_in_sw" not in g:
                 raise ValueError(
                     f"groups[{i}] is not an attention object group with gid {i}"
+                )
+        if engine_groups is None:
+            # the earlier simplification: the attention object groups stand
+            # in for the engine groups (one block table each)
+            engine_groups = groups
+        if not isinstance(engine_groups, (list, tuple)) or not engine_groups:
+            raise ValueError(
+                "engine_groups must be a non-empty list (engine_kv_cache_groups)"
+            )
+        for i, g in enumerate(engine_groups):
+            if not isinstance(g, dict) or g.get("gid") != i:
+                raise ValueError(
+                    f"engine_groups[{i}] is not an engine group dict with gid {i}"
+                )
+            if "num_chunks_in_sw" not in g and (
+                g.get("kind") not in ("sliding", "full")
+                or not _is_int(g.get("sliding_window_reach"))
+                or g["sliding_window_reach"] < 0
+            ):
+                raise ValueError(
+                    f"engine_groups[{i}] needs kind 'sliding' or 'full' and a "
+                    "non-negative integer sliding_window_reach "
+                    "(see engine_kv_cache_groups)"
                 )
         if not _is_int(chunk_tokens) or chunk_tokens <= 0:
             raise ValueError(f"chunk_tokens must be a positive integer, got {chunk_tokens!r}")
@@ -252,6 +279,8 @@ class FakeBlendServer:
             )
         self.groups = [dict(g) for g in groups]
         self.num_groups = len(self.groups)
+        self.engine_groups = [dict(g) for g in engine_groups]
+        self.num_engine_groups = len(self.engine_groups)
         self.chunk_tokens = chunk_tokens
         self.tokens_per_block = tokens_per_block
         self.polls_before_result = polls_before_result
@@ -304,7 +333,7 @@ class FakeBlendServer:
                     f"group_to_cache {group_to_cache} contains indices outside "
                     f"[-1, {len(cos_sin_caches_ipc)}) for the sent cache(s)."
                 )
-            max_eg_idx = self.num_groups - 1
+            max_eg_idx = self.num_engine_groups - 1
             if len(group_to_cache) <= max_eg_idx:
                 raise ValueError(
                     f"group_to_cache covers {len(group_to_cache)} engine group(s) "
@@ -352,7 +381,7 @@ class FakeBlendServer:
                 f"Instance {instance_id} has no CB rope state; "
                 "send CB_REGISTER_ROPE before CB_RETRIEVE_PRE_COMPUTED."
             )
-        tables = _table_list(block_ids, self.num_groups)
+        tables = _table_list(block_ids, self.num_engine_groups)
         matches = list(matches)
         if not all(isinstance(m, Match) for m in matches):
             raise ValueError("matches must contain Match values")
@@ -371,7 +400,7 @@ class FakeBlendServer:
         if not matches:
             return RetrieveReply(b"", True, EMPTY)
         tpb = self.tokens_per_block
-        staged = tables[:self.num_groups]
+        staged = tables[:self.num_engine_groups]
 
         def dest(r: Match) -> tuple:
             # the destination blocks this range writes into, over the staged
@@ -518,7 +547,7 @@ class ConnectorTrace:
             raise ValueError(
                 f"num_external_tokens must be a non-negative integer, got {num_external_tokens!r}"
             )
-        st.block_ids = _table_list(block_ids, self.server.num_groups)
+        st.block_ids = _table_list(block_ids, self.server.num_engine_groups)
 
     def start_load_kv(self, request_id: str) -> Optional[RetrieveReply]:
         """Worker-side load step for one block-alloc round.

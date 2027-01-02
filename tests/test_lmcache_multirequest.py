@@ -19,7 +19,10 @@ import unittest
 
 import torch
 
-from integration.lmcache.prophetkv_blend_layout import attention_object_groups
+from integration.lmcache.prophetkv_blend_layout import (
+    attention_object_groups,
+    engine_kv_cache_groups,
+)
 from integration.lmcache.prophetkv_connector_trace import (
     MATCHES_BEYOND_ALLOC,
     OK,
@@ -38,10 +41,13 @@ from integration.lmcache.prophetkv_selection import ProphetKVSelector
 from prophetkv.hf_engine import BlendEngine
 from tests.test_engine_glimmer import C, Q, make_glimmer
 from tests.test_lmcache_connector_trace import (
+    ENGINE_GROUPS,
+    GROUP_TO_CACHE,
     GROUPS,
     MATCHES as BIG_MATCHES,
     PREFIX as BIG_PREFIX,
     PROMPT as BIG_PROMPT,
+    four,
     ids,
 )
 
@@ -53,6 +59,7 @@ MATCHES = (Match(8, 12, 0, 4), Match(12, 16, 4, 8))   # r1: two shifted ranges
 R2_MATCHES = (Match(8, 16, 0, 8),)          # r2: one shifted range
 SLIDING_TABLE = [3, 1, 4, 0, 5, 2]         # 6 blocks x 4 = 24 slots >= C + Q
 FULL_TABLE = [9, 8, 10, 7, 11, 6]
+TABLES = [SLIDING_TABLE, SLIDING_TABLE, SLIDING_TABLE, FULL_TABLE]   # the 4 engine groups
 Q2 = 3                                     # the second request's query length
 
 
@@ -60,10 +67,11 @@ class TestInterleavedConnectorTrace(unittest.TestCase):
     def test_two_requests_interleave(self):
         """One fake server, two requests: their lookups, allocations and
         retrieves interleave; state stays per request."""
-        server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=0)
+        server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=0,
+                                 engine_groups=ENGINE_GROUPS)
         server.seed_request("r1", BIG_PREFIX, BIG_MATCHES)
         server.seed_request("r2", 0, [Match(256, 512)])
-        conn = ConnectorTrace(server, instance_id=0, group_to_cache=[0, -1])
+        conn = ConnectorTrace(server, instance_id=0, group_to_cache=GROUP_TO_CACHE)
         conn.register()
         # the scheduler sees r1's prefix; r2's non-prefix match is invisible
         self.assertEqual(conn.get_num_new_matched_tokens("r1", BIG_PROMPT),
@@ -71,15 +79,15 @@ class TestInterleavedConnectorTrace(unittest.TestCase):
         self.assertEqual(conn.get_num_new_matched_tokens("r2", BIG_PROMPT), (0, False))
         self.assertEqual(conn.requests["r2"].external_tokens, 0)
         # r1's first allocation is too small for its matches -> deferred
-        conn.update_state_after_alloc("r1", [ids(0, 60), ids(1000, 100)], BIG_PREFIX)
+        conn.update_state_after_alloc("r1", four(ids(0, 60), ids(1000, 100)), BIG_PREFIX)
         self.assertEqual(conn.start_load_kv("r1").reason, MATCHES_BEYOND_ALLOC)
         # r2's 40-block tables (640 tokens) cover its match: scattered now,
         # while r1 is still waiting for blocks
-        conn.update_state_after_alloc("r2", [ids(5000, 40), ids(6000, 40)], 0)
+        conn.update_state_after_alloc("r2", four(ids(5000, 40), ids(6000, 40)), 0)
         reply2 = conn.start_load_kv("r2")
         self.assertEqual((reply2.reason, reply2.applied), (OK, ((256, 512),)))
         # r1 gets a larger allocation and scatters its own two matches
-        conn.update_state_after_alloc("r1", [ids(0, 320), ids(1000, 330)], BIG_PREFIX)
+        conn.update_state_after_alloc("r1", four(ids(0, 320), ids(1000, 330)), BIG_PREFIX)
         reply1 = conn.start_load_kv("r1")
         self.assertEqual((reply1.reason, reply1.applied),
                          (OK, ((4096, 4608), (4864, 5120))))
@@ -120,11 +128,14 @@ class TestInterleavedConnectorTrace(unittest.TestCase):
 def _trace(engine):
     groups = attention_object_groups(engine.config.layer_types,
                                      engine.config.sliding_window, CHUNK)
-    server = FakeBlendServer(groups, CHUNK, tokens_per_block=BLOCK, polls_before_result=0)
+    engine_groups = engine_kv_cache_groups(engine.config.layer_types,
+                                           engine.config.sliding_window, BLOCK)
+    server = FakeBlendServer(groups, CHUNK, tokens_per_block=BLOCK, polls_before_result=0,
+                             engine_groups=engine_groups)
     server.seed_request("r1", PREFIX, MATCHES)
     server.seed_request("r2", PREFIX, R2_MATCHES)
     conn = ConnectorTrace(server, instance_id=0, head_size=engine.head_dim,
-                          group_to_cache=[0, -1])
+                          group_to_cache=[0, 0, 0, -1])
     return server, conn
 
 
@@ -193,12 +204,18 @@ class TestTwoRequestsInOneStep(unittest.TestCase):
         groups = attention_object_groups(self.model.config.layer_types,
                                          self.model.config.sliding_window, CHUNK)
         self.assertEqual([g["gid"] for g in groups], [0, 1])
+        # the engine's kv_cache_groups: the tiny [S, S, S, F] layout under
+        # vLLM's default grouping is four groups (3 sliding, reach 3; 1 full)
+        eg = engine_kv_cache_groups(self.model.config.layer_types,
+                                    self.model.config.sliding_window, BLOCK)
+        self.assertEqual([(g["kind"], g["sliding_window_reach"]) for g in eg],
+                         [("sliding", 3), ("sliding", 3), ("sliding", 3), ("full", 0)])
         server, conn = _trace(self.engine)
         conn.register()
         self.assertEqual(conn.get_num_new_matched_tokens("r1", C + Q), (PREFIX, True))
         self.assertEqual(conn.get_num_new_matched_tokens("r2", C + Q2), (PREFIX, True))
-        conn.update_state_after_alloc("r1", [SLIDING_TABLE, FULL_TABLE], PREFIX)
-        conn.update_state_after_alloc("r2", [SLIDING_TABLE, FULL_TABLE], PREFIX)
+        conn.update_state_after_alloc("r1", TABLES, PREFIX)
+        conn.update_state_after_alloc("r2", TABLES, PREFIX)
         self.assertEqual(conn.start_load_kv("r1").applied, ((8, 12), (12, 16)))
         self.assertEqual(conn.start_load_kv("r2").applied, ((8, 16),))
         for rid in ("r1", "r2"):

@@ -55,6 +55,7 @@ __all__ = [
     "FULL_ATTENTION_WINDOW_CHUNKS",
     "window_chunks",
     "attention_object_groups",
+    "engine_kv_cache_groups",
     "prefix_lock_windows",
     "blend_prefetch_windows",
     "segmented_prefix_allowed",
@@ -138,6 +139,79 @@ def attention_object_groups(
         }
         for gid, (sw_chunks, layer_ids) in enumerate(ordered)
     ]
+
+
+def engine_kv_cache_groups(
+    layer_types: Sequence[str],
+    sliding_window: Optional[int],
+    block_size: int = 16,
+) -> list[dict]:
+    """The engine's ``kv_cache_groups`` for a hybrid model under vLLM main's
+    default grouping (``_get_kv_cache_groups_uniform_page_size``,
+    kv_cache_planning.py:369-431; ``get_kv_cache_groups`` at 938 promotes
+    every layer to full attention first with
+    ``--disable-hybrid-kv-cache-manager``, one group, reach 0).
+
+    The layers are bucketed by attention type in layer order
+    (``_bucket_layers``: one bucket per kind present, so the bucket order is
+    the order of each kind's first layer).  ``group_size`` is the smallest
+    bucket size, or the largest when the largest is less than 1.5x the
+    smallest (kv_cache_planning.py:392-396); every bucket is split into
+    ``cdiv(len(bucket), group_size)`` groups, group ``i`` taking
+    ``layers[i::num_groups]`` (413-426).
+
+    Returns one dict per group, in ``kv_cache_groups`` order: ``gid`` (its
+    index), ``kind`` (``"sliding"`` or ``"full"``),
+    ``sliding_window_reach`` (``sliding_window - 1`` for a sliding group --
+    ``SlidingWindowManager.sliding_window_reach`` with no extra retained
+    tokens -- and 0 for a full group), ``block_size`` (the engine's block
+    size, the same for every group: kv_cache_planning.py:329), ``layer_ids``
+    (tuple, ascending) and ``num_layers``.
+
+    Muse-Glimmer (39 sliding + 13 full) gives four groups: gid 0-2 sliding
+    (13 layers each, reach 2,047) and gid 3 full (13 layers, reach 0).
+    """
+    if (not isinstance(layer_types, (list, tuple)) or not layer_types
+            or not all(isinstance(t, str) for t in layer_types)):
+        raise ValueError(
+            f"layer_types must be a non-empty list of strings, got {layer_types!r}"
+        )
+    if not _is_int(block_size) or block_size <= 0:
+        raise ValueError(f"block_size must be a positive integer, got {block_size!r}")
+    buckets: dict[str, list[int]] = {}
+    for i, t in enumerate(layer_types):
+        if t == "full_attention":
+            kind = "full"
+        elif t == "sliding_attention":
+            if not _is_int(sliding_window) or sliding_window <= 0:
+                raise ValueError(
+                    f"layer {i} is sliding_attention but sliding_window is "
+                    f"{sliding_window!r}; a positive integer window is required"
+                )
+            kind = "sliding"
+        else:
+            raise ValueError(
+                "engine_kv_cache_groups supports full_attention and "
+                f"sliding_attention layers only; layer_types[{i}] is {t!r}"
+            )
+        buckets.setdefault(kind, []).append(i)
+    sizes = [len(v) for v in buckets.values()]
+    min_n, max_n = min(sizes), max(sizes)
+    group_size = max_n if max_n < min_n * 1.5 else min_n
+    out = []
+    for kind, layers in buckets.items():
+        num_groups = -(-len(layers) // group_size)   # cdiv
+        for i in range(num_groups):
+            ids = tuple(layers[i::num_groups])
+            out.append({
+                "gid": len(out),
+                "kind": kind,
+                "sliding_window_reach": sliding_window - 1 if kind == "sliding" else 0,
+                "block_size": block_size,
+                "layer_ids": ids,
+                "num_layers": len(ids),
+            })
+    return out
 
 
 def prefix_lock_windows(

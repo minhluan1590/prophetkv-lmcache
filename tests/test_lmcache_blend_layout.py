@@ -8,6 +8,7 @@ from integration.lmcache.prophetkv_blend_layout import (
     attention_object_groups,
     blend_prefetch_windows,
     check_scatter_fits,
+    engine_kv_cache_groups,
     min_scatter_slots,
     prefix_lock_windows,
     segmented_prefix_allowed,
@@ -181,6 +182,78 @@ class TestBlendRules(unittest.TestCase):
             with self.subTest(bad=bad):
                 with self.assertRaises(ValueError):
                     min_scatter_slots(bad)
+
+
+class TestEngineKvCacheGroups(unittest.TestCase):
+    def test_glimmer_four_groups(self):
+        g = engine_kv_cache_groups(GLIMMER, 2048)
+        self.assertEqual(len(g), 4)
+        for i in range(3):
+            self.assertEqual(g[i], {
+                "gid": i, "kind": "sliding", "sliding_window_reach": 2047,
+                "block_size": 16, "layer_ids": tuple(SLIDING_LAYERS[i::3]),
+                "num_layers": 13,
+            })
+        self.assertEqual(g[3], {
+            "gid": 3, "kind": "full", "sliding_window_reach": 0,
+            "block_size": 16, "layer_ids": tuple(FULL_LAYERS), "num_layers": 13,
+        })
+        # every layer in exactly one group
+        covered = sorted(x for grp in g for x in grp["layer_ids"])
+        self.assertEqual(covered, list(range(52)))
+        # the block size is the engine's, the same for every group
+        self.assertEqual([x["block_size"] for x in engine_kv_cache_groups(GLIMMER, 2048, 32)],
+                         [32, 32, 32, 32])
+
+    def test_tiny_replica_four_groups(self):
+        # [S, S, S, F] window 4: the sliding bucket (3 layers) splits at
+        # group_size = min_num_layers = 1 into three one-layer groups
+        tiny = ["sliding_attention"] * 3 + ["full_attention"]
+        g = engine_kv_cache_groups(tiny, 4, block_size=4)
+        self.assertEqual([(x["kind"], x["layer_ids"], x["sliding_window_reach"],
+                           x["block_size"]) for x in g],
+                         [("sliding", (0,), 3, 4), ("sliding", (1,), 3, 4),
+                          ("sliding", (2,), 3, 4), ("full", (3,), 0, 4)])
+
+    def test_group_size_heuristics(self):
+        # 46 sliding + 16 full (a 3:1 pattern with a remainder): the sliding
+        # bucket splits into 3 groups of 16, 15, 15; the full bucket stays one
+        pattern = ["full_attention" if i % 4 == 1 else "sliding_attention"
+                   for i in range(62)]
+        g = engine_kv_cache_groups(pattern, 128)
+        self.assertEqual([x["kind"] for x in g], ["sliding", "sliding", "sliding", "full"])
+        self.assertEqual([x["num_layers"] for x in g], [16, 15, 15, 16])
+        self.assertEqual([x["gid"] for x in g], [0, 1, 2, 3])
+        # 12 sliding + 13 full: the largest is under 1.5x the smallest, so
+        # group_size is the largest and both buckets are one group
+        mix = ["sliding_attention"] * 12 + ["full_attention"] * 13
+        g = engine_kv_cache_groups(mix, 64)
+        self.assertEqual([(x["kind"], x["num_layers"]) for x in g],
+                         [("sliding", 12), ("full", 13)])
+        # one kind only: a single group
+        self.assertEqual([(x["kind"], x["num_layers"], x["sliding_window_reach"])
+                          for x in engine_kv_cache_groups(["full_attention"] * 5, None)],
+                         [("full", 5, 0)])
+        self.assertEqual([(x["kind"], x["num_layers"], x["sliding_window_reach"])
+                          for x in engine_kv_cache_groups(["sliding_attention"] * 4, 8)],
+                         [("sliding", 4, 7)])
+        # bucket order is the order of each kind's first layer
+        g = engine_kv_cache_groups(["full_attention", "sliding_attention"], 8)
+        self.assertEqual([(x["gid"], x["kind"], x["layer_ids"]) for x in g],
+                         [(0, "full", (0,)), (1, "sliding", (1,))])
+
+    def test_validation(self):
+        with self.assertRaisesRegex(ValueError, "non-empty list of strings"):
+            engine_kv_cache_groups([], 2048)
+        with self.assertRaisesRegex(ValueError, "positive integer window is required"):
+            engine_kv_cache_groups(GLIMMER, None)
+        with self.assertRaisesRegex(ValueError, "positive integer window is required"):
+            engine_kv_cache_groups(GLIMMER, 0)
+        with self.assertRaisesRegex(ValueError, "full_attention and sliding_attention"):
+            engine_kv_cache_groups(["sliding_attention", "window_attention"], 4)
+        for bad in (0, -4, True, 1.5, "16"):
+            with self.assertRaisesRegex(ValueError, "block_size must be a positive integer"):
+                engine_kv_cache_groups(GLIMMER, 2048, bad)
 
 
 if __name__ == "__main__":

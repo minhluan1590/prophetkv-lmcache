@@ -27,7 +27,7 @@ pass, then one global top-`p` set for every layer.
 | `prophetkv/rope.py` | RoPE helpers: un-rotate / re-rotate a cached chunk key to new positions |
 | `prophetkv/hf_engine.py` | HuggingFace-transformers reference engine with four procedures: `full`, `naive`, `cacheblend`, `prophetkv` (Llama/Qwen2-style blocks, plus optional Qwen3-style `q_norm`/`k_norm`; full-attention and hybrid sliding-window layers via `layer_types` + `sliding_window`, per-layer window masks; Muse-Glimmer-style blocks — sandwich norms, weightless fp32 QK-norm, query pre-scale, output gate, embedding RMSNorm, per-layer `layer_rope_theta` (0 = NoPE) — on the `tests/glimmer_tiny.py` replica) |
 | `prophetkv/serve.py` | local RAG server over cached document KV: a document is read once into an LRU KV cache and questions are answered with ProphetKV (`POST /v1/documents`, `POST /v1/chat/completions`, `GET /health`; 127.0.0.1:8077); a single-machine tool, not a serving engine |
-| `tests/` | CPU tests (887): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, hybrid sliding-window models and a tiny Muse-Glimmer-style replica, LMCache selector + simulation + patch, MP blend layout facts + connector call-sequence trace, vLLM Muse-Glimmer attention/model patch anchors + Stage II row-subset runs + runner-step sketch anchors + the end-to-end join, bench tools |
+| `tests/` | CPU tests (892): tensor math, RoPE, float64 parity, invariants on tiny Qwen2/Qwen3 models, hybrid sliding-window models and a tiny Muse-Glimmer-style replica, LMCache selector + simulation + patch, MP blend layout facts + connector call-sequence trace, vLLM Muse-Glimmer attention/model patch anchors + Stage II row-subset runs + runner-step sketch anchors + the end-to-end join, bench tools |
 | `bench/` | evaluation script and stored results |
 | `integration/lmcache/` | ProphetKV replacement for the HKVD selection block of the legacy LMCache in-process blender (`LMCBlender.process_qkv`): tested selection helper, hybrid layout facts + connector call-sequence trace for the LMCache MP blend path, the vLLM Muse-Glimmer attention/model patch sketch (anchors + Stage II row-subset runs), design note (no patched blender or vLLM file is shipped) |
 | `docs/` | `METHOD.md` (algorithm ↔ code), `DECISIONS.md` (every convention the paper leaves open), `FINDINGS.md` (what LMCache/vLLM look like today), `PARITY.md` (the registered ProphetKV-vs-full test), `CONTRIBUTING.md` (adding a model family / dataset) |
@@ -79,7 +79,7 @@ The tests that make the engine trustworthy:
 ```bash
 git clone https://github.com/minhluan1590/prophetkv-lmcache && cd prophetkv-lmcache
 python -m pip install "torch" "transformers>=4.57,<5"      # CPU is enough
-python -m unittest discover -s tests                        # 887 tests, 10–200 s depending on machine load
+python -m unittest discover -s tests                        # 892 tests, 10–200 s depending on machine load
 ```
 
 1. **Get a dataset.** `musique_s.json` from the CacheBlend reference repo
@@ -581,15 +581,19 @@ in a private plugin (map in `docs/FINDINGS.md` §1).
   `tests/test_lmcache_selection.py` (21 tests, incl. the hybrid Glimmer and
   Qwen2 loops against the engine).
 * `prophetkv_blend_layout.py` — hybrid layout facts for LMCache's MP blend
-  path: attention object groups, prefix lock windows clamped to the key's
-  chunk range, blend prefetch windows, segmented-prefix gate, scatter bound
-  (`tests/test_lmcache_blend_layout.py`, 10 tests).
+  path: attention object groups, the engine's `kv_cache_groups` under vLLM's
+  default grouping (`engine_kv_cache_groups`: four for Muse-Glimmer — three
+  sliding groups of 13 layers, reach 2,047, and one full group, reach 0),
+  prefix lock windows clamped to the key's chunk range, blend prefetch
+  windows, segmented-prefix gate, scatter bound
+  (`tests/test_lmcache_blend_layout.py`, 14 tests).
 * `prophetkv_connector_trace.py` — the connector call sequence over a fake
   MP blend server built on those facts: registration, lookup polling, the
-  largest-prefix-only contract, per-block-alloc retrieve rounds with the
-  all-or-nothing defer / fail rules, the cached context length after a
-  round (`covered_context_len`), Stage II row set `T_p ∪ query`
-  (`tests/test_lmcache_connector_trace.py`, 16 tests).
+  largest-prefix-only contract, per-block-alloc retrieve rounds with one
+  block table per engine group (four for Glimmer) and the all-or-nothing
+  defer / fail rules, the cached context length after a round
+  (`covered_context_len`), Stage II row set `T_p ∪ query`
+  (`tests/test_lmcache_connector_trace.py`, 17 tests).
 * `prophetkv_vllm_patch.py` — the attention / model patch sketch for the
   vendored vLLM Muse-Glimmer forward (`ref/vllm`, vLLM main `145e89d`): 31
   anchored source lines in 8 files (one insertion point — the Stage I

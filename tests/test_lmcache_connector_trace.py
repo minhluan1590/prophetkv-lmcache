@@ -8,6 +8,7 @@ import unittest
 
 from integration.lmcache.prophetkv_blend_layout import (
     attention_object_groups,
+    engine_kv_cache_groups,
     min_scatter_slots,
 )
 from integration.lmcache.prophetkv_connector_trace import (
@@ -27,6 +28,10 @@ from integration.lmcache.prophetkv_connector_trace import (
 
 GLIMMER = (["sliding_attention"] * 3 + ["full_attention"]) * 13
 GROUPS = attention_object_groups(GLIMMER, 2048, 256)   # gid 0 sliding, gid 1 full
+# the engine's kv_cache_groups under vLLM's default grouping: three sliding
+# groups (13 layers each, reach 2,047) and one full group (reach 0)
+ENGINE_GROUPS = engine_kv_cache_groups(GLIMMER, 2048, block_size=16)
+GROUP_TO_CACHE = [0, 0, 0, -1]      # the 3 sliding groups use cache 0; full is NoPE
 C = 5120            # context tokens: 20 chunks of 256
 Q = 45              # query tokens
 PROMPT = C + Q      # 5165
@@ -41,10 +46,17 @@ def ids(start, n):
     return list(range(start, start + n))
 
 
+def four(sliding, full):
+    """One block table per engine group: the three sliding tables, then the
+    full table (fresh lists)."""
+    return [list(sliding), list(sliding), list(sliding), list(full)]
+
+
 def make_trace(instance_id=7, polls=1, **kw):
-    server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=polls)
+    server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=polls,
+                             engine_groups=ENGINE_GROUPS)
     server.seed_request("r1", PREFIX, MATCHES)
-    conn = ConnectorTrace(server, instance_id=instance_id, group_to_cache=[0, -1], **kw)
+    conn = ConnectorTrace(server, instance_id=instance_id, group_to_cache=GROUP_TO_CACHE, **kw)
     return server, conn
 
 
@@ -52,10 +64,13 @@ class TestCallSequence(unittest.TestCase):
     def test_register_lookup_retrieve_sequence(self):
         server, conn = make_trace()
         conn.register()
-        # the rope registration covers both engine groups; the full group is
-        # NoPE (-1), the sliding group uses the one registered cache
+        # the rope registration covers all four engine groups; the full group
+        # is NoPE (-1), the three sliding groups use the one registered cache
         rope = [p for name, p in server.calls if name == "CB_REGISTER_ROPE"][0]
-        self.assertEqual(rope["group_to_cache"], [0, -1])
+        self.assertEqual(rope["group_to_cache"], [0, 0, 0, -1])
+        self.assertEqual(len(ENGINE_GROUPS), 4)
+        self.assertEqual([g["sliding_window_reach"] for g in ENGINE_GROUPS],
+                         [2047, 2047, 2047, 0])
         self.assertEqual(rope["num_caches"], 1)
 
         self.assertEqual(conn.get_num_new_matched_tokens("r1", PROMPT), (PREFIX, True))
@@ -64,23 +79,23 @@ class TestCallSequence(unittest.TestCase):
 
         # round 1: sliding 60 blocks (960 tokens) < full 100 (1600) -> the
         # smallest table bounds the scatter; both matches start beyond it
-        t1 = [ids(0, 60), ids(1000, 100)]
-        self.assertEqual(min_scatter_slots([(60, 16), (100, 16)]), 960)
+        t1 = four(ids(0, 60), ids(1000, 100))
+        self.assertEqual(min_scatter_slots([(60, 16), (60, 16), (60, 16), (100, 16)]), 960)
         conn.update_state_after_alloc("r1", t1, PREFIX)
         r1 = conn.start_load_kv("r1")
         self.assertEqual((r1.reason, r1.scatter_ran, r1.applied),
                          (MATCHES_BEYOND_ALLOC, True, ()))
 
         # round 2: still beyond
-        t2 = [ids(0, 80), ids(1000, 120)]          # 1280 / 1920 tokens
+        t2 = four(ids(0, 80), ids(1000, 120))      # 1280 / 1920 tokens
         conn.update_state_after_alloc("r1", t2, PREFIX)
         r2 = conn.start_load_kv("r1")
         self.assertEqual((r2.reason, r2.scatter_ran), (MATCHES_BEYOND_ALLOC, True))
 
         # round 3: sliding 320 blocks (5120) and full 330 (5280): every match
         # fits under the 5120-token bound -> scattered
-        t3 = [ids(0, 320), ids(1000, 330)]
-        self.assertEqual(min_scatter_slots([(320, 16), (330, 16)]), 5120)
+        t3 = four(ids(0, 320), ids(1000, 330))
+        self.assertEqual(min_scatter_slots([(320, 16), (320, 16), (320, 16), (330, 16)]), 5120)
         conn.update_state_after_alloc("r1", t3, PREFIX)
         r3 = conn.start_load_kv("r1")
         self.assertEqual((r3.reason, r3.scatter_ran), (OK, True))
@@ -102,7 +117,7 @@ class TestCallSequence(unittest.TestCase):
         last = server.calls[-1][1]
         self.assertEqual(last["request_id"], "r1")
         self.assertEqual(last["matches"], ((4096, 4608), (4864, 5120)))
-        self.assertEqual(last["block_ids"], (tuple(t3[0]), tuple(t3[1])))
+        self.assertEqual(last["block_ids"], tuple(tuple(x) for x in t3))
         self.assertEqual(last["instance_id"], 7)
         self.assertEqual([x.reason for x in server.replies],
                          [MATCHES_BEYOND_ALLOC, MATCHES_BEYOND_ALLOC, OK])
@@ -113,7 +128,7 @@ class TestCallSequence(unittest.TestCase):
         server, conn = make_trace()
         conn.register()
         conn.get_num_new_matched_tokens("r1", PROMPT)
-        conn.update_state_after_alloc("r1", [ids(0, 300), ids(1000, 330)], PREFIX)
+        conn.update_state_after_alloc("r1", four(ids(0, 300), ids(1000, 330)), PREFIX)
         reply = conn.start_load_kv("r1")
         self.assertIsInstance(reply, RetrieveReply)
         self.assertEqual((reply.reason, reply.scatter_ran, reply.applied),
@@ -128,13 +143,14 @@ class TestCallSequence(unittest.TestCase):
         self.assertEqual(len(server.calls), n_calls)
 
     def test_single_match_straddling_the_bound_fails(self):
-        server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=0)
+        server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=0,
+                                 engine_groups=ENGINE_GROUPS)
         server.seed_request("r1", 0, [Match(4700, 4900)])
-        conn = ConnectorTrace(server, instance_id=0, group_to_cache=[0, -1])
+        conn = ConnectorTrace(server, instance_id=0, group_to_cache=GROUP_TO_CACHE)
         conn.register()
         conn.get_num_new_matched_tokens("r1", PROMPT)
         # 4800-token bound: cur_st 4700 < 4800 < cur_ed 4900
-        conn.update_state_after_alloc("r1", [ids(0, 300), ids(1000, 300)], 0)
+        conn.update_state_after_alloc("r1", four(ids(0, 300), ids(1000, 300)), 0)
         reply = conn.start_load_kv("r1")
         self.assertEqual((reply.reason, reply.scatter_ran),
                          (MATCHES_STRADDLE_ALLOC, False))
@@ -144,7 +160,7 @@ class TestCallSequence(unittest.TestCase):
         server, conn = make_trace()
         conn.register()
         conn.get_num_new_matched_tokens("r1", PROMPT)
-        t3 = [ids(0, 320), ids(1000, 330)]
+        t3 = four(ids(0, 320), ids(1000, 330))
         conn.update_state_after_alloc("r1", t3, PREFIX)
         self.assertEqual(conn.start_load_kv("r1").reason, OK)
         key = Key("r1", "muse-glimmer", 1, 0, PROMPT)
@@ -152,11 +168,11 @@ class TestCallSequence(unittest.TestCase):
         again = server.cb_retrieve_pre_computed(key, MATCHES, t3, 7)
         self.assertEqual((again.reason, again.scatter_ran), (ALREADY_APPLIED, True))
         # a grown table that keeps the destination blocks: still applied
-        grown = [ids(0, 320) + ids(5000, 10), ids(1000, 330) + ids(6000, 10)]
+        grown = four(ids(0, 320) + ids(5000, 10), ids(1000, 330) + ids(6000, 10))
         self.assertEqual(server.cb_retrieve_pre_computed(key, MATCHES, grown, 7).reason,
                          ALREADY_APPLIED)
         # a reassigned block inside a matched range re-scatters that range
-        moved = [ids(0, 320), ids(1000, 330)]
+        moved = four(ids(0, 320), ids(1000, 330))
         moved[0][256] = 9999   # block 256 holds tokens 4096..4111 (in M1)
         redo = server.cb_retrieve_pre_computed(key, MATCHES, moved, 7)
         self.assertEqual((redo.reason, redo.applied), (OK, ((4096, 4608),)))
@@ -191,25 +207,27 @@ class TestLargestPrefixContract(unittest.TestCase):
         # prefix 0, one non-prefix match of 256 tokens: vLLM's contract only
         # counts the largest prefix, so the scheduler sees nothing (FINDINGS
         # §6.2) -- the non-prefix blend is a connector extension on top.
-        server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=0)
+        server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=0,
+                                 engine_groups=ENGINE_GROUPS)
         server.seed_request("r1", 0, [Match(256, 512)])
-        conn = ConnectorTrace(server, instance_id=0, group_to_cache=[0, -1])
+        conn = ConnectorTrace(server, instance_id=0, group_to_cache=GROUP_TO_CACHE)
         conn.register()
         self.assertEqual(conn.get_num_new_matched_tokens("r1", PROMPT), (0, False))
         self.assertNotIn("CB_RETRIEVE_PRE_COMPUTED", server.call_names())
         # the trace's worker step can still scatter that match into the
         # request's blocks when they are allocated
-        conn.update_state_after_alloc("r1", [ids(0, 40), ids(1000, 40)], 0)   # 640 tokens
+        conn.update_state_after_alloc("r1", four(ids(0, 40), ids(1000, 40)), 0)   # 640 tokens
         reply = conn.start_load_kv("r1")
         self.assertEqual((reply.reason, reply.applied), (OK, ((256, 512),)))
 
     def test_prefix_only_request_has_nothing_to_retrieve(self):
-        server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=0)
+        server = FakeBlendServer(GROUPS, 256, tokens_per_block=16, polls_before_result=0,
+                                 engine_groups=ENGINE_GROUPS)
         server.seed_request("r1", PREFIX)          # prefix only, no segments
-        conn = ConnectorTrace(server, instance_id=0, group_to_cache=[0, -1])
+        conn = ConnectorTrace(server, instance_id=0, group_to_cache=GROUP_TO_CACHE)
         conn.register()
         self.assertEqual(conn.get_num_new_matched_tokens("r1", PROMPT), (PREFIX, True))
-        conn.update_state_after_alloc("r1", [ids(0, 320), ids(1000, 330)], PREFIX)
+        conn.update_state_after_alloc("r1", four(ids(0, 320), ids(1000, 330)), PREFIX)
         self.assertIsNone(conn.start_load_kv("r1"))
         self.assertTrue(conn.requests["r1"].done)
         self.assertEqual(server.call_names(),
@@ -218,24 +236,26 @@ class TestLargestPrefixContract(unittest.TestCase):
 
 class TestServerPreconditions(unittest.TestCase):
     def test_registration_order_and_validation(self):
-        server = FakeBlendServer(GROUPS, 256)
+        server = FakeBlendServer(GROUPS, 256, engine_groups=ENGINE_GROUPS)
         with self.assertRaisesRegex(ValueError, "send REGISTER_KV_CACHE before CB_REGISTER_ROPE"):
             server.cb_register_rope(0)
         server.register_kv_cache(0)
         # a retrieve before the rope registration is refused
         with self.assertRaisesRegex(ValueError, "send CB_REGISTER_ROPE before CB_RETRIEVE_PRE_COMPUTED"):
             server.cb_retrieve_pre_computed(Key("r", "m", 1, 0, 64), [Match(0, 16)],
-                                            [ids(0, 4), ids(0, 4)], 0)
-        # group_to_cache must cover both engine groups
+                                            four(ids(0, 4), ids(0, 4)), 0)
+        # group_to_cache must cover all four engine groups
         with self.assertRaisesRegex(ValueError, "group_to_cache covers 1 engine group"):
             server.cb_register_rope(0, cos_sin_caches_ipc=[None], group_to_cache=[0])
+        with self.assertRaisesRegex(ValueError, "group_to_cache covers 3 engine group"):
+            server.cb_register_rope(0, cos_sin_caches_ipc=[None], group_to_cache=[0, 0, 0])
         with self.assertRaisesRegex(ValueError, "outside \\[-1, 1\\)"):
             server.cb_register_rope(0, cos_sin_caches_ipc=[None], group_to_cache=[0, 1])
         with self.assertRaisesRegex(ValueError, "kv_quant"):
-            server.cb_register_rope(0, cos_sin_caches_ipc=[None], group_to_cache=[0, -1],
+            server.cb_register_rope(0, cos_sin_caches_ipc=[None], group_to_cache=[0, 0, 0, -1],
                                     kv_quant="int8")
         # idempotent; empty group_to_cache means every group uses cache 0
-        server.cb_register_rope(0, cos_sin_caches_ipc=[None], group_to_cache=[0, -1])
+        server.cb_register_rope(0, cos_sin_caches_ipc=[None], group_to_cache=[0, 0, 0, -1])
         server.cb_register_rope(0)
         rope_calls = [c for c in server.calls if c[0] == "CB_REGISTER_ROPE"]
         self.assertEqual(len(rope_calls), 2)   # the two accepted calls
@@ -243,16 +263,19 @@ class TestServerPreconditions(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "only 1 block table\\(s\\) were provided"):
             server.cb_retrieve_pre_computed(Key("r", "m", 1, 0, 64), [Match(0, 16)],
                                             [ids(0, 4)], 0)
+        with self.assertRaisesRegex(ValueError, "only 2 block table\\(s\\) were provided"):
+            server.cb_retrieve_pre_computed(Key("r", "m", 1, 0, 64), [Match(0, 16)],
+                                            [ids(0, 4), ids(0, 4)], 0)
         with self.assertRaisesRegex(ValueError, "not registered for paged KV cache"):
             server.cb_retrieve_pre_computed(Key("r", "m", 1, 0, 64), [Match(0, 16)],
-                                            [ids(0, 4), ids(0, 4)], 3)
+                                            four(ids(0, 4), ids(0, 4)), 3)
         # an empty match list scatters nothing and reports scatter_ran True
         empty = server.cb_retrieve_pre_computed(Key("r", "m", 1, 0, 64), [],
-                                                [ids(0, 4), ids(0, 4)], 0)
+                                                four(ids(0, 4), ids(0, 4)), 0)
         self.assertEqual((empty.scatter_ran, empty.reason), (True, "empty"))
 
     def test_segmented_prefix_seed_refused_for_a_windowed_layout(self):
-        server = FakeBlendServer(GROUPS, 256)
+        server = FakeBlendServer(GROUPS, 256, engine_groups=ENGINE_GROUPS)
         with self.assertRaisesRegex(ValueError, "segmented-prefix leg is forced off"):
             server.seed_request("r1", PREFIX, (), [Match(3584, 3840)])
         full = attention_object_groups(["full_attention"] * 4, None, 256)
@@ -260,6 +283,27 @@ class TestServerPreconditions(unittest.TestCase):
         server_full.seed_request("r1", PREFIX, (), [Match(3584, 3840)])
         res = server_full.cb_unified_lookup(Key("r1", "m", 1, 0, PROMPT))
         self.assertEqual(res.segmented_prefix_segments, (Match(3584, 3840),))
+
+    def test_engine_groups_validation(self):
+        # engine_groups are the engine's kv_cache_groups (engine_kv_cache_groups):
+        # a non-list, a wrong gid or a group without kind / reach is refused
+        with self.assertRaisesRegex(ValueError, "engine_groups must be a non-empty list"):
+            FakeBlendServer(GROUPS, 256, engine_groups=[])
+        with self.assertRaisesRegex(ValueError, "engine group dict with gid 0"):
+            FakeBlendServer(GROUPS, 256, engine_groups=[dict(ENGINE_GROUPS[1])])
+        bad = [dict(g) for g in ENGINE_GROUPS]
+        bad[2] = {"gid": 2, "kind": "windowed", "sliding_window_reach": 3}
+        with self.assertRaisesRegex(ValueError, "needs kind 'sliding' or 'full'"):
+            FakeBlendServer(GROUPS, 256, engine_groups=bad)
+        bad2 = [dict(g) for g in ENGINE_GROUPS]
+        bad2[3] = {"gid": 3, "kind": "full", "sliding_window_reach": -1}
+        with self.assertRaisesRegex(ValueError, "needs kind 'sliding' or 'full'"):
+            FakeBlendServer(GROUPS, 256, engine_groups=bad2)
+        # without engine_groups the object groups stand in (two groups);
+        # with them the four engine groups of the default Glimmer grouping
+        self.assertEqual(FakeBlendServer(GROUPS, 256).num_engine_groups, 2)
+        self.assertEqual(FakeBlendServer(GROUPS, 256, engine_groups=ENGINE_GROUPS)
+                         .num_engine_groups, 4)
 
     def test_dataclass_validation(self):
         for bad in (dict(start=-1, end=4), dict(start=5, end=4), dict(start=0, end=True)):
@@ -341,13 +385,15 @@ class TestStandalone(unittest.TestCase):
             "import sys\n"
             f"sys.path.insert(0, r'{here}')\n"
             "import prophetkv_connector_trace as t\n"
-            "g = t._layout.attention_object_groups(['sliding_attention'] * 3 + ['full_attention'], 2048, 256)\n"
-            "s = t.FakeBlendServer(g, 256, polls_before_result=0)\n"
+            "lt = ['sliding_attention'] * 3 + ['full_attention']\n"
+            "g = t._layout.attention_object_groups(lt, 2048, 256)\n"
+            "eg = t._layout.engine_kv_cache_groups(lt, 2048)\n"
+            "s = t.FakeBlendServer(g, 256, polls_before_result=0, engine_groups=eg)\n"
             "s.seed_request('r', 256, [t.Match(256, 512)])\n"
-            "c = t.ConnectorTrace(s, 0, group_to_cache=[0, -1])\n"
+            "c = t.ConnectorTrace(s, 0, group_to_cache=[0, 0, 0, -1])\n"
             "c.register()\n"
             "print(c.get_num_new_matched_tokens('r', 600))\n"
-            "c.update_state_after_alloc('r', [list(range(40)), list(range(40))], 256)\n"
+            "c.update_state_after_alloc('r', [list(range(40)) for _ in range(4)], 256)\n"
             "print(c.start_load_kv('r').reason)\n"
             "print(s.call_names())\n"
         )

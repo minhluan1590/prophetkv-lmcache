@@ -13,7 +13,7 @@ Q = 5, 8-token chunks, 4-token blocks):
 1. **Connector.**  ``register`` -> ``get_num_new_matched_tokens`` polls
    ``CB_UNIFIED_LOOKUP`` and returns the prefix 8 (the largest prompt
    prefix only) -> ``update_state_after_alloc`` stores one block table per
-   engine group (sliding, full) -> ``start_load_kv`` sends
+   engine group (four: three sliding, one full) -> ``start_load_kv`` sends
    ``CB_RETRIEVE_PRE_COMPUTED`` and scatters the two non-prefix matched
    ranges [8, 12) and [12, 16).  Prefix coverage plus the applied ranges
    cover [0, 16): ``covered_context_len`` gives C = 16.
@@ -45,7 +45,10 @@ import unittest
 
 import torch
 
-from integration.lmcache.prophetkv_blend_layout import attention_object_groups
+from integration.lmcache.prophetkv_blend_layout import (
+    attention_object_groups,
+    engine_kv_cache_groups,
+)
 from integration.lmcache.prophetkv_connector_trace import (
     MATCHES_STRADDLE_ALLOC,
     OK,
@@ -74,6 +77,7 @@ PREFIX = 8                                 # prefix coverage: 1 chunk
 MATCHES = (Match(8, 12, 0, 4), Match(12, 16, 4, 8))   # non-prefix, shifted
 SLIDING_TABLE = [3, 1, 4, 0, 5, 2]         # 6 blocks x 4 = 24 slots >= C + Q
 FULL_TABLE = [9, 8, 10, 7, 11, 6]
+TABLES = [SLIDING_TABLE, SLIDING_TABLE, SLIDING_TABLE, FULL_TABLE]   # the 4 engine groups
 STEP_QSL = [0, 2, 2 + Q]                   # Stage I step: 2 rows + this Q
 BATCH = 1
 
@@ -82,11 +86,13 @@ def _trace(engine, polls=1):
     """A fresh fake MP blend server and connector trace for the replica."""
     groups = attention_object_groups(engine.config.layer_types,
                                      engine.config.sliding_window, CHUNK)
+    engine_groups = engine_kv_cache_groups(engine.config.layer_types,
+                                           engine.config.sliding_window, BLOCK)
     server = FakeBlendServer(groups, CHUNK, tokens_per_block=BLOCK,
-                             polls_before_result=polls)
+                             polls_before_result=polls, engine_groups=engine_groups)
     server.seed_request("r1", PREFIX, MATCHES)
     conn = ConnectorTrace(server, instance_id=0, head_size=engine.head_dim,
-                          group_to_cache=[0, -1])
+                          group_to_cache=[0, 0, 0, -1])
     return server, conn
 
 
@@ -144,7 +150,7 @@ class TestEndToEndJoin(unittest.TestCase):
         # polls CB_UNIFIED_LOOKUP until the result is resident; the scheduler
         # sees only the largest prompt prefix
         self.assertEqual(conn.get_num_new_matched_tokens("r1", C + Q), (PREFIX, True))
-        conn.update_state_after_alloc("r1", [SLIDING_TABLE, FULL_TABLE], PREFIX)
+        conn.update_state_after_alloc("r1", TABLES, PREFIX)
         reply = conn.start_load_kv("r1")
         self.assertEqual((reply.reason, reply.scatter_ran), (OK, True))
         self.assertEqual(reply.applied, ((8, 12), (12, 16)))
@@ -238,7 +244,7 @@ class TestEndToEndJoin(unittest.TestCase):
         # 3 blocks x 4 = 12 slots: [8, 12) fits, [12, 16) starts at the bound ->
         # the match set straddles the allocation; the server scatters nothing
         short = SLIDING_TABLE[:3]
-        conn.update_state_after_alloc("r1", [short, FULL_TABLE], PREFIX)
+        conn.update_state_after_alloc("r1", [short, short, short, FULL_TABLE], PREFIX)
         reply = conn.start_load_kv("r1")
         self.assertEqual((reply.reason, reply.scatter_ran),
                          (MATCHES_STRADDLE_ALLOC, False))
