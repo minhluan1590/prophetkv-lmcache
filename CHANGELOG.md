@@ -7,6 +7,8 @@ listed yet.
 
 ## 2027-01-02
 
+- `68a7359` Fold the round-107 review: four engine groups, num_computed_tokens timing, count 887
+- `8316625` docs: refresh CHANGELOG snapshot (642 commits, through b4fb13b)
 - `b4fb13b` P3h: two requests through the trace and one Stage I step (886 tests)
 - `63a9688` docs: refresh CHANGELOG snapshot (640 commits, through 5905acf)
 - `5905acf` Fold the round-106 review: DESIGN test counts, join wording, covered_context_len applied/Mapping
