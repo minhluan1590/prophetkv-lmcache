@@ -561,3 +561,88 @@ sliding-layer window KV is retained or restored for Stage II rows
 (eviction skipped, or re-scatter from the connector); the model-runner
 integration of the row-subset step; and every Stage I / Stage II cost on
 the GPU.
+
+## 12. P3e (round 105): the runner-side Stage II step in the vendored GPU model runner
+
+`prophetkv_runner_step.py` (pure Python: no torch, no vLLM import; 20 tests
+in `tests/test_lmcache_runner_step.py`) is the runner half of the Stage II
+sketch of §11: P3d gave the model/attention patches, this module names the
+places in the vendored GPU model runner (`vllm/v1/worker/gpu/`) where the
+row-subset forward is triggered and what the runner has to build.  25
+`ANCHORS` entries over 6 files (exact, unique, verified against
+`ref/vllm`; the anchor check skips when `ref/` is absent).
+
+**The flow, one step.**  The connector's `get_num_new_matched_tokens`
+returns the matched prefix C (`sched-matched-prefix`, scheduler.py:1312);
+`num_computed_tokens = local + external` (scheduler.py:1397-1399) so the
+step schedules the Q query rows at positions `C..C+Q-1`, and
+`_update_after_schedule` advances `request.num_computed_tokens +=
+num_scheduled_token` at schedule time (`sched-advance-computed`,
+scheduler.py:2153): after the Stage I step the scheduler already counts the
+prompt as complete (C+Q) and would next schedule a decode step.  The Stage
+II pass therefore runs inside the same step, before sampling, and the
+scheduler needs no change.
+
+`GPUModelRunner.execute_model` (`runner-execute-model`, model_runner.py:1956)
+calls `prepare_inputs` (`runner-prepare-inputs`, 1573; `runner-prepare-inputs-call`,
+2069), fills `logits_indices` through `combine_sampled_and_draft_tokens`
+(`runner-logits-indices`, 1694; the kernel's `logits_start = query_end -
+num_logits`, `ibatch-logits-start`, input_batch.py:482: one logit per
+request, the last token of its query block, position C+Q-1),
+`prepare_attn` (`runner-prepare-attn`, 1782; call 2072) gathers the block
+tables (`bt-gather`, block_table.py:173) and computes the slot mapping
+(`bt-slot-mappings`, 242) from the absolute `positions` entries
+(`bt-slot-kernel-pos` 415, `bt-slot-kernel-slot` 422: block index =
+`pos // block_size`, slot = `block_table[req_state][block] * block_size +
+pos % block_size` — `stock_slot()` in the module, the same rule as P3d's
+`slot_of`), `model_state.prepare_attn` (`runner-model-state-attn`, 2212)
+builds the metadata (`attn-build-metadata`, attn_utils.py:490;
+`attn-common-metadata`, 568), the forward runs under `with
+set_forward_context(...)` (`runner-set-forward-context`, 2317) — eager
+`self.model(**model_inputs)` (`runner-model-call`, 2351) or the piecewise /
+FULL graph paths — and `kv_connector.finish_forward()`
+(`runner-finish-forward`, 2353) runs right after it.
+
+**Trigger (the patch).**  Right after `finish_forward()` and before
+`ExecuteModelState` (`runner-execute-state`, 2381) is stored, the patched
+runner asks the connector for this step's Stage II work (a new optional
+connector method, e.g. `take_prophetkv_stage2()`, returning the requests
+whose Stage I capture finalized `T_p` — the `Stage1Capture` state of §11.1
+holds `.T`).  For each such request: build the row-subset batch with
+`stage2_step_fields()` (`stage2_metadata` of §11 plus
+`num_scheduled_tokens` = the run lengths and `logits_indices` = `[R - 1]`),
+build its attention metadata like any prefill-shaped batch (one "request"
+per run) and run one eager forward from layer 0 over the R rows under a
+fresh `set_forward_context` (the row count depends on `T_p`: no cudagraph
+replay; the forward writes the rows' fresh K/V at their slots).
+
+**Sampler-row replacement.**  `sample_tokens` (`runner-sample-tokens`,
+2413) → `sample` (`runner-sample`, 1822) → `select_sample_hidden_states` =
+`hidden_states[input_batch.logits_indices]` (`runner-select-hidden`, 1848;
+`states-select-hidden`, model_states/interface.py:308).  Copy the last
+Stage II hidden row (index `R - 1`, position C+Q-1) over the step's logits
+row of the request (`query_end - 1`, the last query row: also position
+C+Q-1 — `stage1_logits_row()` checks the request owns exactly its Q query
+rows in the step).  `stage2_step_plan` returns both indices plus the
+batch; `apply_replacement` / `select_sample_hidden_states` mirror the
+replacement on Python lists; the stock sampler then samples the first
+generated token from the Stage II hidden state.  Decode continues on the
+stock path (`num_computed_tokens` is already C+Q).
+
+**Reused and open.**  `compute_slot_mappings` works unchanged for the
+row-subset batch (positions = rows, `query_start_loc` = run offsets, the
+runs' `idx_mapping` → the request state): `stock_slot` is checked against
+it (`stage2_step_fields` re-checks `slot_mapping`).  `gather_block_tables`
+nulls sliding-window entries below `max(first_pos - reach, 0) //
+block_size` with `first_pos = num_computed_tokens[req_state_idx]`
+(block_table.py:329-333) — per request state, not per run — so the
+row-subset batch needs a per-run first position (distinct pseudo
+request-state slots or a direct block-table build) for that masking, and
+the sliding-layer KV eviction itself is §11.2 / `CONNECTOR_NEEDS`
+("sliding-window KV retention").  Batch-size limits are §11's (up to
+`|T_p| + 1` = 1,025 runs against `max_num_seqs` = 128; one block table per
+KV-cache group under HMA).  Not settled (P4): the connector hook's shape;
+whether the extra forward runs inside `execute_model` or in `sample_tokens`
+before `sample`; the runner's request-state buffers per run and the
+CUDA-graph dispatch for the extra batch; the sliding-window retention;
+GPU timings.
