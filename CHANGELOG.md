@@ -7,6 +7,8 @@ listed yet.
 
 ## 2027-01-02
 
+- `5905acf` Fold the round-106 review: DESIGN test counts, join wording, covered_context_len applied/Mapping
+- `1d9ab91` docs: refresh CHANGELOG snapshot (638 commits, through c795161)
 - `c795161` P3g: the Stage II row-subset batch per KV-cache group (hybrid block tables)
 - `e9f6970` docs: refresh CHANGELOG snapshot (636 commits, through fed0dde)
 - `fed0dde` P3f: covered_context_len and the end-to-end join on the tiny Glimmer replica
