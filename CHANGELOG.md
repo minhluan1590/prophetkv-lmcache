@@ -7,6 +7,9 @@ listed yet.
 
 ## 2027-01-02
 
+- `7c346bc` docs: README integration bullet for prophetkv_vllm_patch.py, test count 840
+- `f07c89a` P3d: the vLLM Muse-Glimmer attention/model patch sketch (anchors, Stage I window bounds, Stage II row-subset runs)
+- `8b616de` docs: refresh CHANGELOG snapshot (620 commits, through 1564ab8)
 - `1564ab8` docs: test count 816 (data-derived parity quotes + smoke evidence test)
 - `f1c50cc` tests: derive FINDINGS quotes from the stored JSON; pin more §8 fields
 - `f097938` docs: FINDINGS §8 review corrections; PARITY amendment 11 (latency ran as four processes)
@@ -32,7 +35,6 @@ listed yet.
 - `fb99718` fix: serve.py lock-free /health, 413 drain, bounded chunks, 400 for bad input (round-81 review)
 - `0f1368b` bench: registered secondary subset analyses (exclude yes/no + in-question; cross-chunk)
 - `8976593` fix: parity.py cannot pass on a partial study or an unrelated control (round-81 review)
-
 ## 2027-01-01
 
 - `5717c04` docs: refresh CHANGELOG snapshot (595 commits, through a63ac39)
@@ -140,7 +142,6 @@ listed yet.
 - `a10d46e` docs: suite time claim 10–45 s depending on machine load (README, CONTRIBUTING)
 - `2af0546` fix: fold round-59 review — invariants JSON records provenance; robustness and test pins
 - `4a55ebe` docs: refresh CHANGELOG snapshot (490 commits, through 39e5793)
-
 ## 2026-12-30
 
 - `39e5793` docs: test count 570 in README and CONTRIBUTING
@@ -208,7 +209,6 @@ listed yet.
 - `2f116d3` docs: refresh CHANGELOG snapshot (427 commits, through 1fbd294)
 - `1fbd294` docs: test count 511 in README and CONTRIBUTING
 - `a73aadc` docs+test: state and pin the fit and gap basis (summary vs sample means)
-
 ## 2026-12-29
 
 - `d8dc36f` docs: fold round-49 fresh-eyes review
@@ -400,7 +400,6 @@ listed yet.
 - `fa18a8b` bench: stage_profile.py — Stage I, selection, Stage II, ProphetKV and CacheBlend on one example
 - `2485eef` docs: refresh CHANGELOG snapshot (237 commits, through a48183a)
 - `a48183a` docs: current-engine CUDA-event timing at 0.5B/1.5B/3B and the three-clock check; sec_mode ratios corrected
-
 ## 2026-12-28
 
 - `f23ef53` bench: CUDA-event timing at 0.5B/1.5B/3B (2 warmups, 20 repeats) and the 3B three-clock check
