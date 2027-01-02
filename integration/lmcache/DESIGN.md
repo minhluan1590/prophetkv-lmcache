@@ -344,7 +344,7 @@ live-engine work (P4).
 
 ## 11. P3d (round 103): the attention / model patch against the vendored vLLM Muse-Glimmer forward
 
-`prophetkv_vllm_patch.py` (pure Python: no torch, no vLLM import; 24 tests
+`prophetkv_vllm_patch.py` (pure Python: no torch, no vLLM import; 27 tests
 in `tests/test_lmcache_vllm_patch.py`) writes down the two model-side
 patches the connector cannot do itself (FINDINGS §6.2: vLLM v1's
 `get_num_new_matched_tokens` only expresses a matched prefix).  The anchors
@@ -353,15 +353,23 @@ are exact (file, line, stripped text) triples of the vendored tree
 31 `ANCHORS` entries, 22 for Stage I and 9 for Stage II.  Each anchor text
 occurs once in its file, and `verify_anchors(ref/vllm)` returns no problems
 on the vendored tree; `ref/` is not in git, so the two anchor tests skip on
-CI and the other 22 tests are pure Python.
+CI and the other 25 tests are pure Python.
 
 ### 11.1 Patch 1 — Stage I capture (one inserted line)
 
 The Stage I pass is the stock prefix-cached prefill: the scheduler computes
 only the Q query rows (positions `C..C+Q-1`, the prefix hit of C tokens),
-each attention op reads the cached context KV from the paged cache (columns
-`0..C-1`) plus the query rows' own K/V — the computation of
-`BlendEngine.query_pass`.  One line goes into `MuseGlimmerAttention.forward`
+each attention op reads the cached context KV from the paged cache plus the
+query rows' own K/V — the computation of `BlendEngine.query_pass`.  On the
+13 global layers every context column `0..C-1` is in the paged cache; on
+the 39 sliding layers the stock hybrid KV cache manager
+(`SlidingWindowManager`, `vllm/v1/core/single_type_kv_cache_manager.py`)
+keeps only the last `sliding_window - 1` = 2,047 tokens, block-aligned
+(`get_num_skipped_tokens(n) = max(0, n - num_retained_tokens)` with
+`num_retained_tokens = sliding_window - 1`; older blocks are replaced by
+the null block, `remove_skipped_blocks`) — which is the earliest query
+row's window, so the sliding-layer Stage I attention is still the reference
+computation.  One line goes into `MuseGlimmerAttention.forward`
 (`vllm/models/muse_glimmer/common/model.py`) just before anchor
 `model-capture` (`attn_output = self.attn(q, k, v)`, line 1736):
 
@@ -383,9 +391,17 @@ the attention call itself is the stock one.
 
 The hook (`STAGE1_HOOK_SKETCH` in the module) is a no-op unless the forward
 context carries a Stage I state; `ForwardContext.additional_kwargs`
-(`fwdctx-additional-kwargs`, `forward_context.py:197`) is the existing
-free-form dict it is bound in, reached through `get_forward_context()`
-(`fwdctx-get`).  When present, per layer:
+(`fwdctx-additional-kwargs`, `forward_context.py:197`) is the per-forward
+dict the state can live in, reached through `get_forward_context()`
+(`fwdctx-get`).  `set_forward_context` has no `additional_kwargs` parameter
+— the dict is built fresh per forward from
+`current_platform.set_additional_forward_context` (default `{}`,
+`platforms/interface.py:1700`) — so the connector writes the state into it
+from inside the active context: its `bind_connector_metadata` or first
+`start_load_kv`, reached through `kv_connector.pre_forward` inside the
+`with set_forward_context(...)` block (`model_runner.py:2333`; the
+FULL-cudagraph branch at 2306 calls `pre_forward` outside the block, where
+no forward context exists).  When the state is present, per layer:
 
 ```python
     selector.update(q, old_k[layer_idx], window=attn.sliding_window,
@@ -402,7 +418,10 @@ free-form dict it is bound in, reached through `get_forward_context()`
 * `positions` are the query rows' absolute positions (`C..C+Q-1`).
 * `old_k[layer_idx]` is the cached context K the layer attends to — the
   connector's to supply (§11.3): post-RoPE at the context positions on the
-  39 RoPE layers, un-rotated on the 13 NoPE layers.
+  39 RoPE layers, un-rotated on the 13 NoPE layers.  On a sliding layer the
+  selector's window mask ignores columns outside the window anyway, so a
+  full-C tensor with zeros or stale values outside the window gives the
+  same alpha.
 * the selector is built from the Attention module's attributes
   (`attn.num_heads`, `attn.num_kv_heads`, `attn.head_size`) and its default
   scaling `head_dim**-0.5` equals the model's `self.scaling`
@@ -412,21 +431,35 @@ free-form dict it is bound in, reached through `get_forward_context()`
 
 `stage1_window_bounds(C, Q, window)` gives the context columns a query row
 can see on one layer.  On a sliding layer the rows' windows nest: the
-earliest row (p = C) sees the last `W - 1` = 2,047 context columns, the
-last row (p = C+Q-1) the last `W - Q` = 2,003, and the union over the rows
-is the earliest row's window (2,047 columns) — the columns before it get
-the 13 global layers' votes only (FINDINGS §7: at C = 6,005 the 3,958 old
-columns).  On the tiny replica (window 4, C = 16, Q = 5) the bounds give
-the 13 old columns of FINDINGS §7.
+counts are `min(C, W - 1)` for the earliest row and `min(C, max(0, W - Q))`
+for the last; with C ≥ W - 1 and Q ≤ W the earliest row (p = C) sees the
+last `W - 1` = 2,047 context columns and the last row (p = C+Q-1) the last
+`W - Q` = 2,003, and the union over the rows is the earliest row's window
+(2,047 columns when C ≥ W - 1) — the columns before it get the 13 global
+layers' votes only (FINDINGS §7: at C = 6,005 the 3,958 old columns).  On
+the tiny replica (window 4, C = 16, Q = 5) the bounds give the 13 old
+columns of FINDINGS §7.
+
+The sketch assumes one GPU (TP = 1: the selector averages the query heads
+per rank) and all Q query rows scheduled in one chunk (the default token
+budget covers Q = 45).
 
 Alternative capture site: the `maybe_transfer_kv_layer` wrapper around the
 attention op (`attn-unified-decorator`, `attn-unified-func`, called per
-layer with `query` among its arguments; `kvtransfer-wait` /
-`kvtransfer-save` are the connector callbacks inside it) runs in an eager
-segment for breakable-cudagraph capture.  It has no `positions` argument
-(the connector state would have to supply them), which is why the sketch
-keeps the model-file insertion, where `positions`, the window and the NoPE
-flag are all in scope.
+layer with `query` among its arguments) runs in an eager segment for
+breakable-cudagraph capture.  Inside it, `kvtransfer-wait`
+(`kv_transfer_utils.py:51`, `connector.wait_for_layer_load(layer_name)`)
+and `kvtransfer-save` (line 57) are the per-layer connector callbacks: a
+connector that implements `wait_for_layer_load` gets it called before the
+attention op.  The LMCache MP connector's `wait_for_layer_load` is a no-op
+`return` (FINDINGS §6.2; LMCache loads through `start_load_kv` before the
+forward), and the call runs inside the attention op, i.e. after the model's
+capture hook for the same layer — so `old_k[layer_idx]` must be in the
+state before layer `layer_idx` is reached, not fetched through
+`wait_for_layer_load`.  The wrapper has no `positions` argument (the
+connector state would have to supply them), which is why the sketch keeps
+the model-file insertion, where `positions`, the window and the NoPE flag
+are all in scope.
 
 ### 11.2 Patch 2 — Stage II row-subset forward (no model-file change)
 
@@ -438,6 +471,19 @@ cached KV at `T_p`), reshapes q (`attn-view-q`), and the attention op
 (`attn-forward-direct` / `attn-forward-op`) computes, per row, the ordinary
 chunked-prefill causal attention over positions `0..pos(row)`
 (window-trimmed on sliding layers).
+
+That needs each row's allowed columns to be in the paged cache.  For the
+13 global layers that is every context column; for the 39 sliding layers
+it holds for Stage I (the retained window is the earliest query row's
+window) but not in general for selected context rows: a `T_p` row at
+position t < C attends `(t - W, t]`, blocks below the request's retained
+sliding window have been replaced by the null block
+(`SlidingWindowManager.remove_skipped_blocks`), and its `slot_mapping`
+would target null-block slots.  The KV for those windows must be retained
+(skip the eviction for the request) or re-scattered from the connector
+(§11.3); running Stage II as a later step after C+Q tokens were scheduled
+would also let the sliding layers' cleanup evict blocks the earliest query
+rows still need.
 
 What the stock model runner cannot build is the batch: `positions` and
 `seq_lens` come from `prepare_pos_seq_lens` (`runner-prepare-pos`,
@@ -456,7 +502,13 @@ attends keys `0..S-L+i`" then gives row r exactly keys `0..pos(r)`:
 set-for-set against the reference engine's causal + window mask for every
 row of random `T_p` sets.  So Stage II needs a row-subset *step* in the
 model runner (a batch built like this instead of `prepare_inputs`), not an
-attention-kernel or model change.
+attention-kernel or model change.  Two batch limits: the worst case is
+`|T_p| + 1` runs (1,025 at C = 5,120, p = 0.2), about 8× the default
+`max_num_seqs` = 128 (`config/scheduler.py:43`) that sizes the model
+runner's per-request buffers — the runs must be chunked across forwards or
+the buffers resized; and `stage2_metadata` takes one block table and block
+size (one KV-cache group), while a hybrid model under HMA has one
+block-table per kv-cache group.
 
 Muse-Glimmer numbers (C = 5,120, Q = 45, p = 0.2 → `|T_p|` = 1,024): R =
 1,069 rows; in the worst case (no two selected rows adjacent) R is 1,024
@@ -466,32 +518,46 @@ and 1,246 rows.
 
 ### 11.3 What the patch needs from the connector
 
-`CONNECTOR_NEEDS` in the module (9 entries: 5 for Stage I, 4 for Stage II):
+`CONNECTOR_NEEDS` in the module (10 entries: 5 for Stage I, 5 for Stage II):
 
-* **Stage I** — the state object in `additional_kwargs['prophetkv']` (the
-  selector, an `old_k` accessor, `num_layers`); `old_k[layer_idx]` as
-  `[C, num_kv_heads, head_dim]` or flat, model dtype, per the NoPE rule
-  above and K-only re-RoPE'd for shifted matches by the MP retrieve; the
-  `ProphetKVSelector(recomp_ratio=p, num_heads=attn.num_heads,
-  num_kv_heads=attn.num_kv_heads, head_dim=attn.head_size)` from
-  `prophetkv_selection.py` (32 / 2 / 128 on Muse-Glimmer); the
-  context KV in the paged cache for all 52 layers before the layer's
-  attention op (the layerwise `wait_for_layer_load` path, anchor
-  `kvtransfer-wait`, or a load before the forward); the query rows
-  scheduled at positions `C..C+Q-1`.
-* **Stage II** — the cached context KV in the paged cache for positions
-  `0..C-1` except the rows of `T_p`; the request's block table and block
-  size; the row-subset step inputs (`input_ids` at rows R, `positions` = R,
-  `seq_lens` / `query_start_loc` / `num_computed_tokens` from the runs,
-  block-table row repeated per run, logits from `logits_row`); after the
-  forward `num_computed_tokens = C+Q`, sampling from row R-1 (position
-  C+Q-1), decode on the same block table with fresh KV at `T_p ∪ query`.
+* **Stage I** — the state object in `additional_kwargs['prophetkv']`,
+  written from inside the active forward context (the selector, an `old_k`
+  accessor, `num_layers`); `old_k[layer_idx]` as `[C, num_kv_heads,
+  head_dim]` or flat, model dtype, per the NoPE rule above and K-only
+  re-RoPE'd for shifted matches by the MP retrieve (on a sliding layer only
+  the window columns matter); the `ProphetKVSelector(recomp_ratio=p,
+  num_heads=attn.num_heads, num_kv_heads=attn.num_kv_heads,
+  head_dim=attn.head_size)` from `prophetkv_selection.py` (32 / 2 / 128 on
+  Muse-Glimmer); the context KV in the paged cache before the layer's
+  attention op — every context column on the 13 global layers, the retained
+  sliding window (2,047 tokens, block-aligned) on the 39 sliding layers
+  (loaded before the forward, LMCache's `start_load_kv`; the layerwise
+  `wait_for_layer_load` hook, anchor `kvtransfer-wait`, is a no-op in the
+  LMCache MP connector); the query rows scheduled at positions `C..C+Q-1`.
+* **Stage II** — the sliding-window KV retention: KV for `(t - W, t]` of
+  every selected context row t in `T_p` on the 39 sliding layers (e.g.
+  skip the request's skipped-block eviction, or re-scatter the window from
+  the connector); the cached context KV in the paged cache for every
+  context row not in `T_p` (complete on the 13 global layers, the retained
+  window only on the sliding layers); the request's block table(s) and
+  block size (one table per kv-cache group under HMA); the row-subset step
+  inputs (`input_ids` at rows R, `positions` = R, `seq_lens` /
+  `query_start_loc` / `num_computed_tokens` from the runs, block-table row
+  repeated per run, logits from `logits_row`; the worst case is `|T_p| + 1`
+  runs = 1,025 > `max_num_seqs` = 128: chunk or resize); after the forward
+  `num_computed_tokens = C+Q`, sampling from row R-1 (position C+Q-1),
+  decode on the same block table with fresh KV at `T_p ∪ query` and the
+  retained cached KV elsewhere.
 
 ### 11.4 Not settled here (live engine / GPU, P4)
 
 Whether torch.compile traces the capture hook or it has to be a custom op
 or an eager forward; the per-layer `old_k` layout the connector actually
-sees; whether the hybrid block-table groups (two engine groups, §9) build
-for a row-subset batch with a repeated block-table row; the model-runner
+sees; whether the hybrid block-table groups (two engine groups, §9; under
+HMA one block table per kv-cache group) build for a row-subset batch with
+a repeated block-table row; whether the runs fit the runner's per-request
+buffers (`max_num_seqs` = 128) or must be chunked; whether and how
+sliding-layer window KV is retained or restored for Stage II rows
+(eviction skipped, or re-scatter from the connector); the model-runner
 integration of the row-subset step; and every Stage I / Stage II cost on
 the GPU.

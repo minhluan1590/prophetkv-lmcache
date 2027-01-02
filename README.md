@@ -591,14 +591,15 @@ in a private plugin (map in `docs/FINDINGS.md` §1).
   (`tests/test_lmcache_connector_trace.py`, 14 tests).
 * `prophetkv_vllm_patch.py` — the attention / model patch sketch for the
   vendored vLLM Muse-Glimmer forward (`ref/vllm`, vLLM main `145e89d`): 31
-  anchored diff points in 8 files (Stage I capture line in
-  `MuseGlimmerAttention.forward`, the per-layer window / NoPE / connector
-  facts; Stage II chunked-prefill facts), the Stage I sliding-window bounds
-  (earliest query row sees `W - 1` = 2,047 context columns; union = 2,047;
-  3,958 old columns at C = 6,005), the hook sketch and the connector
-  contract (`CONNECTOR_NEEDS`), and the Stage II rows `T_p ∪ query` as
-  chunked-prefill runs (`stage2_runs`, `stage2_metadata`,
-  `chunked_prefill_keys`; `tests/test_lmcache_vllm_patch.py`, 24 tests, the
+  anchored source lines in 8 files (one insertion point — the Stage I
+  capture line in `MuseGlimmerAttention.forward` — plus 30 reference
+  anchors for the per-layer window / NoPE / connector facts and the Stage
+  II chunked-prefill facts), the Stage I sliding-window bounds (earliest
+  query row sees `W - 1` = 2,047 context columns when C ≥ W - 1; union
+  2,047; 3,958 old columns at C = 6,005), the hook sketch and the connector
+  contract (`CONNECTOR_NEEDS`, 10 entries), and the Stage II rows
+  `T_p ∪ query` as chunked-prefill runs (`stage2_runs`, `stage2_metadata`,
+  `chunked_prefill_keys`; `tests/test_lmcache_vllm_patch.py`, 27 tests, the
   two anchor checks skip when `ref/` is absent).
 * `DESIGN.md` — the diff sketch for `process_qkv` (drop the HKVD lines, use
   the selector at the check layer) and the one engine change it needs (a
