@@ -7,6 +7,8 @@ listed yet.
 
 ## 2027-01-02
 
+- `b4fb13b` P3h: two requests through the trace and one Stage I step (886 tests)
+- `63a9688` docs: refresh CHANGELOG snapshot (640 commits, through 5905acf)
 - `5905acf` Fold the round-106 review: DESIGN test counts, join wording, covered_context_len applied/Mapping
 - `1d9ab91` docs: refresh CHANGELOG snapshot (638 commits, through c795161)
 - `c795161` P3g: the Stage II row-subset batch per KV-cache group (hybrid block tables)
