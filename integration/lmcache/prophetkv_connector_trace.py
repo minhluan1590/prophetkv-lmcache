@@ -54,7 +54,7 @@ sliding, full) that is the HMA reading behind the server's min-slot bound
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
@@ -554,22 +554,26 @@ class ConnectorTrace:
 
 def covered_context_len(prefix_tokens: int,
                         applied: Sequence[tuple[int, int]] = ()) -> int:
-    """The cached context length ``C`` after a retrieve round.
+    """The cached context length ``C`` after the retrieve rounds.
 
     The context the connector can treat as cached is the loaded prefix
-    ``[0, prefix_tokens)`` plus the ranges the last ``ok`` retrieve applied
-    (``RetrieveReply.applied``: match ranges at the request's own positions).
-    Stage I's selector runs over every context column ``0..C-1``, so the
-    usable context is the run from 0: the largest ``C`` such that every
-    position in ``[0, C)`` is covered by the prefix or by an applied range.
-    A range that starts beyond the covered run does not extend it (the gap
-    ends the context); overlapping or touching ranges do.
+    ``[0, prefix_tokens)`` plus the match ranges applied so far at the
+    request's own positions (``RequestState.applied``: the
+    ``RetrieveReply.applied`` ranges of each ``ok`` round, appended by
+    ``start_load_kv``).  Stage I's selector runs over every context column
+    ``0..C-1``, so the usable context is the run from 0: the largest ``C``
+    such that every position in ``[0, C)`` is covered by the prefix or by an
+    applied range.  A range that starts beyond the covered run does not
+    extend it (the gap ends the context); overlapping or touching ranges do.
+    ``applied`` is an iterable of ``(start, end)`` pairs (not a Mapping,
+    str or bytes).
     """
     if not _is_int(prefix_tokens) or prefix_tokens < 0:
         raise ValueError(
             f"prefix_tokens must be a non-negative integer, got {prefix_tokens!r}"
         )
-    if isinstance(applied, (str, bytes)) or not isinstance(applied, Iterable):
+    if (isinstance(applied, (str, bytes, Mapping))
+            or not isinstance(applied, Iterable)):
         raise ValueError("applied must be an iterable of (start, end) ranges")
     ranges = []
     for r in applied:

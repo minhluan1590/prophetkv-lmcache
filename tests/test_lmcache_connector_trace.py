@@ -329,7 +329,7 @@ class TestCoveredContextLen(unittest.TestCase):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 covered_context_len(bad)
         for bad in (((5, 5),), ((6, 4),), ((-1, 3),), ((0, True),), ((1, 2, 3),),
-                    (5, 8), "ab", 7):
+                    (5, 8), "ab", 7, {(0, 4): 1}):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 covered_context_len(0, bad)
 

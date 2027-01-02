@@ -177,8 +177,8 @@ the per-token selection happens in the worker.
   `tests/test_lmcache_blend_layout.py` (10 tests).
 * `prophetkv_connector_trace.py` — the connector call sequence over a fake
   MP blend server built on those facts (§10): `FakeBlendServer`,
-  `ConnectorTrace`, `stage2_rows`.  Pure Python.  Tested in
-  `tests/test_lmcache_connector_trace.py` (14 tests).
+  `ConnectorTrace`, `stage2_rows`, `covered_context_len`.  Pure Python.
+  Tested in `tests/test_lmcache_connector_trace.py` (16 tests).
 
 ## 6. What is *not* done here
 
@@ -299,7 +299,7 @@ group registration — GPU / live-engine questions (P4).
 ## 10. P3c (round 80): the connector call sequence over a fake MP blend server
 
 `prophetkv_connector_trace.py` (pure Python: no torch, no vLLM / LMCache
-import; 14 tests in `tests/test_lmcache_connector_trace.py`) writes down, as
+import; 16 tests in `tests/test_lmcache_connector_trace.py`) writes down, as
 executable code, what a vLLM connector sends to the LMCache MP blend server
 and in what order, on top of the layout facts of §9 (`FakeBlendServer` +
 `ConnectorTrace`, named after the vLLM v1 hooks they stand for):
@@ -564,7 +564,7 @@ the GPU.
 
 ## 12. P3e (round 105): the runner-side Stage II step in the vendored GPU model runner
 
-`prophetkv_runner_step.py` (pure Python: no torch, no vLLM import; 20 tests
+`prophetkv_runner_step.py` (pure Python: no torch, no vLLM import; 21 tests
 in `tests/test_lmcache_runner_step.py`) is the runner half of the Stage II
 sketch of §11: P3d gave the model/attention patches, this module names the
 places in the vendored GPU model runner (`vllm/v1/worker/gpu/`) and the
@@ -654,10 +654,11 @@ GPU timings.
 
 ## 13. P3f (round 106): the end-to-end join on the tiny Muse-Glimmer replica
 
-`tests/test_lmcache_e2e_join.py` (6 tests) walks one request through the
-whole P3 chain on `tests/glimmer_tiny.py` — the tiny Muse-Glimmer replica
-([sliding, sliding, sliding, full], window 4, a NoPE full layer, C = 16,
-Q = 5, two 8-token chunks, 4-token blocks):
+`tests/test_lmcache_e2e_join.py` (6 tests) checks the stages of the P3
+chain on one request (each test a stage, on the same constants) on
+`tests/glimmer_tiny.py` — the tiny Muse-Glimmer replica ([sliding,
+sliding, sliding, full], window 4, a NoPE full layer, C = 16, Q = 5, two
+8-token chunks, 4-token blocks):
 
 1. **Connector** (`prophetkv_connector_trace.py`): `register` →
    `get_num_new_matched_tokens` (polls `CB_UNIFIED_LOOKUP`; returns the
@@ -688,16 +689,20 @@ Q = 5, two 8-token chunks, 4-token blocks):
    row of the other request and the Stage II row.
 5. **Degraded allocation** (a 3-block sliding table, 12 slots, straddles
    the match set): the server scatters nothing (`matches_straddle_alloc`,
-   `scatter_ran` False), the connector degrades the request, and the
-   fallback — selected = every context row, the p = 1 plan — is one run
-   over positions 0..C+Q-1 (num_reqs 1, logits row C+Q-1).
+   `scatter_ran` False), the connector degrades the request, and the test
+   builds the full-recompute plan the degraded request falls back to
+   (selected = every context row, the p = 1 plan): one run over positions
+   0..C+Q-1 (num_reqs 1, logits row C+Q-1).
 
-What the join checks and what it does not: it pins that the interfaces of
-the modules agree on one request (C from the trace = the engine's context
-length; T_p from the selector = the engine's; the plan's rows, runs, slots,
-logits rows and masks = the engine's partial-forward masks).  It is still a
-CPU replica with random weights: not the attention patch inside vLLM, not
-the LMCache connector, not the 30B model (§11.4, P4).
+What the join checks and what it does not: the stages are checked one test
+each on the same constants, and the interfaces of the modules agree on that
+request (C from the trace = the engine's context length; T_p from the
+selector = the engine's `prophetkv(...)["selected"]`; the plan's rows and
+logits row match the engine's Stage II row set; the plan's masks equal the
+`_window_allow` masks `_partial_forward` builds).  It does not compare
+logits or KV with the engine's Stage II, and it is still a CPU replica with
+random weights: not the attention patch inside vLLM, not the LMCache
+connector, not the 30B model (§11.4, P4).
 
 ## 14. P3g (round 107): the Stage II row-subset batch under a hybrid KV cache (one block table per group)
 

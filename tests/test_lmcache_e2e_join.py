@@ -4,10 +4,11 @@ Each module so far was tested on its own: the connector call sequence over a
 fake MP blend server (``prophetkv_connector_trace.py``), the Stage I
 selector against the reference engine (``prophetkv_selection.py``), the
 attention / model patch points (``prophetkv_vllm_patch.py``) and the
-runner-side step (``prophetkv_runner_step.py``).  This file walks ONE
-request through the whole chain on ``tests/glimmer_tiny.py`` -- the tiny
-Muse-Glimmer replica ([sliding, sliding, sliding, full], window 4, a NoPE
-full layer, C = 16, Q = 5, 8-token chunks, 4-token blocks):
+runner-side step (``prophetkv_runner_step.py``).  This file checks each
+stage of the chain on one request (one test per stage, on the same
+constants) on ``tests/glimmer_tiny.py`` -- the tiny Muse-Glimmer replica
+([sliding, sliding, sliding, full], window 4, a NoPE full layer, C = 16,
+Q = 5, 8-token chunks, 4-token blocks):
 
 1. **Connector.**  ``register`` -> ``get_num_new_matched_tokens`` polls
    ``CB_UNIFIED_LOOKUP`` and returns the prefix 8 (the largest prompt
@@ -28,15 +29,16 @@ full layer, C = 16, Q = 5, 8-token chunks, 4-token blocks):
    (``stage2_step_fields``), the stock slot rule on the sliding group's
    block table, the step's logits row 6 and the Stage II row 8.  The plan's
    allow sets (``chunked_prefill_keys`` per run, per window) equal the
-   engine's ``_partial_forward`` masks for the same rows.
+   engine's ``_window_allow`` masks that ``_partial_forward`` builds for the
+   same rows.
 4. **Replacement.**  ``apply_replacement`` copies Stage II hidden row 8
    over the step's row 6; ``select_sample_hidden_states`` at the step's
    logits indices [1, 6] returns the Stage II row for this request and the
    untouched row of the other request.
 
 A degraded allocation (one that straddles the match set) is the full
-recompute fallback: selected = every context row plans one run over
-positions 0..C+Q-1 (the p = 1 plan).
+recompute fallback; the last test builds the plan that fallback uses
+(selected = every context row): one run over positions 0..C+Q-1 (p = 1).
 """
 
 import unittest
