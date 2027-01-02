@@ -14,11 +14,17 @@ Stage II step that can be tested on CPU.
 **Patch 1 -- Stage I capture** (``ANCHORS`` with ``stage == "stage1"``).  The
 Stage I pass is the stock prefix-cached prefill: the scheduler computes only
 the Q query rows (positions ``C..C+Q-1``) and every attention op reads the
-cached context KV from the paged cache (context columns ``0..C-1``) plus the
-query rows' own K/V -- the computation of ``BlendEngine.query_pass``.  One
-line is inserted in ``MuseGlimmerAttention.forward``
-(``vllm/models/muse_glimmer/common/model.py``, anchor ``model-capture``),
-just before ``attn_output = self.attn(q, k, v)``::
+cached context KV from the paged cache plus the query rows' own K/V -- the
+computation of ``BlendEngine.query_pass``.  The stock hybrid KV cache
+manager keeps every context column on the 13 global layers and, on the 39
+sliding layers, only the last ``sliding_window - 1`` = 2,047 tokens
+(block-aligned: ``SlidingWindowManager.get_num_skipped_tokens(n) =
+max(0, n - num_retained_tokens)`` with ``num_retained_tokens =
+sliding_window - 1``; older blocks are replaced by the null block) --
+exactly the earliest query row's window, so the sliding-layer Stage I
+attention is still the reference computation.  One line is inserted in
+``MuseGlimmerAttention.forward`` (``vllm/models/muse_glimmer/common/model.py``,
+anchor ``model-capture``), just before ``attn_output = self.attn(q, k, v)``::
 
     prophetkv_capture(self.layer_idx, self.attn, q, positions)
 
@@ -28,10 +34,16 @@ weightless QK-norm in fp32, multiplied by ``scale_query_by``
 layer (``layer_rope_theta`` 0; the 13 global layers of Muse-Glimmer-1.5-30B).
 Both QK branches (the fused CUDA bf16 kernel and the eager path) join before
 this line, so one insertion covers both.  The hook is a no-op unless the
-forward context carries a ProphetKV Stage I state
-(``ForwardContext.additional_kwargs``, anchor ``fwdctx-additional-kwargs``,
-is the existing free-form dict it is bound in).  When it is present it calls,
-per layer::
+forward context carries a ProphetKV Stage I state.  The state lives in
+``ForwardContext.additional_kwargs`` (anchor ``fwdctx-additional-kwargs``):
+``set_forward_context`` has no ``additional_kwargs`` parameter and builds a
+fresh dict per forward (from ``current_platform.set_additional_forward_context``,
+default ``{}``), so the connector puts the state there from inside the active
+context -- e.g. in its ``bind_connector_metadata`` or on the first
+``start_load_kv``, reached through ``kv_connector.pre_forward`` inside the
+``with set_forward_context(...)`` block (model_runner.py:2333; the
+FULL-cudagraph branch at 2306 calls it outside the block, where no forward
+context exists).  When the state is present the hook calls, per layer::
 
     selector.update(q, old_k[layer_idx], window=attn.sliding_window,
                     query_positions=positions)
@@ -43,16 +55,24 @@ row at position p attends keys at positions ``> p - window``, the reference
 engine's ``_window_allow`` rule) and ``positions`` are the query rows'
 absolute positions.  ``old_k[layer_idx]`` is the cached context K the layer
 attends to, supplied by the connector (``CONNECTOR_NEEDS``): post-RoPE at
-context positions on RoPE layers, un-rotated on NoPE layers.  After the last
-layer's capture (``layer_idx == num_layers - 1``) the state calls
-``selector.finalize()`` and holds ``T_p`` (``|T_p| = floor(p*C)``).  On a
-sliding layer a query row at position p sees the context columns of
-``(p - W, C-1]`` only (W = 2048): the earliest row (p = C) sees the last
-W - 1 = 2,047 context columns, the last row (p = C+Q-1) the last W - Q =
-2,003, and the rows' windows nest inside the earliest row's, so the union
-over the rows is the last W - 1 = 2,047 context columns -- the columns
-before it get the 13 global layers' votes only (``stage1_window_bounds``;
-FINDINGS §7).
+context positions on RoPE layers, un-rotated on NoPE layers; on a sliding
+layer the selector's window mask ignores columns outside the window anyway,
+so a full-C tensor (zeros or stale values outside the window) gives the
+same alpha.  After the last layer's capture (``layer_idx == num_layers - 1``)
+the state calls ``selector.finalize()`` and holds ``T_p`` (``|T_p| =
+floor(p*C)``).  On a sliding layer a query row at position p sees the
+context columns of ``(p - W, C-1]`` only (W = 2048; the counts are
+``min(C, W - 1)`` for the earliest row and ``min(C, max(0, W - Q))`` for the
+last): with C >= W - 1 and Q <= W the earliest row (p = C) sees the last
+W - 1 = 2,047 context columns and the last row (p = C+Q-1) the last W - Q =
+2,003; the rows' windows nest inside the earliest row's, so the union over
+the rows is the earliest row's window (the last W - 1 = 2,047 context
+columns when C >= W - 1) -- the columns before it get the 13 global layers'
+votes only (``stage1_window_bounds``; FINDINGS §7).
+
+The sketch assumes one GPU (TP = 1: the selector averages the query heads
+per rank) and all Q query rows scheduled in one chunk (the default token
+budget covers Q = 45).
 
 **Patch 2 -- Stage II row-subset forward** (``stage == "stage2"``).  Rows
 ``R = T_p ∪ query`` run through the stock model forward from layer 0 with
@@ -60,27 +80,44 @@ the cached context KV everywhere else in the paged cache.  No model-file
 change is needed: ``Attention.forward`` writes the rows' fresh K/V at
 ``slot_mapping`` (overwriting the cached KV at ``T_p``) and the attention
 backend computes, per row, the ordinary chunked-prefill causal attention
-over positions ``0..pos(row)`` (window-trimmed on sliding layers).  What the
-stock model runner cannot build is the batch: its positions come from
+over positions ``0..pos(row)`` (window-trimmed on sliding layers).  That
+needs the context KV of each row's allowed columns to be in the paged cache.
+That holds for the 13 global layers and for the sliding layers' Stage I
+window, but not in general for sliding layers on selected context rows: a
+``T_p`` row at position t < C attends ``(t - W, t]``, and blocks below the
+request's retained sliding window (``sliding_window - 1`` tokens back from
+the processed-token boundary) have been replaced by the null block
+(``SlidingWindowManager.remove_skipped_blocks``), while its ``slot_mapping``
+would target null-block slots; the KV for those windows must be retained
+(skip the eviction for the request) or re-scattered from the connector
+(``CONNECTOR_NEEDS``, stage2).  Running Stage II as a later step after the
+scheduler has processed C+Q tokens would also let the sliding layers'
+cleanup evict blocks the earliest query rows still need.  What the stock
+model runner cannot build is the batch: its positions come from
 ``prepare_pos_seq_lens`` (anchor ``runner-prepare-pos``) --
 ``num_computed_tokens + local offset`` with
 ``seq_len = num_computed_tokens + q_len``, a contiguous suffix per request --
 and the rows of a Stage II request are scattered.  ``stage2_runs`` splits R
-into contiguous runs; ``stage2_metadata`` turns them into an ordinary
-chunked-prefill batch in which each run is one "request" (``num_computed``
-= the run's first position, ``q_len`` = the run length,
-``seq_len = pos_end + 1``) that shares the request's block-table row: the
-backend rule "query token i of a request with seq_len S and q_len L attends
-keys ``0..S-L+i``" then gives row r exactly keys ``0..pos(r)``.
-``chunked_prefill_keys`` is that rule; the tests check it against the
-reference engine's causal + window mask for every row.
+into contiguous runs; ``stage2_metadata`` turns them into a chunked-prefill
+batch in which each run is one "request" (``num_computed`` = the run's first
+position, ``q_len`` = the run length, ``seq_len = pos_end + 1``) that shares
+the request's block-table row: the backend rule "query token i of a request
+with seq_len S and q_len L attends keys ``0..S-L+i``" then gives row r
+exactly keys ``0..pos(r)``.  ``chunked_prefill_keys`` is that rule; the
+tests check it against the reference engine's causal + window mask for every
+row.  Two batch-size limits: the worst case is ``|T_p| + 1`` runs (1,025 at
+C = 5,120, p = 0.2), about 8x the default ``max_num_seqs`` = 128 the model
+runner's per-request buffers are sized for, so the runs must be chunked
+across forwards or the buffers resized; and ``stage2_metadata`` takes one
+block table and block size (one KV-cache group), while a hybrid model under
+HMA has one block table per kv-cache group.
 
 What neither patch changes: the rest of the Muse-Glimmer forward (sandwich
 norms, MLP, output gate, ``o_proj``), the computation inside
 ``Attention.forward``, and the decode after Stage II (the KV cache then
-holds fresh KV at ``T_p ∪ query`` and cached KV elsewhere; the request's
-``num_computed_tokens`` is C+Q and the next token is sampled from the last
-row, position C+Q-1).
+holds fresh KV at ``T_p ∪ query`` and the retained cached KV elsewhere; the
+request's ``num_computed_tokens`` is C+Q and the next token is sampled from
+the last row, position C+Q-1).
 
 An alternative Stage I capture site exists at framework level: the
 ``maybe_transfer_kv_layer`` wrapper around the attention op
@@ -89,18 +126,28 @@ its arguments and runs in an eager segment during breakable-cudagraph
 capture; it has no ``positions`` argument, which the connector state would
 have to supply.  The sketch keeps the model-file insertion because every
 value it needs (``positions``, the window, the NoPE flag) is in scope there.
+Call order: the capture hook runs in the model forward before
+``self.attn(q, k, v)``, and ``wait_for_layer_load`` (anchor
+``kvtransfer-wait``) is called inside the attention op after it -- so the
+connector's ``old_k[layer_idx]`` must be in the state before layer
+``layer_idx`` is reached (bound with the state, not fetched through
+``wait_for_layer_load``; the LMCache MP connector's ``wait_for_layer_load``
+is a no-op ``return`` and LMCache loads through ``start_load_kv`` before the
+forward, FINDINGS §6.2).
 
 Not settled here (GPU / live engine, P4): whether torch.compile traces the
 capture hook or it has to be a custom op or run eagerly; the per-layer
 ``old_k`` layout the connector actually sees; whether the hybrid block-table
-groups build for a row-subset batch; and every cost of Stage I / Stage II on
-the GPU.
+groups build for a row-subset batch (two block tables under HMA) and how the
+runs fit the runner's per-request buffers; whether and how sliding-layer
+window KV is retained or restored for Stage II rows; and every cost of
+Stage I / Stage II on the GPU.
 """
 
 from __future__ import annotations
 
 import pathlib
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Set
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
@@ -244,8 +291,12 @@ ANCHORS: tuple[Anchor, ...] = (
     Anchor(
         "kvtransfer-wait", "stage1", KV_TRANSFER_PY, 51,
         "connector.wait_for_layer_load(layer_name)",
-        "the per-layer connector callback before the attention op: the layerwise context "
-        "load (and the connector's old_k) lands here",
+        "connector.wait_for_layer_load(layer_name): the per-layer hook vLLM's attention "
+        "op calls before impl.forward when a connector implements it; it runs AFTER the "
+        "model's capture hook for the same layer (inside the attention op), and the "
+        "LMCache MP connector's wait_for_layer_load is a no-op return (FINDINGS §6.2: "
+        "LMCache loads through start_load_kv before the forward) -- old_k must be bound "
+        "with the state before the layer's capture",
     ),
     Anchor(
         "kvtransfer-save", "stage1", KV_TRANSFER_PY, 57,
@@ -255,8 +306,13 @@ ANCHORS: tuple[Anchor, ...] = (
     Anchor(
         "fwdctx-additional-kwargs", "stage1", FORWARD_CONTEXT_PY, 197,
         "additional_kwargs: dict[str, Any] = field(default_factory=dict)",
-        "ForwardContext.additional_kwargs: the free-form dict the connector binds the "
-        "Stage I state in (additional_kwargs={'prophetkv': state}); no schema change",
+        "ForwardContext.additional_kwargs: the per-forward dict the Stage I state can "
+        "live in; set_forward_context has no additional_kwargs parameter (the dict comes "
+        "from current_platform.set_additional_forward_context, default {}), so the "
+        "connector writes it from inside the active context (bind_connector_metadata / "
+        "start_load_kv via kv_connector.pre_forward inside the with block, "
+        "model_runner.py:2333; the FULL-cudagraph branch at 2306 calls pre_forward "
+        "outside it)",
     ),
     Anchor(
         "fwdctx-get", "stage1", FORWARD_CONTEXT_PY, 208,
@@ -297,23 +353,26 @@ ANCHORS: tuple[Anchor, ...] = (
     Anchor(
         "attn-kv-update-direct", "stage2", ATTENTION_PY, 618,
         "kv_cache_dummy_dep = unified_kv_cache_update(",
-        "KV update op, direct-call branch: Stage II writes the fresh K/V of rows "
-        "T_p ∪ query at their slots (overwriting the cached KV at T_p)",
+        "KV update op, direct-call branch (use_direct_call = not "
+        "opaque_attention_op(): not the CUDA path): Stage II writes the fresh K/V of "
+        "rows T_p ∪ query at their slots (overwriting the cached KV at T_p)",
     ),
     Anchor(
         "attn-forward-direct", "stage2", ATTENTION_PY, 621,
         "unified_attention_with_output(",
-        "attention op, direct-call branch",
+        "attention op, direct-call branch (same branch as attn-kv-update-direct)",
     ),
     Anchor(
         "attn-kv-update-op", "stage2", ATTENTION_PY, 639,
         "kv_cache_dummy_dep = torch.ops.vllm.unified_kv_cache_update(",
-        "KV update op, compiled branch (same as attn-kv-update-direct)",
+        "KV update op, opaque-op branch (torch.ops.vllm.*): the branch CUDA / ROCm / "
+        "XPU / CPU run (opaque_attention_op() is True on CUDA); same effect as "
+        "attn-kv-update-direct",
     ),
     Anchor(
         "attn-forward-op", "stage2", ATTENTION_PY, 642,
         "torch.ops.vllm.unified_attention_with_output(",
-        "attention op, compiled branch",
+        "attention op, opaque-op branch (torch.ops.vllm.*): the branch CUDA runs",
     ),
 )
 
@@ -449,6 +508,40 @@ class Stage2Run:
         return self.pos_end + 1
 
 
+def _selected_list(selected, context_len: int) -> list[int]:
+    """Validate ``selected`` (T_p) once and return it as a list of ints.
+
+    Accepts any iterable of ints except a Mapping or Set (arbitrary order);
+    a generator is consumed once here, so callers must use the returned list.
+    """
+    if (isinstance(selected, (str, bytes, Mapping, Set))
+            or not isinstance(selected, Iterable)):
+        raise ValueError(
+            f"selected must be an ordered iterable of integers, got {selected!r}"
+        )
+    sel = list(selected)
+    for i, t in enumerate(sel):
+        if not _is_int(t) or not (0 <= t < context_len):
+            raise ValueError(
+                f"selected indices must be integers in [0, {context_len}), got {t!r}"
+            )
+        if i and t <= sel[i - 1]:
+            raise ValueError(
+                f"selected must be strictly increasing, got {sel[i - 1]} then {t}"
+            )
+    return sel
+
+
+def _block_table_list(block_table) -> list[int]:
+    """Validate a block table (an ordered iterable of ints) and return a list."""
+    if (isinstance(block_table, (str, bytes, Mapping, Set))
+            or not isinstance(block_table, Iterable)):
+        raise ValueError(
+            f"block_table must be an ordered iterable of integers, got {block_table!r}"
+        )
+    return list(block_table)
+
+
 def stage2_runs(selected: Sequence[int], context_len: int,
                 query_len: int) -> tuple[Stage2Run, ...]:
     """Split the Stage II rows ``R = T_p ∪ query`` into contiguous runs.
@@ -464,18 +557,7 @@ def stage2_runs(selected: Sequence[int], context_len: int,
         raise ValueError(f"context_len must be a non-negative integer, got {context_len!r}")
     if not _is_int(query_len) or query_len <= 0:
         raise ValueError(f"query_len must be a positive integer, got {query_len!r}")
-    if isinstance(selected, (str, bytes)) or not isinstance(selected, Iterable):
-        raise ValueError(f"selected must be a sequence of integers, got {selected!r}")
-    sel = list(selected)
-    for i, t in enumerate(sel):
-        if not _is_int(t) or not (0 <= t < context_len):
-            raise ValueError(
-                f"selected indices must be integers in [0, {context_len}), got {t!r}"
-            )
-        if i and t <= sel[i - 1]:
-            raise ValueError(
-                f"selected must be strictly increasing, got {sel[i - 1]} then {t}"
-            )
+    sel = _selected_list(selected, context_len)
     rows = sel + list(range(context_len, context_len + query_len))
     runs: list[Stage2Run] = []
     start = 0
@@ -495,11 +577,24 @@ def chunked_prefill_keys(run: Stage2Run,
     A request with ``seq_len = S`` and ``q_len = L`` gives query token
     ``i = 0..L-1`` the keys ``0..S-L+i``; for a run ``S - L + i == pos_i``.
     A sliding layer (window W) additionally trims to keys ``> pos_i - W``.
+    ``run`` must be a consistent :class:`Stage2Run` (``q_len >= 1``,
+    ``pos_start >= 0``, contiguous positions); ``window`` is ``None`` or a
+    positive integer.
     """
+    if not isinstance(run, Stage2Run):
+        raise ValueError(f"run must be a Stage2Run, got {run!r}")
+    if (not _is_int(run.row_start) or not _is_int(run.row_end)
+            or not _is_int(run.pos_start) or not _is_int(run.pos_end)
+            or run.q_len <= 0 or run.pos_start < 0
+            or run.pos_end - run.pos_start + 1 != run.q_len):
+        raise ValueError(f"inconsistent Stage2Run {run!r}")
+    if window is not None and (not _is_int(window) or window <= 0):
+        raise ValueError(f"window must be a positive integer or None, got {window!r}")
     keys = []
     for i in range(run.q_len):
         p = run.pos_start + i
         hi = run.seq_len - run.q_len + i
+        assert hi == p  # the contiguity check above
         lo = 0 if window is None else max(0, p - window + 1)
         keys.append((lo, hi))
     return tuple(keys)
@@ -511,7 +606,7 @@ def slot_of(pos: int, block_table: Sequence[int], block_size: int) -> int:
         raise ValueError(f"pos must be a non-negative integer, got {pos!r}")
     if not _is_int(block_size) or block_size <= 0:
         raise ValueError(f"block_size must be a positive integer, got {block_size!r}")
-    tbl = list(block_table)
+    tbl = _block_table_list(block_table)
     if pos // block_size >= len(tbl):
         raise ValueError(
             f"position {pos} needs block {pos // block_size} but block_table has "
@@ -531,7 +626,12 @@ def stage2_metadata(selected: Sequence[int], context_len: int, query_len: int,
     builder (``CommonAttentionMetadata``) from the runs of
     :func:`stage2_runs`: each run is one request sharing the request's
     block-table row, with ``seq_len = pos_end + 1`` and
-    ``query_start_loc`` the run offsets.  Returns a dict:
+    ``query_start_loc`` the run offsets.  ``selected`` is consumed once (a
+    generator is fine).  One block table and block size are assumed (one
+    KV-cache group; under HMA a hybrid model has one block table per group)
+    and the run count can exceed the default ``max_num_seqs`` = 128 (worst
+    case ``|T_p| + 1``), so a caller chunks the runs or resizes the runner
+    buffers.  Returns a dict:
 
     * ``rows``: positions of R in prompt order (``T_p`` then the query rows);
     * ``runs``: the :class:`Stage2Run` tuple;
@@ -546,9 +646,10 @@ def stage2_metadata(selected: Sequence[int], context_len: int, query_len: int,
     * ``logits_row``: index into R of the row sampled (the last row, absolute
       position ``context_len + query_len - 1``).
     """
-    runs = stage2_runs(selected, context_len, query_len)
-    tbl = list(block_table)
-    rows = [int(t) for t in selected] + list(range(context_len, context_len + query_len))
+    sel = _selected_list(selected, context_len)
+    runs = stage2_runs(sel, context_len, query_len)
+    tbl = _block_table_list(block_table)
+    rows = sel + list(range(context_len, context_len + query_len))
     qsl = [0]
     for r in runs:
         qsl.append(qsl[-1] + r.q_len)
@@ -620,7 +721,8 @@ class ConnectorNeed:
 CONNECTOR_NEEDS: tuple[ConnectorNeed, ...] = (
     ConnectorNeed(
         "stage1", "stage1_state",
-        "object in ForwardContext.additional_kwargs['prophetkv']",
+        "object in ForwardContext.additional_kwargs['prophetkv'] (written from inside "
+        "the active forward context)",
         "bound before the Stage I forward: the ProphetKVSelector, the per-layer old_k "
         "accessor and num_layers (52); the capture hook is a no-op when it is absent",
     ),
@@ -629,7 +731,8 @@ CONNECTOR_NEEDS: tuple[ConnectorNeed, ...] = (
         "[C, num_kv_heads, head_dim] or [C, num_kv_heads*head_dim], model dtype",
         "the cached context K the layer attends to: post-RoPE at context positions on "
         "RoPE layers (39 sliding layers), un-rotated on NoPE layers (13 global layers); "
-        "K-only re-RoPE'd for shifted matches by the MP retrieve",
+        "K-only re-RoPE'd for shifted matches by the MP retrieve; on a sliding layer "
+        "only the window columns matter (the selector masks the rest)",
     ),
     ConnectorNeed(
         "stage1", "selector",
@@ -641,10 +744,14 @@ CONNECTOR_NEEDS: tuple[ConnectorNeed, ...] = (
     ),
     ConnectorNeed(
         "stage1", "context KV in the paged cache",
-        "cached context rows at the slots of positions 0..C-1, all 52 layers",
+        "cached context rows at the slots of positions 0..C-1 on the 13 global layers; "
+        "on the 39 sliding layers the stock SlidingWindowManager keeps only the last "
+        "sliding_window - 1 = 2,047 tokens (block-aligned), which is the earliest query "
+        "row's window",
         "so the stock attention op computes the Stage I attention output of the query "
         "rows against the cached context + query rows (prefix-cached prefill); loaded "
-        "layerwise through wait_for_layer_load or before the forward",
+        "before the forward (LMCache's start_load_kv; the layerwise "
+        "wait_for_layer_load hook is a no-op in the LMCache MP connector)",
     ),
     ConnectorNeed(
         "stage1", "query rows at positions C..C+Q-1",
@@ -653,14 +760,30 @@ CONNECTOR_NEEDS: tuple[ConnectorNeed, ...] = (
     ),
     ConnectorNeed(
         "stage2", "cached context KV in the paged cache",
-        "positions 0..C-1, all layers, except the rows of T_p",
+        "every context row not in T_p, all layers; complete for the 13 global layers, "
+        "for the 39 sliding layers only the retained sliding window (sliding_window - 1 "
+        "tokens back from the processed-token boundary; older blocks are null blocks)",
         "present before the Stage II forward; the rows of T_p are overwritten by the "
         "Stage II KV update",
     ),
     ConnectorNeed(
+        "stage2", "sliding-window KV retention",
+        "the 39 sliding layers: KV for (t - W, t] of every selected context row t in "
+        "T_p (W = 2048), e.g. by skipping the request's skipped-block eviction or "
+        "re-scattering the window from the connector",
+        "a T_p row at position t < C attends (t - W, t]; blocks below the retained "
+        "window have been replaced by the null block (SlidingWindowManager."
+        "remove_skipped_blocks) and its slot would target null-block slots; a later "
+        "step after C+Q tokens scheduled would also let the cleanup evict blocks the "
+        "earliest query rows still need",
+    ),
+    ConnectorNeed(
         "stage2", "block_table + block_size",
-        "block ids covering positions 0..C+Q-1",
-        "stage2_metadata() turns them into slot_mapping for the rows R",
+        "block ids covering positions 0..C+Q-1 (one table per kv-cache group under HMA)",
+        "stage2_metadata() turns them into slot_mapping for the rows R; the worst case "
+        "is |T_p| + 1 runs (1,025 at C = 5,120, p = 0.2), above the default "
+        "max_num_seqs = 128 the runner's per-request buffers are sized for: chunk the "
+        "runs or resize",
     ),
     ConnectorNeed(
         "stage2", "row-subset step inputs",
@@ -674,7 +797,8 @@ CONNECTOR_NEEDS: tuple[ConnectorNeed, ...] = (
         "stage2", "after the forward",
         "num_computed_tokens = C+Q; sample from row R-1 (position C+Q-1); decode "
         "continues on the same block table",
-        "the KV cache then holds fresh KV at T_p ∪ query and cached KV elsewhere",
+        "the KV cache then holds fresh KV at T_p ∪ query and the retained cached KV "
+        "elsewhere",
     ),
 )
 

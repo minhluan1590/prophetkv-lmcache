@@ -223,12 +223,19 @@ class TestStage2Runs(unittest.TestCase):
     def test_bad_arguments(self):
         for sel, c, q in [([-1], 16, 5), ([16], 16, 5), ([1, 1], 16, 5),
                           ([3, 2], 16, 5), ([True], 16, 5), ([1.0], 16, 5),
-                          ("ab", 16, 5), (5, 16, 5)]:
+                          ("ab", 16, 5), (5, 16, 5), ({1, 2, 3}, 16, 5),
+                          ({1: 0, 2: 0}, 16, 5), (b"ab", 16, 5)]:
             with self.assertRaises(ValueError, msg=repr((sel, c, q))):
                 stage2_runs(sel, c, q)
         for c, q in [(-1, 5), (16, 0), (16, -1), (True, 5), (16, True)]:
             with self.assertRaises(ValueError, msg=repr((c, q))):
                 stage2_runs([], c, q)
+
+    def test_generator_input_is_consumed_once(self):
+        self.assertEqual(stage2_runs((x for x in [1, 2, 3, 7, 12]), 16, 5),
+                         stage2_runs([1, 2, 3, 7, 12], 16, 5))
+        self.assertEqual(stage2_runs((x for x in range(4)), 16, 5),
+                         stage2_runs(range(4), 16, 5))
 
 
 class TestChunkedPrefillKeys(unittest.TestCase):
@@ -237,6 +244,18 @@ class TestChunkedPrefillKeys(unittest.TestCase):
         self.assertEqual(chunked_prefill_keys(run), ((0, 1), (0, 2), (0, 3)))
         self.assertEqual(chunked_prefill_keys(run, 2), ((0, 1), (1, 2), (2, 3)))
         self.assertEqual(chunked_prefill_keys(run, 1), ((1, 1), (2, 2), (3, 3)))
+
+    def test_bad_window_or_run(self):
+        run = Stage2Run(0, 3, 1, 3)
+        for w in (0, -1, True, 1.5, "4"):
+            with self.assertRaises(ValueError, msg=repr(w)):
+                chunked_prefill_keys(run, w)
+        for bad in (Stage2Run(0, 3, 1, 5),      # pos_end does not match q_len
+                    Stage2Run(0, 0, 1, 0),      # q_len 0
+                    Stage2Run(0, 3, -1, 1),     # negative pos_start
+                    (0, 3, 1, 3), "run", None):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                chunked_prefill_keys(bad)
 
     def test_rule_matches_the_reference_mask(self):
         for seed in range(12):
@@ -316,6 +335,21 @@ class TestStage2Metadata(unittest.TestCase):
         self.assertTrue(all(r.q_len == 1 for r in m["runs"][:-1]))
         self.assertEqual(m["runs"][-1], Stage2Run(1024, 1069, 5120, 5164))
 
+    def test_generator_selected_and_block_table(self):
+        tbl = list(range(10, 20))
+        expected = stage2_metadata([1, 2, 3, 7, 12], 16, 5, tbl, 16)
+        got = stage2_metadata((x for x in [1, 2, 3, 7, 12]), 16, 5, iter(tbl), 16)
+        self.assertEqual(got, expected)
+        self.assertEqual(got["rows"], [1, 2, 3, 7, 12, 16, 17, 18, 19, 20])
+        self.assertEqual(got["num_tokens"], 10)
+        self.assertEqual(got["query_start_loc"][-1], 10)
+        self.assertEqual(got["logits_row"], 9)
+        for bad in (None, "abc", b"ab", {1: 0}, {1, 2}):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                stage2_metadata([], 16, 5, bad, 16)
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                slot_of(0, bad, 16)
+
     def test_slot_of(self):
         self.assertEqual(slot_of(0, [5], 16), 80)
         self.assertEqual(slot_of(15, [5], 16), 95)
@@ -339,6 +373,10 @@ class TestConnectorNeeds(unittest.TestCase):
     def test_contract(self):
         self.assertEqual({n.stage for n in CONNECTOR_NEEDS}, {"stage1", "stage2"})
         self.assertEqual(len({n.name for n in CONNECTOR_NEEDS}), len(CONNECTOR_NEEDS))
+        self.assertEqual((len(connector_needs("stage1")), len(connector_needs("stage2"))),
+                         (5, 5))
+        names = {n.name for n in CONNECTOR_NEEDS}
+        self.assertIn("sliding-window KV retention", names)
         for n in CONNECTOR_NEEDS:
             self.assertTrue(n.name and n.shape and n.note, n.name)
         self.assertEqual(connector_needs(), CONNECTOR_NEEDS)
@@ -349,7 +387,8 @@ class TestConnectorNeeds(unittest.TestCase):
             connector_needs("stage3")
         text = " ".join(n.name + " " + n.shape + " " + n.note for n in CONNECTOR_NEEDS)
         for needle in ("old_k", "NoPE", "finalize", "slot_mapping",
-                       "num_computed_tokens = C+Q", "wait_for_layer_load"):
+                       "num_computed_tokens = C+Q", "wait_for_layer_load",
+                       "SlidingWindowManager", "max_num_seqs", "null block"):
             self.assertIn(needle, text)
 
     def test_glimmer_config_fits_the_contract(self):
