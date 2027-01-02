@@ -8,7 +8,6 @@ import random
 import tempfile
 import unittest
 
-from integration.lmcache import prophetkv_runner_step as runner
 from integration.lmcache import prophetkv_vllm_patch as patch
 from integration.lmcache.prophetkv_runner_step import (
     ANCHORS,
@@ -30,8 +29,21 @@ HAVE_REF = (REF_VLLM / MODEL_RUNNER_PY).is_file()
 
 class TestAnchors(unittest.TestCase):
     def test_anchor_table(self):
+        self.assertEqual(len(ANCHORS), 25)
         self.assertEqual(len({a.name for a in ANCHORS}), len(ANCHORS))
         self.assertEqual(len({a.file for a in ANCHORS}), 6)
+        # per-file counts (README / DESIGN §12: 25 anchors in 6 files)
+        per_file = {}
+        for a in ANCHORS:
+            per_file[a.file] = per_file.get(a.file, 0) + 1
+        self.assertEqual(per_file, {
+            "vllm/v1/core/sched/scheduler.py": 2,
+            "vllm/v1/worker/gpu/model_runner.py": 14,
+            "vllm/v1/worker/gpu/input_batch.py": 2,
+            "vllm/v1/worker/gpu/block_table.py": 4,
+            "vllm/v1/worker/gpu/attn_utils.py": 2,
+            "vllm/v1/worker/gpu/model_states/interface.py": 1,
+        })
         for a in ANCHORS:
             self.assertIsInstance(a, RunnerAnchor)
             self.assertTrue(a.text and a.text == a.text.strip(), a.name)
@@ -68,7 +80,7 @@ class TestAnchors(unittest.TestCase):
     def test_call_order_in_the_runner(self):
         # the sketch's order: execute_model -> prepare_inputs -> prepare_attn ->
         # model_state.prepare_attn -> set_forward_context -> model call ->
-        # finish_forward -> ExecuteModelState; sample_tokens calls sample
+        # finish_forward -> ExecuteModelState -> sample_tokens
         by_name = {a.name: a for a in ANCHORS}
         lines = (REF_VLLM / MODEL_RUNNER_PY).read_text().splitlines()
         order = ["runner-execute-model", "runner-prepare-inputs-call",
@@ -77,10 +89,15 @@ class TestAnchors(unittest.TestCase):
                  "runner-finish-forward", "runner-execute-state",
                  "runner-sample-tokens"]
         positions = [by_name[n].line for n in order]
-        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(positions, sorted(set(positions)))  # strictly increasing
         for n in order:
             a = by_name[n]
             self.assertEqual(lines[a.line - 1].strip(), a.text)
+        # sample_tokens' body calls self.sample( (runner-sample, the def line)
+        tok_idx = by_name["runner-sample-tokens"].line - 1
+        end = next(k for k in range(tok_idx + 1, len(lines))
+                   if lines[k].startswith("    def ") or lines[k].startswith("    async def "))
+        self.assertTrue(any("self.sample(" in ln for ln in lines[tok_idx:end]))
         # the sampled row comes from hidden_states[input_batch.logits_indices]
         st = next(a for a in ANCHORS if a.name == "states-select-hidden")
         self.assertIn("hidden_states[input_batch.logits_indices]", st.text)
@@ -133,6 +150,9 @@ class TestStage2StepFields(unittest.TestCase):
             tbl = list(range(3, 3 + (c + q + 15) // 16))
             m = patch.stage2_metadata(sel, c, q, tbl, 16)
             f = stage2_step_fields(sel, c, q, tbl, 16)
+            # every stage2_metadata key is kept (num_computed_tokens included)
+            for k in m:
+                self.assertEqual(f[k], m[k], k)
             self.assertEqual(f["positions"], m["positions"])
             self.assertEqual(f["slot_mapping"], m["slot_mapping"])
             self.assertEqual(f["seq_lens"], m["seq_lens"])
@@ -149,6 +169,14 @@ class TestStage2StepFields(unittest.TestCase):
         f = stage2_step_fields((x for x in [1, 2, 3, 7, 12]), 16, 5, self.TBL, 16)
         self.assertEqual(f["num_tokens"], 10)
         self.assertEqual(f["logits_indices"], [9])
+
+    def test_generator_block_table(self):
+        # block_table is listed once here (it is not consumed twice)
+        f = stage2_step_fields([1, 2, 3, 7, 12], 16, 5,
+                               (x for x in self.TBL), 16)
+        self.assertEqual(f["num_tokens"], 10)
+        self.assertEqual(f["slot_mapping"][0], 161)
+        self.assertEqual(f["block_table_rows"], [tuple(self.TBL)] * 4)
 
     def test_glimmer_sizes(self):
         c, q = 5120, 45
@@ -216,6 +244,9 @@ class TestSelectAndReplace(unittest.TestCase):
         plan = {"replacement": (0, 5)}
         with self.assertRaises(ValueError):
             apply_replacement(list("abc"), plan, ["x"])
+        for bad in ((True, 0), (0, True), (0, 0.0), (False, 0)):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                apply_replacement(list("abc"), {"replacement": bad}, ["x"])
 
 
 class TestStage2StepPlan(unittest.TestCase):

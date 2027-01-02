@@ -602,8 +602,8 @@ in a private plugin (map in `docs/FINDINGS.md` §1).
   `chunked_prefill_keys`; `tests/test_lmcache_vllm_patch.py`, 27 tests, the
   two anchor checks skip when `ref/` is absent).
 * `prophetkv_runner_step.py` — the runner-side half of the Stage II sketch
-  (P3e) in the vendored GPU model runner (`vllm/v1/worker/gpu/`): 25
-  anchored source lines in 6 files (the scheduling path, `execute_model` →
+  (P3e), spanning the vendored GPU model runner (`vllm/v1/worker/gpu/`) and
+  the scheduler: 25 anchored source lines in 6 files (the scheduling path, `execute_model` →
   `prepare_inputs` → `prepare_attn` → `model_state.prepare_attn` → forward
   → `finish_forward` → `ExecuteModelState` → `sample_tokens`/`sample`), the
   trigger point (right after `finish_forward`, before `ExecuteModelState`),

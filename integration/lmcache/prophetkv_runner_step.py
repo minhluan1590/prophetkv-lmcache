@@ -45,22 +45,27 @@ The flow as the vendored code runs it (line numbers are anchors below):
    the per-layer metadata through ``build_attn_metadata``
    (``attn-build-metadata``, attn_utils.py:490) and its
    ``CommonAttentionMetadata`` (``attn-common-metadata``, 568).  The forward
-   runs under ``with set_forward_context(...)`` (``runner-set-forward-context``,
-   2317) -- eager ``self.model(**model_inputs)`` (``runner-model-call``,
-   2351), or the piecewise / FULL cudagraph paths -- and
-   ``kv_connector.pre_forward`` binds the connector metadata inside that
-   context.  ``kv_connector.finish_forward()`` (``runner-finish-forward``,
-   2353) runs right after the forward.
+   then takes one of three branches: FULL cudagraph replay calls
+   ``kv_connector.pre_forward`` at model_runner.py:2306 and replays the
+   captured graph, with no forward context; the piecewise and eager
+   branches run under ``with set_forward_context(...)``
+   (``runner-set-forward-context``, 2317), with ``kv_connector.pre_forward``
+   inside it (2333) and the raw eager call ``self.model(**model_inputs)``
+   (``runner-model-call``, 2351) as the eager branch.
+   ``kv_connector.finish_forward()`` (``runner-finish-forward``, 2353) runs
+   right after the forward on every branch.
 3. **Trigger point** (the patch).  Right after ``finish_forward()`` and
    before ``ExecuteModelState`` (``runner-execute-state``, 2381) is stored,
    the patched runner asks the connector for this step's Stage II work, e.g.
    a new optional connector method ``take_prophetkv_stage2()`` returning the
    requests whose Stage I capture finalized ``T_p`` in this forward (the
-   ``Stage1Capture`` state of DESIGN §11.1 already holds ``.T`` per request).
+   ``Stage1Capture`` class of the P3d hook sketch, ``STAGE1_HOOK_SKETCH`` in
+   prophetkv_vllm_patch.py / DESIGN §11.1, already holds ``.T`` per request).
    For each such request the runner runs one extra forward over the rows
    ``R = T_p ∪ query`` from layer 0: the batch fields are
    ``stage2_step_fields`` (``stage2_metadata`` of P3d plus the runner's
-   ``num_scheduled_tokens`` and ``logits_indices``), the attention metadata
+   ``query_start_loc_np``, ``num_scheduled_tokens`` and ``logits_indices``),
+   the attention metadata
    is built for it like any prefill-shaped batch (one "request" per run),
    and the forward runs eagerly (the row count depends on ``T_p``: no
    cudagraph replay) under a fresh ``set_forward_context``.
@@ -74,8 +79,9 @@ The flow as the vendored code runs it (line numbers are anchors below):
    position C+Q-1) makes the stock sampler sample the first generated token
    from the Stage II hidden state; nothing else in the sampler changes.
 5. **After the step**: the Stage II forward has written the rows' fresh K/V
-   at their slots (P3d ``model-capture`` sibling facts; overwriting the
-   cached KV at ``T_p``); decode continues on the stock path with
+   at their slots (P3d's KV-write anchors ``attn-kv-update-direct`` /
+   ``attn-kv-update-op``, DESIGN §11.2; overwriting the cached KV at
+   ``T_p``); decode continues on the stock path with
    ``num_computed_tokens`` already C+Q.
 
 What the row-subset batch reuses unchanged from the runner, and the limits:
@@ -107,7 +113,7 @@ and every timing question on the GPU.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import Sequence
 
 try:  # imported as integration.lmcache.<module> (tests) or loaded standalone
     from . import prophetkv_vllm_patch as _patch
@@ -323,8 +329,11 @@ def stage2_step_fields(selected: Sequence[int], context_len: int, query_len: int
                        block_table: Sequence[int], block_size: int) -> dict:
     """The row-subset batch in the runner's InputBatch field names.
 
-    Builds on ``prophetkv_vllm_patch.stage2_metadata`` and adds the two
-    fields the runner's sampler side needs:
+    Everything ``prophetkv_vllm_patch.stage2_metadata`` returns (``rows``,
+    ``runs``, ``positions``, ``seq_lens``, ``query_start_loc``,
+    ``num_computed_tokens``, ``slot_mapping``, ``block_table_rows``,
+    ``max_query_len``, ``max_seq_len``, ``num_tokens``, ``num_reqs``,
+    ``logits_row``) plus three runner-side fields:
 
     * ``num_scheduled_tokens``: one ``q_len`` per run (the runs are the
       batch's "requests");
@@ -333,26 +342,22 @@ def stage2_step_fields(selected: Sequence[int], context_len: int, query_len: int
     * ``query_start_loc_np``: the same offsets as ``query_start_loc`` (the
       runner keeps a CPU copy under that name).
 
-    Also returns ``slot_mapping`` re-checked against ``stock_slot`` (the
-    vendored kernel rule).  ``selected`` is consumed once.
+    ``slot_mapping`` is re-checked against ``stock_slot`` (the vendored
+    kernel rule).  ``selected`` is consumed once and ``block_table`` is
+    listed once here, so a one-shot iterable is fine for either.
     """
-    m = _patch.stage2_metadata(selected, context_len, query_len, block_table, block_size)
     tbl = _patch._block_table_list(block_table)
+    m = _patch.stage2_metadata(selected, context_len, query_len, tbl, block_size)
     slots = [stock_slot(p, tbl, block_size) for p in m["positions"]]
     if slots != m["slot_mapping"]:
         raise AssertionError("stock_slot disagrees with stage2_metadata slot_mapping")
-    return {
-        "num_reqs": m["num_reqs"],
-        "num_tokens": m["num_tokens"],
-        "query_start_loc": list(m["query_start_loc"]),
+    out = dict(m)
+    out.update({
         "query_start_loc_np": list(m["query_start_loc"]),
-        "seq_lens": list(m["seq_lens"]),
         "num_scheduled_tokens": [r.q_len for r in m["runs"]],
-        "positions": list(m["positions"]),
-        "slot_mapping": slots,
         "logits_indices": [m["logits_row"]],
-        "block_table_rows": list(m["block_table_rows"]),
-    }
+    })
+    return out
 
 
 def stage1_logits_row(query_start_loc: Sequence[int], batch_index: int,
@@ -450,10 +455,10 @@ def apply_replacement(hidden_rows: Sequence, step_plan: dict,
     logits index returns the Stage II row.
     """
     i, j = step_plan["replacement"]
-    if not 0 <= i < len(hidden_rows):
-        raise ValueError(f"stage1 logits row {i} out of range")
-    if not 0 <= j < len(stage2_hidden_rows):
-        raise ValueError(f"stage2 row {j} out of range")
+    if not _patch._is_int(i) or not 0 <= i < len(hidden_rows):
+        raise ValueError(f"stage1 logits row {i!r} out of range")
+    if not _patch._is_int(j) or not 0 <= j < len(stage2_hidden_rows):
+        raise ValueError(f"stage2 row {j!r} out of range")
     out = list(hidden_rows)
     out[i] = stage2_hidden_rows[j]
     return out

@@ -567,10 +567,10 @@ the GPU.
 `prophetkv_runner_step.py` (pure Python: no torch, no vLLM import; 20 tests
 in `tests/test_lmcache_runner_step.py`) is the runner half of the Stage II
 sketch of §11: P3d gave the model/attention patches, this module names the
-places in the vendored GPU model runner (`vllm/v1/worker/gpu/`) where the
-row-subset forward is triggered and what the runner has to build.  25
-`ANCHORS` entries over 6 files (exact, unique, verified against
-`ref/vllm`; the anchor check skips when `ref/` is absent).
+places in the vendored GPU model runner (`vllm/v1/worker/gpu/`) and the
+scheduler where the row-subset forward is triggered and what the runner has
+to build.  25 `ANCHORS` entries over 6 files (exact, unique, verified
+against `ref/vllm`; the anchor check skips when `ref/` is absent).
 
 **The flow, one step.**  The connector's `get_num_new_matched_tokens`
 returns the matched prefix C (`sched-matched-prefix`, scheduler.py:1312);
@@ -597,19 +597,24 @@ tables (`bt-gather`, block_table.py:173) and computes the slot mapping
 pos % block_size` — `stock_slot()` in the module, the same rule as P3d's
 `slot_of`), `model_state.prepare_attn` (`runner-model-state-attn`, 2212)
 builds the metadata (`attn-build-metadata`, attn_utils.py:490;
-`attn-common-metadata`, 568), the forward runs under `with
-set_forward_context(...)` (`runner-set-forward-context`, 2317) — eager
-`self.model(**model_inputs)` (`runner-model-call`, 2351) or the piecewise /
-FULL graph paths — and `kv_connector.finish_forward()`
-(`runner-finish-forward`, 2353) runs right after it.
+`attn-common-metadata`, 568).  The forward then takes one of three
+branches: FULL cudagraph replay calls `kv_connector.pre_forward` at
+model_runner.py:2306 and replays the captured graph, with no forward
+context; the piecewise and eager branches run under `with
+set_forward_context(...)` (`runner-set-forward-context`, 2317), with
+`kv_connector.pre_forward` inside it (2333) and the raw eager call
+`self.model(**model_inputs)` (`runner-model-call`, 2351).
+`kv_connector.finish_forward()` (`runner-finish-forward`, 2353) runs right
+after the forward on every branch.
 
 **Trigger (the patch).**  Right after `finish_forward()` and before
 `ExecuteModelState` (`runner-execute-state`, 2381) is stored, the patched
 runner asks the connector for this step's Stage II work (a new optional
 connector method, e.g. `take_prophetkv_stage2()`, returning the requests
-whose Stage I capture finalized `T_p` — the `Stage1Capture` state of §11.1
-holds `.T`).  For each such request: build the row-subset batch with
-`stage2_step_fields()` (`stage2_metadata` of §11 plus
+whose Stage I capture finalized `T_p` — the `Stage1Capture` class of the
+P3d hook sketch (§11.1, `STAGE1_HOOK_SKETCH`) holds `.T`).  For each such
+request: build the row-subset batch with `stage2_step_fields()`
+(`stage2_metadata` of §11 plus `query_start_loc_np`,
 `num_scheduled_tokens` = the run lengths and `logits_indices` = `[R - 1]`),
 build its attention metadata like any prefill-shaped batch (one "request"
 per run) and run one eager forward from layer 0 over the R rows under a
