@@ -7,6 +7,11 @@ listed yet.
 
 ## 2027-01-02
 
+- `1564ab8` docs: test count 816 (data-derived parity quotes + smoke evidence test)
+- `f1c50cc` tests: derive FINDINGS quotes from the stored JSON; pin more §8 fields
+- `f097938` docs: FINDINGS §8 review corrections; PARITY amendment 11 (latency ran as four processes)
+- `80caa32` bench: store the real-model server smoke result (serve_smoke_0.5b.json)
+- `4586b64` docs: refresh CHANGELOG snapshot (615 commits, through 53ededf)
 - `53ededf` docs: test count 815 (run_eval metadata + parity environment tests)
 - `c337bf9` docs: PARITY.md amendment 10 — runner fields added after the study
 - `bef2913` parity: carry git_dirty, masked_attention, cudnn_masked in the environment field
