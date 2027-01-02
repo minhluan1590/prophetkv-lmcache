@@ -7,6 +7,12 @@ listed yet.
 
 ## 2027-01-02
 
+- `2e657d3` docs: test count 843 (rounds 102-103 review fold tests)
+- `98bd7f6` test: test_run_eval_metadata skips the real-repository check when the git binary is absent
+- `c42532f` docs: PARITY amendment 10 — name the four regenerated registered analyses
+- `142277b` docs: DESIGN §11 and README — the review's sliding-window, call-order and batch-limit corrections
+- `8f77191` fix: fold the rounds 102-103 review into prophetkv_vllm_patch.py
+- `4016041` docs: refresh CHANGELOG snapshot (623 commits, through 7c346bc)
 - `7c346bc` docs: README integration bullet for prophetkv_vllm_patch.py, test count 840
 - `f07c89a` P3d: the vLLM Muse-Glimmer attention/model patch sketch (anchors, Stage I window bounds, Stage II row-subset runs)
 - `8b616de` docs: refresh CHANGELOG snapshot (620 commits, through 1564ab8)
@@ -35,6 +41,7 @@ listed yet.
 - `fb99718` fix: serve.py lock-free /health, 413 drain, bounded chunks, 400 for bad input (round-81 review)
 - `0f1368b` bench: registered secondary subset analyses (exclude yes/no + in-question; cross-chunk)
 - `8976593` fix: parity.py cannot pass on a partial study or an unrelated control (round-81 review)
+
 ## 2027-01-01
 
 - `5717c04` docs: refresh CHANGELOG snapshot (595 commits, through a63ac39)
@@ -142,6 +149,7 @@ listed yet.
 - `a10d46e` docs: suite time claim 10–45 s depending on machine load (README, CONTRIBUTING)
 - `2af0546` fix: fold round-59 review — invariants JSON records provenance; robustness and test pins
 - `4a55ebe` docs: refresh CHANGELOG snapshot (490 commits, through 39e5793)
+
 ## 2026-12-30
 
 - `39e5793` docs: test count 570 in README and CONTRIBUTING
@@ -209,6 +217,7 @@ listed yet.
 - `2f116d3` docs: refresh CHANGELOG snapshot (427 commits, through 1fbd294)
 - `1fbd294` docs: test count 511 in README and CONTRIBUTING
 - `a73aadc` docs+test: state and pin the fit and gap basis (summary vs sample means)
+
 ## 2026-12-29
 
 - `d8dc36f` docs: fold round-49 fresh-eyes review
@@ -400,6 +409,7 @@ listed yet.
 - `fa18a8b` bench: stage_profile.py — Stage I, selection, Stage II, ProphetKV and CacheBlend on one example
 - `2485eef` docs: refresh CHANGELOG snapshot (237 commits, through a48183a)
 - `a48183a` docs: current-engine CUDA-event timing at 0.5B/1.5B/3B and the three-clock check; sec_mode ratios corrected
+
 ## 2026-12-28
 
 - `f23ef53` bench: CUDA-event timing at 0.5B/1.5B/3B (2 warmups, 20 repeats) and the 3B three-clock check
@@ -605,6 +615,7 @@ listed yet.
 - `d7dcbea` bench: timing.py warms each mode once per example shape
 - `3302660` engine: Stage II projects only the last row through lm_head
 - `d4b30b3` bench: latency accounting from stored sec_mode / sec_gen / chunks_sec fields
+
 ## 2026-12-27
 
 - `3673927` results: Qwen2.5-1.5B-Instruct on Musique n=150 p=0.2 (third model point)
