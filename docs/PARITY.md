@@ -282,9 +282,13 @@ registered primary outcome.
     and `git_dirty` (tracked files differ from HEAD) read at the start of the
     run, and the engine's `masked_attention` and `cudnn_masked` state, which
     closes the three limits in amendment 9.  `bench/parity.py` carries the new
-    fields in its `environment`; its stored analyses were regenerated and
-    differ only by the new empty lists.  The study's own 24 segment files
-    (1–2 Jan 2027) are unchanged and keep the limits of amendment 9.
+    fields in its `environment`; the four stored registered analyses
+    (`parity_hotpot_p03_{naive,cacheblend,prophetkv}.json`,
+    `parity_hotpot_p02_prophetkv.json`) were regenerated and differ only by
+    the new empty lists, while the exploratory analysis
+    (`parity_exploratory_p03.json`) was not regenerated and keeps its 7-key
+    environment.  The study's own 24 segment files (1–2 Jan 2027) are
+    unchanged and keep the limits of amendment 9.
 11. **Latency ran as four processes, not one session per model.** The plan
     above says "one session per model"; the stored timing files are four
     separate runs, one per model and ratio (`bench/timing.py` invoked once
