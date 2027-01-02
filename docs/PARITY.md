@@ -277,3 +277,11 @@ registered primary outcome.
    end of a run, not its start; a cuDNN kernel fallback inside the engine
    raises no Python warning, so an empty `cudnn_warnings` does not prove no
    fallback happened.
+10. **Runner fields added after the study** (2 Jan 2027, `bench/run_eval.py`):
+    later runs record `dtype` (the dtype the model was loaded in), `git_commit`
+    and `git_dirty` (tracked files differ from HEAD) read at the start of the
+    run, and the engine's `masked_attention` and `cudnn_masked` state, which
+    closes the three limits in amendment 9.  `bench/parity.py` carries the new
+    fields in its `environment`; its stored analyses were regenerated and
+    differ only by the new empty lists.  The study's own 24 segment files
+    (1–2 Jan 2027) are unchanged and keep the limits of amendment 9.
