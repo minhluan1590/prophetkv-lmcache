@@ -285,3 +285,11 @@ registered primary outcome.
     fields in its `environment`; its stored analyses were regenerated and
     differ only by the new empty lists.  The study's own 24 segment files
     (1–2 Jan 2027) are unchanged and keep the limits of amendment 9.
+11. **Latency ran as four processes, not one session per model.** The plan
+    above says "one session per model"; the stored timing files are four
+    separate runs, one per model and ratio (`bench/timing.py` invoked once
+    each: timestamps 05:23:23, 05:24:47, 05:26:03, 05:28:32 local, 2 Jan
+    2027), each the first 3 test questions × 20 repeats after 1 warmup on
+    the same GPU.  The three `full,cacheblend,prophetkv` modes and the
+    question window are as registered; the analysis reads the four files
+    together.

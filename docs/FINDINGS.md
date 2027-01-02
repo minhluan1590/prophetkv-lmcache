@@ -5444,8 +5444,10 @@ the trained weights is unknown until P4.
 model saw the questions (the commit was pushed before the first run; the
 amendment list is in that file).  What was run: 1,500 held-out HotpotQA
 distractor questions, each padded with its top Okapi BM25 matches from the
-other questions' paragraphs to 5,800 tokens and packed into chunks of at most
-512 tokens (median 5,871 tokens, 14 chunks;
+other questions' paragraphs to 5,800 tokens and packed on paragraph boundaries
+into chunks of at most 512 tokens, except that a single paragraph longer than
+512 tokens is its own chunk (112 chunks in 107 questions, max 1,992 tokens;
+median 5,871 tokens, 14 chunks;
 `bench/results/parity_dataset_description.json`); Qwen2.5-1.5B-Instruct and
 Qwen2.5-3B-Instruct, raw and chat layout (four settings); bf16 on the RTX
 5080 Laptop GPU; `full`, `naive`, `cacheblend` (check layer 1) and
@@ -5492,8 +5494,12 @@ the conclusion.
 sweeps (their 10 retrieved passages as context) the same p = 0.3 pooled
 difference was −0.0017 [−0.020, +0.017] over five settings.  This test's
 contexts are padded with BM25 matches that are on topic throughout, and all
-four settings point one way.  The exploratory interval was wide enough to
-miss −0.06, and the five sweeps pulled in opposite directions.  Random
+four settings point one way.  That exploratory interval is narrow: on those
+contexts it rules out a −0.06 gap, so the registered gap is not a matter of
+interval width.  It is the context: the registered contexts are padded with
+on-topic BM25 matches, and there all four settings point one way.  The five
+older sweeps also disagreed with one another (means +0.046, +0.026, −0.008,
+−0.042, −0.007), so pooling them hid opposite signs.  Random
 padding would have made the task easier for a question-guided selector; the
 pre-run review rejected it for that reason (see `docs/PARITY.md`).
 
@@ -5501,8 +5507,8 @@ pre-run review rejected it for that reason (see `docs/PARITY.md`).
 from full recomputation" is not supported on this test: the registered claim
 was conditional on H1 holding, and it does not.  ProphetKV is better than no
 re-reading (0.179 F1 above naive) and better than CacheBlend (0.041 above),
-but at 30 % it gives up about a sixth of full re-reading's F1 (0.0585 of
-0.36–0.46).  These are these models, prompts and questions.
+but at 30 % it gives up about a seventh of full re-reading's F1 (12.6–15.6 %
+in the four settings; 0.0585 of 0.36–0.46).  These are these models, prompts and questions.
 
 **The paper's ratio, p = 0.2, is further below full**
 (`bench/results/parity_hotpot_p02_prophetkv.json`, 1,500 questions, `full`
@@ -5538,10 +5544,11 @@ and 3,458 / 6,617 MB at p = 0.2.  These are the
 HuggingFace reference engine's numbers on one GPU, not a serving engine's.
 
 **Server smoke (real model).**  `prophetkv/serve.py` with
-Qwen2.5-0.5B-Instruct on the GPU: two documents read once (68 and 52 tokens,
-one chunk each), the question "How tall is the Eiffel Tower?" answered "The
-Eiffel Tower is 330 metres tall." by `prophetkv` at p = 0.3 (42 of 141
-context tokens recomputed), `full` (141) and `naive` (0); `/health` then
-reported 2 documents and 120 cached tokens.  One cold call per mode: its
-timings (first_token_ms 1,177 for prophetkv, 12.5 for full) include warmup
-and are not a benchmark.
+Qwen2.5-0.5B-Instruct on the GPU (`bench/results/serve_smoke_0.5b.json`, run
+2 Jan 2027): two documents read once (68 and 52 tokens, one chunk each), the
+question "How tall is the Eiffel Tower?" answered "The Eiffel Tower is 330
+metres tall." by `prophetkv` at p = 0.3 (42 of 141 context tokens
+recomputed), `full` (141) and `naive` (0); `/health` then reported 2
+documents and 120 cached tokens.  One cold call per mode: its timings
+(first_token_ms 1,067.4 for prophetkv, 11.5 for full, 14.0 for naive in the
+stored run) include warmup and are not a benchmark.
