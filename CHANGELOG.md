@@ -7,6 +7,11 @@ listed yet.
 
 ## 2027-01-02
 
+- `53ededf` docs: test count 815 (run_eval metadata + parity environment tests)
+- `c337bf9` docs: PARITY.md amendment 10 — runner fields added after the study
+- `bef2913` parity: carry git_dirty, masked_attention, cudnn_masked in the environment field
+- `83b25a9` run_eval: record dtype, start-time git commit + dirty flag, masked-attention kernel state
+- `a204425` docs: refresh CHANGELOG snapshot (610 commits, through d2a3bff)
 - `d2a3bff` docs: correct the registered-timing CacheBlend slowdown to 9–12 %
 - `2ace9d2` docs: refresh CHANGELOG snapshot (608 commits, through 77d6e44)
 - `77d6e44` docs: test count 803 (parity secondary + timing tests)
