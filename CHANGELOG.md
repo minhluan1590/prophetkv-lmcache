@@ -7,6 +7,10 @@ listed yet.
 
 ## 2027-01-02
 
+- `e6b7239` docs: README bullet for prophetkv_runner_step.py, test count 863
+- `78f6b42` docs: DESIGN §12 — the runner-side Stage II step (P3e)
+- `292fccb` P3e: the runner-side Stage II row-subset step sketch (anchors, slot rule, sampler-row replacement)
+- `8ff5ce9` docs: refresh CHANGELOG snapshot (629 commits, through 2e657d3)
 - `2e657d3` docs: test count 843 (rounds 102-103 review fold tests)
 - `98bd7f6` test: test_run_eval_metadata skips the real-repository check when the git binary is absent
 - `c42532f` docs: PARITY amendment 10 — name the four regenerated registered analyses
