@@ -129,6 +129,9 @@
      "091ce17f7cd5e4204736d1bdd8cafd878f2fea4d",
      "94474733e90d58d095bf359e6211ec1bb8ddfee5"
     ],
+    "git_dirty": [],
+    "masked_attention": [],
+    "cudnn_masked": [],
     "cudnn_warnings": []
    },
    "f1_mode": 0.28105737948462906,
@@ -176,6 +179,9 @@
     "git_commit": [
      "091ce17f7cd5e4204736d1bdd8cafd878f2fea4d"
     ],
+    "git_dirty": [],
+    "masked_attention": [],
+    "cudnn_masked": [],
     "cudnn_warnings": []
    },
    "f1_mode": 0.31086117135266245,
@@ -223,6 +229,9 @@
     "git_commit": [
      "091ce17f7cd5e4204736d1bdd8cafd878f2fea4d"
     ],
+    "git_dirty": [],
+    "masked_attention": [],
+    "cudnn_masked": [],
     "cudnn_warnings": []
    },
    "f1_mode": 0.36598774591421646,
@@ -270,6 +279,9 @@
     "git_commit": [
      "091ce17f7cd5e4204736d1bdd8cafd878f2fea4d"
     ],
+    "git_dirty": [],
+    "masked_attention": [],
+    "cudnn_masked": [],
     "cudnn_warnings": []
    },
    "f1_mode": 0.3564386705886706,
@@ -298,6 +310,9 @@
    "091ce17f7cd5e4204736d1bdd8cafd878f2fea4d",
    "94474733e90d58d095bf359e6211ec1bb8ddfee5"
   ],
+  "git_dirty": [],
+  "masked_attention": [],
+  "cudnn_masked": [],
   "cudnn_warnings": []
  }
 }

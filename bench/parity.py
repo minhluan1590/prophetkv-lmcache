@@ -82,7 +82,8 @@ def _read(path: str) -> dict:
 
 STRICT = ("model", "layout", "max_new_tokens", "check_layer", "softmax_domain",
           "stage1_attention", "dataset_sha256")
-ENV_FIELDS = ("device", "cuda_device_name", "torch", "transformers", "dtype", "git_commit")
+ENV_FIELDS = ("device", "cuda_device_name", "torch", "transformers", "dtype", "git_commit",
+              "git_dirty", "masked_attention", "cudnn_masked")
 
 
 def _meta(run: dict) -> dict:

@@ -273,17 +273,30 @@ class TestEnvironmentAndCli(unittest.TestCase):
     def test_environment_is_recorded_and_merged(self):
         a = make_run(self.d / "a.json", range(40), [0.0] * 40, [0.0] * 40, model="m1",
                      device="cuda", torch="2.12.1", transformers="4.57.6", git_commit="aaa1111",
-                     cudnn_warnings=[])
+                     git_dirty=True, masked_attention="auto", cudnn_masked=True, cudnn_warnings=[])
         b = make_run(self.d / "b.json", range(40), [0.0] * 40, [0.0] * 40, model="m2",
                      device="cuda", torch="2.12.1", transformers="4.57.6", git_commit="bbb2222",
-                     cudnn_warnings=["cuDNN error: test"])
+                     git_dirty=False, masked_attention="auto", cudnn_masked=False, cudnn_warnings=["cuDNN error: test"])
         r = parity.analyze({"a": parity.load_setting([a], "prophetkv", "full"),
                             "b": parity.load_setting([b], "prophetkv", "full")}, margin=0.02, n_boot=50)
         env = r["environment"]
         self.assertEqual(env["device"], ["cuda"])
         self.assertEqual(env["git_commit"], ["aaa1111", "bbb2222"])
+        self.assertEqual(env["git_dirty"], [False, True])
+        self.assertEqual(env["masked_attention"], ["auto"])
+        self.assertEqual(env["cudnn_masked"], [False, True])
         self.assertEqual(env["cudnn_warnings"], ["cuDNN error: test"])
         self.assertEqual(r["settings"]["a"]["environment"]["git_commit"], ["aaa1111"])
+        self.assertEqual(r["settings"]["a"]["environment"]["cudnn_masked"], [True])
+
+    def test_unrecorded_env_fields_stay_empty(self):
+        # runs written before the runner recorded dtype / dirty / kernel fields
+        a = make_run(self.d / "a.json", range(40), [0.0] * 40, [0.0] * 40, model="m1",
+                     git_commit="aaa1111", cudnn_warnings=[])
+        r = parity.analyze({"a": parity.load_setting([a], "prophetkv", "full")}, margin=0.02, n_boot=50)
+        env = r["environment"]
+        for k in ("dtype", "git_dirty", "masked_attention", "cudnn_masked"):
+            self.assertEqual(env[k], [], k)
 
     def test_cli_expect_setting_parsing(self):
         a = make_run(self.d / "a.json", range(40), [0.0] * 40, [0.0] * 40, model="m1", layout="raw")
